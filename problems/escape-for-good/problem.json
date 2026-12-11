@@ -1,0 +1,9 @@
+{
+  "title": "Does a body above escape speed leave for good?",
+  "topic": "physics",
+  "theorem": "it_never_comes_back",
+  "proves": "For every mass, distance and speed of this kind, the body never falls back below half its starting height.",
+  "doesNotProve": "Anything about real launches, air drag, or more than one pulling body.",
+  "source": "A pipeline test, adapted from litmas docs/specs/every-case.md. Not the launch problem: that is the three-body problem from litmas#88, waiting for an open step with a formal statement.",
+  "kind": "pipeline-test"
+}

@@ -2,6 +2,20 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-11, night: the GitHub Action
+
+- Built: `check-answer` (untrusted run) + `judge-answer` (trusted judge) + `verifier/judge.py`, with
+  `verifier/test_judge.py` covering 9 cases. Revert-checked: disabling the statement compare fails it.
+- litmas is installed from git at e39362c, because PyPI chemlean 0.2.0 (10 Dec) has no `--proofs`.
+- The launch problem is the three-body problem (litmas#88). Two blockers, both for Steven and Sanil:
+  1. #88 is based on an older main: no `--proofs`, no `certificates.py`. It needs rebasing.
+  2. 30 of its 43 theorems with open steps are bare `sorry("prose")` with no formal claim, so nothing can check
+     an answer to them. One step needs stating for every case, with unknowns.
+- Meanwhile `problems/escape-for-good` is a pipeline test (marked `"kind": "pipeline-test"`), taken
+  from litmas' every-case spec. It is not the launch problem.
+- Not done: auto-merge (the issue asks for it; we left merging to a person), the site reading
+  `problems/`, `join.txt`.
+
 ## 2026-12-11, late evening
 
 - Audited every .md against the folder map. Added: the naming rule for fixed names (README, SKILL,

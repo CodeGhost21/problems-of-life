@@ -16,12 +16,13 @@ npm run build      # must pass before you push
 
 ## What is in place
 
-- **Languages:** English, Hindi, Spanish, Arabic (right to left). `/` redirects by the browser's
-  `Accept-Language`. Strings live in `src/shared/i18n/dictionaries/`.
-- **Themes:** match my device, paper, ink, high contrast. Saved in a cookie and applied before
-  first paint, so every page stays static.
+- **Languages:** English only for now. Routing by `[lang]`, the `Accept-Language` redirect,
+  plural forms, right-to-left support and the switcher are in place; adding a language is a
+  dictionary file and one line (`skills/add-a-language/`).
+- **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
+  fonts**. Saved in a cookie and applied before first paint, so every page stays static.
 - **Design system:** tokens in `src/shared/design-system/tokens.css`, components beside them, and a
   live reference at `/en/design-system`.
-- **Modules:** features live in `src/modules/<name>/`; `problems` is the first.
+- **Modules:** features live in `src/modules/<name>/`: `landing` (the home page) and `problems`.
 
 Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.

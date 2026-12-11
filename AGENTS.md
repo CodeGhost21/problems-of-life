@@ -15,6 +15,8 @@ requests; a GitHub Action runs the **litmas** verifier (`tinyhumansai/litmas`, P
   before writing any copy about results, cancer, aging or "solving" anything.
 - Every user-facing string lives in `src/shared/i18n/dictionaries/*.json`. No text in components.
 - Every colour, font and radius lives in `src/shared/design-system/tokens.css`. No raw hex in components.
+- Each theme is a whole design with its own fonts (`brand/2026-12-11-colours.md`). Use `font-display`,
+  `font-sans`, `font-mono`; never name a font family in a component.
 - Colour is never the only signal: a status strip always sits beside a text badge.
 
 ## Folder map

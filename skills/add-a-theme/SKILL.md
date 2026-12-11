@@ -2,7 +2,10 @@
 
 1. Add a `[data-theme="<name>"]` block to `src/shared/design-system/tokens.css` that sets **every**
    variable in `:root`. A missing one silently falls back to light.
-2. Add `<name>` to `themes` in `src/shared/theme/themes.ts`. Keep `"system"` first.
-3. Add its label under `theme` in every dictionary in `src/shared/i18n/dictionaries/`.
-4. Check text contrast: body text 4.5:1, large text and strips 3:1, against `--paper` and `--surface`.
-5. Open `/en/design-system`, pick the theme, reload: the select and the colours must both stay.
+2. Give it its own fonts: load them in `src/shared/design-system/fonts.ts` with `preload: false`
+   and a `--font-<name>-*` variable, add them to `fontVariables`, and set `--type-display`,
+   `--type-body` and `--type-code` in the theme's block. Record the choice in `brand/`.
+3. Add `<name>` to `themes` in `src/shared/theme/themes.ts`. Keep `"system"` first.
+4. Add its label under `theme` in every dictionary in `src/shared/i18n/dictionaries/`.
+5. Check text contrast: body text 4.5:1, large text and strips 3:1, against `--paper` and `--surface`.
+6. Open `/en/design-system`, pick the theme, reload: the select and the colours must both stay.

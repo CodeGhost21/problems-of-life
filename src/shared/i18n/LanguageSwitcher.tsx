@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { locales, localeNames, type Locale } from "./config";
 
-/** Links to the same page in every other language. */
+/** Links to the same page in every language. */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const pathname = usePathname();
+  // Nothing to switch to yet. Appears on its own once a second locale is added.
+  if (locales.length < 2) return null;
   const rest = pathname.split("/").slice(2).join("/");
 
   return (

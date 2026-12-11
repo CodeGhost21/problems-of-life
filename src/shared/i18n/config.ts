@@ -1,6 +1,6 @@
-// Every language the site speaks. Add one here, add its dictionary, and the proxy,
-// static params and switcher pick it up. See skills/add-a-language/SKILL.md.
-export const locales = ["en", "hi", "es", "ar"] as const;
+// Every language the site speaks. English only for now; the routing, proxy, switcher and
+// right-to-left support are all in place. To add one, see skills/add-a-language/SKILL.md.
+export const locales = ["en"] as const;
 export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en";
@@ -8,12 +8,10 @@ export const defaultLocale: Locale = "en";
 // Shown in the language switcher, in the language itself.
 export const localeNames: Record<Locale, string> = {
   en: "English",
-  hi: "हिन्दी",
-  es: "Español",
-  ar: "العربية",
 };
 
-const rtl: ReadonlySet<Locale> = new Set(["ar"]);
+// Right-to-left locales go here, e.g. "ar". Sets <html dir="rtl">.
+const rtl: ReadonlySet<Locale> = new Set([]);
 export const directionOf = (locale: Locale) => (rtl.has(locale) ? "rtl" : "ltr");
 
 export const hasLocale = (value: string): value is Locale =>

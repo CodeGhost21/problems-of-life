@@ -1,5 +1,6 @@
 /*
   Design tokens. The only place a colour, font or radius is written as a value.
+  Each theme is a whole design: its own colours AND its own fonts (loaded in fonts.ts).
   Components use the Tailwind names mapped in globals.css (bg-surface, text-litmus, ...).
 
   The idea: litmus paper. A problem starts purple (open), turns blue when proved,
@@ -24,6 +25,9 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --type-display: var(--font-paper-display), ui-sans-serif, system-ui, sans-serif;
+  --type-body: var(--font-paper-body), ui-sans-serif, system-ui, sans-serif;
+  --type-code: var(--font-paper-code), ui-monospace, monospace;
 }
 
 /* No saved choice: follow the device. */
@@ -43,6 +47,9 @@
     --refuted: #ff7e86;
     --refuted-soft: #3d1a20;
     --focus: #b48ce0;
+    --type-display: var(--font-ink-display), ui-serif, Georgia, serif;
+    --type-body: var(--font-ink-body), ui-sans-serif, system-ui, sans-serif;
+    --type-code: var(--font-ink-code), ui-monospace, monospace;
   }
 }
 
@@ -66,6 +73,9 @@
   --refuted: #ff7e86;
   --refuted-soft: #3d1a20;
   --focus: #b48ce0;
+  --type-display: var(--font-ink-display), ui-serif, Georgia, serif;
+  --type-body: var(--font-ink-body), ui-sans-serif, system-ui, sans-serif;
+  --type-code: var(--font-ink-code), ui-monospace, monospace;
 }
 
 /* For low vision and bright sunlight: pure black on white, strong borders, no soft tints. */
@@ -84,4 +94,7 @@
   --refuted: #a3000f;
   --refuted-soft: #ffffff;
   --focus: #000000;
+  --type-display: var(--font-contrast-text), ui-sans-serif, system-ui, sans-serif;
+  --type-body: var(--font-contrast-text), ui-sans-serif, system-ui, sans-serif;
+  --type-code: var(--font-contrast-code), ui-monospace, monospace;
 }

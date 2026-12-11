@@ -2,6 +2,14 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-11, evening
+
+- English only for now; Hindi, Spanish and Arabic removed. The i18n system stays (proxy, [lang],
+  plurals, RTL, a switcher that hides itself with one locale).
+- Each design now has its own fonts: Paper, Ink, High contrast (see brand/2026-12-11-colours.md).
+- Landing page built in the Paper design: hero with the litmus rack, how an answer is checked,
+  sample problems, "check a claim yourself" with litmas' own README example, what a pass means, credit.
+
 ## 2026-12-11
 
 - Goal (team#77): list a problem → agent opens a PR → GitHub Action runs litmas → pass or fail shown.

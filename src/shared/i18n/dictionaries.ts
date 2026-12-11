@@ -8,9 +8,6 @@ export type Dictionary = typeof en;
 // English is the source of truth. The Dictionary type makes `tsc` fail if another file misses a key.
 const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   en: () => import("./dictionaries/en.json").then((m) => m.default),
-  hi: () => import("./dictionaries/hi.json").then((m) => m.default),
-  es: () => import("./dictionaries/es.json").then((m) => m.default),
-  ar: () => import("./dictionaries/ar.json").then((m) => m.default),
 };
 
 /** The current locale, from the [lang] root segment. Server Components only. */

@@ -20,7 +20,7 @@ export default async function DesignSystemPage() {
   const dict = await getDictionary();
   const ds = dict.designSystem;
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 pt-10">
       <header>
         <h1 className="font-display text-4xl font-extrabold">{ds.title}</h1>
         <p className="mt-3 max-w-2xl text-muted">{ds.lede}</p>

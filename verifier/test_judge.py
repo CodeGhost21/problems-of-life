@@ -1,0 +1,104 @@
+"""The one check for the judge. Needs litmas installed (pinned commit in .github/workflows).
+
+  python verifier/test_judge.py
+
+Each case plays the untrusted job (runs chemlean on an answer), then the trusted judge, and checks
+the verdict. Fails loudly on the first wrong verdict.
+"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+PROBLEM = "escape-for-good"
+CHEMLEAN = Path(sys.executable).with_name("chemlean")
+
+ORIGINAL = (REPO / "problems" / PROBLEM / "problem.chem.py").read_text()
+OPEN_LINE = '    return sorry("show that a body above escape speed never comes back")'
+PROOF = """    with given(spare > slowest**2, far > 0):
+        return lasts(
+            [(far, speed), (speed, -pull / far**2)],
+            always=[speed > slowest, far > start / 2],
+            never_falls=[far >= start, speed**2 - 2 * pull / far >= spare],
+        )"""
+assert OPEN_LINE in ORIGINAL, "the problem file changed; update this test"
+
+ANSWERS = {
+    "proof": ORIGINAL.replace(OPEN_LINE, PROOF),
+    "returns_true": ORIGINAL.replace(OPEN_LINE, "    return True"),
+    "still_open": ORIGINAL,
+    "false_claim": ORIGINAL.replace(OPEN_LINE, PROOF.replace("spare > slowest**2, ", "")),
+}
+
+
+def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, proofs: str | None = None) -> dict:
+    """Run one case end to end and return the verdict."""
+    case = tmp / "case"
+    shutil.rmtree(case, ignore_errors=True)
+    problems = case / "problems"
+    shutil.copytree(REPO / "problems", problems)
+    if pinned is not None:
+        (problems / PROBLEM / "statement.txt").write_text(pinned)
+    # The untrusted job.
+    out = case / "answer" / PROBLEM
+    out.mkdir(parents=True)
+    source = case / "submitted.chem.py"
+    source.write_text(ANSWERS[answer])
+    run = subprocess.run(
+        [str(CHEMLEAN), "--no-sorry", "--proofs", str(out / "proofs.json"), str(source)],
+        capture_output=True, text=True, cwd=case,
+    )
+    (out / "run.log").write_text(run.stdout + run.stderr)
+    (out / "exit.txt").write_text(str(run.returncode))
+    if proofs is not None:
+        (out / "proofs.json").write_text(proofs)
+    # The trusted job.
+    (case / "files.txt").write_text("\n".join(files))
+    subprocess.run(
+        [sys.executable, str(HERE / "judge.py"), "--files", str(case / "files.txt"), "--answer", str(case / "answer"),
+         "--problems", str(problems), "--out", str(case / "verdict.json"), "--comment", str(case / "comment.md")],
+        capture_output=True, text=True,
+    )
+    verdict = json.loads((case / "verdict.json").read_text())
+    verdict["comment"] = (case / "comment.md").read_text()
+    return verdict
+
+
+def expect(name: str, verdict: dict, wanted: str, reason_has: str) -> None:
+    reasons = verdict["reason"] + " ".join(r["reason"] for r in verdict["results"])
+    assert verdict["verdict"] == wanted, f"{name}: got {verdict['verdict']}: {reasons}"
+    assert reason_has in reasons, f"{name}: reason should mention {reason_has!r}, got: {reasons}"
+    print(f"ok  {name}: {verdict['verdict']}")
+
+
+def main() -> None:
+    answer_file = f"problems/{PROBLEM}/problem.chem.py"
+    with tempfile.TemporaryDirectory() as t:
+        tmp = Path(t)
+        expect("a real proof", play("proof", tmp, [answer_file]), "proved", "exactly the pinned statement")
+        expect("return True", play("returns_true", tmp, [answer_file]), "failed", "no theorem named")
+        expect("sorry left in", play("still_open", tmp, [answer_file]), "failed", "exit code 1")
+        expect("a false claim", play("false_claim", tmp, [answer_file]), "failed", "exit code 1")
+        expect("a different statement",
+               play("proof", tmp, [answer_file], pinned="it_never_comes_back\n  something else"),
+               "failed", "different statement")
+        expect("touches another file",
+               play("proof", tmp, [answer_file, f"problems/{PROBLEM}/statement.txt"]), "failed", "statement.txt")
+        expect("unlisted problem", play("proof", tmp, ["problems/not-listed/problem.chem.py"]), "failed", "not listed")
+        expect("broken proofs file", play("proof", tmp, [answer_file], proofs="{not json"), "failed", "could not be read")
+        forged = play("returns_true", tmp, [answer_file])
+        forged["results"][0]["log"] = "```\n@everyone"
+        from judge import comment  # noqa: E402  (HERE is on sys.path when run as a script)
+        text = comment(forged)
+        assert "```\n@everyone" not in text and "@everyone" not in text, "untrusted log escaped its fence"
+        print("ok  log cannot break out of its code block or mention anyone")
+    print("judge checks: ok")
+
+
+if __name__ == "__main__":
+    main()

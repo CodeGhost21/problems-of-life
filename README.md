@@ -26,4 +26,16 @@ npm run build      # must pass before you push
   live reference at `/en/design-system`.
 - **Modules:** features live in `src/modules/<name>/`: `landing` (the home page) and `problems`.
 
+## How an answer is checked
+
+1. **Check answer** (`.github/workflows/check-answer.yml`) runs on the pull request. It runs the
+   answer with litmas, with no secrets and a read-only token, and uploads `proofs.json` and the log.
+2. **Judge answer** (`judge-answer.yml`) runs from `main` afterwards. It never runs the answer's
+   code. It checks `proofs.json` with litmas' standalone certificate checker and compares the proved
+   statement with `problems/<id>/statement.txt`. Then it sets the `litmas / answer` status and comments.
+3. A person merges a proved answer.
+
+`judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
+default branch. Test the judge locally with `python verifier/test_judge.py` (needs litmas installed).
+
 Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.

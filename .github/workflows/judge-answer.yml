@@ -1,0 +1,84 @@
+# Job two of two: judge an answer. It runs from the default branch after "Check answer", never checks
+# out the pull request's code, and reads that job's artifact only as data. It alone can comment and
+# set a status. It does not merge: a person does, once an answer is proved.
+name: Judge answer
+
+on:
+  workflow_run:
+    workflows: ["Check answer"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+  statuses: write
+
+env:
+  LITMAS: git+https://github.com/tinyhumansai/litmas@e39362c51418c7fbd7e1b50f1d031a975d429151
+
+jobs:
+  judge:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # The default branch: its problems/ hold the pinned statements, and verifier/ the judge.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install litmas
+        run: python3 -m venv /tmp/litmas && /tmp/litmas/bin/pip install --quiet "$LITMAS"
+
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: answer
+          path: answer
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Find the pull request
+        id: pr
+        run: |
+          # pr.txt comes from the untrusted job: accept a number only, and only if that pull request's
+          # head is the commit that was run.
+          pr=$(head -c 12 answer/pr.txt 2>/dev/null | tr -cd '0-9')
+          if [ -z "$pr" ]; then echo "No pull request number in the artifact." >&2; exit 1; fi
+          head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+          if [ "$head" != "$HEAD_SHA" ]; then echo "Pull request #$pr has moved on from $HEAD_SHA." >&2; exit 1; fi
+          echo "number=$pr" >> "$GITHUB_OUTPUT"
+
+      - name: Judge
+        id: judge
+        run: |
+          gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
+          set +e
+          /tmp/litmas/bin/python verifier/judge.py --files changed.txt --answer answer --out verdict.json --comment comment.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report on the pull request
+        if: always() && steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          CODE: ${{ steps.judge.outputs.code }}
+        run: |
+          if [ "$CODE" = "0" ]; then state=success; text="Proved: the certificate matches the pinned statement"
+          else state=failure; text="Not proved yet: see the comment"; fi
+          [ -f comment.md ] || printf '<!-- problems-of-life:verdict -->\n### Not checked\n\nThe answer could not be judged. See the "Judge answer" run.\n' > comment.md
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context="litmas / answer" \
+            -f description="$text" -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          # One verdict comment per pull request, updated in place.
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq '[.[] | select(.body | startswith("<!-- problems-of-life:verdict -->"))] | last | .id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md > /dev/null
+          fi

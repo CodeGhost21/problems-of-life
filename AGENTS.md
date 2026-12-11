@@ -30,6 +30,9 @@ requests; a GitHub Action runs the **litmas** verifier (`tinyhumansai/litmas`, P
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
 | `data/clean/` | What the site reads | Changing site content |
 | `archive/` | Finished and dead projects | Only when asked |
+| `problems/<id>/` | One problem: `problem.chem.py`, `problem.json`, pinned `statement.txt` | Adding a problem (`skills/add-a-problem/`) |
+| `verifier/` | The trusted judge for answers, and its test | Changing how answers are checked |
+| `.github/workflows/` | `check-answer` runs an answer (untrusted); `judge-answer` judges it (trusted) | Same |
 | `src/app/[lang]/` | Routes only: thin pages that compose modules | Adding a page |
 | `src/modules/<feature>/` | One feature each: `components/`, `lib/`, `types.ts`, `index.ts` | Building a feature |
 | `src/shared/` | Cross-cutting: `i18n/`, `theme/`, `design-system/`, `layout/` | Changing those systems |

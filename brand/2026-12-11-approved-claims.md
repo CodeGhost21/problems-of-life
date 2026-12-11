@@ -7,6 +7,8 @@ Copy may say these. Anything else about results needs a person to approve it fir
 - "An answer counts only when the litmas verifier checks it."
 - "A refutation counts the same as a proof."
 - "The verifier runs on plain Python and has no dependencies." (pyproject.toml, 2026-12-11)
+- "It ships with over 160 programs about nature." (litmas README, 2026-12-11; 175 on main at b0f0c85)
+- "The verifier says what each result rests on." (litmas CLI prints it after every check)
 - A number, with its source: "245 of 256 starts got an answer within two minutes (litmas#88)."
 
 ## No

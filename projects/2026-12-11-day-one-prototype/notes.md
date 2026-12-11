@@ -2,6 +2,14 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-11, late evening
+
+- Audited every .md against the folder map. Added: the naming rule for fixed names (README, SKILL,
+  notes), `npm run check` to the done-list, two approved claims the landing page already used.
+- Reworded "Each result shows what it rests on" to what is true today: the verifier says it.
+- Still true and worth knowing: the landing page describes the checking pipeline, which is not
+  built yet. Fine for a prototype; recheck the copy against approved claims before launch.
+
 ## 2026-12-11, evening
 
 - English only for now; Hindi, Spanish and Arabic removed. The i18n system stays (proxy, [lang],

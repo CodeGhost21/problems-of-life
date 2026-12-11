@@ -35,6 +35,8 @@ requests; a GitHub Action runs the **litmas** verifier (`tinyhumansai/litmas`, P
 | `src/shared/` | Cross-cutting: `i18n/`, `theme/`, `design-system/`, `layout/` | Changing those systems |
 
 Name every file so a stranger could guess its contents: `2026-12-11-client-proposal-v2.md`.
+Date-prefix files that are versions of something (brand, drafts, finals, data exports). Three names
+stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a project's `notes.md`.
 
 ## Code rules
 
@@ -44,7 +46,8 @@ Name every file so a stranger could guess its contents: `2026-12-11-client-propo
 - Locale comes from the `[lang]` root segment: call `getDictionary()` / `getLocale()` from
   `@/shared/i18n/dictionaries`. Client components get strings as props.
 - The proxy (`src/proxy.ts`) redirects paths without a locale. Don't add another locale check.
-- Before you say done: `npx tsc --noEmit`, `npx eslint`, `npm run build`. Then open the page.
+- Before you say done: `npx tsc --noEmit`, `npx eslint`, `npm run check`, `npm run build`. Then open the page.
+- After a session that changed something, add a dated entry to the project's `notes.md`.
 
 ## Skills
 

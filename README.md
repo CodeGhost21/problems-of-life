@@ -11,6 +11,7 @@ as a one-day experiment ([team#77](https://github.com/tinyhumansai/team/issues/7
 ```sh
 npm install
 npm run dev        # http://localhost:3000, redirects to your language
+npm run check      # language negotiation and plural tests
 npm run build      # must pass before you push
 ```
 

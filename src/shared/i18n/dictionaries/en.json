@@ -98,7 +98,7 @@
       "provesItems": [
         "The claim holds for the cases it names, worked out exactly.",
         "Every step is checked, and the open ones are listed.",
-        "Each result shows what it rests on: measured constants, simulations, assumptions."
+        "The verifier says what each result rests on: measured constants, simulations, assumptions."
       ],
       "notTitle": "What a pass does not prove",
       "notItems": [

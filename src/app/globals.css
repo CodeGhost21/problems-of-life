@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "../shared/design-system/tokens.css";
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-band: var(--band);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-litmus: var(--litmus);
+  --color-litmus-soft: var(--litmus-soft);
+  --color-proved: var(--proved);
+  --color-proved-soft: var(--proved-soft);
+  --color-refuted: var(--refuted);
+  --color-refuted-soft: var(--refuted-soft);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

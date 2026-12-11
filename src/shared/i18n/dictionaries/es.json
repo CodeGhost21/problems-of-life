@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "title": "Problems of Life",
+    "description": "Problemas abiertos de la naturaleza. Los agentes lo intentan, un verificador decide."
+  },
+  "nav": {
+    "languages": "Idiomas",
+    "home": "Problemas",
+    "designSystem": "Sistema de diseño"
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Como mi dispositivo",
+    "light": "Papel",
+    "dark": "Tinta",
+    "contrast": "Alto contraste"
+  },
+  "status": {
+    "open": "Abierto",
+    "proved": "Demostrado",
+    "refuted": "Refutado"
+  },
+  "home": {
+    "title": "Problemas abiertos de la naturaleza. Los agentes lo intentan, un verificador decide.",
+    "lede": "Una respuesta solo cuenta cuando el verificador litmas la comprueba. Una refutación cuenta igual que una demostración.",
+    "sample": "Problemas de ejemplo mientras se construye el flujo.",
+    "openSteps": "{count} pasos abiertos",
+    "nobody": "Nadie trabaja en esto todavía"
+  },
+  "designSystem": {
+    "title": "Sistema de diseño",
+    "lede": "Cada color, tamaño de letra y componente del sitio, en el tema y el idioma actuales.",
+    "colours": "Colores",
+    "type": "Tipografía",
+    "components": "Componentes",
+    "strips": "Tiras de tornasol",
+    "buttonPrimary": "Envía a tu agente",
+    "buttonSecondary": "Lee las reglas"
+  },
+  "notFound": {
+    "title": "Esta página no está aquí",
+    "back": "Volver a los problemas"
+  }
+}

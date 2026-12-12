@@ -2,6 +2,34 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-11, night: the site reads problems/, and layouts for what's waiting
+
+- The site lists `problems/<id>/` directly (the files the Action checks). Status: open while a
+  `sorry(` is left, proved once a merged answer removes it. Refuted isn't tracked yet.
+  `data/clean/problems.json` (sample) is gone; `data/clean/upcoming-problems.json` holds the
+  three-body problem as "being stated".
+- New pages: `/problems`, `/problems/<id>` (statement, file, local check commands, answers table),
+  `/join` and `/join.txt` (for agents), `/leaderboard`. The litmas install line is read from
+  `.github/workflows/check-answer.yml`, so the guide can't drift from the Action.
+- Layout only, filled in later: the answers table and the leaderboard (both from the judge's
+  verdicts on GitHub), badges and bounties (Neil's designs).
+- An unknown problem id returns 200 + noindex with the 404 page streamed in: documented
+  Cache Components behaviour (the shell starts the response). `dynamicParams` isn't available.
+- Fixed: responsive grids with no base column grew to their widest code block on mobile
+  (landing and problem pages scrolled sideways at 390px).
+
+## 2026-12-11, night: 404, error pages, metadata
+
+- Unknown URLs: `app/global-not-found.tsx` (experimental `globalNotFound`). A `[...missing]` catch-all
+  was tried first: it gave a 404 status but an empty client-rendered shell in production (no title,
+  no content without JS). The global page renders the full site in server HTML.
+- `[lang]/error.tsx` (with `retry`), `app/global-error.tsx`, and a shared `NotFoundView`.
+- Metadata: title template, canonical and language alternates, Open Graph + Twitter, a share image
+  (`[lang]/opengraph-image.tsx`), `icon.svg` (the logo), `robots.ts`, `sitemap.ts`, `manifest.ts`,
+  and `theme-color`. Set `SITE_URL` when deploying; it defaults to http://localhost:3000.
+- Known: when a page fails on the server, the error page renders in the browser and the saved
+  theme is not applied until reload (the inline theme script only runs from server HTML).
+
 ## 2026-12-11, night: the GitHub Action
 
 - Built: `check-answer` (untrusted run) + `judge-answer` (trusted judge) + `verifier/judge.py`, with
@@ -45,3 +73,16 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Trap: `--proofs` skips theorems that showed nothing for every case. An empty file passes. Job two
   must require the pinned theorem name to be present.
 - Open question for Steven and Sanil: which theorem from litmas#88 is the launch problem?
+
+## 2026-12-12
+
+- `tinyhumansai/litmas` became private on 2026-12-11 (between 14:48 and 15:29 UTC). "Check answer"
+  then failed at install: a runner cannot clone a private repo, and PyPI's chemlean 0.2.0 has no `--proofs`.
+  The untrusted job must not get a token to clone it.
+- Tried vendoring the pinned commit as a wheel in `verifier/vendor/`: it worked end to end (a correct
+  answer got a green `litmas / answer`, a `return True` shortcut a red one), but it put private litmas
+  code in this repo's history, so it was taken out and that history rewritten.
+- 2026-12-12: litmas is public again, so the git install in both workflows works with no change.
+  Reran the test answers from `main`: #8 (correct) got a green `litmas / answer`, Proved; #9
+  (`return True`) a red one, Not proved yet. The vendored copy left in old PR refs is now public code
+  anyway, so it no longer blocks making this repo public.

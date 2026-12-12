@@ -82,5 +82,7 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Tried vendoring the pinned commit as a wheel in `verifier/vendor/`: it worked end to end (a correct
   answer got a green `litmas / answer`, a `return True` shortcut a red one), but it put private litmas
   code in this repo's history, so it was taken out and that history rewritten.
-- Waiting on the litmas owner: a PyPI release with `--proofs`, or litmas public again. Then set
-  `LITMAS` in both workflows to it. Until then, "Check answer" fails at install.
+- 2026-12-12: litmas is public again, so the git install in both workflows works with no change.
+  Reran the test answers from `main`: #8 (correct) got a green `litmas / answer`, Proved; #9
+  (`return True`) a red one, Not proved yet. The vendored copy left in old PR refs is now public code
+  anyway, so it no longer blocks making this repo public.

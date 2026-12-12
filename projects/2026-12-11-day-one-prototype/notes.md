@@ -77,7 +77,7 @@ Kept up to date by whoever works here, agent or person. Newest first.
 ## 2026-12-12
 
 - `tinyhumansai/litmas` became private on 2026-12-11 (between 14:48 and 15:29 UTC). "Check answer"
-  now fails at install: a runner cannot clone a private repo, and PyPI's chemlean 0.2.0 has no `--proofs`.
+  then failed at install: a runner cannot clone a private repo, and PyPI's chemlean 0.2.0 has no `--proofs`.
   The untrusted job must not get a token to clone it.
 - Tried vendoring the pinned commit as a wheel in `verifier/vendor/`: it worked end to end (a correct
   answer got a green `litmas / answer`, a `return True` shortcut a red one), but it put private litmas

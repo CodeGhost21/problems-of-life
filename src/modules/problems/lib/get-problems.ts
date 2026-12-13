@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ingested from "@data/clean/wikipedia-being-stated.json";
 import upcoming from "@data/clean/upcoming-problems.json";
 import type { Kind, Problem, Topic, UpcomingProblem } from "../types";
 
@@ -39,9 +40,20 @@ export function getProblem(id: string): Problem | undefined {
   return getProblems().find((problem) => problem.id === id);
 }
 
+/**
+ * Problems being stated: the ones we wrote first, then the ones read off Wikipedia's lists of
+ * unsolved problems by scripts/ingest-wikipedia.ts. None of them can be answered yet, so the page
+ * must keep showing them apart from the problems in problems/.
+ */
 export function getUpcomingProblems(): UpcomingProblem[] {
-  return upcoming.problems as UpcomingProblem[];
+  const ours = upcoming.problems as UpcomingProblem[];
+  const ids = new Set(ours.map((problem) => problem.id));
+  const read = (ingested.problems as UpcomingProblem[]).filter((problem) => !ids.has(problem.id));
+  return [...ours, ...read];
 }
+
+/** How the ingested problems have to be credited. Shown wherever they are listed. */
+export const ingestedCredit = { attribution: ingested.attribution, license: ingested.license, fetched: ingested.fetched };
 
 /** The litmas install line, read from the workflow so the guide and the Action never disagree. */
 export function getLitmasInstall(): string {

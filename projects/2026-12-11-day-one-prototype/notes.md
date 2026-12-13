@@ -30,6 +30,26 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-13: 141 problems read off Wikipedia, as "being stated"
+
+- Looked first at how lefttosolve.com gets its problems. It does not scrape anything. Statements
+  come from `google-deepmind/formal-conjectures` (Apache-2.0, pinned at `9097e2f`), Erdős metadata
+  from `teorth/erdosproblems`, descriptions from Wikipedia under CC BY-SA 4.0, and the Open Problem
+  Garden is linked but never copied. Its 68 physics problems are written by its maintainers, each
+  with a verification contract, and checked by two verifiers. It also has an API (`/join#api`) and
+  open source (`lefttosolve2/open-math-agents`), so there is nothing to scrape there either.
+- So we ingest, we do not scrape: `scripts/ingest-wikipedia.ts` reads Wikipedia's lists of unsolved
+  problems in physics and chemistry through the MediaWiki API. The untouched API answer lands in
+  `data/raw/2026-12-13-wikipedia-*.json`; the parsed list in `data/clean/wikipedia-being-stated.json`.
+  141 problems: 47 physics, 40 astronomy, 40 chemistry, 14 quantum. Sampled links all resolve.
+- They are listed as **being stated**, never as answerable, because they are prose and litmas can
+  only check a claim stated for every case with unknowns. The section now filters, sorts and pages
+  like the problem list, on its own `u`-prefixed params, so the two lists on /problems never read
+  each other's URL.
+- **Open for a person to decide before launch:** the descriptions are CC BY-SA 4.0. The credit line
+  sits under the list and the licence is carried per problem in the data, but share-alike and how we
+  attribute on a public site is a call for Alan, not for an agent.
+
 ## 2026-12-13: reading the problem list from the URL
 
 - `/problems` now filters, sorts and pages from search params, modelled on lefttosolve.com's

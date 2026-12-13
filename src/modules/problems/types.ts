@@ -33,4 +33,10 @@ export interface UpcomingProblem {
   summary: string;
   waitingOn: string;
   link: string;
+  /** The heading it was listed under where it came from, e.g. "Condensed matter physics". */
+  field?: string;
+  /** Where it was taken from. Absent when we wrote it ourselves. */
+  source?: string;
+  /** The licence that source is under, so the page can credit it. */
+  license?: string;
 }

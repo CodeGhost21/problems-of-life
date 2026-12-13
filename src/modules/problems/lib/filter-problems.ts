@@ -44,6 +44,15 @@ const first = (raw: RawQuery, key: string): string => {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 };
 
+/**
+ * How many rows a `show` param may reveal: a page at a time, and never so many that one URL can
+ * bury the server in work. Shared with the list of problems being stated.
+ */
+export function clampShow(raw: string): number {
+  const show = Number.parseInt(raw, 10);
+  return Number.isFinite(show) ? Math.min(Math.max(show, pageSize), 10_000) : pageSize;
+}
+
 const oneOf = <T extends string>(value: string, allowed: readonly T[]): Or<T> =>
   (allowed as readonly string[]).includes(value) ? (value as T) : any;
 
@@ -53,15 +62,13 @@ const oneOf = <T extends string>(value: string, allowed: readonly T[]): Or<T> =>
  */
 export function parseQuery(raw: RawQuery): Query {
   const sort = first(raw, "sort");
-  const show = Number.parseInt(first(raw, "show"), 10);
   return {
     q: first(raw, "q").trim().slice(0, 200),
     topic: oneOf(first(raw, "topic"), topics),
     status: oneOf(first(raw, "status"), statuses),
     kind: oneOf(first(raw, "kind"), kinds),
     sort: (sorts as readonly string[]).includes(sort) ? (sort as Sort) : "default",
-    // A page at a time, and never so many rows that one URL can bury the server in work.
-    show: Number.isFinite(show) ? Math.min(Math.max(show, pageSize), 10_000) : pageSize,
+    show: clampShow(first(raw, "show")),
   };
 }
 
@@ -83,7 +90,7 @@ export const isNarrowed = (query: Query): boolean =>
   query.q !== "" || query.topic !== any || query.status !== any || query.kind !== any || query.sort !== "default";
 
 /** Lower case, accents removed, so "Erdos" finds "Erdős" and "ESCAPE" finds "escape". */
-const fold = (text: string): string =>
+export const fold = (text: string): string =>
   text.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /** Everything about a problem that a search looks at, including the statement the judge pins. */

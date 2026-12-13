@@ -12,7 +12,16 @@ import {
   worthShowing,
   type Query,
 } from "../src/modules/problems/lib/filter-problems.ts";
-import type { Problem } from "../src/modules/problems/types.ts";
+import type { Problem, UpcomingProblem } from "../src/modules/problems/types.ts";
+import {
+  blankUpcomingQuery,
+  isUpcomingNarrowed,
+  parseUpcomingQuery,
+  selectUpcoming,
+  toUpcomingSearch,
+  upcomingFacetsFor,
+  upcomingFields,
+} from "../src/modules/problems/lib/filter-upcoming.ts";
 
 const problem = (over: Partial<Problem> & Pick<Problem, "id">): Problem => ({
   title: over.id,
@@ -112,3 +121,52 @@ assert.equal(lastPage.remaining, 5);
 assert.equal(selectProblems(many, { ...blankQuery, show: 60 }).nextShow, null); // past the end, nothing more
 
 console.log("problem list checks: ok");
+
+// ---------------------------------------------------------------------------
+// The list of problems being stated. Its params carry a `u`, so the two lists
+// on /problems never read each other's URL.
+
+const stated: UpcomingProblem[] = [
+  { id: "ours", title: "Where do three bodies end up?", topic: "astronomy", summary: "s", waitingOn: "w", link: "l" },
+  { id: "dark", title: "Dark matter", topic: "astronomy", summary: "What is it?", waitingOn: "w", link: "l", field: "Astronomy and astrophysics", source: "List of unsolved problems in physics" },
+  { id: "turb", title: "Turbulence", topic: "physics", summary: "Navier–Stokes", waitingOn: "w", link: "l", field: "Fluid dynamics", source: "List of unsolved problems in physics" },
+  { id: "cat", title: "Can catalysis be predicted?", topic: "chemistry", summary: "Can catalysis be predicted?", waitingOn: "w", link: "l", field: "Physical chemistry problems", source: "List of unsolved problems in chemistry" },
+];
+
+const fields = upcomingFields(stated);
+assert.deepEqual(fields, ["Astronomy and astrophysics", "Fluid dynamics", "Physical chemistry problems"]);
+
+assert.deepEqual(parseUpcomingQuery({}, fields), blankUpcomingQuery);
+// It reads only its own params: the problem list's q and topic are not its business.
+assert.deepEqual(parseUpcomingQuery({ q: "x", topic: "physics", show: "40" }, fields), blankUpcomingQuery);
+assert.equal(parseUpcomingQuery({ utopic: "physics" }, fields).topic, "physics");
+assert.equal(parseUpcomingQuery({ ufield: "Fluid dynamics" }, fields).field, "Fluid dynamics");
+assert.equal(parseUpcomingQuery({ ufield: "Not a field" }, fields).field, "all"); // unknown falls back
+assert.equal(parseUpcomingQuery({ ushow: "-9" }, fields).show, pageSize);
+
+assert.equal(toUpcomingSearch(blankUpcomingQuery), "");
+const narrowedStated = { ...blankUpcomingQuery, q: "dark", topic: "astronomy" as const, sort: "title" as const };
+assert.equal(toUpcomingSearch(narrowedStated), "?uq=dark&utopic=astronomy&usort=title");
+assert.equal(isUpcomingNarrowed(blankUpcomingQuery), false);
+assert.equal(isUpcomingNarrowed(narrowedStated), true);
+
+const take = (query: Partial<typeof blankUpcomingQuery>) =>
+  selectUpcoming(stated, { ...blankUpcomingQuery, ...query }).rows.map((p) => p.id);
+
+assert.deepEqual(take({ topic: "astronomy" }), ["ours", "dark"]); // ours first by default
+assert.deepEqual(take({ field: "Fluid dynamics" }), ["turb"]);
+assert.deepEqual(take({ q: "navier" }), ["turb"]); // folds the accent in Navier–Stokes
+assert.deepEqual(take({ q: "catalysis" }), ["cat"]);
+assert.deepEqual(take({ sort: "title" })[0], "cat"); // "Can catalysis..." sorts first
+// Topic order is the one in types.ts: physics, chemistry, astronomy, quantum. Then the title.
+assert.deepEqual(take({ sort: "topic" }), ["turb", "cat", "dark", "ours"]);
+
+// Counts again say what picking a choice would show.
+const statedFacets = upcomingFacetsFor(stated, { ...blankUpcomingQuery, topic: "chemistry" });
+assert.deepEqual(
+  statedFacets.topic.map((c) => [c.value, c.count]),
+  [["all", 4], ["physics", 1], ["chemistry", 1], ["astronomy", 2]],
+);
+assert.equal(statedFacets.field.find((c) => c.value === "Fluid dynamics")?.count, 0); // chemistry only
+
+console.log("being-stated checks: ok");

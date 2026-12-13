@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "node scripts/check-i18n.ts"
+    "check": "node scripts/check-i18n.ts && node scripts/check-problems.ts"
   },
   "dependencies": {
     "next": "16.5.1",

@@ -30,6 +30,25 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-13: reading the problem list from the URL
+
+- `/problems` now filters, sorts and pages from search params, modelled on lefttosolve.com's
+  `#problems`. New: `src/modules/problems/lib/filter-problems.ts` (pure), `ProblemFilters.tsx` (the
+  only client leaf), `ProblemBrowser.tsx`, `ProblemListSkeleton.tsx`, `scripts/check-problems.ts`
+  (33 assertions, wired into `npm run check`). No theme, token, font or colour file was touched.
+- Deliberately unlike lefttosolve: they filter in the browser and the server ignores the params, so
+  a shared `?sort=hardest` link renders the default list on a cold load. Ours reads the params on
+  the server, inside `<Suspense>`, so `/en/problems` is Partial Prerender: static shell, streamed
+  list. The filter bar is a plain GET form, so it still works with JavaScript off.
+- Facet counts are taken with that facet's own filter lifted, so a count says what picking it would
+  show. A filter with only one choice hides itself, so with one problem listed the page looks exactly
+  as it did. Verified at 25 problems with throwaway folders, since removed: 20 rows, `Show 5 more`,
+  counts correct under combined filters.
+- Not done: no difficulty, agent counts or prize columns. We have no data for any of them, and
+  `brand/2026-12-11-approved-claims.md` forbids counts we did not measure. `source` in `problem.json`
+  is prose, not a label, so it is searched but is not a filter; it could become one if problems carry
+  a short source name.
+
 ## 2026-12-11, night: the GitHub Action
 
 - Built: `check-answer` (untrusted run) + `judge-answer` (trusted judge) + `verifier/judge.py`, with

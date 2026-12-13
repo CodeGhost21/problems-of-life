@@ -1,0 +1,114 @@
+// Run with `npm run check`. Fails loudly if reading the problem list from a URL breaks.
+// Pure functions over made-up problems: no files are read, so this never depends on what is listed.
+import assert from "node:assert/strict";
+import {
+  blankQuery,
+  facetsFor,
+  isNarrowed,
+  pageSize,
+  parseQuery,
+  selectProblems,
+  toSearch,
+  worthShowing,
+  type Query,
+} from "../src/modules/problems/lib/filter-problems.ts";
+import type { Problem } from "../src/modules/problems/types.ts";
+
+const problem = (over: Partial<Problem> & Pick<Problem, "id">): Problem => ({
+  title: over.id,
+  topic: "physics",
+  kind: "problem",
+  status: "open",
+  theorem: "a_theorem",
+  proves: "",
+  doesNotProve: "",
+  source: "",
+  statement: "",
+  program: "",
+  ...over,
+});
+
+const catalogue: Problem[] = [
+  problem({ id: "escape-for-good", title: "Does a body above escape speed leave for good?", kind: "pipeline-test" }),
+  problem({ id: "three-bodies", title: "Where do three bodies end up?", proves: "Erdős wrote about it" }),
+  problem({ id: "methane", title: "Burning methane", topic: "chemistry", status: "proved" }),
+  problem({ id: "white-dwarf", title: "A white dwarf's radius", topic: "astronomy", status: "refuted" }),
+];
+
+// A URL nobody typed: every field at its default.
+assert.deepEqual(parseQuery({}), blankQuery);
+
+// Anything unknown falls back, so no hand-typed URL can break the page.
+assert.deepEqual(parseQuery({ topic: "banana", status: "maybe", kind: "x", sort: "cheapest", show: "-5" }), blankQuery);
+assert.equal(parseQuery({ show: "40" }).show, 40);
+assert.equal(parseQuery({ show: "99999999" }).show, 10_000); // one URL cannot ask for every row
+assert.equal(parseQuery({ q: ["  twin primes  ", "ignored"] }).q, "twin primes"); // ?q=a&q=b takes the first
+assert.equal(parseQuery({ q: "x".repeat(500) }).q.length, 200);
+assert.equal(parseQuery({ topic: "chemistry" }).topic, "chemistry");
+
+// A default never reaches the URL, and what does reach it parses back the same.
+assert.equal(toSearch(blankQuery), "");
+const narrowed: Query = { ...blankQuery, q: "methane", topic: "chemistry", sort: "title", show: 40 };
+assert.equal(toSearch(narrowed), "?q=methane&topic=chemistry&sort=title&show=40");
+assert.deepEqual(parseQuery(Object.fromEntries(new URLSearchParams(toSearch(narrowed).slice(1)))), narrowed);
+assert.equal(isNarrowed(blankQuery), false);
+assert.equal(isNarrowed({ ...blankQuery, show: 60 }), false); // paging is not narrowing
+assert.equal(isNarrowed({ ...blankQuery, status: "proved" }), true);
+
+const pick = (query: Partial<Query>) => selectProblems(catalogue, { ...blankQuery, ...query }).rows.map((p) => p.id);
+
+// Search: accents and case are ignored, and every word has to appear somewhere.
+assert.deepEqual(pick({ q: "methane" }), ["methane"]);
+assert.deepEqual(pick({ q: "ERDOS" }), ["three-bodies"]); // folds to the ő in "Erdős"
+assert.deepEqual(pick({ q: "three bodies" }), ["three-bodies"]);
+assert.deepEqual(pick({ q: "three methane" }), []); // both words, or nothing
+assert.deepEqual(pick({ q: "   " }), pick({})); // spaces are not a search
+
+// Filters, and filters together.
+assert.deepEqual(pick({ status: "proved" }), ["methane"]);
+assert.deepEqual(pick({ kind: "pipeline-test" }), ["escape-for-good"]);
+assert.deepEqual(pick({ topic: "physics", kind: "problem" }), ["three-bodies"]);
+
+// Sorts. Real problems come before pipeline tests, and every sort ends in the title, so the order
+// never depends on how the folders happened to be read.
+assert.deepEqual(pick({ sort: "default" }).at(-1), "escape-for-good");
+assert.deepEqual(pick({ sort: "open-first" })[0], "three-bodies");
+// "Title A to Z" means exactly that: a pipeline test is not pushed to the end here.
+assert.deepEqual(pick({ sort: "title" }), ["white-dwarf", "methane", "escape-for-good", "three-bodies"]);
+assert.deepEqual(pick({ sort: "topic" }), ["three-bodies", "escape-for-good", "methane", "white-dwarf"]);
+
+// Counts say what picking a choice would show, so a filter's own choice does not shrink its counts.
+const facets = facetsFor(catalogue, { ...blankQuery, status: "proved" });
+assert.deepEqual(
+  facets.status.map((choice) => [choice.value, choice.count]),
+  [["all", 4], ["open", 2], ["proved", 1], ["refuted", 1]],
+);
+// Another filter does still narrow them.
+assert.deepEqual(
+  facetsFor(catalogue, { ...blankQuery, topic: "chemistry" }).status.map((c) => [c.value, c.count]),
+  [["all", 1], ["open", 0], ["proved", 1], ["refuted", 0]],
+);
+// A value no listed problem has is never offered: nothing here is quantum.
+assert.deepEqual(facets.topic.map((choice) => choice.value), ["all", "physics", "chemistry", "astronomy"]);
+
+// A filter with one choice narrows nothing, so it stays hidden until the catalogue earns it.
+assert.equal(worthShowing(facetsFor([catalogue[0]], blankQuery).topic), false);
+assert.equal(worthShowing(facets.topic), true);
+
+// Paging. Everything fits on one page here, so there is nothing more to show.
+const onePage = selectProblems(catalogue, blankQuery);
+assert.equal(onePage.total, 4);
+assert.equal(onePage.remaining, 0);
+assert.equal(onePage.nextShow, null);
+
+const many = Array.from({ length: 45 }, (_, i) => problem({ id: `p${String(i).padStart(2, "0")}` }));
+const firstPage = selectProblems(many, blankQuery);
+assert.equal(firstPage.rows.length, pageSize);
+assert.equal(firstPage.total, 45);
+assert.equal(firstPage.remaining, 45 - pageSize);
+assert.equal(firstPage.nextShow, pageSize * 2);
+const lastPage = selectProblems(many, { ...blankQuery, show: 40 });
+assert.equal(lastPage.remaining, 5);
+assert.equal(selectProblems(many, { ...blankQuery, show: 60 }).nextShow, null); // past the end, nothing more
+
+console.log("problem list checks: ok");

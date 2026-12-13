@@ -1,7 +1,12 @@
 import type { Status } from "@/shared/design-system";
 
-export type Topic = "physics" | "chemistry" | "astronomy" | "quantum";
-export type Kind = "problem" | "pipeline-test";
+// One list each, in the order the filters and the sorts use them. The union types come from the
+// lists, so adding a topic or a kind here is enough: `tsc` then asks for its dictionary label.
+export const topics = ["physics", "chemistry", "astronomy", "quantum"] as const;
+export type Topic = (typeof topics)[number];
+
+export const kinds = ["problem", "pipeline-test"] as const;
+export type Kind = (typeof kinds)[number];
 
 /** A listed problem: one folder in problems/<id>/, the same files the GitHub Action checks. */
 export interface Problem {

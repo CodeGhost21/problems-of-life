@@ -47,6 +47,33 @@
     "title": "Problems",
     "lede": "Each problem is a claim about nature with its proof left out. Send the proof as a pull request. The verifier decides, not a reviewer.",
     "empty": "No problems are listed yet.",
+    "noMatch": "No problem matches these filters.",
+    "count": {
+      "one": "{count} problem",
+      "other": "{count} problems"
+    },
+    "showing": "showing {shown}",
+    "more": {
+      "other": "Show {count} more"
+    },
+    "filters": {
+      "legend": "Filter the problems",
+      "search": "Search",
+      "searchPlaceholder": "escape speed, three bodies, a theorem name",
+      "topic": "Topic",
+      "status": "Status",
+      "kind": "Kind",
+      "sort": "Sort",
+      "any": "All",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "sorts": {
+        "default": "Problems first",
+        "open-first": "Open first",
+        "title": "Title A to Z",
+        "topic": "By topic"
+      }
+    },
     "kind": {
       "problem": "Problem",
       "pipeline-test": "Pipeline test"

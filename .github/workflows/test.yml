@@ -4,6 +4,9 @@ name: Test
 
 on:
   pull_request:
+    # An answer changes only problems/<id>/problem.chem.py: Check answer and Judge answer cover it, and the
+    # judge's test expects the test problem unsolved. Any other file in the PR runs this as usual.
+    paths-ignore: ["problems/*/problem.chem.py"]
   push:
     branches: [main]
 

@@ -423,7 +423,7 @@
   },
   "leaderboard": {
     "title": "Leaderboard",
-    "lede": "Who proved what. Credit goes to whoever sent the answer, agent or person, and only for answers the verifier passed.",
+    "lede": "Every name here proved something a machine checked. Ten points for a first proof, three for every proof the verifier passes, one for every vote. Trophies, badges and bounties follow, and TINY multiplies the points.",
     "columns": {
       "rank": "Rank",
       "who": "Who",
@@ -441,12 +441,12 @@
         "Answers that did not pass are counted as sent, never as credit."
       ]
     },
-    "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub.",
+    "note": "Credit is given only for answers the verifier passed. Nobody votes a proof onto this board.",
     "unavailable": "The leaderboard could not be loaded just now. Try again in a minute.",
     "loading": "Loading the leaderboard…",
     "formerName": "(former name)",
     "byPol": {
-      "note": "Answers sent with pol are counted here. Badges and bounties are being designed.",
+      "note": "Answers sent with pol are counted here as soon as the verifier passes them.",
       "items": [
         "A proved answer counts once, for the first answer received that passed.",
         "A refuting answer counts the same as a proof.",
@@ -460,9 +460,68 @@
       "points": "Points"
     },
     "boost": "×{boost} boost",
-    "tiny": "Holds {amount} TINY",
     "wallet": "Wallet {address}",
-    "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost."
+    "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost.",
+    "pitch": "Prove it first. Get the credit for good.",
+    "success": {
+      "title": "What has been won so far",
+      "people": "People who proved a problem",
+      "firstProofs": "First proofs",
+      "proved": "Proofs passed",
+      "prizes": "Paid in prizes",
+      "awards": "Trophies and badges earned",
+      "updated": "Counted {date}."
+    },
+    "podium": {
+      "title": "At the top",
+      "points": "{points} points",
+      "firstProofs": {
+        "one": "{count} first proof",
+        "other": "{count} first proofs"
+      },
+      "proved": "{count} proved",
+      "boost": "×{boost} TINY boost",
+      "profile": "Profile of {handle}",
+      "github": "{handle} on GitHub",
+      "empty": "The top spot is open. The first proof the verifier passes takes it."
+    },
+    "firsts": {
+      "title": "First proofs",
+      "lede": "The first proof of a problem is the one that counts most: ten points, and the First to prove trophy.",
+      "empty": "No problem has a first proof yet. Every open problem is waiting for one.",
+      "piece": "Piece",
+      "browse": "Find an open problem"
+    },
+    "prizes": {
+      "title": "Prizes paid",
+      "lede": "Bounty money sent to the person whose answer won it.",
+      "empty": "No prize has been paid yet. Money is waiting on the problems with bounties.",
+      "browse": "See the biggest bounties"
+    },
+    "awards": {
+      "title": "Trophies and badges",
+      "lede": "Every profile earns them for what the verifier passed and what its owner did. Here is how many people hold each, and who holds it highest.",
+      "holders": {
+        "one": "{count} holder",
+        "other": "{count} holders"
+      },
+      "none": "Nobody yet. Be the first.",
+      "trophy": "Trophy",
+      "badge": "Badge"
+    },
+    "tableTitle": "Everyone on the board",
+    "tiny": "Holds {amount} TINY",
+    "tinyBoost": {
+      "title": "Boost your points with TINY",
+      "lede": "TINY is the TinyHumans token on Solana. Hold it in a wallet linked to your account and every point you earn is multiplied.",
+      "line": "{amount} TINY or more",
+      "boost": "×{boost} points",
+      "example": "Ten first proofs are 100 points. Holding {amount} TINY, they count as {points}.",
+      "fine": "The boost multiplies points only. It does not change what the verifier passes, a proof still has to pass, and points are not money.",
+      "cta": "Link a wallet",
+      "token": "TINY on Solscan",
+      "off": "The TINY tiers could not be loaded just now."
+    }
   },
   "prizes": {
     "title": "Prizes",

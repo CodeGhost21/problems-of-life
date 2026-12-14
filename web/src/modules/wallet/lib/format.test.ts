@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { explorerTxUrl, formatTokenAmount } from "./format";
+import { explorerTxUrl, formatTokenAmount, shortAddress } from "./format";
 
 describe("formatTokenAmount", () => {
-  it("groups the whole part and keeps up to four decimals", () => {
+  it("groups the whole part and keeps up to two decimals, cut not rounded", () => {
     expect(formatTokenAmount("12500.5", "en")).toBe("12,500.5");
-    expect(formatTokenAmount("0.123456789", "en")).toBe("0.1234");
+    expect(formatTokenAmount("0.123456", "en")).toBe("0.12");
+    expect(formatTokenAmount("1.999999", "en")).toBe("1.99");
     expect(formatTokenAmount("1000.0000", "en")).toBe("1,000");
   });
   it("never loses digits on balances too big for a float", () => {
@@ -25,5 +26,19 @@ describe("explorerTxUrl", () => {
   it("links nothing for an unknown chain or a hash with odd characters", () => {
     expect(explorerTxUrl("dogechain", "0xabc")).toBeNull();
     expect(explorerTxUrl("base", "0xabc/../x")).toBeNull();
+  });
+});
+
+describe("shortAddress", () => {
+  it("keeps the first and last four characters of a Solana address", () => {
+    expect(shortAddress("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU")).toBe("7xKX…gAsU");
+  });
+  it("keeps 0x and four characters each side of an Ethereum address", () => {
+    expect(shortAddress("0x52908400098527886E0F7030069857D2E4169EE7")).toBe("0x5290…9EE7");
+  });
+  it("leaves an address the server already shortened, or a short one, as it came", () => {
+    expect(shortAddress("0x5290…9ee7")).toBe("0x5290…9ee7");
+    expect(shortAddress("7xKX…gAsU")).toBe("7xKX…gAsU");
+    expect(shortAddress("abc")).toBe("abc");
   });
 });

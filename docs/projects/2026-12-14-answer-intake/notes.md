@@ -2,6 +2,35 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-14, night: the pin moves to totum v0.4.0, the PyPI release
+
+The docs now tell people to install totum from PyPI: `pip install totum==0.4.0`, or one run of
+`uvx totum@0.4.0 <file>`. PyPI's latest, 0.4.0, is tag `v0.4.0`, commit f5708a7, 69 commits after our
+old pin 3ae335d (57 files under `src/` changed). Had the docs said `pip install totum` while the judges
+ran 3ae335d, an answer could pass on a laptop and fail in CI. So the pin moved too:
+`verifier/totum.txt` and `TOTUM:` in `check-answer.yml` and `judge-answer.yml` are now
+`git+https://github.com/tinyhumansai/totum@f5708a7f9f13b90b3485c8284a8b93e84ce6865b`.
+
+- The pin stays a git spec with a full commit: the batch judge refuses a totum installed with no
+  commit, and the protocol's `litmas` field carries the spec. Only the commit changed.
+- `verifier/totum-version.txt` names the release (0.4.0). The site reads it through `virtual:repo-data`
+  for the install lines (problem pages, join page, join.txt, llms.txt, the home page's `uvx` line).
+  `test.yml` checks that the pin is the tag `v<version>` and that the pin installs that version.
+- totum 0.4.0 needs Python 3.14 or later. On an older Python, `pip install totum` and `uvx totum` quietly
+  get 0.3.0, which wants `.chem.py`; on this box uv's default Python is 3.12 and `uvx totum` did just
+  that. So every command names the version. The runner's image moves from `python:3.12-slim` to
+  `python:3.14-slim` (pinned by digest), since pip refuses 0.4.0 on 3.12 and every answer came back
+  `infra: docker_error`. GitHub's `ubuntu-latest` is Ubuntu 26.04, whose `python3` is 3.14.
+- Same verdicts: every judge, reduction and pol test passes under 0.4.0 with the same output as under
+  3ae335d; the problem and the fixtures give the same exit codes and byte-identical proofs.json; the
+  reference proof still prints exactly `statement.txt`. The landing example (README at v0.4.0, same
+  program) prints the same output as before.
+- `totum-vocabulary.json` is regenerated from v0.4.0: one new word, `comes_back`. It is the `__all__` of
+  `totum` minus those of `totum.atoms` and `totum.molecules`, then those two, each sorted.
+
+The answers API reads `verifier/totum.txt` through its submodule in `tinyhumansai/pol-golang-backend`,
+so pol batches move to 0.4.0 when that submodule is bumped.
+
 ## 2026-12-14, late: the pin moves to totum main (3ae335d)
 
 `verifier/totum.txt` and both pull-request workflows now pin

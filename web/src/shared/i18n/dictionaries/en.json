@@ -762,14 +762,20 @@
   },
   "wallet": {
     "title": "Wallet",
-    "lede": "Connect an Ethereum wallet to receive bounty payouts in stablecoin. Holding TINY raises your leaderboard points.",
+    "lede": "Connect a Solana wallet to show your TINY and raise your leaderboard points. Bounty payouts in stablecoin go to the wallet you connect.",
     "checking": "Checking who is signed in.",
-    "connect": "Connect a wallet",
+    "connect": "Connect a Solana wallet",
+    "solanaNote": "Phantom, Solflare, Backpack, or any wallet that supports Sign-In With Solana.",
     "connecting": "Waiting for your wallet…",
     "choose": "Choose a wallet",
-    "noWallet": "No browser wallet was found. Install one, such as MetaMask or Rabby, and reload this page.",
+    "noWallet": "No Solana wallet was found. Install one, such as Phantom, Solflare or Backpack, and reload this page.",
     "sign": "Your wallet will ask you to sign a message. Signing proves the address is yours. It costs nothing and sends no transaction.",
     "address": "Address",
+    "chain": "Chain",
+    "chains": {
+      "solana": "Solana",
+      "evm": "Ethereum"
+    },
     "balance": "TINY balance",
     "tier": "Tier",
     "boost": "Points boost",
@@ -780,15 +786,29 @@
     "refreshing": "Checking…",
     "remove": "Remove wallet",
     "removing": "Removing…",
-    "replace": "Connect a different wallet",
+    "replace": "Connect a different Solana wallet",
     "errors": {
       "rejected": "The wallet request was cancelled.",
       "signature": "The signature did not match this address. Try again.",
+      "badMessage": "The signed message did not match the challenge. Try again.",
+      "expired": "The sign-in request expired. Try again.",
       "taken": "This wallet is already linked to another account.",
       "failed": "That did not work. Try again in a minute.",
       "tooSoon": "You can check again in a minute.",
       "unavailable": "Your wallet could not be loaded just now.",
       "off": "Wallets are not open on this server yet."
+    },
+    "evm": {
+      "title": "Or an Ethereum wallet (payouts only)",
+      "note": "For bounty payouts on Base, Ethereum or Polygon. It gives no TINY boost, and it replaces the wallet linked now.",
+      "connect": "Connect an Ethereum wallet",
+      "noWallet": "No Ethereum wallet was found. Install one, such as MetaMask or Rabby, and reload this page."
+    },
+    "tiers": {
+      "title": "TINY tiers",
+      "lede": "Hold TINY in your linked Solana wallet to multiply your leaderboard points. The balance is read when you link and again every six hours.",
+      "line": "{amount} TINY or more: ×{boost} points",
+      "evm": "An Ethereum wallet gives no boost."
     },
     "payouts": {
       "title": "Your payouts",

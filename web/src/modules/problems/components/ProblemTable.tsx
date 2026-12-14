@@ -1,12 +1,12 @@
 // The problems as rows of a table, not cards: one line each, so a page of 25 fits on a screen and the
-// numbers line up. On a phone the number columns fold into a line under the title.
+// numbers line up. The first column holds the status strip, the title, and a line of chips: the status in
+// words, then topic, field and kind. On a phone the number columns fold into that line.
 
 import { Link } from "react-router";
-import { Badge } from "@/shared/design-system";
 import { formatCents } from "@/shared/api";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import type { CatalogRow } from "../lib/catalog";
+import type { CatalogRow, RowStatus } from "../lib/catalog";
 import { StatusMark } from "./StatusMark";
 
 export type CatalogCopy = Dictionary["problems"]["catalog"];
@@ -38,9 +38,6 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
     <table className="w-full table-fixed border-collapse text-start">
       <thead className="border-b border-line">
         <tr>
-          <th scope="col" className={`${head} w-36 text-start max-sm:w-12`}>
-            <span className="max-sm:sr-only">{copy.columns.status}</span>
-          </th>
           <th scope="col" className={`${head} text-start`}>{copy.columns.problem}</th>
           <th scope="col" className={`${head} ${numbers} w-24 text-end`}>{copy.columns.answers}</th>
           <th scope="col" className={`${head} ${numbers} w-20 text-end`}>{copy.columns.votes}</th>
@@ -49,44 +46,43 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
       </thead>
       <tbody className="divide-y divide-line">
         {rows.map((row) => {
-          const statusLabel = copy.statuses[row.status];
           const progress = row.pieces.total ? Math.max(0.15, row.pieces.proved / row.pieces.total) : 0.15;
+          const showSummary = !compact && row.summary && !row.summary.startsWith(row.title.replace(/[….]+$/, "").slice(0, 40));
           return (
             <tr key={row.id} className="group align-top hover:bg-band/60">
-              <td className="py-3 pe-4">
-                <span className="sm:hidden">
-                  <StatusMark status={row.status} label={statusLabel} progress={progress} badge={false} />
-                  <span className="sr-only">{statusLabel}</span>
-                </span>
-                <span className="max-sm:hidden">
-                  <StatusMark status={row.status} label={statusLabel} progress={progress} />
-                </span>
-              </td>
               <td className="min-w-0 py-3 pe-4">
-                <Link to={problemHref(locale, row)} className="font-semibold text-balance group-hover:underline group-hover:underline-offset-4">
-                  {row.title}
-                </Link>
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                  <span className="sm:hidden">{statusLabel}</span>
-                  {row.topic && <span>{topics[row.topic] ?? row.topic}</span>}
-                  {row.field && <span className="truncate">{row.field}</span>}
-                  {row.test && <Badge variant="outline" className="rounded-sm">{copy.test}</Badge>}
-                  {row.source === "community" && <Badge variant="outline" className="rounded-sm">{copy.community}</Badge>}
-                  {row.parent && <span>{copy.pieceOf.replace("{title}", titleOf(row.parent))}</span>}
-                  {row.pieces.total > 0 && (
-                    <span className="font-semibold text-litmus">
-                      {copy.pieces.replace("{proved}", String(row.pieces.proved)).replace("{total}", String(row.pieces.total))}
-                    </span>
-                  )}
-                  {/* The numbers, folded under the title where their columns are hidden. */}
-                  {live && (
-                    <span className={compact ? "" : "md:hidden"}>
-                      {copy.columns.answers} {count(row.answers)} · {copy.columns.votes} {count(row.votes)}
-                      {row.bountyCents > 0 && <span className="font-semibold text-proved"> · {money(row.bountyCents)}</span>}
-                    </span>
-                  )}
-                </p>
-                {!compact && row.summary && !row.summary.startsWith(row.title.replace(/[….]+$/, "").slice(0, 40)) && <p className="mt-1 truncate text-sm text-muted-foreground max-sm:hidden">{row.summary}</p>}
+                <div className="flex items-start gap-3">
+                  {/* The strip; the status is written in the first chip, so colour is never the only signal. */}
+                  <span className="pt-0.5">
+                    <StatusMark status={row.status} label={copy.statuses[row.status]} progress={progress} badge={false} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link to={problemHref(locale, row)} className="font-semibold text-balance group-hover:underline group-hover:underline-offset-4">
+                      {row.title}
+                    </Link>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                      <Chip tone={row.status}>{copy.statuses[row.status]}</Chip>
+                      {row.topic && <Chip>{topics[row.topic] ?? row.topic}</Chip>}
+                      {row.field && <Chip>{row.field}</Chip>}
+                      {row.test && <Chip>{copy.test}</Chip>}
+                      {row.source === "community" && <Chip>{copy.community}</Chip>}
+                      {row.parent && <span className="ms-1">{copy.pieceOf.replace("{title}", titleOf(row.parent))}</span>}
+                      {row.pieces.total > 0 && (
+                        <span className="ms-1 font-semibold text-litmus">
+                          {copy.pieces.replace("{proved}", String(row.pieces.proved)).replace("{total}", String(row.pieces.total))}
+                        </span>
+                      )}
+                      {/* The numbers, folded under the title where their columns are hidden. */}
+                      {live && (
+                        <span className={`ms-1 ${compact ? "" : "md:hidden"}`}>
+                          {copy.columns.answers} {count(row.answers)} · {copy.columns.votes} {count(row.votes)}
+                          {row.bountyCents > 0 && <span className="font-semibold text-proved"> · {money(row.bountyCents)}</span>}
+                        </span>
+                      )}
+                    </p>
+                    {showSummary && <p className="mt-1.5 truncate text-sm text-muted-foreground max-sm:hidden">{row.summary}</p>}
+                  </div>
+                </div>
               </td>
               <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.answers)}</td>
               <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.votes)}</td>
@@ -98,5 +94,25 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
         })}
       </tbody>
     </table>
+  );
+}
+
+const chipTones: Record<RowStatus, string> = {
+  open: "border-litmus/40 bg-litmus-soft text-litmus",
+  proved: "border-proved/40 bg-proved-soft text-proved",
+  refuted: "border-refuted/40 bg-refuted-soft text-refuted",
+  stated: "border-dashed border-muted-foreground/60 text-muted-foreground",
+};
+
+/** A small label in the row's line of facts: the status (coloured), then topic, field and kind (plain). */
+function Chip({ tone, children }: { tone?: RowStatus; children: React.ReactNode }) {
+  return (
+    <span
+      className={`inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 leading-4 font-medium whitespace-nowrap ${
+        tone ? `font-semibold ${chipTones[tone]}` : "border-line bg-band text-muted-foreground"
+      }`}
+    >
+      {children}
+    </span>
   );
 }

@@ -4,6 +4,7 @@ export { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 export { Badge } from "./ui/badge";
 export { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 export { Button } from "./ui/button";
+export { Input } from "./ui/input";
 export {
   DropdownMenu,
   DropdownMenuContent,

@@ -228,7 +228,8 @@
         "page": "Page {page}",
         "current": "Page {page}, current page"
       },
-      "fetched": "Read on {date}."
+      "fetched": "Read on {date}.",
+      "clearSearch": "Clear the search"
     }
   },
   "problem": {

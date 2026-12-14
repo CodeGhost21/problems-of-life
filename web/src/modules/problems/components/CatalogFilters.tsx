@@ -1,9 +1,11 @@
-// The filter bar over the problem table. A plain GET form: without JavaScript the search button sends
-// it and lands on the same URL this pushes. Any change starts again from page one.
+// The filter bar over the problem table: a search that narrows as you type, then one select per facet
+// (each choice says how many rows it leaves) and the sort. shadcn's Input and Select (Radix). Every
+// change writes the URL, so a filtered list can be shared, and starts again from page one.
 
-import { Search } from "lucide-react";
-import type { ChangeEvent, FormEvent } from "react";
+import { ArrowUpDown, Search, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
+import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
 import { any, toCatalogSearch, type CatalogFacets, type CatalogQuery, type CatalogSort } from "../lib/catalog";
 import type { CatalogCopy } from "./ProblemTable";
 
@@ -19,97 +21,146 @@ interface CatalogFiltersProps {
 
 type Choice = { value: string; count: number };
 
+/** How long typing pauses before the list follows it. */
+export const SEARCH_DELAY_MS = 250;
+
 export function CatalogFilters({ query, facets, narrowed, action, copy, topics }: CatalogFiltersProps) {
   const navigate = useNavigate();
-  const go = (patch: Partial<CatalogQuery>) => navigate(action + toCatalogSearch({ ...query, ...patch, page: 1 }), { preventScrollReset: true });
+  const go = (patch: Partial<CatalogQuery>, replace = false) =>
+    navigate(action + toCatalogSearch({ ...query, ...patch, page: 1 }), { preventScrollReset: true, replace });
+
+  // The box keeps what was typed; the URL follows it after a pause. When the URL changes some other way
+  // (Clear filters, back), the box follows the URL.
+  const [text, setText] = useState(query.q);
+  const [seen, setSeen] = useState(query.q);
+  if (seen !== query.q) {
+    setSeen(query.q);
+    if (text.trim() !== query.q) setText(query.q);
+  }
+  useEffect(() => {
+    const q = text.trim();
+    if (q === query.q) return;
+    const id = setTimeout(() => go({ q }, true), SEARCH_DELAY_MS);
+    return () => clearTimeout(id);
+    // go is rebuilt each render from query; the text is what this waits on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, query.q]);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    go({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
+    go({ q: text.trim() });
   };
-  const pick = (name: keyof CatalogQuery) => (event: ChangeEvent<HTMLSelectElement>) => go({ [name]: event.target.value } as Partial<CatalogQuery>);
   // A filter with one value and "All" narrows nothing: it stays hidden until the data gives it work.
   const worth = (choices: Choice[]) => choices.length > 2;
+  const sorts = (Object.keys(copy.sorts) as CatalogSort[]).map((value) => ({ value, count: -1 }));
 
   return (
-    <form method="get" action={action} onSubmit={onSubmit} role="search" aria-label={copy.legend}>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <label className="w-full text-sm">
-          <span className="sr-only">{copy.search}</span>
-          <span className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-surface px-3 focus-within:border-litmus">
-            <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query.q}
-              key={query.q}
-              placeholder={copy.searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-muted-foreground"
-            />
-          </span>
-        </label>
-        {worth(facets.status) && (
-          <Select name="status" label={copy.status} value={query.status} choices={facets.status} labels={copy.statuses} anyLabel={copy.any} onChange={pick("status")} />
+    <div role="search" aria-label={copy.legend} className="space-y-3">
+      <form onSubmit={onSubmit} className="relative">
+        <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          name="q"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          aria-label={copy.search}
+          placeholder={copy.searchPlaceholder}
+          className="h-12 rounded-xl border-line bg-surface ps-12 pe-12 text-base md:text-base dark:bg-surface [&::-webkit-search-cancel-button]:hidden"
+        />
+        {text && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={copy.clearSearch}
+            onClick={() => setText("")}
+            className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded-lg text-muted-foreground"
+          >
+            <X aria-hidden />
+          </Button>
         )}
-        {worth(facets.topic) && <Select name="topic" label={copy.topic} value={query.topic} choices={facets.topic} labels={topics} anyLabel={copy.any} onChange={pick("topic")} />}
+      </form>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {worth(facets.status) && (
+          <FacetSelect label={copy.status} value={query.status} choices={facets.status} labels={copy.statuses} anyLabel={copy.any} onPick={(status) => go({ status } as Partial<CatalogQuery>)} />
+        )}
+        {worth(facets.topic) && (
+          <FacetSelect label={copy.topic} value={query.topic} choices={facets.topic} labels={topics} anyLabel={copy.any} onPick={(topic) => go({ topic } as Partial<CatalogQuery>)} />
+        )}
         {worth(facets.source) && (
-          <Select name="source" label={copy.source} value={query.source} choices={facets.source} labels={copy.sources} anyLabel={copy.any} onChange={pick("source")} />
+          <FacetSelect label={copy.source} value={query.source} choices={facets.source} labels={copy.sources} anyLabel={copy.any} onPick={(source) => go({ source } as Partial<CatalogQuery>)} />
         )}
         {facets.shape[2].count > 0 && (
-          <Select name="shape" label={copy.shape} value={query.shape} choices={facets.shape} labels={copy.shapes} anyLabel={copy.shapes.all} onChange={pick("shape")} />
+          <FacetSelect label={copy.shape} value={query.shape} choices={facets.shape} labels={copy.shapes} anyLabel={copy.shapes.all} onPick={(shape) => go({ shape } as Partial<CatalogQuery>)} />
         )}
-        <Select
-          name="sort"
-          label={copy.sort}
-          value={query.sort}
-          choices={(Object.keys(copy.sorts) as CatalogSort[]).map((value) => ({ value, count: -1 }))}
-          labels={copy.sorts}
-          anyLabel={copy.any}
-          onChange={pick("sort")}
-        />
-        <noscript>
-          <button type="submit" className="min-h-11 rounded-md border border-line px-4 text-sm font-semibold">{copy.apply}</button>
-        </noscript>
         {narrowed && (
-          <Link to={action} className="min-h-11 py-3 text-sm text-proved underline underline-offset-4">
-            {copy.clear}
-          </Link>
+          <Button asChild variant="ghost" size="sm" className="rounded-full text-muted-foreground">
+            <Link to={action} preventScrollReset>
+              <X aria-hidden />
+              {copy.clear}
+            </Link>
+          </Button>
         )}
+        <div className="ms-auto">
+          <FacetSelect
+            label={copy.sort}
+            icon={<ArrowUpDown aria-hidden className="size-3.5" />}
+            value={query.sort}
+            choices={sorts}
+            labels={copy.sorts}
+            anyLabel={copy.any}
+            onPick={(sort) => go({ sort: sort as CatalogSort })}
+            align="end"
+          />
+        </div>
       </div>
-    </form>
+    </div>
   );
 }
 
-interface SelectProps {
-  name: string;
+interface FacetSelectProps {
   label: string;
   value: string;
   choices: Choice[];
   labels: Record<string, string>;
   anyLabel: string;
-  onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+  onPick: (value: string) => void;
+  icon?: React.ReactNode;
+  align?: "start" | "end";
 }
 
-/** One filter, with how many rows each choice would leave. The sort hides nothing, so it has no counts. */
-function Select({ name, label, value, choices, labels, anyLabel, onChange }: SelectProps) {
+/**
+ * One filter as a pill: its name, then the choice. The list beside each choice says how many rows it
+ * would leave; the sort hides nothing, so it has no counts. A filter that narrows the list is purple.
+ */
+function FacetSelect({ label, value, choices, labels, anyLabel, onPick, icon, align = "start" }: FacetSelectProps) {
+  const name = (v: string) => (v === any ? anyLabel : (labels[v] ?? v));
+  const active = value !== any && choices.some((c) => c.count >= 0);
   return (
-    <label className="text-sm max-sm:w-[calc(50%-0.5rem)]">
-      <span className="block text-muted-foreground">{label}</span>
-      <select
-        name={name}
-        value={value}
-        onChange={onChange}
-        className="mt-1 min-h-11 w-full rounded-md sm:w-auto sm:max-w-56 border border-line bg-surface px-2 text-sm focus:border-litmus focus:outline-none"
+    <Select value={value} onValueChange={onPick}>
+      <SelectTrigger
+        aria-label={`${label}: ${name(value)}`}
+        className={`h-10 rounded-full px-4 data-[size=default]:h-10 ${
+          active ? "border-litmus/60 bg-litmus-soft text-litmus dark:bg-litmus-soft dark:hover:bg-litmus-soft" : "border-line bg-surface dark:bg-surface"
+        }`}
       >
-        {choices.map((choice) => {
-          const text = choice.value === any ? anyLabel : (labels[choice.value] ?? choice.value);
-          return (
-            <option key={choice.value} value={choice.value}>
-              {choice.count < 0 ? text : `${text} (${choice.count})`}
-            </option>
-          );
-        })}
-      </select>
-    </label>
+        {icon}
+        <span className={active ? "" : "text-muted-foreground"}>{label}</span>
+        <SelectValue>
+          <span className="max-w-44 truncate font-semibold">{name(value)}</span>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent position="popper" align={align} className="min-w-56">
+        {choices.map((choice) => (
+          <SelectItem key={choice.value} value={choice.value} className="py-2">
+            <span className="flex w-full items-center justify-between gap-6">
+              <span>{name(choice.value)}</span>
+              {choice.count >= 0 && <span className="text-xs text-muted-foreground tabular-nums">{choice.count}</span>}
+            </span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

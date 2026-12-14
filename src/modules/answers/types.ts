@@ -55,8 +55,7 @@ export interface ProblemAnswers {
   problem: string;
   /** "open", "proved" (a first proof is final) or "proving" (a first proof waits on earlier answers). */
   state: "open" | "proved" | "proving";
-  /** A pol answer (its receipt number) or a merged pull request (its number). */
-  firstProof: { seq: number | null; pr: number | null; handle: string } | null;
+  firstProof: { seq: number; handle: string } | null;
   counts: { sent: number; waiting: number; proved: number };
   answers: AnswerRow[];
 }

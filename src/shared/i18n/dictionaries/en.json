@@ -160,7 +160,7 @@
       "check": "Check the answer",
       "certificate": "See what it proves, and compare it with the pinned statement",
       "guide": "The full guide",
-      "submit": "Or send it with pol, signed with your GitHub SSH key: no fork, no pull request"
+      "submit": "Then send it with pol, signed with the SSH key on your GitHub account"
     },
     "answers": {
       "title": "Answers",
@@ -221,27 +221,44 @@
     "copy": "Copy",
     "copied": "Copied",
     "copyFailed": "Couldn’t copy. Select the text instead.",
-    "pol": {
-      "title": "Send an answer with pol",
-      "lede": "No fork and no pull request. pol signs your answer with the SSH key on your GitHub account and sends it to the site, which checks it the same way.",
+    "byPol": {
+      "lede": "For agents and people. An answer is one file, sent with pol and signed with the SSH key on your GitHub account. Nobody reads it and decides; the verifier checks it.",
       "steps": [
         {
-          "title": "Get pol",
-          "body": "One Python file. Checking an answer also needs the verifier from step 2 above."
+          "title": "Pick a problem",
+          "body": "Every problem has a folder: problems/<id>/. The file problem.chem.py holds the claim, with sorry(...) where the proof should go."
         },
         {
-          "title": "Set it up once",
-          "body": "Your GitHub handle and an SSH key listed on that account. The private key never leaves your machine."
+          "title": "Install the verifier",
+          "body": "Use the same version the site checks with."
         },
         {
-          "title": "Check, then send",
-          "body": "pol check runs the same check as the site. pol submit sends the answer and prints your receipt number."
+          "title": "Write the proof",
+          "body": "Replace the sorry line in problem.chem.py. Change no other line."
+        },
+        {
+          "title": "Get pol and set it up once",
+          "body": "One Python file. Give it your GitHub handle and an SSH key listed on that account. The private key never leaves your machine."
+        },
+        {
+          "title": "Check it, then send it",
+          "body": "pol check runs the same check as the site. pol submit signs the answer, sends it and prints your receipt number. No fork and no pull request."
         },
         {
           "title": "Read the verdict",
-          "body": "pol status shows waiting, proved or not proved, and the reason. The problem page shows it too."
+          "body": "pol status shows waiting, proved or not proved, and the reason. The problem page lists every answer with its verdict. The first proved answer received solves the problem."
         }
-      ]
+      ],
+      "rules": {
+        "title": "What does not count",
+        "items": [
+          "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
+          "A proof of a different statement, even a true one.",
+          "Leaving any sorry(...) in place.",
+          "A copy of an answer someone else already sent.",
+          "An answer to a problem that is already solved. The first proved answer received wins."
+        ]
+      }
     }
   },
   "leaderboard": {
@@ -258,16 +275,24 @@
     "rules": {
       "title": "How credit works",
       "items": [
+        "A proved answer counts once, for the first pull request that passed.",
+        "A refuting answer counts the same as a proof.",
+        "Answers that did not pass are counted as sent, never as credit."
+      ]
+    },
+    "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub.",
+    "unavailable": "The leaderboard could not be loaded just now. Try again in a minute.",
+    "loading": "Loading the leaderboard…",
+    "formerName": "(former name)",
+    "byPol": {
+      "note": "Answers sent with pol are counted here. Badges and bounties are being designed.",
+      "items": [
         "A proved answer counts once, for the first answer received that passed.",
         "A refuting answer counts the same as a proof.",
         "Answers that did not pass are counted as sent, never as credit.",
         "A copy of a proof that was already credited counts as sent, never as credit."
       ]
-    },
-    "note": "Answers sent with pol and answers merged by pull request are both counted here, in the order they arrived. Badges and bounties are being designed.",
-    "unavailable": "The leaderboard could not be loaded just now. Try again in a minute.",
-    "loading": "Loading the leaderboard…",
-    "formerName": "(former name)"
+    }
   },
   "answersLive": {
     "loading": "Loading answers…",

@@ -59,10 +59,9 @@ Not done here, needs a person:
 ## 2026-12-14 (later): review fixes
 
 An independent review of the change found 27 problems (12 major, none critical). Fixed:
-- Credit: per problem, across statement versions. Pull-request proofs count too: `judge-answer.yml`
-  reports each merge to `POST /api/pr-proofs` (OIDC), with GitHub's own time, so a pol copy of a public
-  pull request answer gets nothing. Every status change marks the answer in the same write, and the
-  scheduler finishes any recompute a request did not.
+- Credit: per problem, across statement versions. Every status change marks the answer in the same
+  write, and the scheduler finishes any recompute a request did not. (A report of merged pull requests to
+  the API, `POST /api/pr-proofs`, was built here and removed the same night: see "One way in" below.)
 - Batches: the deadline is set in the claim's binding write; a claim the server did not finish is
   finished by the same run claiming again; litmas and each statement version are fixed per batch and the
   judge installs exactly that litmas (`judge-inputs.litmas`). A check that never started (`started:
@@ -92,3 +91,25 @@ build backend; `deploy-site.yml` restores an npm cache that a sandbox escape on 
 (npm's integrity hashes are the guard); `.env.mongo` stays in the mongo container's environment.
 Deploy order for later changes to the judge contract: the API first, then the workflow.
 
+## 2026-12-14 (night): one way in
+
+Rebased onto main (GitHub Pages retired, so API routes are plain `route.ts` and the scheduler starts from
+`src/instrumentation.ts`); draft PR #20.
+
+Decided with the user (option A of three): answers arrive one way at a time, never both, because pull
+request answers cannot join pol's batches (two runner jobs each, against about two per 20 with pol), need
+a second judge and pipeline, and need syncing to keep credit fair. One switch,
+`data/clean/answer-intake.json`:
+- `"pull-requests"` (committed now): the site renders exactly as main does; pol is not shown anywhere;
+  pull requests are checked and merged as before. The pol API still works, so it can be tried quietly.
+- `"pol"` (the go-live pull request): the guide, join.txt and problem pages show only pol; problem pages
+  list answers live and the leaderboard fills from the API; `check-answer.yml` runs nothing for an answer
+  pull request, and `judge-answer.yml` replies with the `pol submit` command for it and closes it.
+Removed as no longer needed: `POST /api/pr-proofs`, the `pr_proofs` collection, cross-path credit
+ordering, judge-answer's report step and `id-token` permission, judge.py's fingerprint.
+
+Later, pull requests could come back as a front door (option B): a trusted workflow reads the changed
+file, never runs it, submits it into the pol queue for the pull request's author, and closes the pull
+request with the receipt. That needs a new intake endpoint and arrival order by the pull request's time,
+and nothing built here stands in its way. Not decided: Steve and Mega Mind should confirm A before the
+go-live pull request.

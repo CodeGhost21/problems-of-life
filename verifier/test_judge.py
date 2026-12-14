@@ -7,7 +7,6 @@ the verdict. Fails loudly on the first wrong verdict.
 """
 
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -95,24 +94,13 @@ def main() -> None:
         expect("a real proof", test_proof, "proved", "exactly the pinned statement")
         assert test_proof["merge"] is False and "not merged" in test_proof["comment"], "a pipeline test was set to merge"
         print("ok  a pipeline test is proved but not merged")
-        # The fingerprint judge-answer.yml reports: the one batch_judge.py gives the same proof sent with pol.
-        printed = test_proof["results"][0].get("certFingerprint")
-        assert isinstance(printed, str) and re.fullmatch(r"[0-9a-f]{64}", printed), f"no fingerprint: {printed!r}"
-        from batch_judge import fingerprint  # noqa: E402  (HERE is on sys.path when run as a script)
-        data = json.loads((tmp / "case" / "answer" / PROBLEM / "proofs.json").read_text())
-        name = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
-        entry = next(one for one in data["theorems"] if one["name"] == name)
-        assert printed == fingerprint(data, entry), "the two judges give one proof two fingerprints"
-        print("ok  a proved verdict carries the certificate's fingerprint, the same as the batch judge gives")
         real = play("proof", tmp, [answer_file], kind=None)
         assert real["verdict"] == "proved" and real["merge"] is True, f"a real problem's proof was not set to merge: {real}"
         assert "merged automatically" in real["comment"]
-        assert real["results"][0]["certFingerprint"] == printed, "the same proof got another fingerprint"
         print("ok  a proof of a real problem is set to merge")
         failed = play("returns_true", tmp, [answer_file], kind=None)
         assert failed["merge"] is False, "a failed answer was set to merge"
-        assert "certFingerprint" not in failed["results"][0], "a failed answer has a fingerprint"
-        print("ok  a failed answer is never set to merge, and has no fingerprint")
+        print("ok  a failed answer is never set to merge")
         solved = play("proof", tmp, [answer_file], kind=None, solved=True)
         expect("already solved", solved, "failed", "already solved")
         assert solved["close"] is True and solved["merge"] is False and "is closed" in solved["comment"]

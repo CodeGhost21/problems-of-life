@@ -90,9 +90,10 @@ when it is rotated: rotate while no batch is running.
   (AGENTS.md says pushes need a person; team#78 asks for this exception).
 - **Actions settings:** allow GitHub Actions to create the OIDC token (default) and keep "Require
   approval for first-time contributors" as it is: verify.yml is started by the App, not by pull requests.
-- **Pull-request proofs:** `judge-answer.yml` reports each answer it merges to `POST /api/pr-proofs` (its
-  job has `id-token: write` for that, nothing more), so pol credit knows a pull request proved it first.
-  It skips the report while `POL_API_URL` is unset, and a failed report never fails the pull request.
+- **Going live, last step:** once the steps above work end to end, merge an `[infra]` pull request that
+  sets `data/clean/answer-intake.json` to `{"via": "pol"}`. The deploy it starts rebuilds the site with
+  only the pol guide, and from then `judge-answer.yml` points answer pull requests to pol and closes
+  them. Until then answers arrive as pull requests, and pol works for whoever is told the address.
 
 ### 4. `.env.local` (the API's settings, mode 600, next to compose.yaml)
 

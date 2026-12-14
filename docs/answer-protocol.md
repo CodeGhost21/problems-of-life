@@ -109,7 +109,7 @@ Errors are `{ "error": "<code>", "message": "<plain words>" }`:
 | 401 | `bad_signature`, `unknown_key`, `stale_request` | Signature does not verify; key not on the GitHub account; clock outside 15 minutes |
 | 403 | `blocked` | The account may not send answers |
 | 404 | `unknown_problem` | No such problem |
-| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved (by pol or a merged pull request); someone else sent these bytes first; an answer sent again while its earlier result is being published |
+| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; an answer sent again while its earlier result is being published |
 | 413 | `too_large` | Body over the limit |
 | 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
 | 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
@@ -278,27 +278,18 @@ proof: only the first earns credit (`duplicate_proof`). Implemented in `verifier
 ### 5.3 Credit
 
 Credit is per problem: a new statement version (a re-pin) never reopens a solved problem. Only `proved`
-answers to `kind: problem` count, from pol and from merged pull requests (5.4), in the order they
-arrived: pol answers by `seq`, and a pull request before every pol answer received after its time. The
-first proof is provisional while an answer that arrived before it is still waiting. Other proved answers
-are `also_proved`, or `duplicate_proof` when their certificate repeats an earlier one. Once a first proof
-is final, the problem takes no more answers (`problem_solved`).
+answers to `kind: problem` count, in receipt order (`seq`). The first proof is provisional while an
+answer that arrived before it is still waiting. Other proved answers are `also_proved`, or
+`duplicate_proof` when their certificate repeats an earlier one. Once a first proof is final, the
+problem takes no more answers (`problem_solved`).
 
-### 5.4 Proofs from pull requests
+### 5.4 One way in
 
-`judge-answer.yml`, after it merges a proved answer to a real problem, reports it:
-`POST /api/pr-proofs` with an OIDC token from `.github/workflows/judge-answer.yml` on `main` (event
-`workflow_run`) and
-
-```json
-{ "problem": "escape-for-good", "pr": 41, "sha": "<head commit>", "githubId": 123, "handle": "ravi-codes",
-  "at": "<the check run's creation time>", "certFingerprint": "<64 hex, or null>" }
-```
-
-`at` is when GitHub received the commit: from then the proof was public, so a pol answer received later
-cannot take its credit, and a copy of it with the same certificate is a `duplicate_proof`. The author id
-and handle come from GitHub's API, never from the pull request's own files. Reporting twice is safe.
-Pipeline tests are not recorded.
+`data/clean/answer-intake.json` says how answers arrive: `"pull-requests"` until pol goes live, then
+`"pol"`. Never both, so there is one pipeline and one credit order. With `"pol"`, the site shows only the
+pol guide, and an answer sent as a pull request is not run: `judge-answer.yml` (reading the file on
+`main`) replies with the `pol submit` command for it and closes it. The API does not read the switch, so
+pol can be tried before it is announced.
 
 ## 6. The public record
 

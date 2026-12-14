@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCredits, orderProofs, type ProofEntry } from "./credits";
+import { computeCredits, type ProofEntry } from "./credits";
 import { parseManifest } from "./manifest";
 import { pickBatch, runsWanted, type Candidate } from "./batches";
 import { normalStatement, statementSha256 } from "./catalog";
@@ -61,63 +61,27 @@ describe("normalStatement", () => {
 });
 
 describe("computeCredits", () => {
-  const pol = (id: string, seq: number, at: number, fp: string | null = null): ProofEntry => ({
-    source: "pol", id, at, seq, pr: null, githubId: seq, handle: id, certFingerprint: fp,
-  });
-  const pr = (id: string, number: number, at: number, fp: string | null = null): ProofEntry => ({
-    source: "pr", id, at, seq: null, pr: number, githubId: 1000 + number, handle: id, certFingerprint: fp,
-  });
+  const a = (id: string, seq: number, fp: string | null = null): ProofEntry => ({ id, seq, at: seq * 1000, githubId: seq, handle: id, certFingerprint: fp });
 
   it("gives the first proof to the earliest receipt, not the earliest verdict", () => {
-    const out = computeCredits("problem", [pol("late", 5, 500, "f2"), pol("early", 2, 200, "f1")]);
+    const out = computeCredits("problem", [a("late", 5, "f2"), a("early", 2, "f1")]);
     expect(out.credits.get("early")).toBe("first_proof");
     expect(out.credits.get("late")).toBe("also_proved");
     expect(out.firstProof?.id).toBe("early");
   });
 
-  it("orders pol answers by receipt number even when their times disagree by a moment", () => {
-    const out = computeCredits("problem", [pol("second", 11, 100, "f2"), pol("first", 10, 101, "f1")]);
-    expect(out.firstProof?.id).toBe("first");
-  });
-
   it("gives copies of a certificate no credit", () => {
-    const out = computeCredits("problem", [pol("one", 1, 1, "same"), pol("copy", 2, 2, "same"), pol("other", 3, 3, "diff")]);
+    const out = computeCredits("problem", [a("one", 1, "same"), a("copy", 2, "same"), a("other", 3, "diff")]);
     expect(out.credits.get("copy")).toBe("duplicate_proof");
     expect(out.credits.get("other")).toBe("also_proved");
     expect(out.provedCount).toBe(2);
   });
 
-  it("lets a pull request proof that was public first win over a later pol copy", () => {
-    const out = computeCredits("problem", [pol("copier", 7, 2_000, "same"), pr("pr-12", 12, 1_000, "same")]);
-    expect(out.firstProof?.source).toBe("pr");
-    expect(out.firstProof?.pr).toBe(12);
-    expect(out.credits.get("copier")).toBe("duplicate_proof");
-    expect(out.provedCount).toBe(1);
-  });
-
-  it("keeps an earlier pol proof first when a pull request came later", () => {
-    const out = computeCredits("problem", [pr("pr-3", 3, 5_000), pol("early", 1, 1_000, "f")]);
-    expect(out.firstProof?.id).toBe("early");
-    expect(out.credits.get("early")).toBe("first_proof");
-    expect(out.provedCount).toBe(2);
-  });
-
   it("never credits a pipeline test", () => {
-    const out = computeCredits("pipeline-test", [pol("p", 1, 1, "f"), pol("q", 2, 2, "f")]);
+    const out = computeCredits("pipeline-test", [a("p", 1, "f"), a("q", 2, "f")]);
     expect(out.credits.get("p")).toBe("pipeline_test");
     expect(out.credits.get("q")).toBe("pipeline_test");
     expect(out.firstProof).toBeNull();
-  });
-});
-
-describe("orderProofs", () => {
-  it("puts a pull request before every pol answer that arrived after it", () => {
-    const ordered = orderProofs([
-      { source: "pol", id: "a", at: 100, seq: 1, pr: null, githubId: 1, handle: "a", certFingerprint: null },
-      { source: "pol", id: "c", at: 300, seq: 2, pr: null, githubId: 3, handle: "c", certFingerprint: null },
-      { source: "pr", id: "b", at: 200, seq: null, pr: 9, githubId: 2, handle: "b", certFingerprint: null },
-    ]);
-    expect(ordered.map((p) => p.id)).toEqual(["a", "b", "c"]);
   });
 });
 

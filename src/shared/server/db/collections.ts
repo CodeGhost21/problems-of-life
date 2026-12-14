@@ -171,13 +171,11 @@ export interface ProblemVersionDoc {
 }
 
 export interface FirstProof {
-  source: "pol" | "pr";
-  id: string; // submission id, or the pull request proof's id
-  seq: number | null; // receipt number (pol)
-  pr: number | null; // pull request number (pr)
+  id: string; // submission id
+  seq: number; // receipt number
   githubId: number;
   handle: string;
-  at: Date; // when it arrived: pol receipt time, or when GitHub received the pull request's commit
+  at: Date; // when it arrived
 }
 
 /** Credit is per problem: a new statement version (a re-pin) never reopens a solved problem. */
@@ -189,20 +187,6 @@ export interface ProblemStateDoc {
   provisional: boolean; // an answer that arrived earlier is still waiting, so the first proof may change
   provedCount: number; // distinct proofs (copies of a certificate are not counted)
   updatedAt: Date;
-}
-
-/** A proved answer from the pull-request flow, reported by judge-answer.yml after it merged it. */
-export interface PrProofDoc {
-  _id: string; // `${pr}:${sha}`
-  problem: string;
-  pr: number;
-  sha: string;
-  githubId: number;
-  handle: string;
-  at: Date; // when GitHub received the commit (the check run's creation): public from then
-  certFingerprint: string | null;
-  reportedAt: Date;
-  creditedAt: Date | null; // set by the credit recompute that counted it
 }
 
 /** An answer file being written to storage: if no submission ends up using it, a sweep deletes it. */
@@ -248,7 +232,6 @@ export interface Collections {
   problemVersions: Collection<ProblemVersionDoc>;
   problemState: Collection<ProblemStateDoc>;
   settings: Collection<SettingDoc>;
-  prProofs: Collection<PrProofDoc>;
   uploads: Collection<UploadDoc>;
   keyCache: Collection<KeyCacheDoc>;
   runtime: Collection<RuntimeDoc>;
@@ -267,7 +250,6 @@ export function collectionsOf(database: Db): Collections {
     problemVersions: c<ProblemVersionDoc>("problem_versions"),
     problemState: c<ProblemStateDoc>("problem_state"),
     settings: c<SettingDoc>("settings"),
-    prProofs: c<PrProofDoc>("pr_proofs"),
     uploads: c<UploadDoc>("uploads"),
     keyCache: c<KeyCacheDoc>("key_cache"),
     runtime: c<RuntimeDoc>("runtime"),

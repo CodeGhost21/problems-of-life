@@ -66,8 +66,11 @@ scripts/dev/check-batch.sh                 # plays verify.yml and judge.yml for 
    deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
    request answers one problem and changes one file. Answers to a pipeline test are never merged.
 4. Once a problem is solved, Judge answer closes every other open answer to it, and closes any later
-   one with its verdict. It also tells the answers API (`POST /api/pr-proofs`), so an answer sent with
-   pol after the pull request was public cannot take its credit.
+   one with its verdict.
+
+This is how answers arrive until pol goes live. One switch, `data/clean/answer-intake.json`, changes
+that: set to `"pol"`, the site shows only the pol guide, and Judge answer replies to an answer pull
+request with the `pol submit` command for it and closes it without running anything.
 
 If Check answer fails on our side (a runner or a download, not the answer), Judge answer runs it again,
 twice at most, then sets the status to "error" for a maintainer. A pull request titled `[infra] ...`

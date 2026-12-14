@@ -14,7 +14,6 @@ permissions:
   actions: write     # to start the deploys: a merge with this token does not trigger them itself
   pull-requests: write
   statuses: write
-  id-token: write    # to tell the answers API, as this workflow, that a merged pull request proved a problem
 
 env:
   LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
@@ -89,8 +88,38 @@ jobs:
           if [ "$base" != "$DEFAULT_BRANCH" ]; then echo "Pull request #$pr is not into $DEFAULT_BRANCH." >&2; exit 1; fi
           echo "number=$pr" >> "$GITHUB_OUTPUT"
 
-      - name: Judge
+      # How answers arrive: data/clean/answer-intake.json as the default branch has it (checked out above;
+      # the pull request's own copy is never read). Once it says "pol", answers come in with pol only.
+      - name: How answers arrive
         if: steps.pr.outputs.number != ''
+        id: intake
+        run: echo "via=$(jq -r '.via // "pull-requests"' data/clean/answer-intake.json 2>/dev/null || echo pull-requests)" >> "$GITHUB_OUTPUT"
+
+      - name: Point the answer to pol
+        if: steps.intake.outputs.via == 'pol'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+            | sed -n 's|^problems/\([a-z0-9][a-z0-9-]*\)/problem\.chem\.py$|\1|p' | head -n 1)
+          [ -n "$id" ] || id="<problem id>"
+          {
+            echo "### Send this answer with pol"
+            echo
+            echo "Answers now arrive with pol, not as pull requests: no fork, and the file stays private until it is judged. Nothing in this pull request was run."
+            echo
+            echo "Send the same file with:"
+            echo
+            echo '```'
+            echo "python3 pol.py submit $id problems/$id/problem.chem.py"
+            echo '```'
+            echo
+            echo "How to get pol and set it up once: https://problemsoflife.xyz/en/join"
+          } > comment.md
+          gh pr close "$PR" --repo "$REPO" --comment "$(cat comment.md)"
+
+      - name: Judge
+        if: steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         id: judge
         run: |
           gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
@@ -103,7 +132,7 @@ jobs:
           cat comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report on the pull request
-        if: always() && steps.pr.outputs.number != ''
+        if: always() && steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         env:
           PR: ${{ steps.pr.outputs.number }}
           CODE: ${{ steps.judge.outputs.code }}
@@ -123,7 +152,6 @@ jobs:
           fi
 
       - name: Merge a proved answer
-        id: merge
         if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'
         env:
           PR: ${{ steps.pr.outputs.number }}
@@ -136,57 +164,8 @@ jobs:
             exit 1
           fi
           echo "Merged #$PR."
-          echo "merged=true" >> "$GITHUB_OUTPUT"
           # A merge with this job's token starts no push workflows, so start the deploy by hand.
           gh workflow run deploy-server.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"
-
-      # pol credit (docs/answer-protocol.md 5.3) must know that a pull request proved this problem, and
-      # when. The author comes from GitHub, never from the untrusted artifact. Skipped until POL_API_URL
-      # is set, and it never fails the pull-request flow: the merge stands either way.
-      - name: Report the proof to the answers API
-        if: ${{ !cancelled() && steps.merge.outputs.merged == 'true' && vars.POL_API_URL != '' }}
-        continue-on-error: true
-        env:
-          API: ${{ vars.POL_API_URL }}
-          AUDIENCE: ${{ vars.POL_OIDC_AUDIENCE || 'problems-of-life' }}
-          PR: ${{ steps.pr.outputs.number }}
-          AT: ${{ github.event.workflow_run.created_at }}
-        run: |
-          set -euo pipefail
-          [[ "$API" =~ ^https://[a-z0-9.-]+$ ]] || { echo "POL_API_URL is not https://<host>." >&2; exit 1; }
-          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "The head commit is not 40 hex characters." >&2; exit 1; }
-          problem=$(jq -r '.results[0].problem // empty' verdict.json)
-          [[ "$problem" =~ ^[a-z0-9][a-z0-9-]{0,63}$ ]] || { echo "The verdict names no problem id." >&2; exit 1; }
-          fingerprint=$(jq -r '.results[0].certFingerprint // empty' verdict.json)
-          [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]] || fingerprint=""
-          author=$(gh api "repos/$REPO/pulls/$PR" --jq '"\(.number) \(.user.id) \(.user.login)"')
-          read -r number github_id handle <<< "$author"
-          [[ "$number" =~ ^[0-9]+$ && "$github_id" =~ ^[0-9]+$ && -n "$handle" ]] || { echo "GitHub gave no author." >&2; exit 1; }
-          body=$(jq -cn --arg problem "$problem" --argjson pr "$number" --arg sha "$HEAD_SHA" \
-            --argjson githubId "$github_id" --arg handle "$handle" --arg at "$AT" --arg fingerprint "$fingerprint" \
-            '{problem: $problem, pr: $pr, sha: $sha, githubId: $githubId, handle: $handle, at: $at}
-             + if $fingerprint == "" then {} else {certFingerprint: $fingerprint} end')
-          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -er .value)
-          echo "::add-mask::$token"
-          # The first try, then up to 3 more after no answer or a 5xx.
-          for try in 1 2 3 4; do
-            code=$(curl -sS --connect-timeout 10 --max-time 30 -o "$RUNNER_TEMP/pr-proof.json" -w '%{http_code}' \
-              -X POST "$API/api/pr-proofs" -H "authorization: Bearer $token" -H 'content-type: application/json' \
-              --data-binary "$body") || code=000
-            if [[ "$code" =~ ^2[0-9][0-9]$ ]]; then
-              echo "The answers API has the proof of $problem by #$number."
-              exit 0
-            fi
-            if [[ ! "$code" =~ ^(000|5[0-9][0-9])$ ]]; then
-              error=$(jq -r '.error // empty' "$RUNNER_TEMP/pr-proof.json" 2>/dev/null || true)
-              echo "The answers API refused the proof: HTTP $code${error:+ ($error)}." >&2
-              exit 1
-            fi
-            if [ "$try" -lt 4 ]; then sleep $((5 * try)); fi
-          done
-          echo "The answers API did not take the proof after 4 tries (last: HTTP $code)." >&2
-          exit 1
 
       - name: Close other answers to the solved problem
         if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'

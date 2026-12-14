@@ -87,22 +87,6 @@ const validators: Record<string, Document> = {
       verdicts: num,
     },
   },
-  pr_proofs: {
-    bsonType: "object",
-    required: ["_id", "problem", "pr", "sha", "githubId", "handle", "at", "certFingerprint", "reportedAt", "creditedAt"],
-    properties: {
-      _id: str,
-      problem: { bsonType: "string", pattern: "^[a-z0-9][a-z0-9-]{0,62}$" },
-      pr: num,
-      sha: { bsonType: "string", pattern: "^[0-9a-f]{40}$" },
-      githubId: num,
-      handle: str,
-      at: date,
-      certFingerprint: { bsonType: ["string", "null"], pattern: "^[0-9a-f]{64}$" },
-      reportedAt: date,
-      creditedAt: nullable(date),
-    },
-  },
   uploads: {
     bsonType: "object",
     required: ["_id", "sha256", "key", "at"],
@@ -149,18 +133,13 @@ const indexes: Record<string, IndexDescription[]> = {
   ledger_files: [{ key: { state: 1, _id: 1 }, name: "by_state" }],
   problem_versions: [{ key: { problem: 1 }, name: "by_problem" }],
   problem_state: [{ key: { "firstProof.githubId": 1 }, name: "by_first_prover" }],
-  pr_proofs: [
-    { key: { problem: 1, at: 1 }, name: "by_problem" },
-    { key: { githubId: 1 }, name: "by_user" },
-    { key: { creditedAt: 1, reportedAt: 1 }, name: "uncredited" },
-  ],
   uploads: [{ key: { at: 1 }, name: "by_age" }],
   key_cache: [{ key: { expiresAt: 1 }, name: "expire", expireAfterSeconds: 0 }],
 };
 
 const allCollections = [
   "users", "submissions", "batches", "quotas", "counters", "locks", "ledger_files",
-  "problem_versions", "problem_state", "settings", "pr_proofs", "uploads", "key_cache", "runtime",
+  "problem_versions", "problem_state", "settings", "uploads", "key_cache", "runtime",
 ];
 
 export async function ensureSchema(database: Db): Promise<void> {

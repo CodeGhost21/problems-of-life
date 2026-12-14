@@ -379,48 +379,6 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
     expect((await submit(body("alice", "alice", "escape-for-good", variant(50)))).code).toBe("identical_to_an_earlier_answer");
   });
 
-  it("gives the first proof to a pull request that was public before a pol copy", async () => {
-    const id = "pr-race";
-    mkdirSync(path.join(tmp, "problems", id), { recursive: true });
-    for (const f of ["problem.chem.py", "statement.txt"]) copyFileSync(path.join(repo, "problems/escape-for-good", f), path.join(tmp, "problems", id, f));
-    const meta = JSON.parse(readFileSync(path.join(repo, "problems/escape-for-good/problem.json"), "utf8"));
-    writeFileSync(path.join(tmp, "problems", id, "problem.json"), JSON.stringify({ ...meta, kind: "problem" }));
-    (await import("./lib/catalog")).resetCatalogForTests();
-
-    const copy = await submit(body("bob", "bob", id, variant(60)));
-    expect(copy.status).toBe(202);
-    const fp = "d".repeat(64);
-    const report = { problem: id, pr: 77, sha: "e".repeat(40), githubId: 5005, handle: "carol", at: new Date(Date.now() - 60_000).toISOString(), certFingerprint: fp };
-    expect(await server.recordPrProof(dev, report)).toEqual({ recorded: true, problem: id });
-    expect(await server.recordPrProof(dev, report)).toEqual({ recorded: true, problem: id });
-    expect(await server.recordPrProof(dev, { ...report, problem: "escape-for-good", pr: 78 })).toEqual({ recorded: false, problem: "escape-for-good" });
-    await expect(server.recordPrProof(dev, { ...report, pr: 79, at: new Date(Date.now() - 40 * 86_400_000).toISOString() })).rejects.toMatchObject({ code: "bad_request" });
-
-    // The pol copy is judged proved, with the same certificate: the pull request keeps the credit.
-    const { collections } = await import("@/shared/server/db/collections");
-    const { dispatchTick } = await import("./lib/batches");
-    const c = await collections();
-    await unpause();
-    // Earlier tests left an answer marked to run alone, which would take this batch: not what is tested here.
-    await c.submissions.updateMany({ status: "pending" }, { $set: { queuedAt: new Date(Date.now() - 120_000), isolate: false } });
-    await dispatchTick();
-    const claim = await server.claimBatch(dev, "next");
-    const mine = claim.answers.find((a) => a.id === copy.id)!;
-    expect(mine).toBeDefined();
-    await server.applyVerdicts(dev, claim.batchId!, { verdicts: [{ id: copy.id!, attempt: mine.attempt, result: "proved", reason: "ok", certFingerprint: fp }] });
-    expect((await server.submissionStatus(copy.id!)).credit?.kind).toBe("duplicate_proof");
-    expect((await c.prProofs.findOne({ _id: `77:${"e".repeat(40)}` }))?.creditedAt).toBeInstanceOf(Date);
-    const answers = await server.problemAnswers(id);
-    expect(answers.firstProof).toEqual({ seq: null, pr: 77, handle: "carol" });
-    expect(answers.state).toBe("proved");
-    expect((await submit(body("alice", "alice", id, variant(61)))).code).toBe("problem_solved");
-
-    const { computeLeaderboard } = await import("./lib/views");
-    const rows = await computeLeaderboard();
-    expect(rows.find((r) => r.githubId === 5005)).toMatchObject({ handle: "carol", firstProofs: 1, proved: 1 });
-    expect(rows.find((r) => r.githubId === 1002)?.firstProofs ?? 0).toBe(0);
-  });
-
   it("finishes a credit recompute that a failed request left undone", async () => {
     const { collections } = await import("@/shared/server/db/collections");
     const { creditTick } = await import("./lib/credits");

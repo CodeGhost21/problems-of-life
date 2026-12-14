@@ -8,8 +8,7 @@ Usage:
   python verifier/judge.py --files changed.txt --answer answer/ --out verdict.json --comment comment.md
 
 Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details, and "merge" says
-whether the trusted job may merge it. A proved answer's result carries its certificate's fingerprint
-(docs/answer-protocol.md 5.2, the same as batch_judge.py gives), so the same proof sent both ways is spotted.
+whether the trusted job may merge it.
 Needs only the standard library and `chemlean.certificates` from the pinned litmas install.
 """
 
@@ -88,7 +87,7 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     # The answer wrote proofs.json itself, so its printed text is trusted only if nothing in it could
     # imitate the pinned statement: plain names, no control characters, and every statement it shows
     # concludes something. Same rule as batch_judge.py (imported here, since that module imports this one).
-    from batch_judge import distrust, fingerprint
+    from batch_judge import distrust
 
     try:
         pairs = list(zip(data["theorems"], checked.theorems, strict=True))
@@ -99,26 +98,20 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
         if theorem == name and (why := distrust(theorem, data, entry, shown)):
             result["reason"] = why
             return result
-    found = [(render(theorem, shown), entry) for entry, (theorem, shown) in pairs if theorem == name]
+    found = [render(theorem, shown) for theorem, shown in checked.theorems if theorem == name]
     if not found:
         result["reason"] = (
             f"The proofs file has no theorem named {name!r}. The answer must prove it for every case, "
             "with unknowns, so that its proof can be written down. A theorem that only returns True shows nothing."
         )
         return result
-    proving = [entry for text, entry in found if normal(text) == pinned]
-    if not proving:
+    if not any(normal(text) == pinned for text in found):
         result["reason"] = "The proof is valid, but it proves a different statement from the one pinned for this problem."
-        result["proved"] = found[0][0]
+        result["proved"] = found[0]
         return result
 
     result["verdict"] = "proved"
     result["reason"] = "The certificate checks, and it proves exactly the pinned statement."
-    # The first theorem that proves it, as batch_judge.py picks. Only a note for the API: it never undoes a proof.
-    try:
-        result["certFingerprint"] = fingerprint(data, proving[0])
-    except Exception:  # Untrusted input that the checker took: a fingerprint that cannot be made is left out.
-        result["certFingerprint"] = None
     # A pipeline test stays open so the next test has something to prove.
     result["merge"] = meta.get("kind") != "pipeline-test"
     return result

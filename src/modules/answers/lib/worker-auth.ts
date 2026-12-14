@@ -10,8 +10,6 @@ import { ApiError, bearer } from "@/shared/server/http";
 export const CLAIM: WorkflowExpectation = { workflow: "verify.yml", events: ["workflow_dispatch"] };
 export const JUDGE: WorkflowExpectation = { workflow: "verify.yml", jobWorkflow: "judge.yml", events: ["workflow_dispatch"] };
 export const LEDGER: WorkflowExpectation = { workflow: "ledger.yml", events: ["schedule", "workflow_dispatch"] };
-// The trusted pull-request judge, reporting an answer it merged.
-export const PR_REPORT: WorkflowExpectation = { workflow: "judge-answer.yml", events: ["workflow_run"] };
 
 export async function authenticateWorker(request: Request, expected: WorkflowExpectation): Promise<WorkflowIdentity> {
   const token = bearer(request);

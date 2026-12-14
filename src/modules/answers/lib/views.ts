@@ -68,8 +68,7 @@ function cached<T>(ms: number, max = 2_000) {
 const answersCache = cached<ProblemAnswers>(10_000);
 const stateCache = cached<ProblemStateDoc | null>(10_000);
 
-const firstProofOf = (state: ProblemStateDoc | null) =>
-  state?.firstProof ? { seq: state.firstProof.seq, pr: state.firstProof.pr, handle: state.firstProof.handle } : null;
+const firstProofOf = (state: ProblemStateDoc | null) => (state?.firstProof ? { seq: state.firstProof.seq, handle: state.firstProof.handle } : null);
 
 function stateWord(problem: CatalogProblem, state: ProblemStateDoc | null): ProblemAnswers["state"] {
   if (problem.kind === "pipeline-test" || !state?.firstProof) return problem.openInRepo ? "open" : "proved";
@@ -146,12 +145,12 @@ const BOARD = "leaderboard";
 const BOARD_ROWS = 500;
 
 /**
- * Who proved what, from pol answers and merged pull requests, keyed by GitHub account id (handles can
- * change hands). Only real problems count. Run by the scheduler about once a minute.
+ * Who proved what, keyed by GitHub account id (handles can change hands). Only real problems count.
+ * Run by the scheduler about once a minute.
  */
 export async function computeLeaderboard(): Promise<LeaderboardRow[]> {
-  const { submissions, problemState, prProofs, users, runtime } = await collections();
-  const [firsts, polProofs, prProofsByUser] = await Promise.all([
+  const { submissions, problemState, users, runtime } = await collections();
+  const [firsts, proofs] = await Promise.all([
     problemState
       .aggregate<{ _id: number; n: number }>([
         { $match: { kind: "problem", provisional: false, firstProof: { $ne: null } } },
@@ -165,14 +164,8 @@ export async function computeLeaderboard(): Promise<LeaderboardRow[]> {
         { $group: { _id: "$githubId", n: { $sum: 1 }, firstAt: { $min: "$receivedAt" }, handle: { $last: "$handle" } } },
       ])
       .toArray(),
-    prProofs
-      .aggregate<{ _id: number; n: number; firstAt: Date; handle: string }>([
-        { $sort: { at: 1 } },
-        { $group: { _id: "$githubId", n: { $sum: 1 }, firstAt: { $min: "$at" }, handle: { $last: "$handle" } } },
-      ])
-      .toArray(),
   ]);
-  const ids = [...new Set([...firsts, ...polProofs, ...prProofsByUser].map((r) => r._id))];
+  const ids = [...new Set([...firsts, ...proofs].map((r) => r._id))];
   const [sent, accounts] = ids.length
     ? await Promise.all([
         submissions
@@ -183,24 +176,21 @@ export async function computeLeaderboard(): Promise<LeaderboardRow[]> {
     : [[], []];
   const by = <T extends { _id: number }>(rows: T[]) => new Map(rows.map((r) => [r._id, r]));
   const firstBy = by(firsts);
-  const polBy = by(polProofs);
-  const prBy = by(prProofsByUser);
+  const provedBy = by(proofs);
   const sentBy = by(sent);
   const accountBy = by(accounts);
   const rows = ids.map((githubId) => {
-    const pol = polBy.get(githubId);
-    const pr = prBy.get(githubId);
+    const mine = provedBy.get(githubId);
     const account = accountBy.get(githubId);
-    const proved = (pol?.n ?? 0) + (pr?.n ?? 0);
-    const firstAt = Math.min(pol?.firstAt.getTime() ?? Infinity, pr?.firstAt.getTime() ?? Infinity);
+    const proved = mine?.n ?? 0;
     return {
       githubId,
-      handle: account?.handle ?? pol?.handle ?? pr?.handle ?? String(githubId),
+      handle: account?.handle ?? mine?.handle ?? String(githubId),
       renamed: account ? account.handleLower === null : false,
       firstProofs: firstBy.get(githubId)?.n ?? 0,
       proved,
-      sent: Math.max((sentBy.get(githubId)?.n ?? 0) + (pr?.n ?? 0), proved),
-      firstAt,
+      sent: Math.max(sentBy.get(githubId)?.n ?? 0, proved),
+      firstAt: mine?.firstAt.getTime() ?? Infinity,
     };
   });
   rows.sort((a, b) => b.firstProofs - a.firstProofs || b.proved - a.proved || a.firstAt - b.firstAt || a.githubId - b.githubId);

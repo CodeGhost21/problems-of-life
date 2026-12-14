@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { polCommands } from "@/modules/answers";
+import { answerIntake } from "@/shared/answer-intake";
 import { Alert, AlertDescription, Badge, Command, LitmusStrip, StatusBadge } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -101,7 +102,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               ),
             )}
           </ol>
-          {problem.status === "open" && (
+          {answerIntake === "pol" && problem.status === "open" && (
             <div className="mt-5">
               <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
               <Command command={polCommands(problem.id).submit} labels={labels} />

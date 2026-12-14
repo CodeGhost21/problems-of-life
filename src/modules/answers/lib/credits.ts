@@ -1,113 +1,64 @@
 import "server-only";
 import type { AnyBulkWriteOperation } from "mongodb";
-import {
-  collections,
-  type CreditKind,
-  type FirstProof,
-  type PrProofDoc,
-  type ProblemKind,
-  type SubmissionDoc,
-} from "@/shared/server/db/collections";
+import { collections, type CreditKind, type FirstProof, type ProblemKind, type SubmissionDoc } from "@/shared/server/db/collections";
 import { withLeaseWaiting } from "@/shared/server/db/coordination";
 import { log } from "@/shared/server/log";
 import { catalogProblem } from "./catalog";
 
 // Credit (docs/answer-protocol.md 5.3) is per problem: a re-pinned statement never reopens a solved
-// problem. It is a pure function of the problem's proved answers, from pol and from merged pull
-// requests, in the order they arrived. Every write that changes an answer's status also marks it
-// (`creditDirtyAt`), and a reported pull request proof waits with `creditedAt: null`, so a recompute
-// that fails is finished by the scheduler: nothing is lost if a request dies half-way.
+// problem. It is a pure function of the problem's proved answers in receipt order. Every write that
+// changes an answer's status also marks it (`creditDirtyAt`), so a recompute that fails is finished by
+// the scheduler: nothing is lost if a request dies half-way.
 
 export interface ProofEntry {
-  source: "pol" | "pr";
   id: string;
-  /** When it arrived, in ms: the pol receipt time, or when GitHub received the pull request's commit. */
-  at: number;
-  seq: number | null;
-  pr: number | null;
+  seq: number; // receipt number: the order answers arrived in
+  at: number; // when it arrived, in ms
   githubId: number;
   handle: string;
   certFingerprint: string | null;
 }
 
 export interface CreditOutcome {
-  /** Credit for each proved pol answer, by id. Pull request proofs get theirs on GitHub. */
   credits: Map<string, CreditKind>;
   firstProof: ProofEntry | null;
   provedCount: number;
 }
 
-/**
- * Pol answers keep their receipt order; a pull request proof goes before every pol answer that arrived
- * after it. The first proof wins; a later answer with the same certificate is a copy.
- */
-export function orderProofs(proofs: ProofEntry[]): ProofEntry[] {
-  const pol = proofs.filter((p) => p.source === "pol").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  const prs = proofs.filter((p) => p.source === "pr").sort((a, b) => a.at - b.at || (a.pr ?? 0) - (b.pr ?? 0));
-  const ordered: ProofEntry[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < pol.length || j < prs.length) {
-    if (j < prs.length && (i >= pol.length || prs[j].at <= pol[i].at)) ordered.push(prs[j++]);
-    else ordered.push(pol[i++]);
-  }
-  return ordered;
-}
-
+/** The first proof by receipt order wins; a later answer with the same certificate is a copy. */
 export function computeCredits(kind: ProblemKind, proofs: ProofEntry[]): CreditOutcome {
   const credits = new Map<string, CreditKind>();
   if (kind === "pipeline-test") {
-    for (const p of proofs) if (p.source === "pol") credits.set(p.id, "pipeline_test");
+    for (const p of proofs) credits.set(p.id, "pipeline_test");
     return { credits, firstProof: null, provedCount: proofs.length };
   }
   const seen = new Set<string>();
   let firstProof: ProofEntry | null = null;
   let provedCount = 0;
-  for (const p of orderProofs(proofs)) {
+  for (const p of [...proofs].sort((a, b) => a.seq - b.seq)) {
     const fp = p.certFingerprint;
     if (fp && seen.has(fp)) {
-      if (p.source === "pol") credits.set(p.id, "duplicate_proof");
+      credits.set(p.id, "duplicate_proof");
       continue;
     }
     if (fp) seen.add(fp);
     provedCount += 1;
-    if (!firstProof) firstProof = p;
-    if (p.source === "pol") credits.set(p.id, firstProof === p ? "first_proof" : "also_proved");
+    firstProof ??= p;
+    credits.set(p.id, firstProof === p ? "first_proof" : "also_proved");
   }
   return { credits, firstProof, provedCount };
 }
 
-const polEntry = (d: Pick<SubmissionDoc, "_id" | "seq" | "receivedAt" | "githubId" | "handle" | "verdict">): ProofEntry => ({
-  source: "pol",
+const entry = (d: Pick<SubmissionDoc, "_id" | "seq" | "receivedAt" | "githubId" | "handle" | "verdict">): ProofEntry => ({
   id: d._id,
-  at: d.receivedAt.getTime(),
   seq: d.seq,
-  pr: null,
+  at: d.receivedAt.getTime(),
   githubId: d.githubId,
   handle: d.handle,
   certFingerprint: d.verdict?.certFingerprint ?? null,
 });
 
-const prEntry = (d: PrProofDoc): ProofEntry => ({
-  source: "pr",
-  id: d._id,
-  at: d.at.getTime(),
-  seq: null,
-  pr: d.pr,
-  githubId: d.githubId,
-  handle: d.handle,
-  certFingerprint: d.certFingerprint,
-});
-
-const toFirstProof = (p: ProofEntry): FirstProof => ({
-  source: p.source,
-  id: p.id,
-  seq: p.seq,
-  pr: p.pr,
-  githubId: p.githubId,
-  handle: p.handle,
-  at: new Date(p.at),
-});
+const toFirstProof = (p: ProofEntry): FirstProof => ({ id: p.id, seq: p.seq, githubId: p.githubId, handle: p.handle, at: new Date(p.at) });
 
 // App servers' clocks may differ by a little: a mark is cleared only if it is clearly older than the
 // recompute that saw it. A mark it did not see stays and costs one more recompute.
@@ -119,33 +70,30 @@ const CLOCK_MARGIN_MS = 5_000;
  */
 export interface Seen {
   answers?: { ids: string[]; at: Date };
-  prProofs?: string[];
 }
 
 /** Recomputes credit for one problem and stores what changed. Throws 503 "busy" if the lease stays taken. */
 export async function recomputeCredits(problem: string, seen: Seen = {}): Promise<void> {
   const started = Date.now();
   await withLeaseWaiting(`credits:${problem}`, 60_000, 20_000, async () => {
-    const { submissions, problemState, prProofs } = await collections();
-    const [proved, prs, sample] = await Promise.all([
+    const { submissions, problemState } = await collections();
+    const [proved, sample] = await Promise.all([
       submissions
         .find(
           { problem, status: "proved" },
           { projection: { _id: 1, seq: 1, receivedAt: 1, githubId: 1, handle: 1, kind: 1, "verdict.certFingerprint": 1, credit: 1 } },
         )
         .toArray(),
-      prProofs.find({ problem }).toArray(),
       submissions.findOne({ problem }, { projection: { kind: 1 } }),
     ]);
     const kind: ProblemKind = catalogProblem(problem)?.kind ?? sample?.kind ?? "problem";
-    const outcome = computeCredits(kind, [...proved.map(polEntry), ...prs.map(prEntry)]);
+    const outcome = computeCredits(kind, proved.map(entry));
 
     // The first proof is provisional while an answer that arrived before it still waits for its verdict.
     const first = outcome.firstProof;
     let provisional = false;
     if (first) {
-      const earlier = first.source === "pol" ? { seq: { $lt: first.seq ?? 0 } } : { receivedAt: { $lt: new Date(first.at) } };
-      provisional = (await submissions.countDocuments({ problem, status: { $in: ["pending", "claimed"] }, ...earlier }, { limit: 1 })) > 0;
+      provisional = (await submissions.countDocuments({ problem, status: { $in: ["pending", "claimed"] }, seq: { $lt: first.seq } }, { limit: 1 })) > 0;
     }
 
     const now = new Date();
@@ -176,23 +124,15 @@ export async function recomputeCredits(problem: string, seen: Seen = {}): Promis
     );
     const seenBefore = new Date(started - CLOCK_MARGIN_MS);
     const ownMarks = seen.answers?.ids.length ? [{ _id: { $in: seen.answers.ids }, creditDirtyAt: seen.answers.at }] : [];
-    const ownProofs = seen.prProofs?.length ? [{ _id: { $in: seen.prProofs } }] : [];
-    await Promise.all([
-      prProofs.updateMany({ problem, creditedAt: null, $or: [{ reportedAt: { $lte: seenBefore } }, ...ownProofs] }, { $set: { creditedAt: now } }),
-      submissions.updateMany({ problem, $or: [{ creditDirtyAt: { $lte: seenBefore } }, ...ownMarks] }, { $set: { creditDirtyAt: null } }),
-    ]);
+    await submissions.updateMany({ problem, $or: [{ creditDirtyAt: { $lte: seenBefore } }, ...ownMarks] }, { $set: { creditDirtyAt: null } });
   });
 }
 
 /** Finishes recomputes that did not happen where they should have (a request that died, a busy lease). */
 export async function creditTick(): Promise<number> {
-  const { submissions, prProofs } = await collections();
+  const { submissions } = await collections();
   const before = new Date(Date.now() - 30_000);
-  const [marked, reported] = await Promise.all([
-    submissions.distinct("problem", { creditDirtyAt: { $lt: before } }),
-    prProofs.distinct("problem", { creditedAt: null, reportedAt: { $lt: before } }),
-  ]);
-  const problems = [...new Set([...marked, ...reported])].slice(0, 50);
+  const problems = (await submissions.distinct("problem", { creditDirtyAt: { $lt: before } })).slice(0, 50);
   let done = 0;
   for (const problem of problems) {
     try {

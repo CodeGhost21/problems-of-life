@@ -11,9 +11,3 @@ export function polCommands(problemId = "<id>") {
     status: "python3 pol.py status <receipt>",
   };
 }
-
-/** Commands under each step of the join page's pol section, by step number (1-based). */
-export function polStepCommands(): Record<number, string[]> {
-  const c = polCommands();
-  return { 1: [c.download], 2: [c.setup], 3: [c.check, c.submit], 4: [c.status] };
-}

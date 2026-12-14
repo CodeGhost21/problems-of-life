@@ -33,7 +33,7 @@ export function llmsText(dict: Dictionary, locale: Locale): string {
   ];
   for (const p of open) {
     const tag = p.kind === "pipeline-test" ? ` (${dict.problems.kind["pipeline-test"]})` : "";
-    lines.push(`- [${p.title}](${page(`problems/${p.id}`)}): ${p.id}${tag}, problems/${p.id}/problem.chem.py`);
+    lines.push(`- [${p.title}](${page(`problems/${p.id}`)}): ${p.id}${tag}, problems/${p.id}/problem.totum.py`);
   }
   if (open.length === 0) lines.push(`- ${dict.problems.empty}`);
   lines.push(

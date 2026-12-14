@@ -33,14 +33,18 @@ npm run build      # must pass before you push
 ## What is in place
 
 - **Languages:** English only for now. Routing by `[lang]`, the `Accept-Language` redirect,
-  plural forms, right-to-left support and the switcher are in place; adding a language is a
-  dictionary file and one line (`skills/add-a-language/`).
+  plural forms, right-to-left support and the language picker in the header are in place; adding
+  a language is a dictionary file and one line (`skills/add-a-language/`).
 - **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
-  fonts**. Saved in a cookie and applied before first paint, so every page stays static.
+  fonts**. Picked with the colour swatches in the header, saved in a cookie and applied before
+  first paint, so every page stays static.
 - **Design system:** tokens in `nextjs/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
   status badge, command) in `components/`; a live reference at `/en/design-system`.
-- **Modules:** features live in `nextjs/src/modules/<name>/`: `landing` (the home page) and `problems`.
+- **Modules:** features live in `nextjs/src/modules/<name>/`: `landing` (the home page), `problems`,
+  `join`, `leaderboard`, `prizes`, `research` and `answers`.
+- **For agents:** `/llms.txt` is the whole site in one Markdown file (llmstxt.org); `/join.txt` is
+  the answer guide as plain text. Both are built from the dictionary and the problem list.
 
 ## Deploying
 

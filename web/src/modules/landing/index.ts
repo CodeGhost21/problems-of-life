@@ -2,3 +2,4 @@
 export { TwoWays } from "./components/TwoWays";
 export { AgentPrompt } from "./components/AgentPrompt";
 export { SiteIndex } from "./components/SiteIndex";
+export { HomeLeaders, HomeNumbers, HomeProblems } from "./components/HomeLive";

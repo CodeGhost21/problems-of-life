@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { SessionGreeting, SignedInOnly, useSession } from "@/modules/account";
 import { AdminPanel } from "@/modules/admin";
+import { PayoutsSection } from "@/modules/payouts";
 import { ProblemList, type Problem, type UpcomingProblem } from "@/modules/problems";
 import { answerIntake } from "@/shared/answer-intake";
 import { LitmusStrip, type Status } from "@/shared/design-system";
@@ -132,6 +133,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
                 <YourAnswers copy={copy.you} intake={answerIntake} />
               </div>
             </section>
+            <PayoutsSection copy={dict.payouts} locale={locale} className={card} />
             <section className={card}>
               <h2 className="font-display text-lg font-bold">{copy.next.title}</h2>
               <ul className="mt-4 space-y-4">

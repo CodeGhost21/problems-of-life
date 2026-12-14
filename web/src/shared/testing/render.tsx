@@ -73,3 +73,12 @@ export function fakeApi(handlers: Record<string, Handler>) {
     return handler(init);
   });
 }
+
+/** Picks an option in a native select the way React notices: set the value, then a change event. */
+export async function choose(element: Element | null, value: string): Promise<void> {
+  if (!(element instanceof HTMLSelectElement)) throw new Error("not a select");
+  await act(async () => {
+    element.value = value;
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}

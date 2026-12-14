@@ -1,7 +1,7 @@
 import { Command } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { getProblems, ProblemList } from "@/modules/problems";
+import { getProblems, ProblemShortList } from "@/modules/problems";
 import { guideCopy, stepCommands } from "../lib/join-text";
 
 interface JoinGuideProps {
@@ -52,7 +52,7 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
           <section>
             <h2 className="font-display text-xl font-bold">{copy.problemsTitle}</h2>
             <div className="mt-5">
-              <ProblemList problems={open} dict={dict} locale={locale} />
+              <ProblemShortList problems={open} dict={dict} locale={locale} />
             </div>
           </section>
           <section className="border-s-4 border-refuted ps-4">

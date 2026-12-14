@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import type { Problem, UpcomingProblem } from "../types";
+import {
+  blankCatalogQuery,
+  buildCatalog,
+  catalogFacets,
+  parseCatalogQuery,
+  pageWindow,
+  selectCatalog,
+  toCatalogSearch,
+  type LiveStats,
+} from "./catalog";
+
+const problem = (over: Partial<Problem> & Pick<Problem, "id">): Problem => ({
+  title: over.id,
+  topic: "physics",
+  kind: "problem",
+  status: "open",
+  theorem: "t",
+  proves: "",
+  doesNotProve: "",
+  source: "",
+  statement: "",
+  program: "",
+  parent: null,
+  gap: null,
+  plan: null,
+  reduction: null,
+  children: [],
+  pieces: { total: 0, proved: 0 },
+  ...over,
+});
+const stated = (id: string, over: Partial<UpcomingProblem> = {}): UpcomingProblem => ({
+  id,
+  title: id,
+  topic: "chemistry",
+  summary: `about ${id}`,
+  waitingOn: "",
+  link: "",
+  ...over,
+});
+const live = (id: string, over: Partial<LiveStats> = {}): LiveStats => ({
+  id,
+  kind: "repo",
+  title: id,
+  votes: 0,
+  bountyCents: 0,
+  answers: 0,
+  createdAt: "2026-12-01T00:00:00Z",
+  score: 0,
+  ...over,
+});
+
+const listed = [
+  problem({ id: "test", kind: "pipeline-test" }),
+  problem({ id: "proved-one", status: "proved" }),
+  problem({ id: "open-one", pieces: { total: 2, proved: 1 } }),
+  problem({ id: "piece-a", parent: "open-one", topic: "chemistry" }),
+];
+
+describe("the problem catalogue", () => {
+  it("lists real open problems first, then proved, pipeline tests, problems being stated and community ones", () => {
+    const rows = buildCatalog(listed, [stated("wiki-1"), stated("open-one")], [live("c-abc", { kind: "community", title: "Community" })]);
+    expect(rows.map((row) => row.id)).toEqual(["open-one", "piece-a", "proved-one", "test", "wiki-1", "c-abc"]);
+    expect(rows.find((row) => row.id === "c-abc")).toMatchObject({ source: "community", status: "stated" });
+  });
+
+  it("reads any URL without breaking, and writes back only what differs from the defaults", () => {
+    expect(parseCatalogQuery({})).toEqual(blankCatalogQuery);
+    expect(parseCatalogQuery({ status: "maybe", sort: "cheap", page: "-3", shape: "x" })).toEqual(blankCatalogQuery);
+    const query = parseCatalogQuery({ q: " escape ", status: "open", sort: "bounty", page: "3", shape: "pieces" });
+    expect(toCatalogSearch(query)).toBe("?q=escape&status=open&shape=pieces&sort=bounty&page=3");
+    expect(parseCatalogQuery(Object.fromEntries(new URLSearchParams(toCatalogSearch(query))))).toEqual(query);
+    expect(toCatalogSearch(blankCatalogQuery)).toBe("");
+  });
+
+  it("shows one page at a time and clamps a page past the end to the last one", () => {
+    const many = Array.from({ length: 60 }, (_, i) => problem({ id: `p${String(i).padStart(2, "0")}` }));
+    const rows = buildCatalog(many, [], null);
+    const second = selectCatalog(rows, { ...blankCatalogQuery, page: 2 });
+    expect(second).toMatchObject({ total: 60, page: 2, pages: 3, from: 26, to: 50 });
+    expect(second.rows).toHaveLength(25);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, page: 99 })).toMatchObject({ page: 3, from: 51, to: 60 });
+    expect(selectCatalog([], blankCatalogQuery)).toMatchObject({ total: 0, page: 1, pages: 1, from: 0, to: 0 });
+  });
+
+  it("sorts by the server's numbers when it has them, and keeps the built-in order for ties", () => {
+    const rows = buildCatalog(listed, [], [live("proved-one", { votes: 9, score: 5 }), live("test", { bountyCents: 5000, score: 1 })]);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "top" }).rows[0].id).toBe("proved-one");
+    expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "bounty" }).rows[0].id).toBe("test");
+    expect(selectCatalog(rows, blankCatalogQuery).rows.map((row) => row.id)).toEqual(["proved-one", "test", "open-one", "piece-a"]);
+    // With the API off, hot is the built-in order.
+    expect(selectCatalog(buildCatalog(listed, [], null), blankCatalogQuery).rows[0].id).toBe("open-one");
+  });
+
+  it("finds words in any order, ignoring case and accents, and narrows to whole problems or pieces", () => {
+    const rows = buildCatalog([...listed, problem({ id: "erdos", title: "Erdős on bodies" })], [], null);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, q: "BODIES erdos" }).rows.map((row) => row.id)).toEqual(["erdos"]);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, shape: "pieces" }).rows.map((row) => row.id)).toEqual(["piece-a"]);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, shape: "whole" }).total).toBe(4);
+  });
+
+  it("counts what each filter choice would show, and offers only values that exist", () => {
+    const rows = buildCatalog(listed, [stated("wiki-1")], null);
+    const facets = catalogFacets(rows, { ...blankCatalogQuery, status: "open" });
+    // The status filter's own counts ignore the status already picked.
+    expect(facets.status).toEqual([
+      { value: "all", count: 5 },
+      { value: "open", count: 3 },
+      { value: "proved", count: 1 },
+      { value: "stated", count: 1 },
+    ]);
+    expect(facets.topic.map((choice) => choice.value)).toEqual(["all", "physics", "chemistry"]);
+    expect(facets.shape).toEqual([
+      { value: "all", count: 3 },
+      { value: "whole", count: 2 },
+      { value: "pieces", count: 1 },
+    ]);
+  });
+
+  it("offers the first, last and nearby page numbers, with gaps marked", () => {
+    expect(pageWindow(1, 1)).toEqual([1]);
+    expect(pageWindow(5, 20)).toEqual([1, null, 4, 5, 6, null, 20]);
+    expect(pageWindow(3, 20)).toEqual([1, 2, 3, 4, null, 20]);
+    // A gap of one page shows that page rather than an ellipsis standing for it.
+    expect(pageWindow(1, 4)).toEqual([1, 2, 3, 4]);
+    expect(pageWindow(1, 9)).toEqual([1, 2, null, 9]);
+  });
+});

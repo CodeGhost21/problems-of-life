@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { SessionGreeting, SignedInOnly, useSession } from "@/modules/account";
 import { AdminPanel } from "@/modules/admin";
-import { ProblemList, type Problem, type UpcomingProblem } from "@/modules/problems";
+import { ProblemShortList, type Problem, type UpcomingProblem } from "@/modules/problems";
 import { answerIntake } from "@/shared/answer-intake";
 import { LitmusStrip, type Status } from "@/shared/design-system";
 import { plural, type Locale } from "@/shared/i18n";
@@ -79,7 +79,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <h2 className="font-display text-xl font-bold">{copy.open.title}</h2>
               <p className="mt-2 text-muted-foreground">{copy.open.lede}</p>
               <div className="mt-6">
-                <ProblemList problems={problems} dict={dict} locale={locale} />
+                <ProblemShortList problems={problems} dict={dict} locale={locale} />
               </div>
               <Link to={`/${locale}/problems`} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
                 {copy.open.all}

@@ -22,4 +22,5 @@ export { LitmusStrip } from "./components/LitmusStrip";
 export { CopyButton } from "./components/CopyButton";
 export { Command } from "./components/Command";
 export { CodeBlock } from "./components/CodeBlock";
-export { DiscordIcon, GitHubIcon, PythonIcon } from "./components/BrandIcons";
+export { Pager, type PagerCopy } from "./components/Pager";
+export { DiscordIcon, GitHubIcon, PythonIcon, XIcon } from "./components/BrandIcons";

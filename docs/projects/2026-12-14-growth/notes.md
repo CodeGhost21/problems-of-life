@@ -57,3 +57,21 @@ The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (br
   `TINY_TIERS`); the page lists them. Balances show at most two decimals (TINY has 6).
 - The admin payout form offers USDC on Solana first, by default. The leaderboard's wallet badge
   shortens a full address (first four and last four for Solana) if the server sends one.
+
+## 2026-12-14: Sponsor and Title plans, legal pages, traffic trend
+
+The site's half of branch `legal` in `tinyhumansai/pol-golang-backend` (`docs/plans/growth.md` section 5).
+
+- Plans are Sponsor ($1,000 a month, $9,000 a year) and Title sponsor (one slot, a month paid once,
+  from $20,000). Pro and Max are gone. The page starts on card, monthly; stablecoin may pay by the month.
+  The Title card reads `GET /api/sponsors/title` (Available now, Booked until <date>, or being booked),
+  and a 409 `title_taken` says someone went first. `TitleSponsorLine` puts "Presented by" under the
+  header on every page (SiteFrame's `presenter` slot).
+- `/:lang/terms` and `/:lang/privacy`: long text lives in the dictionary (`legal.terms`, `legal.privacy`,
+  one entry per section with `body`, `list`, `after`). The operator, governing law, contact email and
+  effective date live only in `web/src/modules/legal/lib/identity.ts`; the text says `{operator}`,
+  `{law}`, `{email}`. Linked from the footer, the login page and, as "All payments are final and
+  non-refundable. See the Terms.", the bounty and sponsor forms. In the sitemap and llms.txt.
+- Traffic trend on the sponsor page (`GET /api/stats/traffic?days=30|90`). The only source today is a
+  mock: the section then shows "Sample data" and "Live traffic numbers are coming soon." Never show
+  those numbers without the badge.

@@ -3,6 +3,7 @@ import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
+import { rankAnswers } from "../lib/rank-answers";
 import type { ProblemAnswers } from "../types";
 
 // The answers sent with pol to one problem, read from the API in the browser so the page itself stays
@@ -16,9 +17,6 @@ interface AnswersLiveProps {
   /** The login page, coming back here, for a vote that needs an account. */
   loginHref: string;
 }
-
-/** What an answer's vote is keyed on: its id when the server sends one, else its receipt number. */
-const voteId = (answer: { id?: string; seq: number }) => answer.id ?? String(answer.seq);
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: ProblemAnswers };
 
@@ -68,9 +66,9 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: A
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   return (
     <TableBody>
-      {state.data.answers.map((a) => {
+      {rankAnswers(state.data.answers).map((a) => {
         const credit = a.credit ? copy.credit[a.credit] : "";
-        const id = voteId(a);
+        const id = String(a.seq); // an answer's vote id is its receipt number
         const isVoted = voted.has(id);
         return (
           <TableRow key={a.seq} className="hover:bg-transparent">

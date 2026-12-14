@@ -49,10 +49,8 @@ export interface AnswerRow {
   status: AnswerStatus;
   credit: CreditKindName | null;
   provisional: boolean;
-  /** Upvotes (growth plan, section 2). Absent from servers older than votes. */
+  /** Upvotes (growth plan, section 2), voted on by the receipt number as a string. Absent from servers older than votes. */
   votes?: number;
-  /** The answer's id, if the server sends it. Votes use it, or the receipt number when it is absent. */
-  id?: string;
 }
 
 export interface ProblemAnswers {

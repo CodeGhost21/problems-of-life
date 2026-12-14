@@ -314,3 +314,16 @@ already there, pushes, then calls `POST /api/ledger/ack` with `{ "ledgerSeq": 7,
 The first line of each file names the previous file's SHA-256, so the files form a chain. Each entry's
 `checker` is the totum commit that answer was run and judged with (`null` when it could not be checked).
 An answer sent again after `error` gets a second entry with its new verdict.
+
+## 7. Votes and points on the read routes
+
+These fields are additions for the site (votes, bounties, wallets). The full contract is
+`docs/plans/growth.md` in `tinyhumansai/pol-golang-backend`. `pol` and the runners ignore them, and
+the site treats each as optional so an older server still works.
+
+- `GET /api/problems/:id/answers`: each row gains `votes` (a number). An answer's vote id is its
+  `seq` as a decimal string (`POST /api/votes` `{target: "answer", id: "7", up: true}`). The list stays
+  newest first; the site shows proved answers first, then by votes, then the earliest.
+- `GET /api/leaderboard`: each row gains `points`, `boost`, `wallet` (a short address or null) and
+  `tiny` (the TINY tier reached, or null). `?sort=points` orders by points; the default order is
+  unchanged.

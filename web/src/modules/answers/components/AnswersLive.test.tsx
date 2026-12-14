@@ -38,4 +38,18 @@ describe("AnswersLive", () => {
     const vote = fetch.mock.calls.find((c) => c[1]?.method === "POST");
     expect(JSON.parse(String(vote?.[1]?.body))).toEqual({ target: "answer", id: "7", up: true });
   });
+
+  it("shows proved answers first, then by votes, though the API sends newest first", async () => {
+    vi.stubGlobal("fetch", fakeApi({
+      "GET /api/problems/p/answers?limit=50": () => json(200, { ...answers, answers: [
+        { seq: 9, handle: "ana", receivedAt: "2026-12-14T11:00:00.000Z", status: "not_proved", credit: null, provisional: false, votes: 8 },
+        { seq: 7, handle: "ravi", receivedAt: "2026-12-14T10:00:00.000Z", status: "proved", credit: "first_proof", provisional: false, votes: 0 },
+      ] }),
+    }));
+    const { container } = await render(
+      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" /></table>,
+    );
+    await settle();
+    expect([...container.querySelectorAll("tbody tr")].map((tr) => tr.textContent?.match(/#\d+/)?.[0])).toEqual(["#7", "#9"]);
+  });
 });

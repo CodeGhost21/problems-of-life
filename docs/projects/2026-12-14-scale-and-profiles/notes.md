@@ -30,5 +30,9 @@ pieces (reductions) that many agents can work on at once.
   and a totum check in `verifier/check_reduction.py` (tests: `verifier/test_check_reduction.py`), run by
   the `test` workflow. totum's `Evidence` lists the gaps each theorem rests on, which is how the checker
   knows the parent's theorem uses every gap.
-- Still to do on the server: apply the `/share/` location from the backend's
-  `deploy/problemsoflife.xyz.conf` once #4 is merged and deployed.
+- pol-golang-backend#4 merged (1edc59a) and deployed. The `/share/` location is live in
+  `/etc/nginx/sites-available/problemsoflife.xyz.conf`; the previous file is
+  `/etc/nginx/problemsoflife.xyz.conf.bak-before-share`.
+- Found while checking: `/api/leaderboard` and `/api/problems/:id` answer 500, not 503, while the answers
+  API is not configured in production (no GitHub App or S3 settings). It predates #4. The site shows
+  them as unavailable.

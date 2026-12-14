@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
@@ -10,13 +11,20 @@ import type { ProblemAnswers } from "../types";
 interface AnswersLiveProps {
   problemId: string;
   copy: Dictionary["answersLive"];
+  votesCopy: Dictionary["votes"];
   locale: string;
+  /** The login page, coming back here, for a vote that needs an account. */
+  loginHref: string;
 }
+
+/** What an answer's vote is keyed on: its id when the server sends one, else its receipt number. */
+const voteId = (answer: { id?: string; seq: number }) => answer.id ?? String(answer.seq);
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: ProblemAnswers };
 
-export function AnswersLive({ problemId, copy, locale }: AnswersLiveProps) {
+export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: AnswersLiveProps) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const voted = useMyVotes("answer");
 
   useEffect(() => {
     let live = true;
@@ -49,7 +57,7 @@ export function AnswersLive({ problemId, copy, locale }: AnswersLiveProps) {
 
   const message = (text: string) => (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={4} className="py-6 ps-0 whitespace-normal text-muted-foreground">{text}</TableCell>
+      <TableCell colSpan={5} className="py-6 ps-0 whitespace-normal text-muted-foreground">{text}</TableCell>
     </TableRow>
   );
 
@@ -62,9 +70,14 @@ export function AnswersLive({ problemId, copy, locale }: AnswersLiveProps) {
     <TableBody>
       {state.data.answers.map((a) => {
         const credit = a.credit ? copy.credit[a.credit] : "";
+        const id = voteId(a);
+        const isVoted = voted.has(id);
         return (
           <TableRow key={a.seq} className="hover:bg-transparent">
-            <TableCell className="ps-0 font-mono text-sm">#{a.seq}</TableCell>
+            <TableCell className="py-2 ps-0">
+              <VoteButton key={`${id}:${isVoted}`} target="answer" id={id} votes={a.votes ?? 0} voted={isVoted} copy={votesCopy} loginHref={loginHref} />
+            </TableCell>
+            <TableCell className="font-mono text-sm">#{a.seq}</TableCell>
             <TableCell className="font-mono text-sm">{a.handle}</TableCell>
             <TableCell className="text-sm text-muted-foreground">{date.format(new Date(a.receivedAt))}</TableCell>
             <TableCell className="text-sm whitespace-normal">

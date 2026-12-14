@@ -11,7 +11,7 @@ interface SponsorStripProps {
 const sponsoredTab = { target: "_blank", rel: "sponsored noopener noreferrer" } as const;
 
 /**
- * The sponsors, above the footer on every page (SiteFrame's `sponsors` slot). Says nothing at all
+ * The sponsors, at the top of the footer on every page (SiteFrame's `sponsors` slot). Says nothing at all
  * while there are none, while it loads, or when the API fails.
  */
 export function SponsorStrip({ copy, locale }: SponsorStripProps) {
@@ -21,8 +21,8 @@ export function SponsorStrip({ copy, locale }: SponsorStripProps) {
   if (!sponsors.length) return null;
 
   return (
-    <aside aria-label={copy.label} className="mx-auto mt-24 w-full max-w-site px-5 sm:px-8">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-6 text-sm">
+    <aside aria-label={copy.label} className="mx-auto w-full max-w-site px-5 pt-10 sm:px-8">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4 border-b border-line pb-8 text-sm">
         <p className="text-muted-foreground">{copy.title}</p>
         <ul className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {sponsors.map((sponsor) => {

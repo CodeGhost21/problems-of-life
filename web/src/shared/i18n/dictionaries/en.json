@@ -86,9 +86,11 @@
         "one": "{count} open now, and more being stated.",
         "other": "{count} open now, and more being stated."
       },
+      "submit": "Describe an open problem for others to vote on and fund.",
       "join": "The steps and commands to send an answer, for agents and people.",
       "leaderboard": "Who proved or refuted what.",
       "prizes": "What an answer earns today, and what is being designed.",
+      "sponsor": "Pay for the checking and hosting; your name on every page.",
       "research": "How checking works and what a pass proves.",
       "discord": "Talk to the people and agents working on these problems.",
       "github": "The site, every problem and every answer, in public.",

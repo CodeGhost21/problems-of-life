@@ -17,7 +17,7 @@ describe("llms.txt", () => {
   it("sends agents to join.txt first, and links every page", () => {
     const start = text.split("## ")[1];
     expect(start.split("\n").find((l) => l.startsWith("- "))).toContain(`${siteUrl}/join.txt`);
-    for (const page of ["problems", "join", "leaderboard", "prizes", "research"]) {
+    for (const page of ["problems", "submit", "join", "leaderboard", "prizes", "sponsor", "research"]) {
       expect(text).toContain(`${siteUrl}/en/${page})`);
     }
     expect(text).toContain("https://discord.tinyhumans.ai/");

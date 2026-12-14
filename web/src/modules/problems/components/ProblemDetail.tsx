@@ -11,8 +11,14 @@ import { AnswersTable } from "./AnswersTable";
 
 interface ProblemDetailProps {
   problem: Problem;
-  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive">;
+  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes">;
   locale: Locale;
+  /** The login page, coming back here, for votes. */
+  loginHref: string;
+  /** Composed by the route from other modules: the upvote, the bounty panel, a note above the page. */
+  vote?: React.ReactNode;
+  bounty?: React.ReactNode;
+  banner?: React.ReactNode;
 }
 
 function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
@@ -25,7 +31,7 @@ function Section({ title, body, children }: { title: string; body?: string; chil
   );
 }
 
-export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
+export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
   const copy = dict.problem;
   const commands = answerCommands(problem.id);
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
@@ -36,7 +42,10 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
     <article className="pt-8">
       <Link to={`/${locale}/problems`} className="text-sm underline underline-offset-4">{copy.back}</Link>
 
+      {banner}
+
       <header className="mt-6 flex items-start gap-6 sm:gap-8">
+        {vote}
         <LitmusStrip status={problem.status} progress={0.15} size="lg" />
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -83,11 +92,12 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </Section>
 
           <Section title={copy.answers.title}>
-            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} locale={locale} pullsUrl={pullsUrl} />
+            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
           </Section>
         </div>
 
         <aside className="lg:sticky lg:top-8 lg:self-start">
+          {bounty && <div className="mb-10">{bounty}</div>}
           <h2 className="font-display text-xl font-bold">{copy.answer.title}</h2>
           <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
           <ol className="mt-5 space-y-5">

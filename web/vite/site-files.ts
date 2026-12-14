@@ -85,7 +85,7 @@ export function siteFiles(): Plugin {
 
       emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/research", "/design-system", ...getProblems().map((p) => `/problems/${p.id}`)];
+      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/sponsor", "/research", "/design-system", ...getProblems().map((p) => `/problems/${p.id}`)];
       const entries = pages.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}/${l}${page}" />`)

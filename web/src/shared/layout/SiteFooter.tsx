@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -5,17 +6,19 @@ import type { Locale } from "@/shared/i18n/config";
 import { discordUrl, newTab, repoUrl, sitePages, totumUrl } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
 
-export function SiteFooter() {
+/** `top` sits inside the footer, above its links: the sponsor strip, passed in by the route. */
+export function SiteFooter({ top }: { top?: ReactNode }) {
   const dict = useDictionary();
   const locale = useLocale();
-  return <SiteFooterView dict={dict} locale={locale} />;
+  return <SiteFooterView dict={dict} locale={locale} top={top} />;
 }
 
 /** The footer without reading the route; for pages outside the :lang route (the unknown-URL page). */
-export function SiteFooterView({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale: Locale; top?: ReactNode }) {
   const link = "text-muted-foreground hover:text-ink";
   return (
     <footer className="mt-24 border-t border-line">
+      {top}
       <div className="mx-auto grid w-full max-w-site grid-cols-2 gap-10 px-5 py-12 text-sm sm:px-8 md:grid-cols-4">
         <div className="col-span-2">
           <p className="font-display font-bold" lang="en">{dict.meta.title}</p>

@@ -49,6 +49,10 @@ export interface AnswerRow {
   status: AnswerStatus;
   credit: CreditKindName | null;
   provisional: boolean;
+  /** Upvotes (growth plan, section 2). Absent from servers older than votes. */
+  votes?: number;
+  /** The answer's id, if the server sends it. Votes use it, or the receipt number when it is absent. */
+  id?: string;
 }
 
 export interface ProblemAnswers {
@@ -69,6 +73,14 @@ export interface LeaderboardRow {
   firstProofs: number;
   proved: number;
   sent: number;
+  /** (firstProofs*10 + proved*3 + votes on their answers) * boost, to 1 decimal. Absent on older servers. */
+  points?: number;
+  /** The TINY boost, 1 without a wallet. */
+  boost?: number;
+  /** A short form of their verified wallet address, or null. */
+  wallet?: string | null;
+  /** The TINY tier threshold they reached, or null. */
+  tiny?: number | null;
 }
 
 export interface ProblemView {

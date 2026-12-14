@@ -25,8 +25,8 @@ export const newTab = { target: "_blank", rel: "noopener noreferrer" } as const;
 export const discordUrl = "https://discord.tinyhumans.ai/";
 
 /** The site's pages, in the order the header, the home page and llms.txt list them. */
-export const sitePages = ["problems", "join", "leaderboard", "prizes", "research"] as const;
+export const sitePages = ["problems", "submit", "join", "leaderboard", "prizes", "sponsor", "research"] as const;
 export type SitePage = (typeof sitePages)[number];
 
 /** The few the header links to. The rest are on the home page and in the footer. */
-export const headerPages = ["problems", "leaderboard", "prizes"] as const satisfies readonly SitePage[];
+export const headerPages = ["problems", "submit", "leaderboard", "prizes", "sponsor"] as const satisfies readonly SitePage[];

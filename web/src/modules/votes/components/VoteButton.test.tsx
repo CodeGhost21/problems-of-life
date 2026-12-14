@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { click, json, render, settle } from "@/shared/testing/render";
+import { useVotesStore } from "../lib/votes-store";
 import { VoteButton } from "./VoteButton";
 
 const copy = { up: "Upvote", remove: "Remove your vote", signIn: "Sign in to vote", failed: "Your vote did not count. Try again." };
@@ -14,6 +15,8 @@ const deferred = () => {
 const button = (c: HTMLElement) => c.querySelector("button")!;
 
 afterEach(() => {
+  useVotesStore.getState().clear();
+  localStorage.clear();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -79,5 +82,21 @@ describe("VoteButton", () => {
     await click(button(container));
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(button(container).textContent).toContain("2");
+  });
+
+  it("keeps every button for the same problem in step, and remembers the vote across a reload", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(200, { id: "p1", votes: 4, voted: true })));
+    const { container } = await render(
+      <>
+        <VoteButton target="problem" id="p1" votes={3} voted={false} copy={copy} loginHref="/en/login" />
+        <VoteButton target="problem" id="p1" votes={3} voted={false} copy={copy} loginHref="/en/login" />
+      </>,
+    );
+    const [first, second] = [...container.querySelectorAll("button")];
+    await click(first);
+    await settle();
+    expect([first.textContent, second.textContent]).toEqual([`${copy.remove}4`, `${copy.remove}4`]);
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("pol:votes") ?? "{}").state.mine.problem).toEqual(["p1"]);
   });
 });

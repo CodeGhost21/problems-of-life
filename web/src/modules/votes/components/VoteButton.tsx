@@ -2,6 +2,7 @@ import { ArrowBigUp } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { castVote } from "../lib/votes-api";
+import { liveKey, useVotesStore } from "../lib/votes-store";
 import type { VoteTarget } from "../types";
 
 export interface VoteCopy {
@@ -28,10 +29,14 @@ type Note = "none" | "signIn" | "failed";
 
 /**
  * An upvote and its count. The count moves at once; if the server says no, it moves back and a short
- * note says why. A parent that learns `voted` later should remount this with a new key.
+ * note says why. `votes` and `voted` are what the page loaded; once this visit changes them, the votes
+ * store holds the new values, so every button for the same target (the table, the problem page) agrees.
  */
 export function VoteButton({ target, id, votes, voted, copy, loginHref, className = "" }: VoteButtonProps) {
-  const [state, setState] = useState({ votes, voted });
+  const live = useVotesStore((s) => s.live[liveKey(target, id)]);
+  const setLive = useVotesStore((s) => s.set);
+  const state = live ?? { votes, voted };
+  const setState = (vote: { votes: number; voted: boolean }) => setLive(target, id, vote);
   const [note, setNote] = useState<Note>("none");
   const sending = useRef(false);
 

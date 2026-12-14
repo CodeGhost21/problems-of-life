@@ -101,7 +101,8 @@ request answers cannot join pol's batches (two runner jobs each, against about t
 a second judge and pipeline, and need syncing to keep credit fair. One switch,
 `data/clean/answer-intake.json`:
 - `"pull-requests"` (committed now): the site renders exactly as main does; pol is not shown anywhere;
-  pull requests are checked and merged as before. The pol API still works, so it can be tried quietly.
+  pull requests are checked and merged as before. The pol API takes pipeline tests only (409
+  `send_as_pull_request` for real problems), so it can be tried end to end without a second way in.
 - `"pol"` (the go-live pull request): the guide, join.txt and problem pages show only pol; problem pages
   list answers live and the leaderboard fills from the API; `check-answer.yml` runs nothing for an answer
   pull request, and `judge-answer.yml` replies with the `pol submit` command for it and closes it.
@@ -123,3 +124,8 @@ The database no longer depends on rollout order: on a first start without the lo
 users; with the file, `docker compose up -d mongo` starts it properly, and later starts never need the
 file. Tested on the production `mongo` service: no file → waits; file → starts, app login works; file
 deleted afterwards → still starts. The go-live order is in `deploy/README.md`.
+
+A fresh review of the go-live steps (11 findings) added: Docker Compose v2.24.0+ on the server before the
+first deploy, a Cloudflare rule so programs reach `/api/`, the API rule above, a User-Agent for the
+ledger job, safer key and secret handling on the server, and backups that keep the root password out of
+`ps`. All in `deploy/README.md`.

@@ -6,6 +6,10 @@ export type Plan = (typeof plans)[number];
 export const intervals = ["month", "year"] as const;
 export type Interval = (typeof intervals)[number];
 
+export const payWiths = ["card", "stablecoin"] as const;
+/** Stablecoin is USDC through Stripe, and only for a year paid up front. */
+export type PayWith = (typeof payWiths)[number];
+
 /** GET /api/sponsors: active sponsors, max first, then oldest first. */
 export interface Sponsor {
   name: string;
@@ -33,6 +37,7 @@ export interface SiteStats {
 export interface SponsorCheckout {
   plan: Plan;
   interval: Interval;
+  payWith: PayWith;
   name: string;
   url: string;
   logoUrl?: string;

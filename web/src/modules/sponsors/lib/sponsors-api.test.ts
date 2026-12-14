@@ -20,7 +20,7 @@ describe("sponsors API", () => {
   it("posts the checkout with the cookie, on the site's origin", async () => {
     const fetch = fakeApi({ "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/s" }) });
     vi.stubGlobal("fetch", fetch);
-    const body = { plan: "pro", interval: "year", name: "Acme", url: "https://acme.test" } as const;
+    const body = { plan: "pro", interval: "year", payWith: "stablecoin", name: "Acme", url: "https://acme.test" } as const;
     expect(await startSponsorCheckout(body)).toEqual({ ok: true, data: { url: "https://checkout.stripe.com/s" } });
     expect(fetch.mock.calls[0][0]).toBe("/api/sponsors/checkout");
     expect(fetch.mock.calls[0][1]?.credentials).toBe("same-origin");

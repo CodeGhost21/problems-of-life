@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { SessionGreeting, SignedInOnly } from "@/modules/account";
+import { SessionGreeting, SignedInOnly, useSession } from "@/modules/account";
+import { AdminPanel } from "@/modules/admin";
 import { ProblemList, type Problem, type UpcomingProblem } from "@/modules/problems";
 import { answerIntake } from "@/shared/answer-intake";
 import { LitmusStrip, type Status } from "@/shared/design-system";
@@ -27,6 +28,8 @@ const stepLink = "font-medium underline underline-offset-4 hover:text-litmus";
  */
 export function Dashboard({ dict, locale, problems, upcoming, worth }: DashboardProps) {
   const copy = dict.dashboard;
+  const session = useSession();
+  const isAdmin = session.kind === "signed-in" && session.user.admin === true;
   const summary = summarize(problems, upcoming, worth);
   const most = Math.max(1, ...summary.statedByTopic.map((t) => t.count));
   const tiles = [
@@ -38,6 +41,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
     { href: `/${locale}/join`, label: copy.next.join, note: copy.next.joinNote, external: false },
     { href: "https://github.com/settings/keys", label: copy.next.keys, note: copy.next.keysNote, external: true },
     { href: pypiUrl, label: copy.next.totum, note: copy.next.totumNote, external: true },
+    { href: `/${locale}/wallet`, label: copy.next.wallet, note: copy.next.walletNote, external: false },
     { href: `/${locale}/leaderboard`, label: copy.next.leaderboard, note: copy.next.leaderboardNote, external: false },
   ];
 
@@ -62,6 +66,12 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
             ))}
           </dl>
         </section>
+
+        {isAdmin && (
+          <div className="mt-10">
+            <AdminPanel copy={dict.admin} locale={locale} />
+          </div>
+        )}
 
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-10">
           <div className="space-y-14">

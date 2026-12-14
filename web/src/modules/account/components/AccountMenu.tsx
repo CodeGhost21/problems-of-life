@@ -18,7 +18,7 @@ import { useSession } from "../lib/use-session";
 import { SignOutForm } from "./SignOutForm";
 
 interface AccountMenuProps {
-  copy: Pick<Dictionary["account"], "signIn" | "signOut" | "dashboard" | "menu">;
+  copy: Pick<Dictionary["account"], "signIn" | "signOut" | "dashboard" | "wallet" | "menu">;
   locale: Locale;
 }
 
@@ -62,6 +62,9 @@ export function AccountMenu({ copy, locale }: AccountMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={dashboardPath(locale)}>{copy.dashboard}</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to={`/${locale}/wallet`}>{copy.wallet}</Link>
         </DropdownMenuItem>
         <SignOutForm locale={locale}>
           <DropdownMenuItem asChild>

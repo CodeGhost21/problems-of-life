@@ -3,10 +3,11 @@ import { Link } from "react-router";
 import { formatCents, httpsUrl } from "@/shared/api";
 import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { chooseInterval, choosePayWith, initialBilling, monthlyAllowed } from "../lib/billing";
 import { planPrice } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
 import { startSponsorCheckout } from "../lib/sponsors-api";
-import { intervals, plans, type Interval, type Plan } from "../types";
+import { intervals, payWiths, plans, type Plan } from "../types";
 
 interface SponsorPlansProps {
   copy: Dictionary["sponsor"];
@@ -22,9 +23,13 @@ type Note = "none" | "signIn" | "failed" | "off";
 const goTo = (url: string) => window.location.assign(url);
 const input = "h-11 w-full rounded-md border border-line bg-paper px-3 aria-invalid:border-refuted";
 
-/** The two plans with a monthly or annual price, and the form that opens Stripe Checkout. */
+/**
+ * How to pay (card, monthly or yearly; stablecoin, yearly only), the two plans with their price, and
+ * the form that opens Stripe Checkout. Starts on card, billed yearly.
+ */
 export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: SponsorPlansProps) {
-  const [interval, setBilling] = useState<Interval>("month");
+  const [billing, setBilling] = useState(initialBilling);
+  const { interval, payWith } = billing;
   const [plan, setPlan] = useState<Plan>("pro");
   const [fields, setFields] = useState<SponsorFields>({ name: "", url: "", logoUrl: "" });
   const [errors, setErrors] = useState<SponsorFieldErrors>({});
@@ -34,7 +39,7 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const form = readSponsorForm(plan, interval, fields);
+    const form = readSponsorForm(plan, billing, fields);
     if (!form.ok) {
       setErrors(form.errors);
       return;
@@ -75,21 +80,47 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
 
   return (
     <form onSubmit={submit} noValidate className="space-y-8">
-      <div role="group" aria-label={copy.billing} className="inline-flex rounded-lg border border-line bg-surface p-1">
-        {intervals.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={interval === value}
-            onClick={() => setBilling(value)}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold ${
-              interval === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
-            }`}
-          >
-            {value === "month" ? copy.monthly : copy.annual}
-            {value === "year" && <Badge variant="outline" className="rounded-sm border-proved/40 text-proved">{copy.free}</Badge>}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold">{copy.payWith.label}</legend>
+          <div className="inline-flex rounded-lg border border-line bg-surface p-1">
+            {payWiths.map((value) => (
+              <label
+                key={value}
+                className={`inline-flex min-h-10 cursor-pointer items-center rounded-md px-4 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-(--focus) ${
+                  payWith === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
+                }`}
+              >
+                <input type="radio" name="payWith" value={value} checked={payWith === value} onChange={() => setBilling((b) => choosePayWith(b, value))} className="sr-only" />
+                {copy.payWith[value]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div>
+          <p id="sponsor-billing" className="mb-2 text-sm font-semibold">{copy.billing}</p>
+          <div role="group" aria-labelledby="sponsor-billing" className="inline-flex rounded-lg border border-line bg-surface p-1">
+            {intervals.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={interval === value}
+                disabled={value === "month" && !monthlyAllowed(payWith)}
+                onClick={() => setBilling((b) => chooseInterval(b, value))}
+                className={`inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+                  interval === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
+                }`}
+              >
+                {value === "month" ? copy.monthly : copy.annual}
+                {value === "year" && <Badge variant="outline" className="rounded-sm border-proved/40 text-proved">{copy.free}</Badge>}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="-mt-4 space-y-1 text-sm text-muted-foreground" aria-live="polite">
+        {payWith === "stablecoin" && <p>{copy.payWith.stablecoinNote}</p>}
+        <p>{copy.cardFailing}</p>
       </div>
 
       <fieldset>

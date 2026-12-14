@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+
 export type Status = "open" | "proved" | "refuted";
 
 const styles: Record<Status, string> = {
@@ -14,8 +16,8 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ status, label }: StatusBadgeProps) {
   return (
-    <span className={`inline-block rounded-full border border-current/20 px-2.5 py-0.5 text-xs font-semibold ${styles[status]}`}>
+    <Badge variant="outline" className={`border-current/20 font-semibold ${styles[status]}`}>
       {label}
-    </span>
+    </Badge>
   );
 }

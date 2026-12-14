@@ -19,13 +19,13 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
       <LitmusStrip status="refuted" size="lg" />
       <div>
         <h1 className="font-display text-4xl font-extrabold sm:text-5xl">{copy.title}</h1>
-        <p className="mt-4 max-w-prose text-lg text-muted">{copy.lede}</p>
+        <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.lede}</p>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Button onClick={() => retry()}>{copy.retry}</Button>
           <Link href={`/${locale}`} className="underline underline-offset-4">{copy.back}</Link>
         </div>
         {error.digest && (
-          <p className="mt-8 font-mono text-sm text-muted">
+          <p className="mt-8 font-mono text-sm text-muted-foreground">
             {copy.digest}: {error.digest}
           </p>
         )}

@@ -13,11 +13,11 @@ export function UpcomingList({ problems, dict }: UpcomingListProps) {
     <ul className="space-y-6">
       {problems.map((problem) => (
         <li key={problem.id} className="flex items-start gap-4">
-          <span aria-hidden="true" className="block h-10 w-3.5 shrink-0 rounded-sm border border-dashed border-muted" />
+          <span aria-hidden="true" className="block h-10 w-3.5 shrink-0 rounded-sm border border-dashed border-muted-foreground" />
           <div className="min-w-0">
-            <p className="text-sm text-muted">{dict.problems.topic[problem.topic]}</p>
+            <p className="text-sm text-muted-foreground">{dict.problems.topic[problem.topic]}</p>
             <p className="mt-1 font-semibold">{problem.title}</p>
-            <p className="mt-1 max-w-prose text-sm text-muted">{problem.summary}</p>
+            <p className="mt-1 max-w-prose text-sm text-muted-foreground">{problem.summary}</p>
             <p className="mt-3 max-w-prose text-sm">
               <span className="font-semibold">{copy.waitingOn}:</span> {problem.waitingOn}{" "}
               <a href={problem.link} className="text-proved underline underline-offset-4">{copy.follow}</a>

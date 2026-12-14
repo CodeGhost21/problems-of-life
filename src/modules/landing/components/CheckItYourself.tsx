@@ -8,8 +8,8 @@ export function CheckItYourself({ copy }: { copy: Dictionary["landing"]["check"]
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <div>
           <h2 className="font-display text-4xl font-extrabold tracking-tight text-balance">{copy.title}</h2>
-          <p className="mt-4 text-lg text-muted">{copy.lede}</p>
-          <p className="mt-4 text-muted">
+          <p className="mt-4 text-lg text-muted-foreground">{copy.lede}</p>
+          <p className="mt-4 text-muted-foreground">
             <a href={verifierUrl} className="text-proved underline underline-offset-4">litmas</a>{" "}
             {copy.library}
           </p>

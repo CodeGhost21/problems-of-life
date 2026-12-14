@@ -97,3 +97,15 @@ Kept up to date by whoever works here, agent or person. Newest first.
   (once from `SITE_URL`, once from `basePath`), and the generated one had no file extension, so Pages
   would serve it as binary. The share image is now `public/share.png`, set in the layout's metadata.
 - Needs an admin: Settings → Pages → Source: GitHub Actions. Pages on a private repo needs a paid plan.
+
+## 2026-12-14 (UI kit)
+
+- Moved the UI onto shadcn/ui (v4 CLI, Radix base, Nova style, RTL on). Components live in
+  `src/shared/design-system/ui/`. Our tokens stay the source: the shadcn names (`--background`,
+  `--primary`, `--border`, ...) are aliases in tokens.css, so all four themes still apply.
+- Trap: shadcn's `--muted` is a background; ours was grey text. Ours is now `--muted-foreground` and
+  every `text-muted` became `text-muted-foreground`.
+- `init` wrote its own grey palette and a `.dark` class variant; removed. `dark:` now follows our Ink
+  theme or a dark device with no saved choice. Buttons keep our 44px touch target.
+- Swapped: buttons, badges, the two tables, the skeleton, the theme select, the two callouts.
+  Kept ours: litmus strips (the brand), the command block (built on Button).

@@ -1,7 +1,8 @@
 # Add a theme
 
 1. Add a `[data-theme="<name>"]` block to `src/shared/design-system/tokens.css` that sets **every**
-   variable in `:root`. A missing one silently falls back to light.
+   variable in the first `:root` block. A missing one silently falls back to light. Leave the last
+   `:root` block (the shadcn names) alone: it follows whichever theme is active.
 2. Give it its own fonts: load them in `src/shared/design-system/fonts.ts` with `preload: false`
    and a `--font-<name>-*` variable, add them to `fontVariables`, and set `--type-display`,
    `--type-body` and `--type-code` in the theme's block. Record the choice in `brand/`.

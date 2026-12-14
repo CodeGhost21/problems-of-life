@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
 import { applyTheme, readTheme, themes, type Theme } from "./themes";
 
 interface ThemeSwitcherProps {
@@ -18,24 +19,29 @@ const subscribe = (listener: () => void) => {
 
 export function ThemeSwitcher({ label, names }: ThemeSwitcherProps) {
   const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as Theme);
+  const id = useId();
 
   return (
-    <label className="flex items-center gap-2 text-sm">
-      <span>{label}</span>
-      <select
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor={id}>{label}</label>
+      <Select
         value={theme}
-        onChange={(event) => {
-          applyTheme(event.target.value as Theme);
+        onValueChange={(value) => {
+          applyTheme(value as Theme);
           listeners.forEach((listener) => listener());
         }}
-        className="min-h-10 rounded-md border border-line bg-surface px-2 text-ink"
       >
-        {themes.map((value) => (
-          <option key={value} value={value}>
-            {names[value]}
-          </option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger id={id} className="data-[size=default]:h-10">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {themes.map((value) => (
+            <SelectItem key={value} value={value}>
+              {names[value]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

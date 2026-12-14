@@ -26,8 +26,9 @@ npm run build      # must pass before you push
   dictionary file and one line (`skills/add-a-language/`).
 - **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
   fonts**. Saved in a cookie and applied before first paint, so every page stays static.
-- **Design system:** tokens in `src/shared/design-system/tokens.css`, components beside them, and a
-  live reference at `/en/design-system`.
+- **Design system:** tokens in `src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
+  components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
+  status badge, command) in `components/`; a live reference at `/en/design-system`.
 - **Modules:** features live in `src/modules/<name>/`: `landing` (the home page) and `problems`.
 
 ## Deploying

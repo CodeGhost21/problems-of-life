@@ -10,7 +10,7 @@ export function Credit({ copy }: { copy: Dictionary["landing"]["credit"] }) {
         </div>
         <div>
           <h2 className="font-display text-3xl font-extrabold tracking-tight text-balance">{copy.title}</h2>
-          <p className="mt-4 max-w-2xl text-lg text-muted">{copy.body}</p>
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.body}</p>
         </div>
       </div>
     </section>

@@ -18,8 +18,8 @@ const colours = [
 ] as const;
 
 const typeScale = [
-  { name: "Display", className: "font-display text-4xl font-semibold tracking-tight" },
-  { name: "Heading", className: "font-display text-xl font-semibold" },
+  { name: "Display", className: "font-display text-4xl font-bold tracking-tight" },
+  { name: "Heading", className: "font-display text-xl font-bold" },
   { name: "Body", className: "text-base" },
   { name: "Small", className: "text-sm text-muted-foreground" },
   { name: "Code", className: "font-mono text-sm" },
@@ -39,12 +39,12 @@ export default async function DesignSystemPage() {
   return (
     <div className="space-y-12 pt-10">
       <header>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{ds.title}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{ds.title}</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">{ds.lede}</p>
       </header>
 
       <section>
-        <h2 className="mb-4 font-display text-xl font-semibold">{ds.colours}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold">{ds.colours}</h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {colours.map((name) => (
             <li key={name} className="text-sm">
@@ -56,7 +56,7 @@ export default async function DesignSystemPage() {
       </section>
 
       <section>
-        <h2 className="mb-4 font-display text-xl font-semibold">{ds.type}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold">{ds.type}</h2>
         <div className="space-y-3">
           {typeScale.map((step) => (
             <p key={step.name} className={step.className}>
@@ -67,7 +67,7 @@ export default async function DesignSystemPage() {
       </section>
 
       <section>
-        <h2 className="mb-4 font-display text-xl font-semibold">{ds.strips}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold">{ds.strips}</h2>
         <div className="flex items-end gap-4">
           <LitmusStrip status="open" progress={0} size="lg" />
           <LitmusStrip status="open" progress={0.5} size="lg" />
@@ -77,7 +77,7 @@ export default async function DesignSystemPage() {
       </section>
 
       <section>
-        <h2 className="mb-4 font-display text-xl font-semibold">{ds.components}</h2>
+        <h2 className="mb-4 font-display text-xl font-bold">{ds.components}</h2>
         <div className="flex flex-wrap items-center gap-3">
           <Button>{ds.buttonPrimary}</Button>
           <Button variant="outline">{ds.buttonSecondary}</Button>

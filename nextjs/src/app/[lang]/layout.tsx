@@ -4,6 +4,7 @@ import { getDictionary, getLocale } from "@/shared/i18n/dictionaries";
 import { themeScript } from "@/shared/theme";
 import { fontVariables } from "@/shared/design-system/fonts";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
+import { SiteSearch } from "@/modules/search";
 import { SiteFooter } from "@/shared/layout/SiteFooter";
 import { siteUrl } from "@/shared/site";
 import "../globals.css";
@@ -39,16 +40,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-// Browser chrome colour per OS scheme: --paper in tokens.css for the Paper and Ink designs.
+// Browser chrome colour: --paper in tokens.css for the dark theme, the default.
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#15131b" },
-  ],
+  themeColor: "#15131b",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
-  const locale = await getLocale();
+  const [dict, locale] = await Promise.all([getDictionary(), getLocale()]);
   return (
     <html
       lang={locale}
@@ -62,8 +60,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteHeader />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 sm:px-6">{children}</main>
+        <SiteHeader search={<SiteSearch copy={dict.search} indexUrl={`/${locale}/search.json`} />} />
+        <main className="mx-auto w-full max-w-site flex-1 px-5 sm:px-8">{children}</main>
         <SiteFooter />
       </body>
     </html>

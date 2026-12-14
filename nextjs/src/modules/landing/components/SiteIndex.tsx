@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { discordUrl, repoUrl, sitePages, totumUrl } from "@/shared/site";
+import { discordUrl, newTab, repoUrl, sitePages, totumUrl } from "@/shared/site";
 
 interface SiteIndexProps {
   dict: Pick<Dictionary, "home" | "nav">;
@@ -25,19 +25,18 @@ export function SiteIndex({ dict, locale, openCount }: SiteIndexProps) {
     { key: "totum", href: totumUrl, label: dict.nav.totum, body: copy.totum, external: true },
   ];
   return (
-    <section aria-labelledby="index" className="mt-16">
-      <h2 id="index" className="text-sm text-muted-foreground">{copy.title}</h2>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
-        {rows.map((row) => (
-          <li key={row.key} className="grid grid-cols-1 gap-x-6 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
-            {row.external ? (
-              <a href={row.href} className="font-medium underline-offset-4 hover:underline">{row.label}</a>
-            ) : (
-              <Link href={row.href} className="font-medium underline-offset-4 hover:underline">{row.label}</Link>
-            )}
-            <span className="text-muted-foreground">{row.body}</span>
-          </li>
-        ))}
+    <section aria-labelledby="index" className="mt-16 lg:mt-24">
+      <h2 id="index" className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">{copy.title}</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {rows.map((row) => {
+          const label = <span className="font-medium after:absolute after:inset-0">{row.label}</span>;
+          return (
+            <li key={row.key} className="group relative rounded-xl border border-line bg-surface p-4 transition-colors hover:border-litmus">
+              {row.external ? <a {...newTab} href={row.href}>{label}</a> : <Link href={row.href}>{label}</Link>}
+              <p className="mt-1 text-sm text-muted-foreground">{row.body}</p>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

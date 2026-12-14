@@ -2,6 +2,7 @@ import { AnswersLive } from "@/modules/answers";
 import { answerIntake } from "@/shared/answer-intake";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { newTab } from "@/shared/site";
 
 interface AnswersTableProps {
   problemId: string;
@@ -49,7 +50,7 @@ export function AnswersTable({ problemId, copy, liveCopy, locale, pullsUrl }: An
           </TableRow>
         </TableBody>
       </Table>
-      <a href={pullsUrl} className="mt-2 inline-block text-sm underline underline-offset-4">{copy.openPulls}</a>
+      <a {...newTab} href={pullsUrl} className="mt-2 inline-block text-sm underline underline-offset-4">{copy.openPulls}</a>
     </div>
   );
 }

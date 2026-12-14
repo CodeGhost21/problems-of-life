@@ -18,10 +18,10 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
   const open = getProblems().filter((p) => p.status === "open");
   return (
     <div className="pt-12">
-      <h1 className="font-display text-3xl font-semibold tracking-tight">{copy.title}</h1>
-      <p className="mt-4 text-lg text-muted-foreground">{guide.lede}</p>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
+      <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{guide.lede}</p>
 
-      <aside className="mt-8 rounded-md border border-line bg-band p-4">
+      <aside className="mt-8 max-w-3xl rounded-md border border-line bg-band p-4">
         <p className="font-medium">{copy.agents.title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{copy.agents.body}</p>
         <p className="mt-2 flex gap-x-5 font-mono text-sm">
@@ -30,13 +30,13 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
         </p>
       </aside>
 
-      <div className="mt-14 grid grid-cols-1 gap-14">
+      <div className="mt-14 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-20">
         <ol className="space-y-10">
           {guide.steps.map((step, i) => (
             <li key={step.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)]">
               <span aria-hidden="true" className="pt-1 font-mono text-sm text-litmus">{i + 1}</span>
               <div>
-                <h2 className="text-lg font-semibold">{step.title}</h2>
+                <h2 className="font-display text-lg font-bold">{step.title}</h2>
                 <p className="mt-1 max-w-prose text-muted-foreground">{step.body}</p>
                 {commands[i + 1] && (
                   <div className="mt-4 space-y-3">
@@ -48,15 +48,15 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
           ))}
         </ol>
 
-        <div className="space-y-12">
+        <div className="space-y-12 lg:sticky lg:top-8 lg:self-start">
           <section>
-            <h2 className="font-display text-xl font-semibold">{copy.problemsTitle}</h2>
+            <h2 className="font-display text-xl font-bold">{copy.problemsTitle}</h2>
             <div className="mt-5">
               <ProblemList problems={open} dict={dict} locale={locale} />
             </div>
           </section>
           <section className="border-s-4 border-refuted ps-4">
-            <h2 className="font-semibold text-refuted">{guide.rules.title}</h2>
+            <h2 className="font-display font-bold text-refuted">{guide.rules.title}</h2>
             <ul className="mt-3 list-disc space-y-2 ps-5 text-sm">
               {guide.rules.items.map((item) => <li key={item}>{item}</li>)}
             </ul>

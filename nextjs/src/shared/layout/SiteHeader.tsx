@@ -3,29 +3,46 @@ import { getDictionary, getLocale, type Dictionary } from "@/shared/i18n/diction
 import type { Locale } from "@/shared/i18n/config";
 import { LanguageSwitcher } from "@/shared/i18n";
 import { ThemeSwitcher } from "@/shared/theme";
-import { sitePages } from "@/shared/site";
+import { headerPages } from "@/shared/site";
+import { SocialLinks } from "./SocialLinks";
 
-export async function SiteHeader() {
+import type { ReactNode } from "react";
+
+/** `search` is the search box, passed in by the layout (shared/ never imports a module). */
+export async function SiteHeader({ search }: { search?: ReactNode }) {
   const [dict, locale] = await Promise.all([getDictionary(), getLocale()]);
-  return <SiteHeaderView dict={dict} locale={locale} />;
+  return <SiteHeaderView dict={dict} locale={locale} search={search} />;
 }
 
-/** The header without reading the route; for pages outside the [lang] layout (global-not-found). */
-export function SiteHeaderView({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+/**
+ * The header without reading the route; for pages outside the [lang] layout (global-not-found).
+ * Desktop: one row, name, links, controls. Phone: name and controls, then the links in a row that
+ * scrolls sideways.
+ */
+export function SiteHeaderView({ dict, locale, search }: { dict: Dictionary; locale: Locale; search?: ReactNode }) {
   return (
-    <header className="mx-auto w-full max-w-3xl px-5 pt-6 sm:px-6 sm:pt-8">
-      <div className="flex items-center justify-between gap-4">
-        <Link href={`/${locale}`} className="font-display text-base font-semibold tracking-tight" lang="en">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
+        <Link href={`/${locale}`} className="shrink-0 font-display font-bold tracking-tight" lang="en">
           {dict.meta.title}
         </Link>
-        <div className="flex items-center gap-3">
+        <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">
+          {headerPages.map((page) => (
+            <Link key={page} href={`/${locale}/${page}`} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-band hover:text-ink">
+              {dict.nav[page]}
+            </Link>
+          ))}
+        </nav>
+        <div className="ms-auto flex items-center gap-1">
+          {search}
           <LanguageSwitcher current={locale} label={dict.nav.languages} />
-          <ThemeSwitcher label={dict.theme.label} names={dict.theme} />
+          <SocialLinks labels={dict.nav.links} className="hidden sm:flex" />
+          <ThemeSwitcher labels={dict.theme} />
         </div>
       </div>
-      <nav aria-label={dict.nav.label} className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-        {sitePages.map((page) => (
-          <Link key={page} href={`/${locale}/${page}`} className="hover:text-ink">
+      <nav aria-label={dict.nav.label} className="mx-auto flex w-full max-w-site gap-1 overflow-x-auto px-3 pb-2 text-sm whitespace-nowrap sm:px-6 md:hidden">
+        {headerPages.map((page) => (
+          <Link key={page} href={`/${locale}/${page}`} className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-band hover:text-ink">
             {dict.nav[page]}
           </Link>
         ))}

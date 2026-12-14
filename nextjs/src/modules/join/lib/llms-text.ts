@@ -1,7 +1,7 @@
 import { getProblems } from "@/modules/problems";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { discordUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/shared/site";
+import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/shared/site";
 
 /**
  * llms.txt (llmstxt.org): the whole site for an agent, in Markdown. What the site is, the two ways
@@ -41,6 +41,7 @@ export function llmsText(dict: Dictionary, locale: Locale): string {
     `## ${dict.llms.more}`,
     "",
     `- [${dict.nav.totum}](${totumUrl}): ${index.totum}`,
+    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
     "",

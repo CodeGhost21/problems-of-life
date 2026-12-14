@@ -1,35 +1,37 @@
 "use client";
 
-import { useId } from "react";
+import { Languages } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
 import { locales, localeNames, type Locale } from "./config";
 
 /**
- * The language picker: the same page in another language. Always shown, even with one language,
- * so people can see which languages exist. Adding one is skills/add-a-language/.
+ * The language picker: a translate symbol that opens the list of languages, each in its own name.
+ * Picking one opens the same page in that language. Adding one is skills/add-a-language/.
  */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const pathname = usePathname();
   const router = useRouter();
-  const id = useId();
   const rest = pathname.split("/").slice(2).join("/");
 
   return (
-    <div className="flex items-center">
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <Select value={current} onValueChange={(locale) => router.push(`/${locale}${rest ? `/${rest}` : ""}`)}>
-        <SelectTrigger id={id} size="sm" className="border-transparent px-2 text-xs shadow-none hover:border-line">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {locales.map((locale) => (
-            <SelectItem key={locale} value={locale} lang={locale}>
-              {localeNames[locale]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select value={current} onValueChange={(locale) => router.push(`/${locale}${rest ? `/${rest}` : ""}`)}>
+      <SelectTrigger
+        aria-label={`${label}: ${localeNames[current]}`}
+        title={`${label}: ${localeNames[current]}`}
+        className="size-9 justify-center border-transparent p-0 text-muted-foreground bg-transparent shadow-none hover:bg-band dark:bg-transparent dark:hover:bg-band hover:text-ink data-[size=default]:h-9 [&>svg:last-child]:hidden"
+      >
+        <SelectValue>
+          <Languages aria-hidden="true" className="size-4" />
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {locales.map((locale) => (
+          <SelectItem key={locale} value={locale} lang={locale}>
+            {localeNames[locale]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

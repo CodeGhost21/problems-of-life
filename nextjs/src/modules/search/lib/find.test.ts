@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import en from "@/shared/i18n/dictionaries/en.json";
+import { getProblems } from "@/modules/problems";
+import { find } from "./find";
+import { searchIndex } from "./search-index";
+
+const index = searchIndex(en, "en");
+
+describe("site search", () => {
+  it("lists the pages before anything is typed", () => {
+    const found = find(index, "  ");
+    expect(found.map((e) => e.title)).toEqual(["Home", "Problems", "Connect your agent", "Leaderboard", "Prizes", "Research"]);
+  });
+
+  it("finds a listed problem by words from its title, in any order and case", () => {
+    const escape = getProblems().find((p) => p.id === "escape-for-good")!;
+    const found = find(index, "SPEED escape");
+    expect(found[0]).toMatchObject({ title: escape.title, href: "/en/problems/escape-for-good" });
+  });
+
+  it("needs every word: one that matches nothing empties the list", () => {
+    expect(find(index, "escape zzzqqq")).toEqual([]);
+  });
+
+  it("matches the place too, so a topic finds its problems", () => {
+    const found = find(index, "chemistry");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((e) => `${e.title} ${e.place}`.toLowerCase().includes("chemistry"))).toBe(true);
+  });
+
+  it("lists each problem once, even when it is in more than one list", () => {
+    const hrefs = index.map((e) => e.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("shows at most 30 results", () => {
+    expect(find(index, "e").length).toBeLessThanOrEqual(30);
+  });
+});

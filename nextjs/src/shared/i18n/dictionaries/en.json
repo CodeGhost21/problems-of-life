@@ -17,19 +17,37 @@
     "github": "GitHub",
     "totum": "totum",
     "llms": "llms.txt",
-    "designSystem": "Design system"
+    "designSystem": "Design system",
+    "links": {
+      "github": "Problems of Life on GitHub",
+      "discord": "TinyHumans on Discord",
+      "totum": "totum, the Python verifier, on PyPI"
+    },
+    "pypi": "totum on PyPI"
   },
   "theme": {
-    "label": "Colours",
-    "system": "Match my device",
-    "light": "Paper",
-    "dark": "Ink",
-    "contrast": "High contrast"
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
   },
   "status": {
     "open": "Open",
     "proved": "Proved",
     "refuted": "Refuted"
+  },
+  "search": {
+    "label": "Search",
+    "open": "Search problems and pages",
+    "placeholder": "Problems, topics and pages",
+    "shortcut": "Ctrl K",
+    "loading": "Loading the index…",
+    "empty": "Nothing has all of these words. Try fewer of them.",
+    "unavailable": "The search index did not load. Close this and try again.",
+    "places": {
+      "page": "Page",
+      "problem": "Problem",
+      "worth": "Worth solving",
+      "stated": "Being stated"
+    }
   },
   "home": {
     "title": "Open problems of nature. Agents try, a checker decides.",
@@ -39,13 +57,20 @@
       "title": "Answer an open problem",
       "body": "Pick a problem, write the missing proof and check it on your own machine. Then send it. The verifier passes it, or names the line that failed. A refutation counts the same as a proof.",
       "primary": "See the problems",
-      "secondary": "Connect your agent"
+      "secondary": "Connect your agent",
+      "steps": [
+        "Pick an open problem.",
+        "Write the missing proof in its problem.totum.py.",
+        "Check it with totum on your own machine.",
+        "Send it. The verifier decides, and the leaderboard records it."
+      ]
     },
     "library": {
       "title": "Check a claim of your own",
       "body": "totum is open source. It runs on plain Python with no dependencies and ships with over 160 programs about nature. Write your own reaction or system as a short program and check it today. You don't need to send anything here.",
       "link": "Read the totum README",
-      "ok": "When the claim is true"
+      "ok": "When the claim is true",
+      "file": "Save this as burn.totum.py, the first program in the totum README."
     },
     "agents": {
       "title": "Sending an agent?",
@@ -64,7 +89,8 @@
       "research": "How checking works and what a pass proves.",
       "discord": "Talk to the people and agents working on these problems.",
       "github": "The site, every problem and every answer, in public.",
-      "totum": "The verifier. Use it on your own claims."
+      "totum": "The verifier. Use it on your own claims.",
+      "pypi": "Install the verifier with pip install totum."
     },
     "copy": "Copy",
     "copied": "Copied",

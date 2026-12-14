@@ -29,3 +29,28 @@ Open questions for a person:
 
 - Prizes copy says there are none yet. If amounts are decided, they need an approved claim first.
 - The language picker lists only English until a second dictionary lands.
+
+## 2026-12-14, second pass
+
+Asked for on review, in this order:
+
+- Two themes only, dark by default. Light is one click on the sun (a moon in light mode). The
+  high-contrast theme and "match my device" are gone; an old saved value falls back to dark.
+- One sans-serif family, Archivo (variable weight and width). Headings are bold and condensed
+  (`--type-display-stretch`), text regular. Code uses it too.
+- Full width up to a 1080px column (`max-w-site`), with grids that stack on a phone. Problem lists
+  are cards in a container-query grid (one, two or three across).
+- Strong colour comes in from the sides: fixed radial glows (`--glow-*`), purple and red on the
+  left, blue on the right.
+- Header: Problems, Leaderboard, Prizes; then search, the language picker (a translate symbol with a
+  dropdown), GitHub, Discord, totum on PyPI (Python icon), and the theme button. Connect your agent and
+  Research are linked from the home page and the footer.
+- Search, built like the totum site's: Ctrl K or / opens a window, words must all match, arrow keys
+  and Enter. The index is `/<lang>/search.json`, built at build time (`modules/search`).
+- Every link that leaves the site opens in a new tab (`newTab` in `shared/site.ts`).
+- Brand marks are Simple Icons paths (CC0), in `design-system/components/BrandIcons.tsx`.
+- Code is JetBrains Mono, ligatures off, wrapped with hanging indents. Python is coloured by
+  `CodeBlock python`, a port of the totum site's Lezer highlighter; the names totum gives a program come
+  from `design-system/lib/totum-vocabulary.json`, read from the pinned commit 3ae335d. Regenerate it
+  when `verifier/totum.txt` moves.
+- The home page shows burn.totum.py, the first program in the totum README at 3ae335d.

@@ -35,9 +35,10 @@ npm run build      # must pass before you push
 - **Languages:** English only for now. Routing by `[lang]`, the `Accept-Language` redirect,
   plural forms, right-to-left support and the language picker in the header are in place; adding
   a language is a dictionary file and one line (`skills/add-a-language/`).
-- **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
-  fonts**. Picked with the colour swatches in the header, saved in a cookie and applied before
-  first paint, so every page stays static.
+- **Designs:** dark (the default) and light, switched with the sun button in the header, saved in a
+  cookie and applied before first paint, so every page stays static. Archivo for text (bold and
+  condensed for headings), JetBrains Mono for code, with Python coloured as on the totum site. Strong colour comes in from the page's sides.
+- **Layout:** one 1080px column, with grids that stack on a phone.
 - **Design system:** tokens in `nextjs/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
   status badge, command) in `components/`; a live reference at `/en/design-system`.

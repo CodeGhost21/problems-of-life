@@ -41,6 +41,7 @@ jobs:
 
       - name: Build
         env:
+          STATIC_EXPORT: "1"
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_URL: ${{ steps.pages.outputs.base_url }}
         run: npm run build

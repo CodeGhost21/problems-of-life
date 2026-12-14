@@ -7,8 +7,8 @@ declare module "virtual:repo-data" {
   export const ingested: { attribution: string; license: string; fetched: string; problems: unknown[] };
   export const upcoming: { problems: unknown[] };
   export const grand: { bounties: unknown[] };
-  /** The TOTUM pin from .github/workflows/check-answer.yml, e.g. "git+https://...@sha". */
-  export const totumSpec: string;
+  /** The PyPI release of totum that the judges pin (verifier/totum.txt), from verifier/totum-version.txt, e.g. "0.4.0". */
+  export const totumVersion: string;
 }
 
 /** The site's public URL, from SITE_URL at build time (default https://problemsoflife.xyz). */

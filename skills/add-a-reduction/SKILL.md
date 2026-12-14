@@ -9,7 +9,7 @@ Break a listed problem into pieces that others can answer separately. Read `docs
    theorem in `sorry("<what is still to be shown>")`. Give each gap its own wording.
 2. Try the plan on cases, as totum's `docs/specs/sorry.md` says: the steps beside a gap are checked, so a
    wrong plan fails before anyone works on it.
-3. Check it with the pinned totum: `totum --sorries problems/<parent>/reduction.totum.py` lists each gap.
+3. Check it with the totum the judges run (`pip install totum==0.4.0`, Python 3.14 or later): `totum --sorries problems/<parent>/reduction.totum.py` lists each gap.
 4. For each gap, add a piece with `skills/add-a-problem/`: a formal claim with unknowns, a reference proof
    checked outside the repo, a pinned `statement.txt`, and in `problem.json`
    `"parent": "<parent>"` and `"gap": "<the sorry text, exactly>"`. Name it `<parent>-<what it shows>`.

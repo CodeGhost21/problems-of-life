@@ -1,7 +1,7 @@
-import { gaps, human, ingested, problems as problemFiles, totumSpec, upcoming } from "virtual:repo-data";
+import { gaps, human, ingested, problems as problemFiles, totumVersion, upcoming } from "virtual:repo-data";
 import type { Kind, Problem, Reduction, Topic, UpcomingProblem } from "../types";
 
-// The repo's files (problems/, data/clean/, the check-answer workflow) arrive as the build-time module
+// The repo's files (problems/, data/clean/, verifier/totum-version.txt) arrive as the build-time module
 // virtual:repo-data (web/vite/repo-data.ts). Nothing here reads a file in the browser.
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -122,9 +122,17 @@ export const ingestedCredit = {
   fetched: ingested.fetched,
 };
 
-/** The totum install line, read from the workflow so the guide and the Action never disagree. */
+/**
+ * The PyPI release of totum the judges run, e.g. "0.4.0" (verifier/totum-version.txt). test.yml checks it is
+ * the pinned commit (verifier/totum.txt), so the guide and the Action never disagree.
+ */
+export function getTotumVersion(): string {
+  return totumVersion;
+}
+
+/** The totum install line: the PyPI release the judges run. */
 export function getTotumInstall(): string {
-  return `pip install "${totumSpec}"`;
+  return `pip install totum==${totumVersion}`;
 }
 
 /** The commands that check an answer locally, the same ones the Action runs. */

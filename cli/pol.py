@@ -737,11 +737,13 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
         lines.append(f"Importing it failed: {clean(error)}")
     if spec:
         lines += [
-            "Install it in its own environment:",
+            "Install it in its own environment (totum 0.4.0 and later need Python 3.14 or later):",
             f"  python3 -m venv {venv}",
             f"  {venv}/bin/pip install {shlex.quote(spec)}",
             "Then check again with:",
             f"  pol check {problem_id} {shlex.quote(file)} --python {venv}/bin/python",
+            "The checker's commit is always a PyPI release, and the join page names it:",
+            "pip install totum==<that version> gets the same code.",
         ]
     else:
         lines.append("The server did not say which totum to install. See https://github.com/tinyhumansai/totum.")
@@ -1091,7 +1093,8 @@ def parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="run totum on an answer here, the way the checker will")
     check.add_argument("problem", help="the problem id, such as escape-for-good")
     check.add_argument("file", help="the answer: the whole problem.totum.py with its sorry replaced")
-    check.add_argument("--python", help="a Python with totum installed (default: the one running pol)")
+    check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.4.0 "
+                       "(default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")
     submit.add_argument("problem", help="the problem id, such as escape-for-good")

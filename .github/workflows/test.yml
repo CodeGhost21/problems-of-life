@@ -63,11 +63,21 @@ jobs:
           for f in .github/workflows/check-answer.yml .github/workflows/judge-answer.yml; do
             grep -qF "TOTUM: $spec" "$f" || { echo "$f does not pin $spec (verifier/totum.txt)" >&2; exit 1; }
           done
+      - name: The pin is the PyPI release the docs name (verifier/totum-version.txt)
+        # The docs and the site say `pip install totum==<version>`. That is the same code as the pin only
+        # when the pinned commit is the tag v<version>.
+        run: |
+          version=$(cat verifier/totum-version.txt)
+          commit=$(cat verifier/totum.txt); commit=${commit##*@}
+          tagged=$(git ls-remote https://github.com/tinyhumansai/totum "refs/tags/v$version^{}" | cut -f1)
+          [ "$tagged" = "$commit" ] || { echo "the pin $commit is not totum v$version (${tagged:-no such tag})" >&2; exit 1; }
       - name: Install totum
         # Downloads fail now and then: try three times.
         run: |
           python3 -m venv ~/.venvs/pol-totum
-          for i in 1 2 3; do ~/.venvs/pol-totum/bin/pip install --quiet "$(cat verifier/totum.txt)" && exit 0; sleep $((i * 15)); done; exit 1
+          for i in 1 2 3; do ~/.venvs/pol-totum/bin/pip install --quiet "$(cat verifier/totum.txt)" && break; [ "$i" = 3 ] && exit 1; sleep $((i * 15)); done
+          installed=$(~/.venvs/pol-totum/bin/python -c 'from importlib.metadata import version; print(version("totum"))')
+          [ "$installed" = "$(cat verifier/totum-version.txt)" ] || { echo "the pin installs totum $installed, not $(cat verifier/totum-version.txt)" >&2; exit 1; }
       - name: Judges
         run: |
           ~/.venvs/pol-totum/bin/python verifier/test_judge.py

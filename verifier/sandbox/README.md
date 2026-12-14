@@ -17,7 +17,7 @@ python3 verifier/sandbox/run_batch.py --claim claim.json [--work DIR] [--image I
 |---|---|---|
 | `--claim` | required | The claim response, as JSON. |
 | `--work` | `~/.cache/pol-runner/<batchId>` | Where answer files wait to be mounted. On macOS with Colima keep it under `$HOME`: Colima shares only `$HOME` with its VM. |
-| `--image` | `python:3.12-slim@sha256:5b5fe805…` | The image answers run in, pinned to its multi-arch index digest. |
+| `--image` | `python:3.14-slim@sha256:03d49e06…` | The image answers run in, pinned to its multi-arch index digest. |
 | `--runtime` | docker's default (runc) | `runsc` runs each answer under gVisor, if gVisor is installed and registered with docker. |
 | `--parallel` | the claim's `parallel` | Answers at a time, 1 to 32. |
 

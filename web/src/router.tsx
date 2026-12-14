@@ -36,6 +36,8 @@ export const router = createBrowserRouter([
           { path: "research", ...page(() => import("./routes/ResearchPage")) },
           { path: "login", ...page(() => import("./routes/LoginPage")) },
           { path: "dashboard", ...page(() => import("./routes/DashboardPage")) },
+          { path: "terms", ...page(() => import("./routes/TermsPage")) },
+          { path: "privacy", ...page(() => import("./routes/PrivacyPage")) },
           { path: "design-system", ...page(() => import("./routes/DesignSystemPage")) },
           { path: "*", ...page(() => import("./routes/NotFoundPage")) },
         ],

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { FinalPaymentsNote } from "@/modules/legal";
 import { formatCents, httpsUrl } from "@/shared/api";
 import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -11,9 +12,13 @@ import { intervals, payWiths, plans, type Plan } from "../types";
 
 interface SponsorPlansProps {
   copy: Dictionary["sponsor"];
+  /** "All payments are final and non-refundable. See the Terms." */
+  legal: Dictionary["legal"];
   locale: string;
   /** The login page, coming back here. */
   loginHref: string;
+  /** The Terms of Service page. */
+  termsHref: string;
   /** Sends the browser to Stripe Checkout. */
   redirect?: (url: string) => void;
 }
@@ -25,9 +30,9 @@ const input = "h-11 w-full rounded-md border border-line bg-paper px-3 aria-inva
 
 /**
  * How to pay (card, monthly or yearly; stablecoin, yearly only), the two plans with their price, and
- * the form that opens Stripe Checkout. Starts on card, billed yearly.
+ * the form that opens Stripe Checkout. Starts on card, billed monthly.
  */
-export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: SponsorPlansProps) {
+export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redirect = goTo }: SponsorPlansProps) {
   const [billing, setBilling] = useState(initialBilling);
   const { interval, payWith } = billing;
   const [plan, setPlan] = useState<Plan>("pro");
@@ -169,6 +174,7 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
         {note === "failed" && <p role="alert" className="text-refuted">{copy.errors.failed}</p>}
         {note === "off" && <p role="alert" className="text-muted-foreground">{copy.errors.off}</p>}
         <p className="text-sm text-muted-foreground">{copy.form.note}</p>
+        <FinalPaymentsNote copy={legal} termsHref={termsHref} />
       </div>
     </form>
   );

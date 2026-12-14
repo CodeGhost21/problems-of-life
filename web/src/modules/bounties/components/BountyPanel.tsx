@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/shared/design-system";
+import { FinalPaymentsNote, type FinalPaymentsCopy } from "@/modules/legal";
 import { httpsUrl, dollarsToCents, formatCents, useApiData } from "@/shared/api";
 import { fetchBounty, startBountyCheckout } from "../lib/bounties-api";
 import { maxBountyCents, minBountyCents, type BountyCopy } from "../types";
@@ -9,8 +10,12 @@ interface BountyPanelProps {
   problemId: string;
   locale: string;
   copy: BountyCopy;
+  /** "All payments are final and non-refundable. See the Terms." */
+  legal: FinalPaymentsCopy;
   /** The login page, coming back here. */
   loginHref: string;
+  /** The Terms of Service page. */
+  termsHref: string;
   /** Sends the browser to Stripe Checkout. */
   redirect?: (url: string) => void;
 }
@@ -23,7 +28,7 @@ const goTo = (url: string) => window.location.assign(url);
  * A problem's bounty: the funded pool, who put it there, and a form to add to it through Stripe
  * Checkout. Hidden when bounties are off on the server.
  */
-export function BountyPanel({ problemId, locale, copy, loginHref, redirect = goTo }: BountyPanelProps) {
+export function BountyPanel({ problemId, locale, copy, legal, loginHref, termsHref, redirect = goTo }: BountyPanelProps) {
   const [pool] = useApiData(() => fetchBounty(problemId), problemId);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState<Note>({ kind: "none" });
@@ -106,6 +111,7 @@ export function BountyPanel({ problemId, locale, copy, loginHref, redirect = goT
         )}
         {note.kind === "failed" && <p role="alert" className="text-sm text-refuted">{copy.failed}</p>}
         <p className="text-xs text-muted-foreground">{copy.note}</p>
+        <FinalPaymentsNote copy={legal} termsHref={termsHref} className="text-xs" />
       </form>
     </section>
   );

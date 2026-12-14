@@ -23,7 +23,7 @@ export default function SponsorPage() {
       </section>
 
       <div className="mt-14">
-        <SponsorPlans copy={copy} locale={locale} loginHref={loginPath(locale, path)} />
+        <SponsorPlans copy={copy} legal={dict.legal} locale={locale} loginHref={loginPath(locale, path)} termsHref={`/${locale}/terms`} />
       </div>
     </div>
   );

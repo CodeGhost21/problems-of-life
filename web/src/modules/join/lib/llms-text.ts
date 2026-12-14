@@ -44,6 +44,8 @@ export function llmsText(dict: Dictionary, locale: Locale): string {
     `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
+    `- [${dict.legal.links.terms}](${page("terms")}): ${dict.legal.llms.terms}`,
+    `- [${dict.legal.links.privacy}](${page("privacy")}): ${dict.legal.llms.privacy}`,
     "",
   );
   return lines.join("\n");

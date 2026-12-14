@@ -69,6 +69,8 @@ export function siteFiles(): Plugin {
       page("/prizes", dict.prizes.title, dict.prizes.lede);
       page("/research", dict.research.title, dict.research.lede);
       page("/design-system", dict.designSystem.title, dict.designSystem.lede);
+      page("/terms", dict.legal.terms.title, dict.legal.terms.lede);
+      page("/privacy", dict.legal.privacy.title, dict.legal.privacy.lede);
       page("/login", dict.account.login.title, dict.account.login.lede, { noindex: true });
       page("/dashboard", dict.dashboard.title, dict.account.login.lede, { noindex: true });
       for (const problem of problems.getProblems()) {

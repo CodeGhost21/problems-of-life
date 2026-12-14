@@ -7,12 +7,12 @@ export interface Billing {
   interval: Interval;
 }
 
-/** Card, billed yearly: the plan most sponsors pick, three months free. */
-export const initialBilling: Billing = { payWith: "card", interval: "year" };
+/** Card, billed monthly: the smallest commitment. Yearly (three months free) is one click away. */
+export const initialBilling: Billing = { payWith: "card", interval: "month" };
 
 export const monthlyAllowed = (payWith: PayWith): boolean => payWith === "card";
 
-/** Stablecoin forces a year. Going back to card keeps whatever was chosen, so it stays a year. */
+/** Stablecoin forces a year. Going back to card keeps the current interval, so it stays a year. */
 export function choosePayWith(billing: Billing, payWith: PayWith): Billing {
   return { payWith, interval: monthlyAllowed(payWith) ? billing.interval : "year" };
 }

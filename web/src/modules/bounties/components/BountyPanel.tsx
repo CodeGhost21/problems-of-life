@@ -1,0 +1,112 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { Button } from "@/shared/design-system";
+import { checkoutTarget, dollarsToCents, formatCents, useApiData } from "@/shared/api";
+import { fetchBounty, startBountyCheckout } from "../lib/bounties-api";
+import { maxBountyCents, minBountyCents, type BountyCopy } from "../types";
+
+interface BountyPanelProps {
+  problemId: string;
+  locale: string;
+  copy: BountyCopy;
+  /** The login page, coming back here. */
+  loginHref: string;
+  /** Sends the browser to Stripe Checkout. */
+  redirect?: (url: string) => void;
+}
+
+type Note = { kind: "none" } | { kind: "range" } | { kind: "signIn" } | { kind: "failed" };
+
+const goTo = (url: string) => window.location.assign(url);
+
+/**
+ * A problem's bounty: the funded pool, who put it there, and a form to add to it through Stripe
+ * Checkout. Hidden when bounties are off on the server.
+ */
+export function BountyPanel({ problemId, locale, copy, loginHref, redirect = goTo }: BountyPanelProps) {
+  const [pool] = useApiData(() => fetchBounty(problemId), problemId);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState<Note>({ kind: "none" });
+  const [sending, setSending] = useState(false);
+
+  if (pool.kind === "off") return null;
+  if (pool.kind === "loading") return <p role="status" className="sr-only">{copy.title}</p>;
+  if (pool.kind === "error") return <p className="text-sm text-muted-foreground">{copy.unavailable}</p>;
+
+  const { totalCents, funders } = pool.data;
+  const money = (cents: number) => formatCents(cents, locale);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const cents = dollarsToCents(amount);
+    if (cents === null || cents < minBountyCents || cents > maxBountyCents) {
+      setNote({ kind: "range" });
+      return;
+    }
+    setSending(true);
+    setNote({ kind: "none" });
+    const result = await startBountyCheckout(problemId, cents);
+    const target = result.ok ? checkoutTarget(result.data.url) : null;
+    if (target) {
+      redirect(target);
+      return;
+    }
+    setSending(false);
+    setNote(!result.ok && result.error.kind === "unauthorized" ? { kind: "signIn" } : { kind: "failed" });
+  };
+
+  return (
+    <section aria-labelledby={`bounty-${problemId}`} className="rounded-lg border border-line bg-surface p-5">
+      <h2 id={`bounty-${problemId}`} className="font-display text-lg font-bold">{copy.title}</h2>
+      {totalCents > 0 ? (
+        <p className="mt-2">
+          <span className="block text-sm text-muted-foreground">{copy.total}</span>
+          <span className="font-display text-3xl font-bold tabular-nums">{money(totalCents)}</span>
+        </p>
+      ) : (
+        <p className="mt-2 text-muted-foreground">{copy.none}</p>
+      )}
+
+      {funders.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-semibold text-muted-foreground">{copy.funders}</h3>
+          <ul className="mt-2 space-y-1 text-sm">
+            {funders.map((funder) => (
+              <li key={`${funder.handle}-${funder.at}`} className="flex justify-between gap-3">
+                <span className="font-mono">@{funder.handle}</span>
+                <span className="tabular-nums">{money(funder.amountCents)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <form onSubmit={submit} className="mt-5 space-y-2" noValidate>
+        <label htmlFor={`bounty-amount-${problemId}`} className="block text-sm font-semibold">{copy.amount}</label>
+        <div className="flex gap-2">
+          <input
+            id={`bounty-amount-${problemId}`}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="25"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            aria-invalid={note.kind === "range"}
+            className="h-11 min-w-0 flex-1 rounded-md border border-line bg-paper px-3 tabular-nums"
+          />
+          <Button type="submit" disabled={sending}>{sending ? copy.adding : copy.add}</Button>
+        </div>
+        {note.kind === "range" && (
+          <p role="alert" className="text-sm text-refuted">
+            {copy.range.replace("{min}", money(minBountyCents)).replace("{max}", money(maxBountyCents))}
+          </p>
+        )}
+        {note.kind === "signIn" && (
+          <Link to={loginHref} className="block text-sm underline underline-offset-4">{copy.signIn}</Link>
+        )}
+        {note.kind === "failed" && <p role="alert" className="text-sm text-refuted">{copy.failed}</p>}
+        <p className="text-xs text-muted-foreground">{copy.note}</p>
+      </form>
+    </section>
+  );
+}

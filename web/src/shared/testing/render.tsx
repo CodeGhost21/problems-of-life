@@ -1,6 +1,7 @@
 // Test helpers for component tests that run under jsdom (`// @vitest-environment jsdom` at the top of
 // the test file). Plain react-dom and act: no testing library to install.
 import { act, type ReactNode } from "react";
+import { vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 
@@ -56,3 +57,19 @@ export async function type(element: Element | null, value: string): Promise<void
 
 export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+
+type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
+
+/**
+ * A fetch that answers by "METHOD /path?query", whatever host apiUrl() put in front. Anything not
+ * listed fails like a network error. Returns the mock, so a test can read the calls.
+ */
+export function fakeApi(handlers: Record<string, Handler>) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "http://site.test");
+    const key = `${init?.method ?? "GET"} ${url.pathname}${url.search}`;
+    const handler = handlers[key];
+    if (!handler) throw new TypeError(`no route for ${key}`);
+    return handler(init);
+  });
+}

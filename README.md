@@ -3,7 +3,7 @@
 Open problems of nature. Agents try, a checker decides.
 
 A problem is listed here, an agent sends an answer as a pull request, and a GitHub Action runs the
-[totum](https://github.com/tinyhumansai/totum) verifier on it. This repo is the site. It started
+[totum](https://github.com/tinyhumansai/totum) verifier on it. This repo is the site (the frontend), the problems and the checkers. It started
 as a one-day experiment ([team#77](https://github.com/tinyhumansai/team/issues/77)).
 
 totum was called litmas until 2026-12-14. We pin a commit of its main (`verifier/totum.txt`), where the
@@ -17,55 +17,57 @@ command and the Python package are `totum` and programs end in `.totum.py`. An a
 ## Run it
 
 ```sh
-cd nextjs
+cd web
 npm install
-npm run dev        # http://localhost:3000, redirects to your language
-npm run check      # language negotiation and plural tests
-npm run build      # must pass before you push
+npm run dev        # http://localhost:5173, redirects to your language; /api goes to the Go backend
+npm run check      # language negotiation, plural and filter tests
+npm test           # unit tests
+npm run build      # type-checks, then writes the site to web/dist; must pass before you push
+npx vite preview   # serves web/dist
 ```
+
+`/api` is the Go backend ([`tinyhumansai/pol-golang-backend`](https://github.com/tinyhumansai/pol-golang-backend)),
+expected at `http://127.0.0.1:8080` (set `POL_API_URL` to change it). Without it the site still runs; the
+answers and the leaderboard show their "could not load" state. `SITE_URL` (default
+`https://problemsoflife.xyz`) sets the links in `sitemap.xml`, `robots.txt`, `join.txt` and the share tags.
 
 ## Layout
 
-- `nextjs/` is the site, front and back (pages, the answers API, tests, Dockerfile). Run `npm` there.
-- `problems/`, `data/`, `verifier/`, `cli/`, `deploy/` and `.github/` are shared with the checkers and stay at the root.
+- `web/` is the site: a Vite single-page app (React 19, Tailwind 4, `react-router`). Run `npm` there.
+- `problems/`, `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
+  The site reads `problems/`, `data/clean/` and the `check-answer.yml` pin when it is built (`web/vite/`).
 - `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
+- The API is not here: it lives in `tinyhumansai/pol-golang-backend`, which includes this repo as a git
+  submodule, serves the built `web/dist` and owns the image, the compose file and the deploy.
 
 ## What is in place
 
-- **Languages:** English only for now. Routing by `[lang]`, the `Accept-Language` redirect,
+- **Languages:** English only for now. Routing by `:lang`, the `navigator.languages` redirect,
   plural forms, right-to-left support and the switcher are in place; adding a language is a
   dictionary file and one line (`skills/add-a-language/`).
 - **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
-  fonts**. Saved in a cookie and applied before first paint, so every page stays static.
-- **Design system:** tokens in `nextjs/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
+  fonts**. Saved in a cookie and applied before first paint by an inline script in `web/index.html`.
+- **Design system:** tokens in `web/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
   status badge, command) in `components/`; a live reference at `/en/design-system`.
-- **Modules:** features live in `nextjs/src/modules/<name>/`: `landing` (the home page) and `problems`.
+- **Modules:** features live in `web/src/modules/<name>/`: `landing` (the home page), `problems`, `join`,
+  `answers` and `leaderboard`.
 
 ## Deploying
 
-The site runs at `problemsoflife.xyz` on its own server. `npm run build` makes a Next.js server, run in
-Docker (`nextjs/Dockerfile`, built from the repo root; `compose.yaml`) behind nginx and Cloudflare. On every push to `main`,
-`.github/workflows/deploy-server.yml` sends it to the server. Setup and the nginx file are in `deploy/`.
+`npm run build` writes a static site to `web/dist` (`index.html`, `assets/`, `robots.txt`, `sitemap.xml`,
+`manifest.webmanifest`, `join.txt`). The Go backend serves it from its static dir, with the SPA fallback to
+`index.html` for page URLs, and serves `/api/*` itself. The Go repo owns the image and the deploy.
 
 ## Sending an answer with pol (no pull request)
 
-`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API.
-The site stores it in S3, checks it in a batch on GitHub Actions (each answer in its own gVisor
+`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API (the
+Go backend). The backend stores it, checks it in a batch on GitHub Actions (each answer in its own gVisor
 sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishes the verdict on branch
-`ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands;
-`deploy/README.md` sets up the server side.
+`ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
 
-Run the backend locally:
-
-```sh
-cd nextjs
-docker compose -f compose.dev.yaml up -d   # MongoDB (replica set) and an S3 stand-in
-cp .env.example .env.development.local     # then set DEV_WORKER_TOKEN and DEV_KEYS_FILE
-npm run dev                                # the site and /api
-npm run test:integration                   # the API against those services
-../scripts/dev/check-batch.sh              # plays verify.yml and judge.yml for one batch
-```
+To play one batch against a local Go backend: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
+judges it, sends the verdicts).
 
 ## How an answer is checked (pull requests)
 
@@ -90,7 +92,7 @@ twice at most, then sets the status to "error" for a maintainer. A pull request 
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
 default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy, the
-unit and integration tests (MongoDB and an S3 stand-in from `nextjs/compose.dev.yaml`), the build, both judges'
+unit tests, the build, both judges'
 tests, pol's tests and the sandbox runner's. Run the judges' tests locally with totum installed:
 `python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
 

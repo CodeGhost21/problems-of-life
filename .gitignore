@@ -11,14 +11,10 @@ node_modules
 !.yarn/versions
 
 # testing
-/nextjs/coverage
-
-# next.js
-.next/
-/nextjs/out/
+/web/coverage
 
 # production
-/nextjs/build
+/web/dist
 
 # misc
 .DS_Store
@@ -39,7 +35,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # python
 __pycache__/

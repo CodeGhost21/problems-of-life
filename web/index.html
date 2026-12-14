@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="h-full antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--site-meta-->
+    <script>
+      // Sets data-theme before first paint, from the "theme" cookie. Keep in step with src/shared/theme/themes.ts.
+      (function () {
+        try {
+          var m = document.cookie.match(/(?:^|; )theme=([^;]*)/);
+          var t = m && m[1];
+          if (t && ["light", "dark", "contrast"].indexOf(t) >= 0) document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-full flex-col font-sans">
+    <div id="root" class="flex min-h-full flex-1 flex-col"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

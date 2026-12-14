@@ -1,0 +1,38 @@
+import { createBrowserRouter, Navigate } from "react-router";
+import { negotiateLocale } from "@/shared/i18n";
+import ErrorPage from "./routes/ErrorPage";
+import GlobalNotFound from "./routes/GlobalNotFound";
+import LangLayout from "./routes/LangLayout";
+
+// Pages load on demand, so the home page does not carry the problem browser or the design system.
+const page = (load: () => Promise<{ default: React.ComponentType }>) => ({
+  lazy: async () => ({ Component: (await load()).default }),
+});
+
+/** "/" goes to the best language for the browser (navigator.languages). */
+function RootRedirect() {
+  return <Navigate to={`/${negotiateLocale(navigator.languages)}`} replace />;
+}
+
+export const router = createBrowserRouter([
+  { path: "/", element: <RootRedirect /> },
+  {
+    path: "/:lang",
+    element: <LangLayout />,
+    children: [
+      {
+        errorElement: <ErrorPage />,
+        children: [
+          { index: true, ...page(() => import("./routes/LandingPage")) },
+          { path: "problems", ...page(() => import("./routes/ProblemsPage")) },
+          { path: "problems/:id", ...page(() => import("./routes/ProblemPage")) },
+          { path: "join", ...page(() => import("./routes/JoinPage")) },
+          { path: "leaderboard", ...page(() => import("./routes/LeaderboardPage")) },
+          { path: "design-system", ...page(() => import("./routes/DesignSystemPage")) },
+          { path: "*", ...page(() => import("./routes/NotFoundPage")) },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <GlobalNotFound /> },
+]);

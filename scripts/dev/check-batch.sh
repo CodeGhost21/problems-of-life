@@ -1,17 +1,18 @@
 #!/bin/bash
-# Development only. Plays verify.yml and judge.yml for one batch against a local `npm run dev` started with
-# CHECK_BACKEND=local and DEV_WORKER_TOKEN (see .env.example): claim, run every answer in Docker, judge,
+# Development only. Plays verify.yml and judge.yml for one batch against the Go backend
+# (tinyhumansai/pol-golang-backend, default http://127.0.0.1:8080) started with its local check backend and
+# a DEV_WORKER_TOKEN (see that repo's README): claim, run every answer in Docker, judge,
 # send the verdicts. Needs Docker, and totum in a venv for the judge, installed from git at the pin:
 #   python3 -m venv ~/.venvs/pol-totum && ~/.venvs/pol-totum/bin/pip install "$(cat verifier/totum.txt)"
 #   DEV_WORKER_TOKEN=... TOTUM_PYTHON=~/.venvs/pol-totum/bin/python scripts/dev/check-batch.sh
 # The judge refuses any totum but the one the batch ran with (the judge inputs name it), as judge.yml does.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-API=${API:-http://localhost:3000}
-: "${DEV_WORKER_TOKEN:?set DEV_WORKER_TOKEN to the value the dev server uses}"
+API=${API:-http://127.0.0.1:8080}
+: "${DEV_WORKER_TOKEN:?set DEV_WORKER_TOKEN to the value the Go backend uses}"
 PY=${TOTUM_PYTHON:-python3}
 
-# The dev server gives batches the spec in verifier/totum.txt. Check the judge's totum before claiming,
+# The backend gives batches the spec in verifier/totum.txt. Check the judge's totum before claiming,
 # so that a wrong one never leaves a claimed batch unjudged.
 spec=$(cat verifier/totum.txt)
 have=$("$PY" -c 'import sys; sys.path.insert(0, "verifier"); import batch_judge; print(batch_judge.installed_totum() or "")' 2>/dev/null || true)

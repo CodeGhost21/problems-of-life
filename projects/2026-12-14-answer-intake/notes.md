@@ -2,6 +2,22 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-14, evening: litmas is now totum
+
+The verifier's repository was renamed: `tinyhumansai/litmas` is now `tinyhumansai/totum` (PyPI `totum`
+0.3.0). Every current reference here says totum: docs, skills, workflows, the judges, pol, the site
+copy, and the pin file, now `verifier/totum.txt`. The pin stays at 50ac9f0, which is in totum's history
+(main is 352 commits ahead). At that commit the Python package and command are still `chemlean` and
+programs end in `.chem.py`, so imports, the `chemlean` command and file names are unchanged. Moving
+to a totum main commit means `import totum`, the `totum` command and `.totum.py`, in the judges, the
+runner, pol and every problem file, and new pinned statements: a change of its own.
+
+Kept as they were, because stored data and deployed clients use them: the JSON field `litmas` (claim,
+judge inputs, `GET /api/problems/{id}`, the `batches` collection). The judge accepts a spec naming
+either `tinyhumansai/litmas` or `tinyhumansai/totum`, so batches claimed before the rename still judge.
+The pull-request status context is now `totum / answer`; no branch rule requires the old one.
+Entries below keep the old name.
+
 ## 2026-12-14: first build of the pol flow
 
 What it is: contributors send an answer with `cli/pol.py`, signed with the SSH key on their GitHub

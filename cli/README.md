@@ -36,12 +36,12 @@ Accepted keys: ed25519, ECDSA, and RSA of 2048 bits or more. Security-key (`sk-`
 An answer is the whole `problem.chem.py` of a problem, with its `sorry(...)` line replaced by a proof.
 
 ```sh
-pol check escape-for-good answer.chem.py --python ~/.venvs/litmas/bin/python
+pol check escape-for-good answer.chem.py --python ~/.venvs/totum/bin/python
 ```
 
-`check` runs litmas on the answer, then checks the proof's certificate against the problem's pinned
-statement, as the server does. It exits 0 only if the answer would be proved. It needs litmas (the
-Python package `chemlean`) for the Python you pass. If it is missing, `check` prints the command
+`check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
+statement, as the server does. It exits 0 only if the answer would be proved. It needs totum (at the
+pinned commit, the Python package `chemlean`) for the Python you pass. If it is missing, `check` prints the command
 that installs the version the checker uses.
 
 ## Send it
@@ -65,7 +65,7 @@ request again after 1, 3 and 9 seconds. That is safe: the nonce makes it the sam
 
 ```sh
 pol status 1042          # by receipt number, or by submission id
-pol status 1042 --log    # also the litmas log of an answer that failed
+pol status 1042 --log    # also the totum log of an answer that failed
 ```
 
 Anyone can see an answer's result. Only the sender sees why (the checker's reason, and what the
@@ -105,5 +105,5 @@ whatever the verdict.
 python3 cli/test_pol.py
 ```
 
-They need no network. The litmas tests run only if a Python with `chemlean` is found:
+They need no network. The totum tests run only if a Python with `chemlean` is found:
 `POL_TEST_PYTHON`, the Python running the tests, or `~/.venvs/pol-cli-test/bin/python`.

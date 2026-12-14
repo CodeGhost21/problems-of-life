@@ -3,7 +3,7 @@
   python3 verifier/sandbox/test_run_batch.py
 
 Needs docker, and skips with a message when `docker info` fails. The first run also needs the network,
-to install the pinned litmas (verifier/litmas.txt) into ~/.cache/pol-runner. One batch holds every
+to install the pinned totum (verifier/totum.txt) into ~/.cache/pol-runner. One batch holds every
 case and runs them four at a time (about a minute); two more runs are stopped by SIGTERM and SIGINT.
 Answers and work folders live in a temporary folder under $HOME, because Colima shares only $HOME
 with its VM. Nothing here talks to a real API: the storage server listens on 127.0.0.1.
@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RUNNER = HERE / "run_batch.py"
 FIXTURES = HERE.parent / "fixtures" / "escape-for-good"
-LITMAS = (HERE.parent / "litmas.txt").read_text(encoding="utf-8").strip()
+TOTUM = (HERE.parent / "totum.txt").read_text(encoding="utf-8").strip()
 LIMITS = {"cpuSeconds": 20, "wallSeconds": 30, "memoryMb": 512, "proofsBytes": 5_000_000, "logBytes": 200_000}
 SLACK_MS = 20_000  # a run that hits its wall limit must be over within this much more
 
@@ -269,7 +269,7 @@ def entry(store: Storage, batch: str, ident: str, content: bytes, *, sha256: str
 
 
 def claim(batch: str, answers: list[dict], parallel: int = 4) -> dict:
-    return {"batchId": batch, "deadline": "2026-12-14T23:59:59Z", "parallel": parallel, "litmas": LITMAS,
+    return {"batchId": batch, "deadline": "2026-12-14T23:59:59Z", "parallel": parallel, "litmas": TOTUM,
             "answers": answers}
 
 
@@ -283,19 +283,19 @@ class Test1Helpers(unittest.TestCase):
             got_fields, filename, got = parse_form(f"multipart/form-data; boundary={boundary}", body)
             self.assertEqual((got_fields, filename, got), (fields, "run.log", content))
 
-    def test_litmas_spec_becomes_a_tarball(self) -> None:
-        commit = LITMAS.rsplit("@", 1)[1]
+    def test_totum_spec_becomes_a_tarball(self) -> None:
+        commit = TOTUM.rsplit("@", 1)[1]
         self.assertEqual(
-            run_batch.litmas_tarball(LITMAS), f"https://github.com/tinyhumansai/litmas/archive/{commit}.tar.gz"
+            run_batch.totum_tarball(TOTUM), f"https://github.com/tinyhumansai/totum/archive/{commit}.tar.gz"
         )
-        for bad in ["", "chemlean==0.2.0", LITMAS + " ", LITMAS.replace("https", "http"), LITMAS[:-1],
+        for bad in ["", "chemlean==0.2.0", TOTUM + " ", TOTUM.replace("https", "http"), TOTUM[:-1],
                     "git+https://github.com/a/b@main", "git+https://github.com/a/..@" + commit, None]:
             with self.assertRaises(run_batch.SetupError, msg=bad):
-                run_batch.litmas_tarball(bad)
+                run_batch.totum_tarball(bad)
 
     def test_mount_paths_with_commas_stay_whole(self) -> None:
-        spec = run_batch.mount_spec("bind", '/home/a,b "c"/x', "/opt/litmas", readonly=True)
-        self.assertEqual(next(csv.reader([spec])), ["type=bind", 'source=/home/a,b "c"/x', "target=/opt/litmas", "readonly"])
+        spec = run_batch.mount_spec("bind", '/home/a,b "c"/x', "/opt/totum", readonly=True)
+        self.assertEqual(next(csv.reader([spec])), ["type=bind", 'source=/home/a,b "c"/x', "target=/opt/totum", "readonly"])
         with self.assertRaises(ValueError):
             run_batch.mount_spec("bind", "/home/a\nb", "/x")
 

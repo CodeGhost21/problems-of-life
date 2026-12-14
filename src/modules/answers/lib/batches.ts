@@ -9,7 +9,7 @@ import { appConfigured, cancelRun, dispatchVerify, getRun } from "@/shared/serve
 import { ApiError } from "@/shared/server/http";
 import { log } from "@/shared/server/log";
 import { keys, presignGet, presignPost } from "@/shared/server/storage/s3";
-import { catalogProblem, litmas } from "./catalog";
+import { catalogProblem, totumSpec } from "./catalog";
 import { recomputeCredits, type Seen } from "./credits";
 import { refundCpu } from "./quotas";
 
@@ -22,7 +22,7 @@ import { refundCpu } from "./quotas";
 const MAX_ATTEMPTS = 3; // checks that ran, or may have run
 const MAX_SKIPS = 5; // checks that never started
 const PER_USER = 5; // answers of one account in one batch, and being checked at once
-const SETUP_MS = 10 * 60_000; // runner start, litmas install, image pull
+const SETUP_MS = 10 * 60_000; // runner start, totum install, image pull
 const JUDGE_MS = 10 * 60_000;
 const CLAIM_GRACE_MS = 15 * 60_000; // a claim the server did not finish is taken back after this
 const HARD_EXTRA_MS = 60 * 60_000;
@@ -232,6 +232,7 @@ export interface ClaimResponse {
   batchId: string | null;
   deadline: string | null;
   parallel: number;
+  /** The totum spec. The field keeps totum's old name, litmas: runners read it. */
   litmas: string;
   answers: ClaimAnswer[];
 }
@@ -267,7 +268,7 @@ async function claimView(batch: BatchDoc, answers: SubmissionDoc[]): Promise<Cla
     batchId: batch._id,
     deadline: batch.deadline?.toISOString() ?? null,
     parallel: env().RUNNER_PARALLEL,
-    litmas: batch.litmas ?? litmas(),
+    litmas: batch.litmas ?? totumSpec(),
     answers: await Promise.all(
       answers.map(async (a) => ({
         id: a._id,
@@ -289,7 +290,7 @@ const empty = (batch: BatchDoc | null): ClaimResponse => ({
   batchId: batch?._id ?? null,
   deadline: null,
   parallel: env().RUNNER_PARALLEL,
-  litmas: batch?.litmas ?? litmas(),
+  litmas: batch?.litmas ?? totumSpec(),
   answers: [],
 });
 
@@ -321,7 +322,7 @@ export async function claimBatch(identity: WorkflowIdentity, requested: string):
     {
       // The deadline is set here, in the same write, so a batch is never claimed without one: if the server
       // stops before the answers are picked, the reaper takes the batch back after the grace period.
-      $set: { state: "claimed", runId: identity.runId, runAttempt: identity.runAttempt, claimedAt: now, deadline: grace, hardDeadline: grace, litmas: litmas() },
+      $set: { state: "claimed", runId: identity.runId, runAttempt: identity.runAttempt, claimedAt: now, deadline: grace, hardDeadline: grace, litmas: totumSpec() },
     },
     { returnDocument: "after" },
   );
@@ -367,7 +368,7 @@ async function fill(batch: BatchDoc): Promise<ClaimResponse> {
     answers = await submissions.find({ batchId: batch._id, status: "claimed" }).sort({ seq: 1 }).toArray();
   }
 
-  // Each answer is checked against its problem's statement as it stands now, with the litmas this server
+  // Each answer is checked against its problem's statement as it stands now, with the totum this server
   // pins: the pair always matches, even across a deploy that re-pinned statements.
   const statements: Record<string, string> = {};
   const unlisted: SubmissionDoc[] = [];
@@ -405,7 +406,7 @@ async function fill(batch: BatchDoc): Promise<ClaimResponse> {
   const deadline = new Date(now.getTime() + SETUP_MS + Math.ceil(wall / e.RUNNER_PARALLEL) * 1000 + JUDGE_MS);
   const hardDeadline = new Date(deadline.getTime() + HARD_EXTRA_MS);
   const isolated = answers.length === 1 && answers[0].isolate;
-  const spec = batch.litmas ?? litmas();
+  const spec = batch.litmas ?? totumSpec();
   const answerIds = answers.map((a) => a._id);
   await batches.updateOne({ _id: batch._id }, { $set: { answerIds, deadline, hardDeadline, isolated, statements, litmas: spec } });
   log.info("batch claimed", { batch: batch._id, answers: answers.length, run: batch.runId });
@@ -427,7 +428,7 @@ async function ownBatch(identity: WorkflowIdentity, batchId: string): Promise<Ba
 
 export interface JudgeInputs {
   batchId: string;
-  /** The litmas the runner was given: the judge installs exactly this. */
+  /** The totum spec the runner was given: the judge installs exactly this. The field keeps totum's old name. */
   litmas: string;
   answers: {
     id: string;
@@ -442,7 +443,7 @@ export interface JudgeInputs {
 
 export async function judgeInputs(identity: WorkflowIdentity, batchId: string): Promise<JudgeInputs> {
   const batch = await ownBatch(identity, batchId);
-  const spec = batch.litmas ?? litmas();
+  const spec = batch.litmas ?? totumSpec();
   if (batch.state !== "claimed") return { batchId, litmas: spec, answers: [] };
   const { submissions, problemVersions } = await collections();
   const answers = await submissions.find({ batchId, status: "claimed" }).sort({ seq: 1 }).toArray();
@@ -563,7 +564,7 @@ export async function applyVerdicts(identity: WorkflowIdentity, batchId: string,
   const batch = await ownBatch(identity, batchId);
   if (batch.state !== "claimed") return { applied: 0, retried: 0, ignored: parsed.data.verdicts.length };
   const { submissions, batches } = await collections();
-  const checker = checkerOf(batch.litmas ?? litmas());
+  const checker = checkerOf(batch.litmas ?? totumSpec());
   let applied = 0;
   let retried = 0;
   let ignored = 0;

@@ -1,4 +1,4 @@
-"""The checks for the batch judge. Needs litmas installed (pinned in verifier/litmas.txt).
+"""The checks for the batch judge. Needs totum installed (pinned in verifier/totum.txt).
 
   python verifier/test_batch_judge.py
 
@@ -7,9 +7,9 @@ It serves those outputs from a local web server, as presigned URLs would, and ru
 on all of them as one batch. Then it checks every verdict. Fails loudly on the first wrong one.
 Takes about half a minute: one answer is built to be slow to check, and has to hit the limit.
 
-With the pinned litmas, the real proof must print exactly as statement.txt. With another litmas,
-the statement is what that litmas prints, and a hand-built certificate that it refuses by itself
-counts as refused. Either way the inputs name the litmas commit installed here, as the server names
+With the pinned totum, the real proof must print exactly as statement.txt. With another totum,
+the statement is what that totum prints, and a hand-built certificate that it refuses by itself
+counts as refused. Either way the inputs name the totum commit installed here, as the server names
 the one the runner used, because the judge refuses to judge with any other.
 """
 
@@ -40,14 +40,14 @@ FIXTURES = HERE / "fixtures" / PROBLEM
 CHEMLEAN = Path(sys.executable).with_name("chemlean")
 THEOREM = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
 STATEMENT = (REPO / "problems" / PROBLEM / "statement.txt").read_text()
-PIN = (HERE / "litmas.txt").read_text().strip().rsplit("@", 1)[-1]
+PIN = (HERE / "totum.txt").read_text().strip().rsplit("@", 1)[-1]
 NO_LINK = object()  # an output whose URL is null in the judge inputs
 FROM_RUN = object()  # the proofs file that chemlean wrote
 NOT_STORED = object()  # a log with a URL but no file behind it: the runner stopped before it ran the answer
 # A log in other scripts, and a line break: the judge must send it back as it is, in UTF-8.
 NOT_ASCII_LOG = "Ошибка: не доказано — 証明がありません ✓ é\nкрай 😀\n".encode()
 
-# Three theorems about one motion, from litmas' docs/specs/every-case.md: the last joins the other two,
+# Three theorems about one motion, from totum's docs/specs/every-case.md: the last joins the other two,
 # so its certificate uses two other statements. SHIFTED has one more theorem in front of them.
 JOINED = '''from chemlean import *
 
@@ -94,7 +94,7 @@ def grows():
     with given(x > 1):
         return show(x**2 > x)
 '''
-# Hand-built statements that conclude nothing. Both litmas pins so far take them.
+# Hand-built statements that conclude nothing. Both totum pins so far take them.
 EMPTY_JOINED = {"rule": "joined", "atoms": [{"name": "R"}, {"name": "v"}], "rates": [[0, [["1", [[1, 1]]]]]],
                 "links": [], "proofs": [], "always": [], "goal": [], "given": [], "start": [], "throughout": []}
 NO_CONCLUSION = {"rule": "numbers", "atoms": [{"name": "x"}], "given": [[">", [["1", [[0, 1]]]]]],
@@ -139,24 +139,24 @@ def chemlean(source: str, folder: Path, name: str = "problem.chem.py") -> dict:
             "proofs": proofs.read_bytes() if proofs.is_file() else None}
 
 
-def installed_litmas() -> str | None:
-    """The litmas commit installed here, as pip recorded it. None if pip recorded none."""
+def installed_totum() -> str | None:
+    """The totum commit installed here, as pip recorded it. None if pip recorded none."""
     record = importlib.metadata.distribution("chemlean").read_text("direct_url.json") or "{}"
     return json.loads(record).get("vcs_info", {}).get("commit_id")
 
 
-INSTALLED = installed_litmas()
-assert INSTALLED, "install litmas from git (verifier/litmas.txt): the judge refuses one with no commit"
-LITMAS = f"git+https://github.com/tinyhumansai/litmas@{INSTALLED}"
+INSTALLED = installed_totum()
+assert INSTALLED, "install totum from git (verifier/totum.txt): the judge refuses one with no commit"
+TOTUM = f"git+https://github.com/tinyhumansai/totum@{INSTALLED}"
 
 
 def inputs(answers: list, **changes) -> dict:
-    """Judge inputs as the server sends them (protocol 4.3), naming the litmas installed here."""
-    return {"batchId": str(uuid.uuid4()), "litmas": LITMAS, "answers": answers, **changes}
+    """Judge inputs as the server sends them (protocol 4.3), naming the totum installed here."""
+    return {"batchId": str(uuid.uuid4()), "litmas": TOTUM, "answers": answers, **changes}
 
 
 def text_of(proofs: bytes, theorem: str) -> str | None:
-    """What the installed litmas says a theorem shows, as the judges print it. None if it refuses the file."""
+    """What the installed totum says a theorem shows, as the judges print it. None if it refuses the file."""
     checked = certificates.check(json.loads(proofs))
     if checked.problems:
         return None
@@ -297,9 +297,9 @@ def expect(by_name: dict, name: str, result: str, reason_has: str, note: str = "
 
 
 def expect_refused(by_name: dict, name: str, proofs: bytes, ours: str) -> dict:
-    """A hand-built certificate is not proved. A newer litmas refuses some itself; the judge refuses the rest."""
+    """A hand-built certificate is not proved. A newer totum refuses some itself; the judge refuses the rest."""
     if text_of(proofs, THEOREM) is None:
-        return expect(by_name, name, "not_proved", "certificate checker refused", " (refused by litmas)")
+        return expect(by_name, name, "not_proved", "certificate checker refused", " (refused by totum)")
     return expect(by_name, name, "not_proved", ours, " (refused by the judge)")
 
 
@@ -335,15 +335,15 @@ def check_fingerprint_rules(proof: bytes, base: bytes, shifted: bytes) -> None:
         one, two = made("1"), made("2")
         assert batch_judge.fingerprint(one, one["theorems"][0]) != batch_judge.fingerprint(two, two["theorems"][0])
     steps = getattr(certificates, "_STEPS", None)
-    assert steps is not None, "litmas no longer lists its steps in _STEPS: check batch_judge.NAMING_STEPS by hand"
+    assert steps is not None, "totum no longer lists its steps in _STEPS: check batch_judge.NAMING_STEPS by hand"
     unknown = set(steps) - batch_judge.KNOWN_STEPS
-    assert not unknown, (f"litmas has steps that batch_judge.py does not know: {sorted(unknown)}. If one names a "
+    assert not unknown, (f"totum has steps that batch_judge.py does not know: {sorted(unknown)}. If one names a "
                          "statement, add it to NAMING_STEPS; then add them all to KNOWN_STEPS.")
     print("ok  the fingerprint covers the statements a theorem uses, and nothing else in the file")
 
 
 def check_trust_rules() -> None:
-    """distrust() itself, on statements that litmas would not write."""
+    """distrust() itself, on statements that totum would not write."""
     def why(atoms: list, lines: tuple = ("so: x > 0",), name: str = THEOREM, always: tuple = ([">", []],),
             goal: tuple = ()) -> str | None:
         data = {"statements": [{"rule": "numbers", "atoms": atoms, "always": list(always), "goal": list(goal)}]}
@@ -386,15 +386,15 @@ def run_checks(tmp: Path, base: str) -> None:
     assert grows["code"] == 0 and still_open["code"] == 1, "a sorry left in should make chemlean fail"
     assert json.loads(shifted["proofs"])["theorems"][3]["shows"] == [3], "SHIFTED no longer shifts anything"
 
-    # The statement to prove. With the pinned litmas it is statement.txt, which must be what it prints.
+    # The statement to prove. With the pinned totum it is statement.txt, which must be what it prints.
     shown = text_of(proof["proofs"], THEOREM)
     if INSTALLED == PIN:
-        assert normal(shown) == normal(STATEMENT), "the pinned litmas does not print the real proof as statement.txt"
+        assert normal(shown) == normal(STATEMENT), "the pinned totum does not print the real proof as statement.txt"
         pinned = STATEMENT
-        print("ok  the pinned litmas prints the real proof exactly as statement.txt")
+        print("ok  the pinned totum prints the real proof exactly as statement.txt")
     else:
         pinned = shown
-        print(f"note: litmas here is {INSTALLED[:7]}, not the pin {PIN[:7]}: the statement is its own text")
+        print(f"note: totum here is {INSTALLED[:7]}, not the pin {PIN[:7]}: the statement is its own text")
 
     check_fingerprint_rules(proof["proofs"], joined["proofs"], shifted["proofs"])
     check_trust_rules()
@@ -445,7 +445,7 @@ def run_checks(tmp: Path, base: str) -> None:
               statement=text_of(grows["proofs"], "grows"))
     batch.add("wallMs below zero", proof, meta={"wallMs": -1})
     batch.add("wallMs over a day", proof, meta={"wallMs": 86_400_001})
-    # Hand-built certificates. Each is pinned to its own text where litmas takes it, so that only the
+    # Hand-built certificates. Each is pinned to its own text where totum takes it, so that only the
     # judge's own checks stand between it and a proof.
     crafted = {
         "a forgery that prints as the pinned statement": forged(pinned),
@@ -544,11 +544,11 @@ def run_checks(tmp: Path, base: str) -> None:
 
     # The job's log is public: only counts and short lines, never a URL, a log or a proof.
     lines = run.stdout.splitlines()
-    allowed = (r"Judging \d+ answers with litmas [0-9a-f]{12}\.|[0-9a-f]{8} (proved|not_proved|infra_error)"
+    allowed = (r"Judging \d+ answers with totum [0-9a-f]{12}\.|[0-9a-f]{8} (proved|not_proved|infra_error)"
                r"|\d+ verdicts: proved \d+, not_proved \d+, infra_error \d+\.")
     assert all(re.fullmatch(allowed, line) for line in lines), f"the judge printed something else:\n{run.stdout}"
     assert len(lines) == len(batch.answers) + 2 and not run.stderr, f"the judge printed too much:\n{run.stdout}{run.stderr}"
-    assert lines[0] == f"Judging {len(batch.answers)} answers with litmas {INSTALLED[:12]}.", lines[0]
+    assert lines[0] == f"Judging {len(batch.answers)} answers with totum {INSTALLED[:12]}.", lines[0]
     print("ok  the judge prints only counts and one short line per answer")
 
     # A child that takes too long on the wall clock is stopped too.
@@ -571,27 +571,29 @@ def run_checks(tmp: Path, base: str) -> None:
     assert run.returncode == 2 and verdicts is None, "an id that cannot be written as UTF-8 should stop the judge"
     print("ok  inputs that cannot be read stop the judge, with no verdicts file")
 
-    # Judge with the litmas the answers ran with, or not at all: exit 3, no verdicts file, one line on stderr.
+    # Judge with the totum the answers ran with, or not at all: exit 3, no verdicts file, one line on stderr.
     other = "0" * 40 if INSTALLED != "0" * 40 else "1" * 40
     missing = inputs(batch.answers[:1])
     del missing["litmas"]
     for case, given, says in (
-        ("name no litmas", missing, "do not name the litmas"),
-        ("name a null litmas", inputs(batch.answers[:1], litmas=None), "do not name the litmas"),
-        ("name another commit", inputs(batch.answers[:1], litmas=LITMAS.replace(INSTALLED, other)),
-         f"ran with litmas {other}, but {INSTALLED} is installed"),
-        ("name a branch", inputs(batch.answers[:1], litmas=LITMAS.replace(INSTALLED, "main")), "do not name"),
-        ("name another repository", inputs(batch.answers[:1], litmas=LITMAS.replace("tinyhumansai", "someone")),
+        ("name no totum", missing, "do not name the totum"),
+        ("name a null totum", inputs(batch.answers[:1], litmas=None), "do not name the totum"),
+        ("name another commit", inputs(batch.answers[:1], litmas=TOTUM.replace(INSTALLED, other)),
+         f"ran with totum {other}, but {INSTALLED} is installed"),
+        ("name a branch", inputs(batch.answers[:1], litmas=TOTUM.replace(INSTALLED, "main")), "do not name"),
+        ("name another repository", inputs(batch.answers[:1], litmas=TOTUM.replace("tinyhumansai", "someone")),
          "do not name"),
-        ("name a commit with a line break after it", inputs(batch.answers[:1], litmas=LITMAS + "\n"), "do not name"),
+        ("name a commit with a line break after it", inputs(batch.answers[:1], litmas=TOTUM + "\n"), "do not name"),
     ):
         run, verdicts = judge(tmp, given)
         assert run.returncode == 3 and verdicts is None, f"inputs that {case}: exit {run.returncode}, {verdicts}"
         assert not run.stdout and len(run.stderr.splitlines()) == 1 and says in run.stderr, f"{case}: {run.stderr!r}"
-    assert batch_judge.installed_litmas() == INSTALLED, "the judge reads another commit than pip recorded"
-    assert batch_judge.wrong_litmas(LITMAS, INSTALLED) is None
-    assert "recorded no commit" in batch_judge.wrong_litmas(LITMAS, None), "a litmas with no commit should be refused"
-    print("ok  the judge refuses inputs that name no litmas, or another one than is installed, and writes no verdicts")
+    assert batch_judge.installed_totum() == INSTALLED, "the judge reads another commit than pip recorded"
+    assert batch_judge.wrong_totum(TOTUM, INSTALLED) is None
+    old_name = TOTUM.replace("/totum@", "/litmas@")
+    assert batch_judge.wrong_totum(old_name, INSTALLED) is None, "a batch claimed before the rename names litmas"
+    assert "recorded no commit" in batch_judge.wrong_totum(TOTUM, None), "a totum with no commit should be refused"
+    print("ok  the judge refuses inputs that name no totum, or another one than is installed, and writes no verdicts")
 
 
 if __name__ == "__main__":

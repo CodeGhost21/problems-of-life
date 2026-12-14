@@ -59,7 +59,7 @@ export interface Verdict {
   judgedAt: Date;
   batchId: string | null;
   attempt: number;
-  /** The litmas commit (first 12 hex) the answer was run and judged with; null when it was never judged. */
+  /** The totum commit (first 12 hex) the answer was run and judged with; null when it was never judged. */
   checker: string | null;
 }
 
@@ -118,7 +118,8 @@ export interface BatchDoc {
   deadline: Date | null; // verdicts due by then; the reaper checks the run after it
   hardDeadline: Date | null; // the reaper gives up on the run after this, whatever its status
   nextCheckAt: Date | null; // the reaper looks at an overdue but live run again after this
-  /** The litmas spec and each problem's statement version, fixed at claim: the runner and judge use these. */
+  /** The totum spec and each problem's statement version, fixed at claim: the runner and judge use these.
+   * The field keeps totum's old name, litmas: stored data and pol clients read it. */
   litmas: string | null;
   statements: Record<string, string> | null;
   verdicts: number; // verdicts applied (not infra errors)

@@ -2,7 +2,7 @@
 
     python3 cli/test_pol.py
 
-Signing tests need ssh-keygen. The check tests run real litmas only when a Python that can import
+Signing tests need ssh-keygen. The check tests run real totum only when a Python that can import
 chemlean is found (POL_TEST_PYTHON, this Python, or ~/.venvs/pol-cli-test/bin/python); otherwise
 they are skipped.
 """
@@ -39,7 +39,7 @@ import pol  # noqa: E402
 PROBLEM_ID = "escape-for-good"
 PROBLEM_DIR = REPO / "problems" / PROBLEM_ID
 FIXTURES = REPO / "verifier" / "fixtures" / PROBLEM_ID
-LITMAS = (REPO / "verifier" / "litmas.txt").read_text(encoding="utf-8").strip()
+TOTUM = (REPO / "verifier" / "totum.txt").read_text(encoding="utf-8").strip()
 STATEMENT = (PROBLEM_DIR / "statement.txt").read_text(encoding="utf-8")
 THEOREM = json.loads((PROBLEM_DIR / "problem.json").read_text(encoding="utf-8"))["theorem"]
 STATEMENT_SHA = hashlib.sha256(pol.normal(STATEMENT).encode("utf-8")).hexdigest()
@@ -49,7 +49,7 @@ READ_TOKEN = "read-token-never-printed-0123456789"
 needs_ssh = unittest.skipUnless(SSH_KEYGEN, "ssh-keygen is not installed")
 
 
-def litmas_python() -> str | None:
+def totum_python() -> str | None:
     """A Python that can import chemlean, or None."""
     for python in (os.environ.get("POL_TEST_PYTHON"), sys.executable,
                    str(Path.home() / ".venvs" / "pol-cli-test" / "bin" / "python")):
@@ -85,7 +85,7 @@ def verify(manifest: str, signature: str, folder: Path, namespace: str = pol.NAM
 def problem_json(**changes) -> dict:
     data = {"id": PROBLEM_ID, "title": "Does a body above escape speed leave for good?", "kind": "pipeline-test",
             "theorem": THEOREM, "statement": STATEMENT, "statementSha256": STATEMENT_SHA, "open": True,
-            "litmas": LITMAS, "limits": dict(pol.LIMITS)}
+            "litmas": TOTUM, "limits": dict(pol.LIMITS)}
     data.update(changes)
     return data
 
@@ -521,7 +521,7 @@ class SubmitTest(PolCase):
 class StatusTest(PolCase):
     STATUS = {"id": SUBMISSION_ID, "seq": 1042, "handle": "pol-tester", "problem": PROBLEM_ID, "status": "not_proved",
               "receivedAt": "2026-12-15T10:42:08.123Z", "judgedAt": "2026-12-15T10:47:00.000Z",
-              "verdict": {"result": "not_proved", "reason": "litmas did not accept the answer (exit code 1).",
+              "verdict": {"result": "not_proved", "reason": "totum did not accept the answer (exit code 1).",
                           "provedInstead": None},
               "credit": {"kind": "none", "provisional": False}}
     HIDDEN = "The reason is shown only to the sender (the read token from the receipt)."
@@ -556,7 +556,7 @@ class StatusTest(PolCase):
         self.assertEqual(code, 0, err)
         self.assertIn(f"Receipt #1042 (id {SUBMISSION_ID}), problem escape-for-good, sent by pol-tester.", out)
         self.assertIn("Status: not proved.", out)
-        self.assertEqual(out.count("Reason: litmas did not accept the answer (exit code 1)."), 1)
+        self.assertEqual(out.count("Reason: totum did not accept the answer (exit code 1)."), 1)
         self.assertIn("Credit: none.", out)
         self.assertIn("Received 2026-12-15T10:42:08.123Z, judged 2026-12-15T10:47:00.000Z.", out)
         self.assertIn("problem.chem.py:21: error: ?[31mnot finished?[0m", out)
@@ -572,7 +572,7 @@ class StatusTest(PolCase):
         code, out, err = self.run_pol("status", SUBMISSION_ID)
         self.assertEqual(code, 0, err)
         self.assertIn("Status: not proved.", out)
-        self.assertIn("Reason: litmas did not accept the answer (exit code 1).", out)
+        self.assertIn("Reason: totum did not accept the answer (exit code 1).", out)
         self.assertEqual(self.api.sent("GET", f"/api/submissions/{SUBMISSION_ID}/log"), [])
 
     def test_status_without_a_read_token(self) -> None:
@@ -617,7 +617,7 @@ class StatusTest(PolCase):
 class CheckTest(PolCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.litmas = litmas_python()
+        cls.totum = totum_python()
 
     def setUp(self) -> None:
         super().setUp()
@@ -626,21 +626,21 @@ class CheckTest(PolCase):
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}", (200, problem_json(), {}))
 
     def check(self, fixture: str) -> tuple[int, str, str]:
-        return self.run_pol("check", PROBLEM_ID, FIXTURES / fixture, "--python", self.litmas)
+        return self.run_pol("check", PROBLEM_ID, FIXTURES / fixture, "--python", self.totum)
 
-    @unittest.skipUnless(os.name == "posix", "uses a shell script as a Python without litmas")
-    def test_install_hint_without_litmas(self) -> None:
+    @unittest.skipUnless(os.name == "posix", "uses a shell script as a Python without totum")
+    def test_install_hint_without_totum(self) -> None:
         bare = self.tmp / "bare-python"
         bare.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -I -S "$@"\n', encoding="utf-8")
         bare.chmod(0o755)
         code, _, err = self.run_pol("check", PROBLEM_ID, FIXTURES / "correct.chem.py", "--python", bare)
         self.assertEqual(code, 1)
-        self.assertIn(f"~/.venvs/litmas/bin/pip install {LITMAS}", err)
-        self.assertIn("--python ~/.venvs/litmas/bin/python", err)
+        self.assertIn(f"~/.venvs/totum/bin/pip install {TOTUM}", err)
+        self.assertIn("--python ~/.venvs/totum/bin/python", err)
 
-    def test_real_litmas(self) -> None:
-        if not self.litmas:
-            self.skipTest("no Python with litmas (chemlean) found")
+    def test_real_totum(self) -> None:
+        if not self.totum:
+            self.skipTest("no Python with totum (chemlean) found")
         code, out, err = self.check("correct.chem.py")
         self.assertEqual(code, 0, out + err)
         self.assertIn("Proved: The certificate checks, and it proves exactly the pinned statement.", out)
@@ -655,15 +655,15 @@ class CheckTest(PolCase):
         self.assertEqual(code, 1, out + err)
         self.assertIn("Not proved: The proof is valid, but it proves a different statement", out)
 
-    def test_real_litmas_wall_limit(self) -> None:
-        if not self.litmas:
-            self.skipTest("no Python with litmas (chemlean) found")
+    def test_real_totum_wall_limit(self) -> None:
+        if not self.totum:
+            self.skipTest("no Python with totum (chemlean) found")
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}",
                     (200, problem_json(limits={**pol.LIMITS, "wallSeconds": 2}), {}))
         started = time.monotonic()
         code, out, err = self.check("hangs.chem.py")  # It ignores SIGTERM and sleeps forever.
         self.assertEqual(code, 1, out + err)
-        self.assertIn("Not proved: litmas ran for more than 2 seconds, the checker's limit.", out)
+        self.assertIn("Not proved: totum ran for more than 2 seconds, the checker's limit.", out)
         self.assertLess(time.monotonic() - started, 30)
 
 

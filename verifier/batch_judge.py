@@ -2,7 +2,7 @@
 
 The untrusted job ran each answer in its own sandbox and left three files in storage: meta.json
 (written by the runner), run.log and proofs.json. This downloads them and reads them as plain data.
-It checks each proofs.json with litmas' standalone certificate checker in a child process with hard
+It checks each proofs.json with totum's standalone certificate checker in a child process with hard
 limits, so one answer cannot stall or crash the judging of the others. An answer can write any
 proofs.json it likes, so before the child hands back a theorem's text it makes sure that the text
 can be trusted (see distrust()). Then this writes one verdict per answer.
@@ -12,11 +12,11 @@ Usage:
   python verifier/batch_judge.py --inputs inputs.json --out verdicts.json
 
 Exit code 0 once verdicts.json is written, whatever the verdicts are. 2 when the inputs cannot be
-read or the certificate checker does not run at all. 3 when the litmas installed here is not the one
+read or the certificate checker does not run at all. 3 when the totum installed here is not the one
 the answers ran with (the inputs name it): a newer or older checker could refuse a good proof. On 2
 and 3 nothing is judged and no verdicts file is written. It prints counts and one short line per
 answer, never a URL, a log or a proof: Actions logs are public.
-Needs only the standard library and `chemlean.certificates` from a litmas installed from git.
+Needs only the standard library and `chemlean.certificates` from a totum installed from git.
 """
 
 import argparse
@@ -64,8 +64,8 @@ MAX_NAME_CHARS = 40
 # which, into, given, bounds] and ["kept", statement, which, at, names, given, each]. A link of
 # `joined`, {"statement": statement, ...}, names one too.
 NAMING_STEPS = {"use": 6, "kept": 7}
-# Every step of the litmas versions this file was checked against (e39362c and 50ac9f0).
-# test_batch_judge.py fails if the installed litmas has another: it might name a statement.
+# Every step of the totum versions this file was checked against (e39362c and 50ac9f0).
+# test_batch_judge.py fails if the installed totum has another: it might name a statement.
 KNOWN_STEPS = {
     "above", "absurd", "equal", "exists", "exp", "exp_add", "exp_bound", "exp_log", "exp_mono",
     "exp_zero", "factors", "floor", "given", "import", "increases", "integral", "kept", "least",
@@ -76,8 +76,9 @@ KNOWN_STEPS = {
 RESULTS = ("proved", "not_proved", "infra_error")
 NOT_THEIR_FAULT = "This is not the answer's fault."
 BAD_META = f"The runner's meta.json is not as docs/answer-protocol.md 4.2 says. {NOT_THEIR_FAULT}"
-# The litmas the runner installed, as the claim gave it and the judge inputs repeat it (protocol 4.1, 4.3).
-LITMAS_SPEC = re.compile(r"git\+https://github\.com/tinyhumansai/litmas@([0-9a-f]{40})")
+# The totum the runner installed, as the claim gave it and the judge inputs repeat it (protocol 4.1, 4.3).
+# litmas is the repository's old name: GitHub sends it to totum, and batches claimed before the rename name it.
+TOTUM_SPEC = re.compile(r"git\+https://github\.com/tinyhumansai/(?:totum|litmas)@([0-9a-f]{40})")
 
 
 class DownloadFailed(Exception):
@@ -88,8 +89,9 @@ class DownloadFailed(Exception):
 
 
 def read_inputs(path: Path) -> tuple[list[dict], object]:
-    """The answers of protocol 4.3, with the fields this uses, and the litmas spec as the inputs give it
-    (checked by wrong_litmas()). A ValueError says what is wrong."""
+    """The answers of protocol 4.3, with the fields this uses, and the totum spec as the inputs give it
+    in `litmas`, the field's name from before the rename (checked by wrong_totum()). A ValueError says
+    what is wrong."""
     inputs = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(inputs, dict) or not isinstance(inputs.get("answers"), list):
         raise ValueError("there is no list of answers")
@@ -128,8 +130,8 @@ def read_inputs(path: Path) -> tuple[list[dict], object]:
     return answers, inputs.get("litmas")
 
 
-def installed_litmas() -> str | None:
-    """The litmas commit installed here, as pip recorded it when it installed from git. None if it did not."""
+def installed_totum() -> str | None:
+    """The totum commit installed here, as pip recorded it when it installed from git. None if it did not."""
     try:
         record = json.loads(importlib.metadata.distribution("chemlean").read_text("direct_url.json") or "{}")
         commit = record.get("vcs_info", {}).get("commit_id")
@@ -138,17 +140,17 @@ def installed_litmas() -> str | None:
     return commit if isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit) else None
 
 
-def wrong_litmas(spec: object, installed: str | None) -> str | None:
-    """Why this litmas must not judge answers that ran with `spec`, in one line. None if it may."""
-    match = LITMAS_SPEC.fullmatch(spec) if isinstance(spec, str) else None
+def wrong_totum(spec: object, installed: str | None) -> str | None:
+    """Why this totum must not judge answers that ran with `spec`, in one line. None if it may."""
+    match = TOTUM_SPEC.fullmatch(spec) if isinstance(spec, str) else None
     if match is None:
-        return ("The judge inputs do not name the litmas commit the answers ran with "
+        return ("The judge inputs do not name the totum commit the answers ran with "
                 "(docs/answer-protocol.md 4.3). Nothing was judged.")
     if installed is None:
-        return ("pip recorded no commit for the litmas installed here, so it may not be the one the answers "
+        return ("pip recorded no commit for the totum installed here, so it may not be the one the answers "
                 f"ran with ({match[1]}). Install that spec from git. Nothing was judged.")
     if installed != match[1]:
-        return f"The answers ran with litmas {match[1]}, but {installed} is installed here. Nothing was judged."
+        return f"The answers ran with totum {match[1]}, but {installed} is installed here. Nothing was judged."
     return None
 
 
@@ -254,7 +256,7 @@ def judge(answer: dict, folder: Path) -> dict:
     if type(code) is not int:
         return done("infra_error", BAD_META)
     if code != 0:
-        return done("not_proved", f"litmas did not accept the answer (exit code {code}). The log says why.")
+        return done("not_proved", f"totum did not accept the answer (exit code {code}). The log says why.")
 
     proofs = fetch(outputs["proofs"], MAX_PROOFS_BYTES + 1)
     if proofs is None:
@@ -628,14 +630,14 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"The judge inputs cannot be read ({type(error).__name__}): {error}. Nothing was judged.")
         return 2
-    # The certificate format and its checks change between litmas commits: judge with the one the
+    # The certificate format and its checks change between totum commits: judge with the one the
     # runner used, or not at all. judge.yml installs exactly that spec; this makes sure of it.
-    installed = installed_litmas()
-    why = wrong_litmas(spec, installed)
+    installed = installed_totum()
+    why = wrong_totum(spec, installed)
     if why is not None:
         print(why, file=sys.stderr)
         return 3
-    print(f"Judging {len(answers)} answers with litmas {installed[:12]}.")
+    print(f"Judging {len(answers)} answers with totum {installed[:12]}.")
     verdicts = []
     with tempfile.TemporaryDirectory(prefix="batch-judge-") as work:
         if answers and not self_check(Path(work)):

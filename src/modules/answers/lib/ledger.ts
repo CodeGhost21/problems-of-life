@@ -53,7 +53,7 @@ export async function reserveLedgerFile(identity: WorkflowIdentity): Promise<Led
         result: e.verdict?.result ?? e.status,
         cert: e.verdict?.certFingerprint ?? null,
         judgedAt: e.verdict?.judgedAt.toISOString() ?? null,
-        // The litmas commit this answer was run and judged with (null when it could not be checked).
+        // The totum commit this answer was run and judged with (null when it could not be checked).
         checker: e.verdict?.checker ?? null,
       }),
     );

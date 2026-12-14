@@ -4,7 +4,7 @@ import { checkReadToken } from "@/shared/server/crypto/receipts";
 import { ApiError } from "@/shared/server/http";
 import { log } from "@/shared/server/log";
 import type { AnswerRow, LeaderboardRow, ProblemAnswers, ProblemView, SubmissionStatusView } from "../types";
-import { catalog, catalogProblem, litmas, type CatalogProblem } from "./catalog";
+import { catalog, catalogProblem, totumSpec, type CatalogProblem } from "./catalog";
 
 // Read-only views for the API and the site. Public views never include logs, nonces, signatures, file
 // contents, or text derived from an answer (the checker's reason, what it proved instead): those need
@@ -120,7 +120,7 @@ function viewOf(problem: CatalogProblem, state: ProblemStateDoc | null): Problem
     statement: problem.statement,
     statementSha256: problem.statementSha256,
     open: !isSolved(problem, state),
-    litmas: litmas(),
+    litmas: totumSpec(),
     limits: { cpuSeconds: problem.limits.cpuSeconds, wallSeconds: problem.limits.wallSeconds, memoryMb: problem.limits.memoryMb },
   };
 }

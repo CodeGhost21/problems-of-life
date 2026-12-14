@@ -43,18 +43,18 @@ export function getUpcomingProblems(): UpcomingProblem[] {
   return upcoming.problems as UpcomingProblem[];
 }
 
-/** The litmas install line, read from the workflow so the guide and the Action never disagree. */
-export function getLitmasInstall(): string {
+/** The totum install line, read from the workflow so the guide and the Action never disagree. */
+export function getTotumInstall(): string {
   const workflow = readFileSync(path.join(process.cwd(), ".github/workflows/check-answer.yml"), "utf8");
-  const spec = workflow.match(/^\s*LITMAS:\s*(\S+)\s*$/m)?.[1];
-  if (!spec) throw new Error("LITMAS not found in .github/workflows/check-answer.yml");
+  const spec = workflow.match(/^\s*TOTUM:\s*(\S+)\s*$/m)?.[1];
+  if (!spec) throw new Error("TOTUM not found in .github/workflows/check-answer.yml");
   return `pip install "${spec}"`;
 }
 
 /** The commands that check an answer locally, the same ones the Action runs. */
 export function answerCommands(id: string) {
   return {
-    install: getLitmasInstall(),
+    install: getTotumInstall(),
     check: `chemlean --no-sorry --proofs proofs.json problems/${id}/problem.chem.py`,
     certificate: "python -m chemlean.certificates proofs.json",
   };

@@ -1,7 +1,7 @@
 """Judge an answer to a problem. Runs in the trusted job: it never runs the answer's code.
 
 It reads what the untrusted job left behind (an exit code, a log and proofs.json) as plain data,
-checks proofs.json with litmas' standalone certificate checker, and compares the statement that the
+checks proofs.json with totum's standalone certificate checker, and compares the statement that the
 certificate proves with the one pinned in the problem's folder on the default branch.
 
 Usage:
@@ -9,7 +9,7 @@ Usage:
 
 Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details, and "merge" says
 whether the trusted job may merge it.
-Needs only the standard library and `chemlean.certificates` from the pinned litmas install.
+Needs only the standard library and `chemlean.certificates` from the pinned totum install.
 """
 
 import argparse
@@ -66,7 +66,7 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     exit_file = answer / problem_id / "exit.txt"
     code = exit_file.read_text(encoding="utf-8").strip() if exit_file.is_file() else ""
     if code != "0":
-        result["reason"] = f"litmas did not accept the answer (exit code {code or 'missing'}). The log says why."
+        result["reason"] = f"totum did not accept the answer (exit code {code or 'missing'}). The log says why."
         return result
 
     proofs_file = answer / problem_id / "proofs.json"
@@ -129,7 +129,7 @@ def comment(verdict: dict) -> str:
     """The pull request comment. Strip colours: blue for proved, red for not."""
     lines = [MARKER]
     if verdict["verdict"] == "proved":
-        lines.append("### Proved\n\nThe litmas certificate checks, and it proves exactly the pinned statement.")
+        lines.append("### Proved\n\nThe totum certificate checks, and it proves exactly the pinned statement.")
     else:
         lines.append("### Not proved yet")
     if verdict["reason"]:
@@ -139,7 +139,7 @@ def comment(verdict: dict) -> str:
         if r.get("proved"):
             lines.append("What the answer proves instead:\n" + fence(r["proved"]))
         if r["verdict"] != "proved" and r["log"]:
-            lines.append("<details><summary>litmas log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
+            lines.append("<details><summary>totum log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
     if verdict.get("close"):
         lines.append("_This pull request is closed: the problem was solved by an earlier answer._")
     elif verdict.get("merge"):

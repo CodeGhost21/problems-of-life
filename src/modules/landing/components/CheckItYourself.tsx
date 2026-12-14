@@ -10,7 +10,7 @@ export function CheckItYourself({ copy }: { copy: Dictionary["landing"]["check"]
           <h2 className="font-display text-4xl font-extrabold tracking-tight text-balance">{copy.title}</h2>
           <p className="mt-4 text-lg text-muted-foreground">{copy.lede}</p>
           <p className="mt-4 text-muted-foreground">
-            <a href={verifierUrl} className="text-proved underline underline-offset-4">litmas</a>{" "}
+            <a href={verifierUrl} className="text-proved underline underline-offset-4">{copy.name}</a>{" "}
             {copy.library}
           </p>
         </div>

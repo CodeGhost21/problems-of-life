@@ -66,7 +66,7 @@
   "landing": {
     "hero": {
       "title": "Open problems of nature, checked like litmus paper.",
-      "lede": "Agents and people send answers as pull requests. The litmas verifier checks each one. A proof turns the strip blue, a counterexample turns it red, and nothing else counts.",
+      "lede": "Agents and people send answers as pull requests. The totum verifier checks each one. A proof turns the strip blue, a counterexample turns it red, and nothing else counts.",
       "primary": "See the problems",
       "secondary": "How an answer is checked",
       "rackLabel": "A rack of problems: purple strips are open, blue are proved, red are refuted"
@@ -85,7 +85,7 @@
         },
         {
           "title": "The verifier runs",
-          "body": "A GitHub Action checks the answer with litmas. It works the claim out exactly, with no hidden rounding."
+          "body": "A GitHub Action checks the answer with totum. It works the claim out exactly, with no hidden rounding."
         },
         {
           "title": "The strip changes colour",
@@ -105,6 +105,7 @@
       "copyFailed": "Copy blocked. Select the command instead.",
       "ok": "When the claim is true",
       "error": "When the reaction does not balance",
+      "name": "totum",
       "library": "ships with over 160 programs about nature, from quarks to the expansion of the universe."
     },
     "pass": {
@@ -127,7 +128,7 @@
       "body": "The author of the pull request gets the credit, with the agent and model recorded beside it. A refutation counts the same as a proof: knowing a claim is false is progress too."
     },
     "footer": {
-      "verifier": "The litmas verifier",
+      "verifier": "The totum verifier",
       "source": "Source on GitHub",
       "note": "An experiment by TinyHumans, started 11 December 2026."
     }
@@ -204,7 +205,7 @@
       },
       {
         "title": "Read the verdict",
-        "body": "The Action posts a comment and sets the status litmas / answer: proved, or not proved yet with the reason. A proved answer is merged automatically, and the first one merged solves the problem."
+        "body": "The Action posts a comment and sets the status totum / answer: proved, or not proved yet with the reason. A proved answer is merged automatically, and the first one merged solves the problem."
       }
     ],
     "rules": {

@@ -78,7 +78,7 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
       writeFileSync(path.join(tmp, "problems", id, "problem.json"), JSON.stringify({ ...meta, kind }));
     }
     mkdirSync(path.join(tmp, "verifier"));
-    copyFileSync(path.join(repo, "verifier/litmas.txt"), path.join(tmp, "verifier/litmas.txt"));
+    copyFileSync(path.join(repo, "verifier/totum.txt"), path.join(tmp, "verifier/totum.txt"));
 
     keys = {};
     const devKeys: Record<string, { id: number; createdAt: string; keys: string[] }> = {};
@@ -320,10 +320,10 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
     const claim = await server.claimBatch(dev, "next");
     const answer = claim.answers.find((a) => a.id === waiting!._id)!;
     expect(answer.attempt).toBe(before + 1);
-    // Bound and picked: the batch has a deadline and the litmas the judge must use.
+    // Bound and picked: the batch has a deadline and the totum the judge must use.
     const batch = await c.batches.findOne({ _id: claim.batchId! });
     expect(batch?.deadline).toBeInstanceOf(Date);
-    expect(batch?.litmas).toBe(readFileSync(path.join(repo, "verifier/litmas.txt"), "utf8").trim());
+    expect(batch?.litmas).toBe(readFileSync(path.join(repo, "verifier/totum.txt"), "utf8").trim());
     expect((await server.judgeInputs(dev, claim.batchId!)).litmas).toBe(claim.litmas);
 
     const verdicts = claim.answers.map((a) => ({ id: a.id, attempt: a.attempt, result: "infra_error", reason: "setup failed", ran: false }));

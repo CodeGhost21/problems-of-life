@@ -4,7 +4,7 @@
 One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen from OpenSSH 8.1 or newer.
 
     pol setup [--handle H] [--key PATH] [--api URL]   save your settings, check your key is on GitHub
-    pol check <problem-id> <file> [--python PATH]     run litmas on an answer, as the checker will
+    pol check <problem-id> <file> [--python PATH]     run totum on an answer, as the checker will
     pol submit <problem-id> <file> [--agent A] [--model M]
     pol status <id-or-receipt-number> [--log]
     pol version
@@ -100,10 +100,10 @@ CREDIT_WORDS = {
     "none": "none",
 }
 
-# Runs litmas exactly as the `chemlean` command does, with the arguments that follow -c.
-RUN_LITMAS = "import sys; from chemlean.cli import main; sys.argv[0]='chemlean'; sys.exit(main())"
+# Runs totum exactly as the `chemlean` command does, with the arguments that follow -c.
+RUN_TOTUM = "import sys; from chemlean.cli import main; sys.argv[0]='chemlean'; sys.exit(main())"
 
-# Says whether litmas can be imported, and which commit of it is installed.
+# Says whether totum can be imported, and which commit of it is installed.
 PROBE = """
 import json
 found = {"ok": False}
@@ -123,7 +123,7 @@ except Exception:
 print(json.dumps(found))
 """
 
-# Checks proofs.json with litmas' standalone certificate checker, as the judge does, and writes what
+# Checks proofs.json with totum's standalone certificate checker, as the judge does, and writes what
 # it found to a file: the problems, and each theorem with what it shows.
 CHECK_CERTIFICATE = """
 import json, sys
@@ -417,7 +417,7 @@ def wait_words(seconds: int | None) -> str:
 
 
 def fetch_problem(api: str, problem_id: str) -> dict:
-    """GET /api/problems/{id}: its theorem, statement, statementSha256, open, litmas and limits."""
+    """GET /api/problems/{id}: its theorem, statement, statementSha256, open, litmas (the totum spec) and limits."""
     try:
         reply = send("GET", f"{api}/api/problems/{problem_id}")
     except NetworkError as error:
@@ -684,7 +684,7 @@ def run_limited(command: list, *, cwd: Path, output: Path, wall_seconds: float):
 
 
 def probe(python: str, folder: Path) -> dict:
-    """Whether litmas can be imported by that Python, and which commit of it is installed."""
+    """Whether totum can be imported by that Python, and which commit of it is installed."""
     try:
         run = subprocess.run([python, "-c", PROBE], cwd=str(folder), stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
@@ -716,16 +716,16 @@ def problem_limits(problem: dict) -> dict:
     return limits
 
 
-def litmas_spec(problem: dict) -> str:
-    """The pip spec of the litmas the checker uses, if the server gave a sensible one."""
+def totum_spec(problem: dict) -> str:
+    """The pip spec of the totum the checker uses, if the server gave a sensible one."""
     spec = problem.get("litmas")
     spec = spec.strip() if isinstance(spec, str) else ""
     return spec if spec and all(c.isprintable() and not c.isspace() for c in spec) else ""
 
 
 def install_help(python: str, spec: str, problem_id: str, file: str, error: str | None) -> str:
-    venv = "~/.venvs/litmas"
-    lines = [f"litmas (the Python package chemlean) is not installed for {python}."]
+    venv = "~/.venvs/totum"
+    lines = [f"totum (at the pinned commit, the Python package chemlean) is not installed for {python}."]
     if error and "No module named" not in error:
         lines.append(f"Importing it failed: {clean(error)}")
     if spec:
@@ -737,7 +737,7 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
             f"  pol check {problem_id} {shlex.quote(file)} --python {venv}/bin/python",
         ]
     else:
-        lines.append("The server did not say which litmas to install. See https://github.com/tinyhumansai/litmas.")
+        lines.append("The server did not say which totum to install. See https://github.com/tinyhumansai/totum.")
     return "\n".join(lines)
 
 
@@ -773,7 +773,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     theorem, statement = problem.get("theorem"), problem.get("statement")
     if not isinstance(theorem, str) or not theorem or not isinstance(statement, str) or not normal(statement):
         raise Failure(f"{api} gave no theorem and statement for {problem_id}, so there is nothing to check against.")
-    limits, spec, python = problem_limits(problem), litmas_spec(problem), args.python or sys.executable
+    limits, spec, python = problem_limits(problem), totum_spec(problem), args.python or sys.executable
     if os.sep in python or (os.altsep and os.altsep in python):
         python = os.path.abspath(os.path.expanduser(python))  # The runs below start in another folder.
 
@@ -789,7 +789,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         pinned_commit = re.search(r"@([0-9a-f]{7,40})$", spec)
         installed = found.get("commit")
         if pinned_commit and isinstance(installed, str) and installed and not installed.startswith(pinned_commit.group(1)):
-            warn(f"Your litmas is at commit {clean(installed[:12])}, but the checker uses {pinned_commit.group(1)[:12]}. "
+            warn(f"Your totum is at commit {clean(installed[:12])}, but the checker uses {pinned_commit.group(1)[:12]}. "
                  f"Results can differ. To match it: {shlex.quote(python)} -m pip install {shlex.quote(spec)}")
         if problem.get("open") is False:
             warn(f"Problem {problem_id} is not taking answers now. Checking anyway.")
@@ -797,16 +797,16 @@ def cmd_check(args: argparse.Namespace) -> int:
         # The checker runs the answer alone, as problem.chem.py: a copy here does the same.
         answer, proofs, log = answer_dir / "problem.chem.py", answer_dir / "proofs.json", work / "run.log"
         answer.write_bytes(data)
-        say(f"Running litmas on {args.file} for {problem_id} (theorem {clean(theorem)}).")
+        say(f"Running totum on {args.file} for {problem_id} (theorem {clean(theorem)}).")
         started = time.monotonic()
         code, cpu, peak = run_limited(
-            [python, "-c", RUN_LITMAS, "--no-sorry", "--proofs", str(proofs), str(answer)],
+            [python, "-c", RUN_TOTUM, "--no-sorry", "--proofs", str(proofs), str(answer)],
             cwd=answer_dir, output=log, wall_seconds=limits["wallSeconds"],
         )
         seconds = time.monotonic() - started
         output = clean(tail(log)).replace(str(answer), args.file).replace(str(answer_dir) + os.sep, "").rstrip()
         if output:
-            say("litmas said:\n" + _indented(output))
+            say("totum said:\n" + _indented(output))
         say(f"It took {seconds:.1f} s" + (f" and {cpu:.1f} CPU seconds" if cpu is not None else "")
             + f". The checker allows {limits['wallSeconds']} s and {limits['cpuSeconds']} CPU seconds.")
         if peak is not None and peak > limits["memoryMb"]:
@@ -819,11 +819,11 @@ def cmd_check(args: argparse.Namespace) -> int:
             return 0 if proved else 1
 
         if code is None:
-            return verdict(False, f"litmas ran for more than {limits['wallSeconds']} seconds, the checker's limit.")
+            return verdict(False, f"totum ran for more than {limits['wallSeconds']} seconds, the checker's limit.")
         if cpu is not None and cpu > limits["cpuSeconds"]:
-            return verdict(False, f"litmas used {cpu:.0f} CPU seconds; the checker stops at {limits['cpuSeconds']}.")
+            return verdict(False, f"totum used {cpu:.0f} CPU seconds; the checker stops at {limits['cpuSeconds']}.")
         if code != 0:
-            return verdict(False, f"litmas did not accept the answer (exit code {code}). Its output above says why.")
+            return verdict(False, f"totum did not accept the answer (exit code {code}). Its output above says why.")
         if not proofs.is_file() or proofs.stat().st_size > limits["proofsBytes"]:
             return verdict(False, "No proofs file, or it is too large.")
         checked, why = check_certificate(python, proofs, judge_dir)
@@ -1081,10 +1081,10 @@ def parser() -> argparse.ArgumentParser:
     setup.add_argument("--key", help=f"your private SSH key (default {DEFAULT_KEY})")
     setup.add_argument("--api", help=f"the API address (default {DEFAULT_API})")
 
-    check = commands.add_parser("check", help="run litmas on an answer here, the way the checker will")
+    check = commands.add_parser("check", help="run totum on an answer here, the way the checker will")
     check.add_argument("problem", help="the problem id, such as escape-for-good")
     check.add_argument("file", help="the answer: the whole problem.chem.py with its sorry replaced")
-    check.add_argument("--python", help="a Python with litmas installed (default: the one running pol)")
+    check.add_argument("--python", help="a Python with totum installed (default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")
     submit.add_argument("problem", help="the problem id, such as escape-for-good")
@@ -1094,7 +1094,7 @@ def parser() -> argparse.ArgumentParser:
 
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")
-    status.add_argument("--log", action="store_true", help="also show the litmas log (the sender only)")
+    status.add_argument("--log", action="store_true", help="also show the totum log (the sender only)")
 
     commands.add_parser("version", help="print the version")
     return top

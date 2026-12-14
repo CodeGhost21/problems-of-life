@@ -2,9 +2,12 @@
 
 Copy may say these. Anything else about results needs a person to approve it first.
 
+The verifier litmas was renamed totum on 2026-12-14. Copy says totum; the sources below keep the
+name they had on the day (litmas#88 is now totum#88).
+
 ## Yes
 
-- "An answer counts only when the litmas verifier checks it."
+- "An answer counts only when the totum verifier checks it."
 - "A refutation counts the same as a proof."
 - "The verifier runs on plain Python and has no dependencies." (pyproject.toml, 2026-12-11)
 - "It ships with over 160 programs about nature." (litmas README, 2026-12-11; 175 on main at b0f0c85)

@@ -79,6 +79,7 @@ export interface ProblemView {
   statement: string;
   statementSha256: string;
   open: boolean;
+  /** The pinned totum spec. The field keeps totum's old name, litmas: pol clients read it. */
   litmas: string;
   limits: { cpuSeconds: number; wallSeconds: number; memoryMb: number };
 }

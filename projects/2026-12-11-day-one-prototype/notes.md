@@ -2,6 +2,9 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+litmas, the verifier named below, was renamed totum on 2026-12-14 (github.com/tinyhumansai/totum).
+These dated entries keep the old name.
+
 ## 2026-12-11, night: the site reads problems/, and layouts for what's waiting
 
 - The site lists `problems/<id>/` directly (the files the Action checks). Status: open while a

@@ -51,9 +51,9 @@ DEFAULT_IMAGE = "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a2064
 CACHE = Path.home() / ".cache" / "pol-runner"  # under $HOME: Colima shares only $HOME with its VM
 DOCKER = shutil.which("docker") or "docker"
 NOBODY = "65534:65534"
-LITMAS_MOUNT = "/opt/litmas"
+TOTUM_MOUNT = "/opt/totum"
 ANSWER_MOUNT = "/work/problem.chem.py"
-READY = ".pol-ready"  # written into a litmas install once it is complete
+READY = ".pol-ready"  # written into a totum install once it is complete
 PIDS_LIMIT = 256
 WATCHDOG_GRACE = 15  # seconds past wallSeconds before the host runs `docker kill`
 MAX_ANSWER_BYTES = 262_144  # protocol 1: an answer file is 1-262144 bytes
@@ -74,7 +74,7 @@ BATCH_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 IMAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@+-]{0,254}$")
 FIELD_NAME = re.compile(r"^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,128}$")
-LITMAS_SPEC = re.compile(r"^git\+https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9_.-]{1,100})@([0-9a-f]{40})$")
+TOTUM_SPEC = re.compile(r"^git\+https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9_.-]{1,100})@([0-9a-f]{40})$")
 ENTRY_POINT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*):([A-Za-z_][A-Za-z0-9_]*)$")
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$")
 URL_TEXT = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
@@ -85,7 +85,7 @@ RUN_SCRIPT = (
     'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" '
     f"--no-sorry --proofs /out/proofs.json {ANSWER_MOUNT} > /out/run.log 2>&1"
 )
-# The same command shape, once per batch: proves the image, the limits and litmas work in the sandbox.
+# The same command shape, once per batch: proves the image, the limits and totum work in the sandbox.
 CHECK_SCRIPT = 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --help'
 # Prints one output: its full size on the first line, then its bytes cut to $2. A regular file only,
 # never through a symlink. Exit 3: no such file.
@@ -93,11 +93,11 @@ READ_SCRIPT = (
     '[ -f "$1" ] && [ ! -L "$1" ] && [ -r "$1" ] || exit 3; '
     'size=$(stat -c %s -- "$1") || exit 4; echo "$size"; exec head -c "$2" -- "$1"'
 )
-# Installs the pinned litmas (trusted code) once per spec. Precompiling makes each answer start faster.
+# Installs the pinned totum (trusted code) once per spec. Precompiling makes each answer start faster.
 INSTALL_SCRIPT = (
     "pip install --quiet --no-cache-dir --no-deps --no-input --disable-pip-version-check "
-    f'--progress-bar off --target {LITMAS_MOUNT} "$1" || exit; '
-    f"python -m compileall -q {LITMAS_MOUNT} > /dev/null 2>&1 || true"
+    f'--progress-bar off --target {TOTUM_MOUNT} "$1" || exit; '
+    f"python -m compileall -q {TOTUM_MOUNT} > /dev/null 2>&1 || true"
 )
 # The self-test answer, run once per batch exactly as every answer runs. What it prints lands in run.log
 # and what it writes lands in /out, by the same paths as a real answer's outputs. @TOKEN@ is new each time.
@@ -280,7 +280,7 @@ def mount_spec(kind: str, source: str | Path, target: str, readonly: bool = Fals
     return buffer.getvalue()
 
 
-def sandbox_flags(memory_mb: int, runtime: str | None, litmas: Path) -> list[str]:
+def sandbox_flags(memory_mb: int, runtime: str | None, totum: Path) -> list[str]:
     """The container an answer runs in: no network, read-only root, no capabilities, user 65534,
     a PID, memory and CPU limit, no swap, no core dumps, no log kept by docker."""
     flags = [
@@ -289,9 +289,9 @@ def sandbox_flags(memory_mb: int, runtime: str | None, litmas: Path) -> list[str
         "--memory", f"{memory_mb}m", "--memory-swap", f"{memory_mb}m", "--cpus", "1",
         "--init", "--log-driver", "none", "--ulimit", "core=0",
         "--tmpfs", "/tmp:size=64m", "--workdir", "/tmp",
-        "-e", "HOME=/tmp", "-e", f"PYTHONPATH={LITMAS_MOUNT}",
+        "-e", "HOME=/tmp", "-e", f"PYTHONPATH={TOTUM_MOUNT}",
         "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "PYTHONUNBUFFERED=1",
-        "--mount", mount_spec("bind", litmas, LITMAS_MOUNT, readonly=True),
+        "--mount", mount_spec("bind", totum, TOTUM_MOUNT, readonly=True),
     ]  # fmt: skip
     if runtime:
         flags += ["--runtime", runtime]
@@ -417,29 +417,29 @@ def upload(form: Form, filename: str, content: bytes, content_type: str) -> None
 class Sandbox:
     image: str
     runtime: str | None
-    litmas: Path
+    totum: Path
     code: str  # the `python -c` line that starts chemlean's command, e.g. from chemlean.cli import main
 
 
-def litmas_tarball(spec: object) -> str:
+def totum_tarball(spec: object) -> str:
     """git+https://github.com/<owner>/<repo>@<commit> as https://github.com/<owner>/<repo>/archive/<commit>.tar.gz.
     The image has no git; pip installs the tarball of that commit the same way."""
-    match = LITMAS_SPEC.match(spec) if isinstance(spec, str) else None
+    match = TOTUM_SPEC.match(spec) if isinstance(spec, str) else None
     if not match:
-        raise SetupError("the claim's litmas spec is not git+https://github.com/<owner>/<repo>@<40-hex commit>")
+        raise SetupError("the claim's totum spec is not git+https://github.com/<owner>/<repo>@<40-hex commit>")
     owner, repo, commit = match.groups()
     repo = repo.removesuffix(".git")
     if not repo.strip("."):
-        raise SetupError("the claim's litmas spec names no repository")
+        raise SetupError("the claim's totum spec names no repository")
     return f"https://github.com/{owner}/{repo}/archive/{commit}.tar.gz"
 
 
-def ensure_litmas(docker: Docker, image: str, spec: object) -> tuple[Path, bool]:
-    """The litmas library for this spec, installed once into ~/.cache/pol-runner/litmas-<sha256 of spec>.
+def ensure_totum(docker: Docker, image: str, spec: object) -> tuple[Path, bool]:
+    """The totum library for this spec, installed once into ~/.cache/pol-runner/totum-<sha256 of spec>.
     Returns the folder, and whether it was installed now."""
-    url = litmas_tarball(spec)
+    url = totum_tarball(spec)
     assert isinstance(spec, str)
-    final = CACHE / f"litmas-{hashlib.sha256(spec.encode('utf-8')).hexdigest()}"
+    final = CACHE / f"totum-{hashlib.sha256(spec.encode('utf-8')).hexdigest()}"
     if (final / READY).is_file():
         return final, False
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -450,12 +450,12 @@ def ensure_litmas(docker: Docker, image: str, spec: object) -> tuple[Path, bool]
         installed = docker.call(
             ["run", "--rm", "--name", f"pol-setup-{secrets.token_hex(4)}", *docker.labels,
              "--user", f"{os.getuid()}:{os.getgid()}", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-             "-e", "HOME=/tmp", "--mount", mount_spec("bind", staging, LITMAS_MOUNT),
+             "-e", "HOME=/tmp", "--mount", mount_spec("bind", staging, TOTUM_MOUNT),
              image, "sh", "-c", INSTALL_SCRIPT, "sh", url],
             900,
         )  # fmt: skip
         if installed.code != 0:
-            raise SetupError(installed.why("litmas install", last=True))
+            raise SetupError(installed.why("totum install", last=True))
         (staging / READY).write_text(spec + "\n", encoding="utf-8")
         if final.exists() and not (final / READY).is_file():
             shutil.rmtree(final, ignore_errors=True)  # an unfinished copy left by an older version
@@ -463,17 +463,17 @@ def ensure_litmas(docker: Docker, image: str, spec: object) -> tuple[Path, bool]
             staging.rename(final)
         except OSError:
             if not (final / READY).is_file():  # another run finished the same install first: use that
-                raise SetupError("could not keep the litmas install") from None
+                raise SetupError("could not keep the totum install") from None
         return final, True
     finally:
         docker.forget(staging)  # gone after the rename; a failed install is never kept
 
 
-def entry_point(litmas: Path) -> tuple[str, str]:
+def entry_point(totum: Path) -> tuple[str, str]:
     """chemlean's console script as pip recorded it, e.g. ("chemlean.cli", "main")."""
-    found = sorted(litmas.glob("chemlean-*.dist-info/entry_points.txt"))
+    found = sorted(totum.glob("chemlean-*.dist-info/entry_points.txt"))
     if len(found) != 1:
-        raise SetupError("the litmas install has no single chemlean entry_points.txt")
+        raise SetupError("the totum install has no single chemlean entry_points.txt")
     parser = configparser.ConfigParser(interpolation=None, delimiters=("=",))
     parser.optionxform = str  # type: ignore[assignment,method-assign]
     try:
@@ -486,11 +486,11 @@ def entry_point(litmas: Path) -> tuple[str, str]:
     return match[1], match[2]
 
 
-def check_sandbox(docker: Docker, image: str, runtime: str | None, litmas: Path, code: str) -> None:
+def check_sandbox(docker: Docker, image: str, runtime: str | None, totum: Path, code: str) -> None:
     """Run `chemlean --help` the way every answer will run, with no network, before any answer runs."""
     checked = docker.call(
         ["run", "--rm", "--name", f"pol-check-{secrets.token_hex(4)}", *docker.labels,
-         *sandbox_flags(256, runtime, litmas), image, "sh", "-c", CHECK_SCRIPT, "sh", "60", "120", code],
+         *sandbox_flags(256, runtime, totum), image, "sh", "-c", CHECK_SCRIPT, "sh", "60", "120", code],
         300,
     )  # fmt: skip
     if checked.code != 0:
@@ -509,14 +509,14 @@ def prepare(docker: Docker, image: str, runtime: str | None, spec: object, work:
         pulled = docker.call(["pull", "--quiet", image], 900)
         if pulled.code != 0:
             raise SetupError(pulled.why("docker pull", last=True))
-    litmas, fresh = ensure_litmas(docker, image, spec)
-    module, function = entry_point(litmas)
+    totum, fresh = ensure_totum(docker, image, spec)
+    module, function = entry_point(totum)
     code = f"import sys; from {module} import {function}; sys.exit({function}())"
-    check_sandbox(docker, image, runtime, litmas, code)
-    box = Sandbox(image, runtime, litmas, code)
+    check_sandbox(docker, image, runtime, totum, code)
+    box = Sandbox(image, runtime, totum, code)
     self_test(docker, box, work)
     say(
-        f"setup: docker {clean(version.out.decode('utf-8', 'replace'), 40)}, litmas {'installed' if fresh else 'cached'}, "
+        f"setup: docker {clean(version.out.decode('utf-8', 'replace'), 40)}, totum {'installed' if fresh else 'cached'}, "
         f"runs {module}:{function}, sandbox checked, self-test passed, {time.monotonic() - started:.1f} s"
     )
     return box
@@ -720,7 +720,7 @@ def run_sandboxed(docker: Docker, box: Sandbox, item: Item, extra: str | None = 
             raise Infra("docker_error", made.why("start reader"))
         made = docker.create(
             "container", name,
-            ["run", "-d", "--name", name, *docker.labels, *sandbox_flags(limits.memory, box.runtime, box.litmas),
+            ["run", "-d", "--name", name, *docker.labels, *sandbox_flags(limits.memory, box.runtime, box.totum),
              "--mount", mount_spec("bind", item.folder / "problem.chem.py", ANSWER_MOUNT, readonly=True),
              "--mount", mount_spec("volume", volume, "/out"),
              box.image, "sh", "-c", RUN_SCRIPT, "sh", str(limits.cpu), str(limits.wall), box.code],

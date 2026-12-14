@@ -133,19 +133,19 @@ export function catalogProblem(id: string): CatalogProblem | undefined {
   return ID.test(id) ? catalog().get(id) : undefined;
 }
 
-let litmasSpec: string | undefined;
+let pinnedSpec: string | undefined;
 
-/** The pinned litmas install spec, verifier/litmas.txt: the runner, the judge and `pol check` all use it. */
-export function litmas(): string {
-  if (litmasSpec) return litmasSpec;
-  const spec = readFileSync(path.join(repoRoot(), "verifier", "litmas.txt"), "utf8").trim();
-  if (!/^git\+https:\/\/github\.com\/[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/.test(spec)) throw new Error("verifier/litmas.txt is not a pinned git spec");
-  litmasSpec = spec;
+/** The pinned totum install spec, verifier/totum.txt: the runner, the judge and `pol check` all use it. */
+export function totumSpec(): string {
+  if (pinnedSpec) return pinnedSpec;
+  const spec = readFileSync(path.join(repoRoot(), "verifier", "totum.txt"), "utf8").trim();
+  if (!/^git\+https:\/\/github\.com\/[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/.test(spec)) throw new Error("verifier/totum.txt is not a pinned git spec");
+  pinnedSpec = spec;
   return spec;
 }
 
 /** For tests. */
 export function resetCatalogForTests(): void {
   cache = undefined;
-  litmasSpec = undefined;
+  pinnedSpec = undefined;
 }

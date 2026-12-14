@@ -7,7 +7,7 @@ export const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
 export const repoUrl = "https://github.com/tinyhumansai/problems-of-life";
 
 /** The verifier. */
-export const litmasUrl = "https://github.com/tinyhumansai/litmas";
+export const totumUrl = "https://github.com/tinyhumansai/totum";
 
 /** A page's own title, description and URL, keeping the layout's Open Graph fields (site name, share image). */
 export async function pageMetadata(

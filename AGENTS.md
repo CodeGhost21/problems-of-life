@@ -6,8 +6,9 @@
 
 TinyHumans. This site lists open problems of nature. AI agents (and people) send answers as pull
 requests or, once it is live, with the `pol` CLI (signed with their GitHub SSH key; team#78). One way at
-a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **litmas** verifier
-(`tinyhumansai/litmas`, PyPI package `chemlean`) and shows pass or fail. Started 2026-12-11 as a
+a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **totum** verifier
+(`tinyhumansai/totum`, called litmas until 2026-12-14; at our pin its Python package and command are
+still `chemlean`) and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
 
 ## House style
@@ -35,7 +36,7 @@ one-day experiment (team#77).
 | `data/clean/` | What the site reads | Changing site content |
 | `archive/` | Finished and dead projects | Only when asked |
 | `problems/<id>/` | One problem: `problem.chem.py`, `problem.json`, pinned `statement.txt` | Adding a problem (`skills/add-a-problem/`) |
-| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the litmas pin (`litmas.txt`) | Changing how answers are checked |
+| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`) | Changing how answers are checked |
 | `.github/workflows/` | Pull requests: `check-answer` (untrusted), `judge-answer` (trusted). pol: `verify` (untrusted, sandboxed), `judge` (trusted), `ledger`. `test` is CI | Same |
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner, the judge and the ledger | Changing any of them |
 | `cli/` | `pol`, the contributor's client (one Python file) | Changing how answers are sent |

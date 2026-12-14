@@ -16,7 +16,7 @@ permissions:
   statuses: write
 
 env:
-  LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
+  TOTUM: git+https://github.com/tinyhumansai/totum@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
 
 jobs:
   judge:
@@ -30,7 +30,7 @@ jobs:
       RUN_ID: ${{ github.event.workflow_run.id }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
-      # What happened to "Check answer". It catches litmas' own refusals, so a failed run is our fault
+      # What happened to "Check answer". It catches totum's own refusals, so a failed run is our fault
       # (a runner, a download): run it again, twice at most, then say so on the commit.
       # Cancelled (a newer push) or skipped (an "[infra]" title): nothing to judge.
       - name: Gate
@@ -46,7 +46,7 @@ jobs:
                 echo "Check answer failed on our side (attempt $ATTEMPT): running it again."
                 gh run rerun "$RUN_ID" --failed --repo "$REPO"
               else
-                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=error -f context="litmas / answer" \
+                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=error -f context="totum / answer" \
                   -f description="Could not be checked (our side failed 3 times). A maintainer will re-run it." \
                   -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID" > /dev/null
               fi ;;
@@ -59,11 +59,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install litmas
+      - name: Install totum
         if: steps.gate.outputs.go == 'true'
         run: |
-          python3 -m venv /tmp/litmas
-          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
+          python3 -m venv /tmp/totum
+          for i in 1 2 3; do /tmp/totum/bin/pip install --quiet "$TOTUM" && exit 0; sleep $((i * 15)); done; exit 1
 
       - uses: actions/download-artifact@v8
         if: steps.gate.outputs.go == 'true'
@@ -124,7 +124,7 @@ jobs:
         run: |
           gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
           set +e
-          /tmp/litmas/bin/python verifier/judge.py --files changed.txt --answer answer --out verdict.json --comment comment.md
+          /tmp/totum/bin/python verifier/judge.py --files changed.txt --answer answer --out verdict.json --comment comment.md
           echo "code=$?" >> "$GITHUB_OUTPUT"
           echo "merge=$(jq -r '.merge // false' verdict.json)" >> "$GITHUB_OUTPUT"
           echo "close=$(jq -r '.close // false' verdict.json)" >> "$GITHUB_OUTPUT"
@@ -140,7 +140,7 @@ jobs:
           if [ "$CODE" = "0" ]; then state=success; text="Proved: the certificate matches the pinned statement"
           else state=failure; text="Not proved yet: see the comment"; fi
           [ -f comment.md ] || printf '<!-- problems-of-life:verdict -->\n### Not checked\n\nThe answer could not be judged. See the "Judge answer" run.\n' > comment.md
-          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context="litmas / answer" \
+          gh api "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context="totum / answer" \
             -f description="$text" -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" > /dev/null
           # One verdict comment per pull request, updated in place.
           id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \

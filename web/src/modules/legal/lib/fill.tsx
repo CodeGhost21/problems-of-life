@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { longDate } from "@/shared/long-date";
 import { legalIdentity } from "./identity";
 
 /** The identity text a legal page puts in place of {operator} and {law}. */
@@ -20,8 +21,5 @@ export function fill(text: string, parts: Record<string, ReactNode> = {}): React
   });
 }
 
-/** The effective date as words ("14 December 2026"), day first as the rest of the site writes dates. */
-export function formatLegalDate(iso: string, locale: string): string {
-  const format = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  return format.format(new Date(`${iso}T00:00:00Z`));
-}
+/** The effective date as words ("14 December 2026"). */
+export const formatLegalDate = longDate;

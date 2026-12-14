@@ -1,6 +1,6 @@
 import type { Interval, PayWith } from "../types";
 
-// How a sponsor pays. A card can be billed monthly or yearly; stablecoin is paid a year up front.
+// How a sponsor pays: card or stablecoin, by the month or the year, in any combination.
 
 export interface Billing {
   payWith: PayWith;
@@ -10,14 +10,11 @@ export interface Billing {
 /** Card, billed monthly: the smallest commitment. Yearly (three months free) is one click away. */
 export const initialBilling: Billing = { payWith: "card", interval: "month" };
 
-export const monthlyAllowed = (payWith: PayWith): boolean => payWith === "card";
-
-/** Stablecoin forces a year. Going back to card keeps the current interval, so it stays a year. */
+/** Changing how to pay keeps the interval. */
 export function choosePayWith(billing: Billing, payWith: PayWith): Billing {
-  return { payWith, interval: monthlyAllowed(payWith) ? billing.interval : "year" };
+  return { ...billing, payWith };
 }
 
-/** Monthly is refused while paying in stablecoin. */
 export function chooseInterval(billing: Billing, interval: Interval): Billing {
-  return interval === "month" && !monthlyAllowed(billing.payWith) ? billing : { ...billing, interval };
+  return { ...billing, interval };
 }

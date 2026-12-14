@@ -14,9 +14,9 @@ const strip = <SponsorStrip copy={en.sponsorStrip} locale="en" />;
 describe("SponsorStrip", () => {
   it("lists sponsors with their links and logos, and a link to become one", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors": () => json(200, { sponsors: [
-        { name: "Acme", url: "https://acme.test", logoUrl: "https://acme.test/logo.png", plan: "max" },
-        { name: "Beta", url: "https://beta.test", logoUrl: null, plan: "pro" },
+      "GET /api/sponsors": () => json(200, { title: { name: "Title Co", url: "https://title.test", logoUrl: null }, sponsors: [
+        { name: "Acme", url: "https://acme.test", logoUrl: "https://acme.test/logo.png", plan: "sponsor" },
+        { name: "Beta", url: "https://beta.test", logoUrl: null, plan: "sponsor" },
       ] }),
     }));
     const { container } = await render(strip);
@@ -30,7 +30,7 @@ describe("SponsorStrip", () => {
   });
 
   it("shows nothing while there are no sponsors", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors": () => json(200, { sponsors: [] }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors": () => json(200, { title: null, sponsors: [] }) }));
     const { container } = await render(strip);
     await settle();
     expect(container.innerHTML).toBe("");
@@ -49,7 +49,7 @@ describe("SponsorStrip", () => {
 
   it("drops a sponsor whose link is not https", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors": () => json(200, { sponsors: [{ name: "Bad", url: "javascript:alert(1)", logoUrl: "http://x.test/a.png", plan: "pro" }, { name: "Ok", url: "https://ok.test", logoUrl: null, plan: "pro" }] }),
+      "GET /api/sponsors": () => json(200, { title: null, sponsors: [{ name: "Bad", url: "javascript:alert(1)", logoUrl: "http://x.test/a.png", plan: "sponsor" }, { name: "Ok", url: "https://ok.test", logoUrl: null, plan: "sponsor" }] }),
     }));
     const { container } = await render(strip);
     await settle();

@@ -15,6 +15,8 @@ interface AnswersTableProps {
   pullsUrl: string;
 }
 
+const profileOf = (locale: string) => (handle: string) => `/${locale}/u/${encodeURIComponent(handle)}`;
+
 const head = "font-semibold text-muted-foreground";
 
 // Answers as data/clean/answer-intake.json says they arrive. With pol: every answer and its verdict,
@@ -33,7 +35,15 @@ export function AnswersTable({ problemId, copy, liveCopy, votesCopy, locale, log
             <TableHead scope="col" className={head}>{liveCopy.columns.verdict}</TableHead>
           </TableRow>
         </TableHeader>
-        <AnswersLive problemId={problemId} copy={liveCopy} votesCopy={votesCopy} locale={locale} loginHref={loginHref} />
+        <AnswersLive
+          problemId={problemId}
+          copy={liveCopy}
+          votesCopy={votesCopy}
+          locale={locale}
+          loginHref={loginHref}
+          profileHref={profileOf(locale)}
+          olderLabel={copy.older}
+        />
       </Table>
     );
   }

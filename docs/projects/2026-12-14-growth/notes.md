@@ -68,7 +68,7 @@ The site's half of `docs/plans/stripe-payouts.md` in `tinyhumansai/pol-golang-ba
   the reader's language, `Intl.DisplayNames`) and "Set up payouts with Stripe", which posts
   `POST /api/payouts/account {country}` and follows the https `url`. `pending` posts the stored country
   again ("Finish setting up") and says how many items are left. `enabled` posts
-  `POST /api/payouts/account/dashboard {}` and opens the url in a new tab. `?payouts=done|refresh`
+  `POST /api/payouts/account/dashboard {}`. The tab opens blank in the click (so popup blockers allow it), goes to the url when it comes, closes if none does; blocked, Stripe opens in the same tab. `?payouts=done|refresh`
   show a banner. The list is `GET /api/payouts/mine`. 503 `not_configured` hides the card.
 - Wallet page: TINY only. The Ethereum connect, `eip6963.ts`, `link-wallet.ts` and the payouts list are
   gone. A wallet linked on Ethereum before still shows its chain.

@@ -13,8 +13,8 @@ interface PayoutsSectionProps {
   locale: Locale;
   /** Sends the browser to Stripe's onboarding. */
   redirect?: (url: string) => void;
-  /** Opens the Stripe Express dashboard in a new tab. */
-  openTab?: (url: string) => void;
+  /** Opens a blank tab, or null when the browser blocks it. Called in the click, before any request. */
+  openWindow?: () => Window | null;
   className?: string;
 }
 
@@ -22,7 +22,7 @@ type Busy = "none" | "setup" | "dashboard";
 type Note = "none" | keyof Dictionary["payouts"]["errors"];
 
 const goTo = (url: string) => window.location.assign(url);
-const newTab = (url: string) => void window.open(url, "_blank", "noopener,noreferrer");
+const blankTab = () => window.open("", "_blank");
 const field = "mt-1 h-10 w-full rounded-md border border-line bg-paper px-3";
 
 const errorNote = (error: ApiError): Note => (error.kind === "http" && error.code === "country_locked" ? "countryLocked" : "failed");
@@ -32,7 +32,7 @@ const errorNote = (error: ApiError): Note => (error.kind === "http" && error.cod
  * while Stripe still needs details, or open the Stripe dashboard once payouts are on. Hidden when
  * payouts are off on the server.
  */
-export function PayoutsSection({ copy, locale, redirect = goTo, openTab = newTab, className }: PayoutsSectionProps) {
+export function PayoutsSection({ copy, locale, redirect = goTo, openWindow = blankTab, className }: PayoutsSectionProps) {
   const [account] = useApiData(fetchPayoutAccount, "payout-account");
   const [params] = useSearchParams();
   const [country, setCountry] = useState("US");
@@ -42,16 +42,29 @@ export function PayoutsSection({ copy, locale, redirect = goTo, openTab = newTab
   if (account.kind === "off" || account.kind === "loading") return null;
   const banner = params.get("payouts");
 
-  /** Asks the server for a Stripe link and hands it to `go`; says why when there is none. */
-  const follow = async (kind: Busy, request: () => Promise<ApiResult<{ url: string }>>, go: (url: string) => void) => {
+  /** Asks the server for a Stripe link and hands it to `go`; with none, calls `fail` and says why. */
+  const follow = async (kind: Busy, request: () => Promise<ApiResult<{ url: string }>>, go: (url: string) => void, fail = () => {}) => {
     setBusy(kind);
     setNote("none");
     const result = await request();
     const url = result.ok ? httpsUrl(result.data.url) : null;
     if (url && kind === "setup") return go(url); // the page is leaving: stay busy
     setBusy("none");
-    if (url) go(url);
-    else setNote(result.ok ? "failed" : errorNote(result.error));
+    if (url) return go(url);
+    fail();
+    setNote(result.ok ? "failed" : errorNote(result.error));
+  };
+
+  // The tab opens in the click itself, before the request: a popup blocker allows that. It is pointed
+  // at Stripe once the link arrives, closed if none does. Blocked anyway: Stripe opens in this tab.
+  const openDashboard = () => {
+    const tab = openWindow();
+    const go = (url: string) => {
+      if (!tab) return redirect(url);
+      tab.opener = null;
+      tab.location.href = url;
+    };
+    void follow("dashboard", openPayoutDashboard, go, () => tab?.close());
   };
 
   const working = busy !== "none";
@@ -69,7 +82,7 @@ export function PayoutsSection({ copy, locale, redirect = goTo, openTab = newTab
         <>
           <p className="mt-3 text-sm">{copy.enabled}</p>
           <div className="mt-4">
-            <Button type="button" variant="outline" onClick={() => follow("dashboard", openPayoutDashboard, openTab)} disabled={working}>
+            <Button type="button" variant="outline" onClick={openDashboard} disabled={working}>
               {busy === "dashboard" ? copy.opening : copy.dashboard}
             </Button>
           </div>

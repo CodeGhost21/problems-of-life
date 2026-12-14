@@ -13,7 +13,18 @@ const copy = en.payouts;
 const sent = { id: "po1", problemId: "three-bodies", amountCents: 50_000, currency: "usd", status: "sent", createdAt: "2026-12-14T10:00:00.000Z", sentAt: "2026-12-15T11:00:00.000Z" };
 const mine = (payouts: unknown[] = []) => () => json(200, { payouts });
 
-const section = (redirect = vi.fn(), openTab = vi.fn()) => <PayoutsSection copy={copy} locale="en" redirect={redirect} openTab={openTab} />;
+/** A blank tab as window.open("", "_blank") gives one: it records where it is sent and whether it closed. */
+const blankTab = () => ({ opener: {} as unknown, location: { href: "about:blank" }, close: vi.fn() });
+type Tab = ReturnType<typeof blankTab>;
+const section = (redirect = vi.fn(), openWindow: () => Tab | null = () => null) => (
+  <PayoutsSection copy={copy} locale="en" redirect={redirect} openWindow={openWindow as () => Window | null} />
+);
+const dashboardRoutes = (dashboard: () => Response) => ({
+  "GET /api/payouts/account": () => json(200, { status: "enabled", country: "US", requirementsDue: 0 }),
+  "GET /api/payouts/mine": mine(),
+  "POST /api/payouts/account/dashboard": dashboard,
+});
+const stripeDashboard = "https://connect.stripe.com/express/acct_1/xyz";
 const button = (root: HTMLElement, text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text) ?? null;
 const posted = (fetch: ReturnType<typeof fakeApi>, path: string) => {
   const call = fetch.mock.calls.find((c) => c[1]?.method === "POST" && String(c[0]) === path);
@@ -90,16 +101,17 @@ describe("PayoutsSection", () => {
     expect(redirect).toHaveBeenCalledWith("https://connect.stripe.com/setup/e/acct_1/def");
   });
 
-  it("once enabled: opens the Stripe dashboard in a new tab and lists the payouts in US dollars", async () => {
-    const fetch = fakeApi({
-      "GET /api/payouts/account": () => json(200, { status: "enabled", country: "US", requirementsDue: 0 }),
-      "GET /api/payouts/mine": mine([sent]),
-      "POST /api/payouts/account/dashboard": () => json(200, { url: "https://connect.stripe.com/express/acct_1/xyz" }),
-    });
+  it("once enabled: opens the tab on the click, before asking the server, then sends it to the Stripe dashboard", async () => {
+    let tabWhenAsked: Tab | null | undefined;
+    const tab = blankTab();
+    const fetch = fakeApi({ ...dashboardRoutes(() => json(200, { url: stripeDashboard })), "GET /api/payouts/mine": mine([sent]) });
     vi.stubGlobal("fetch", fetch);
     const redirect = vi.fn();
-    const openTab = vi.fn();
-    const { container } = await render(section(redirect, openTab));
+    const openWindow = vi.fn(() => {
+      tabWhenAsked = fetch.mock.calls.some((c) => c[1]?.method === "POST") ? null : tab;
+      return tab;
+    });
+    const { container } = await render(section(redirect, openWindow));
     await settle();
     expect(container.textContent).toContain(copy.enabled);
     const row = container.querySelector("[data-payout=po1]")!.textContent!;
@@ -111,8 +123,35 @@ describe("PayoutsSection", () => {
     await click(button(container, copy.dashboard));
     await settle();
     expect(posted(fetch, "/api/payouts/account/dashboard")).toEqual({});
-    expect(openTab).toHaveBeenCalledWith("https://connect.stripe.com/express/acct_1/xyz");
+    expect(tabWhenAsked).toBe(tab);
+    expect(tab.location.href).toBe(stripeDashboard);
+    expect(tab.opener).toBeNull();
+    expect(tab.close).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("opens the Stripe dashboard in this tab when the browser blocks a new one", async () => {
+    vi.stubGlobal("fetch", fakeApi(dashboardRoutes(() => json(200, { url: stripeDashboard }))));
+    const redirect = vi.fn();
+    const { container } = await render(section(redirect, () => null));
+    await settle();
+    await click(button(container, copy.dashboard));
+    await settle();
+    expect(redirect).toHaveBeenCalledWith(stripeDashboard);
+  });
+
+  it("closes the blank tab and says so when the server gives no dashboard link", async () => {
+    vi.stubGlobal("fetch", fakeApi(dashboardRoutes(() => json(409, { error: "not_enabled", message: "" }))));
+    const tab = blankTab();
+    const redirect = vi.fn();
+    const { container } = await render(section(redirect, () => tab));
+    await settle();
+    await click(button(container, copy.dashboard));
+    await settle();
+    expect(tab.close).toHaveBeenCalled();
+    expect(tab.location.href).toBe("about:blank");
+    expect(redirect).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(copy.errors.failed);
   });
 
   it("shows nothing when payouts are off on the server", async () => {

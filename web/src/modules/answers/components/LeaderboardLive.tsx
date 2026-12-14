@@ -1,32 +1,39 @@
+import { Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
-import { TableBody, TableCell, TableRow } from "@/shared/design-system";
+import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
 import type { LeaderboardRow } from "../types";
 
 // Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
-// Columns: rank, who, proved, refuted, answers sent. Refutations are not checked yet, so that column says "—".
+// Columns: rank, who, points, proved, refuted, answers sent. Refutations are not checked yet, so that
+// column says "—". Points, the TINY boost and the wallet come from servers with wallets (growth plan).
+
+export type LeaderboardSort = "firstProofs" | "points";
 
 interface LeaderboardLiveProps {
-  copy: Pick<Dictionary["leaderboard"], "empty" | "unavailable" | "loading" | "formerName">;
+  copy: Pick<Dictionary["leaderboard"], "empty" | "unavailable" | "loading" | "formerName" | "boost" | "tiny" | "wallet">;
   columns: number;
+  /** First proofs is the server's default order; points asks for ?sort=points. */
+  sort: LeaderboardSort;
+  locale: string;
 }
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; rows: LeaderboardRow[] };
 
-export function LeaderboardLive({ copy, columns }: LeaderboardLiveProps) {
+export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLiveProps) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
     let live = true;
-    fetch(apiUrl("/api/leaderboard"), { cache: "no-store" })
+    fetch(apiUrl(sort === "points" ? "/api/leaderboard?sort=points" : "/api/leaderboard"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", rows: body.rows }))
       .catch(() => live && setState({ kind: "unavailable" }));
     return () => {
       live = false;
     };
-  }, []);
+  }, [sort]);
 
   const message = (text: string) => (
     <TableRow className="hover:bg-transparent">
@@ -38,6 +45,7 @@ export function LeaderboardLive({ copy, columns }: LeaderboardLiveProps) {
   if (state.kind === "loading") return <TableBody className={body}>{message(copy.loading)}</TableBody>;
   if (state.kind === "unavailable") return <TableBody className={body}>{message(copy.unavailable)}</TableBody>;
   if (!state.rows.length) return <TableBody className={body}>{message(copy.empty)}</TableBody>;
+  const number = new Intl.NumberFormat(locale);
   return (
     <TableBody className={body}>
       {state.rows.map((row) => (
@@ -46,7 +54,19 @@ export function LeaderboardLive({ copy, columns }: LeaderboardLiveProps) {
           <TableCell className="py-3 pe-4 font-mono">
             {row.handle}
             {row.renamed ? <span className="ms-2 font-sans text-muted-foreground">{copy.formerName}</span> : null}
+            <span className="ms-2 inline-flex flex-wrap items-center gap-1 align-middle font-sans">
+              {row.wallet && (
+                <span title={copy.wallet.replace("{address}", row.wallet)} aria-label={copy.wallet.replace("{address}", row.wallet)} role="img" className="text-muted-foreground">
+                  <Wallet aria-hidden className="size-4" />
+                </span>
+              )}
+              {row.boost != null && row.boost > 1 && (
+                <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.boost.replace("{boost}", number.format(row.boost))}</Badge>
+              )}
+              {row.tiny != null && row.tiny > 0 && <Badge variant="outline" className="rounded-sm">{copy.tiny.replace("{amount}", number.format(row.tiny))}</Badge>}
+            </span>
           </TableCell>
+          <TableCell className="py-3 pe-4 text-end font-semibold tabular-nums">{row.points != null ? number.format(row.points) : "—"}</TableCell>
           <TableCell className="py-3 pe-4 text-end">{row.proved}</TableCell>
           <TableCell className="py-3 pe-4 text-end text-muted-foreground">—</TableCell>
           <TableCell className="py-3 pe-4 text-end">{row.sent}</TableCell>

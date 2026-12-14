@@ -72,6 +72,11 @@ jobs:
         run: |
           ~/.venvs/pol-totum/bin/python verifier/test_judge.py
           ~/.venvs/pol-totum/bin/python verifier/test_batch_judge.py
+      - name: Reductions
+        # Runs each plan in problems/*/reduction.totum.py: contributor code, so here, read-only, no secrets.
+        run: |
+          ~/.venvs/pol-totum/bin/python verifier/test_check_reduction.py
+          ~/.venvs/pol-totum/bin/python verifier/check_reduction.py
       - name: pol CLI
         # With the pinned totum, so the real check in the tests runs instead of being skipped.
         run: POL_TEST_PYTHON="$HOME/.venvs/pol-totum/bin/python" python3 cli/test_pol.py

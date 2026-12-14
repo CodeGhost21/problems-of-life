@@ -56,8 +56,12 @@ MONGO_APP_DB=problems_of_life
 ```
 
 On first start the container makes its replica-set key, creates the root and app users, and the health
-check turns it into a replica set. `.env.mongo` is only read then; deploy.sh leaves it alone, and so must
-the copy of deploy.sh used as the deploy key's forced command (copy it again after this change).
+check turns it into a replica set. `.env.mongo` is only read then. If the container's first start comes
+before the file exists (say this change is deployed first), it waits and logs "waiting, not started"
+instead of creating a database with no users; create the file, then `docker compose up -d mongo`.
+deploy.sh leaves the file alone; the copy of deploy.sh used as the deploy key's forced command needs
+the same one-line change (`--exclude .env.mongo`), though once the database has started the file is no
+longer needed.
 
 ### 2. S3
 

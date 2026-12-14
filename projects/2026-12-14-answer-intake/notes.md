@@ -113,3 +113,13 @@ file, never runs it, submits it into the pol queue for the pull request's author
 request with the receipt. That needs a new intake endpoint and arrival order by the pull request's time,
 and nothing built here stands in its way. Not decided: Steve and Mega Mind should confirm A before the
 go-live pull request.
+
+Decided by the issue's owner the same night: one way in, by command (pol) once live; both ways later
+(pull requests as a front door, option B, after go-live). Still open: the yes for `ledger.yml` pushing
+without a person.
+
+The database no longer depends on rollout order: on a first start without the logins from `.env.mongo`,
+`deploy/mongo/entrypoint.sh` waits ("waiting, not started") instead of creating a database with no
+users; with the file, `docker compose up -d mongo` starts it properly, and later starts never need the
+file. Tested on the production `mongo` service: no file → waits; file → starts, app login works; file
+deleted afterwards → still starts. The go-live order is in `deploy/README.md`.

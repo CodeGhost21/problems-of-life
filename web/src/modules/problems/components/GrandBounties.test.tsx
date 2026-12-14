@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { render } from "@/shared/testing/render";
+import { render, settle } from "@/shared/testing/render";
 import { getGrandBounties } from "../lib/grand-bounties";
 import { GrandBounties } from "./GrandBounties";
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("GrandBounties", () => {
@@ -25,5 +27,28 @@ describe("GrandBounties", () => {
     const delays = [...container.querySelectorAll<HTMLElement>(".grand-badge")].map((b) => b.style.animationDelay);
     expect(delays).toHaveLength(4);
     expect(new Set(delays).size).toBe(4);
+  });
+
+  it("shows the moving badges, and no canvas, where the browser has no WebGL", async () => {
+    const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
+    expect(container.querySelectorAll("canvas")).toHaveLength(0);
+    expect(container.querySelectorAll(".grand-badge svg")).toHaveLength(4);
+  });
+
+  it("falls back to the badge when a WebGL context cannot be made", async () => {
+    vi.stubGlobal("WebGLRenderingContext", class {});
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
+    // While three.js loads, each orb waits in its frame with the badge inside.
+    expect(container.querySelectorAll("canvas[data-orb]")).toHaveLength(4);
+    await vi.waitFor(
+      async () => {
+        await settle();
+        expect(container.querySelectorAll("canvas")).toHaveLength(0);
+      },
+      { timeout: 10000, interval: 50 },
+    );
+    expect(container.querySelectorAll(".grand-badge svg")).toHaveLength(4);
   });
 });

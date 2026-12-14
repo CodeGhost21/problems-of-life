@@ -1,5 +1,6 @@
 // One grand bounty: a big goal, pitched, with the checkable problems under it and what a pass would not
-// show (docs/brand/2026-12-11-approved-claims.md). The compact form is for the home page.
+// show (docs/brand/2026-12-11-approved-claims.md). The compact form is for the home page. Each wears a
+// living 3D object (bounty-orb/), with the moving badge below as its fallback.
 
 import { ArrowRight, Brain, Microscope, Orbit, Pill, Sparkles, Sun, Telescope, Wind, Zap, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
@@ -7,6 +8,7 @@ import { formatCents } from "@/shared/api";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { GrandBountyView } from "../lib/grand-bounties";
+import { BountyOrb } from "./bounty-orb/BountyOrb";
 import { StatusMark } from "./StatusMark";
 
 const icons: Record<string, LucideIcon> = {
@@ -65,9 +67,11 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
   if (compact) {
     return (
       <li className="group relative flex flex-col rounded-xl border border-line bg-surface p-5 transition-colors hover:border-litmus">
-        <span aria-hidden style={stagger} className={`grand-badge grid size-11 place-items-center rounded-full ring-1 ${tone}`}>
-          <Icon className={`size-5 ${motion}`} />
-        </span>
+        <BountyOrb id={b.id} seed={index + 1} size="compact" className="-mt-3 -mb-2 self-center">
+          <span aria-hidden style={stagger} className={`grand-badge grid size-11 place-items-center rounded-full ring-1 ${tone}`}>
+            <Icon className={`size-5 ${motion}`} />
+          </span>
+        </BountyOrb>
         <h3 className="mt-4 font-display text-xl leading-tight font-bold">
           <Link to={`/${locale}/bounties#${b.id}`} className="after:absolute after:inset-0">{b.title}</Link>
         </h3>
@@ -84,10 +88,12 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
     <article id={b.id} className="scroll-mt-20 rounded-xl border border-line bg-surface p-6 sm:p-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
-          <div className="flex items-start gap-4">
-            <span aria-hidden style={stagger} className={`grand-badge grid size-14 shrink-0 place-items-center rounded-full ring-1 ${tone}`}>
-              <Icon className={`size-7 ${motion}`} />
-            </span>
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <BountyOrb id={b.id} seed={index + 1} size="full" className="-my-4 -ms-6">
+              <span aria-hidden style={stagger} className={`grand-badge grid size-14 shrink-0 place-items-center rounded-full ring-1 ${tone}`}>
+                <Icon className={`size-7 ${motion}`} />
+              </span>
+            </BountyOrb>
             <div className="min-w-0">
               <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{b.title}</h2>
               <p className="mt-2 text-lg font-semibold">{b.tagline}</p>

@@ -88,7 +88,8 @@
 /*
   Grand bounty icons: each moves in a way that fits its question, and a soft ring ripples out of the
   badge. Slow and small, staggered by the card (an inline animation-delay), and still for anyone who
-  asks for less motion. The ring takes the badge's text colour.
+  asks for less motion. The ring takes the badge's text colour. Each card shows its 3D orb
+  (bounty-orb/) over this badge; the badge is what shows while three.js loads or without WebGL.
 */
 .grand-badge {
   position: relative;

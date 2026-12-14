@@ -50,7 +50,9 @@ live, both deploys run on every push to `main`:
 2. **Judge answer** (`judge-answer.yml`) runs from `main` afterwards. It never runs the answer's
    code. It checks `proofs.json` with litmas' standalone certificate checker and compares the proved
    statement with `problems/<id>/statement.txt`. Then it sets the `litmas / answer` status and comments.
-3. A person merges a proved answer.
+3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
+   deploys. The first proved answer merged solves the problem; later answers to it are refused. A pull
+   request answers one problem and changes one file. Answers to a pipeline test are never merged.
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
 default branch. Test the judge locally with `python verifier/test_judge.py` (needs litmas installed).

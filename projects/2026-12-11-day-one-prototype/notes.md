@@ -119,3 +119,13 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Found on the host (read-only): no nginx site for the domain, so HTTPS fell through to another site
   on the box. The nginx file, certificate, deploy user and key need root; steps in `deploy/README.md`.
 - Deploy copies the pattern already on the host: `git archive | ssh` with a key forced to one script.
+
+## 2026-12-14 (automatic merge)
+
+- Judge answer now merges a proved answer itself, like Left to Solve's merger: squash, pinned to the
+  checked head (`--match-head-commit`), only into the default branch. The first proved answer merged
+  solves the problem: the judge refuses answers once main's problem.chem.py has no `sorry(` left.
+- One answer per pull request: exactly one changed file. Pipeline tests (`kind: pipeline-test`) are
+  proved but never merged, so the test problem stays open.
+- Trap: a merge made with the workflow's own token starts no push workflows, so the judge starts
+  Deploy server and Deploy site itself (workflow_dispatch is the exception GitHub allows).

@@ -1,4 +1,12 @@
-export { Button } from "./components/Button";
+// shadcn/ui components (ui/, added with `npx shadcn@latest add <name>`), styled by tokens.css.
+export { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+export { Badge } from "./ui/badge";
+export { Button } from "./ui/button";
+export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+export { Skeleton } from "./ui/skeleton";
+export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+
+// Ours, built on them where they fit.
 export { StatusBadge, type Status } from "./components/StatusBadge";
 export { LitmusStrip } from "./components/LitmusStrip";
 export { CopyButton } from "./components/CopyButton";

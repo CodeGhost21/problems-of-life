@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "../ui/button";
 
 interface CopyButtonProps {
   text: string;
@@ -11,8 +12,10 @@ export function CopyButton({ text, labels }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   return (
     <span className="inline-flex items-center gap-3">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
+        className="font-semibold"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text);
@@ -21,11 +24,10 @@ export function CopyButton({ text, labels }: CopyButtonProps) {
             setState("failed");
           }
         }}
-        className="inline-flex min-h-10 items-center rounded-md border border-line bg-surface px-3 text-sm font-semibold hover:border-litmus"
       >
         {labels.copy}
-      </button>
-      <span aria-live="polite" className="text-sm text-muted">
+      </Button>
+      <span aria-live="polite" className="text-sm text-muted-foreground">
         {state === "copied" ? labels.copied : state === "failed" ? labels.failed : ""}
       </span>
     </span>

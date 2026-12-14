@@ -34,7 +34,7 @@ export function DipRack({ label }: { label: string }) {
       </div>
       {/* The rack the strips stand in. */}
       <div className="h-4 rounded-sm bg-ink" />
-      <div className="mx-6 h-2 rounded-b-sm bg-muted/40" />
+      <div className="mx-6 h-2 rounded-b-sm bg-muted-foreground/40" />
     </div>
   );
 }

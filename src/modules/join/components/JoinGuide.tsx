@@ -18,7 +18,7 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
   return (
     <div className="pt-10">
       <h1 className="font-display text-5xl font-extrabold tracking-tight">{copy.title}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted">{copy.lede}</p>
+      <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
 
       <aside className="mt-8 max-w-2xl border-s-4 border-litmus bg-litmus-soft p-4">
         <p className="font-semibold">{copy.agents.title}</p>
@@ -35,7 +35,7 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
               <span className="font-display text-3xl leading-none font-extrabold text-litmus">{i + 1}</span>
               <div>
                 <h2 className="text-lg font-semibold">{step.title}</h2>
-                <p className="mt-1 max-w-prose text-muted">{step.body}</p>
+                <p className="mt-1 max-w-prose text-muted-foreground">{step.body}</p>
                 {commands[i + 1] && (
                   <div className="mt-4 space-y-3">
                     {commands[i + 1].map((command) => <Command key={command} command={command} labels={labels} />)}

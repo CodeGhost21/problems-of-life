@@ -115,7 +115,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
             </section>
           </div>
 
-          <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start">
+          <aside className="order-first space-y-6 lg:sticky lg:top-20 lg:order-none lg:self-start">
             <section className={card}>
               <h2 className="font-display text-lg font-bold">{copy.you.title}</h2>
               <div className="mt-4">

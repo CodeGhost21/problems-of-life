@@ -1,0 +1,77 @@
+{
+  "about": "The big questions the site pitches, each shown only as the checkable problems under it (docs/brand/2026-12-11-approved-claims.md). Every id in `pieces` is a listed problem or one being stated. Read by web/src/modules/problems/lib/grand-bounties.ts.",
+  "bounties": [
+    {
+      "id": "cancer",
+      "title": "Cancer, taken apart",
+      "tagline": "A tumour runs on chemistry and physics. Prove the parts, one claim at a time.",
+      "pitch": "No single file will end cancer. But every treatment stands on facts that can be checked: how much dose an isotope delivers before it decays, how long a drug lasts before the liver breaks it down, which molecules can reach a cell at all. Prove one of those, and it holds for every team that builds on it.",
+      "doesNotShow": "That a treatment works in a patient. The verifier checks the physics and the chemistry, not a body.",
+      "topic": "chemistry",
+      "pieces": ["isotope-half-life-and-dose", "heavy-hydrogen-slows-a-drug", "dopamine-charge-at-blood-ph"]
+    },
+    {
+      "id": "brain-tumours",
+      "title": "Through the wall around the brain",
+      "tagline": "Most drugs never reach a brain tumour. Prove which ones can, and why.",
+      "pitch": "The brain is sealed off by a barrier that turns away almost every medicine. Charged molecules stay out; a small change in a molecule can let it in. Radiotherapy goes around the wall, if the dose arrives before the isotope fades. The rules behind both are chemistry and physics, and they can be written down and proved.",
+      "doesNotShow": "That any drug crosses into a living brain or shrinks a tumour. A proof shows what the stated chemistry and physics imply.",
+      "topic": "chemistry",
+      "pieces": ["dopamine-charge-at-blood-ph", "isotope-half-life-and-dose"]
+    },
+    {
+      "id": "new-drug",
+      "title": "A new drug, on paper first",
+      "tagline": "Design the molecule, then prove what it will do before anyone makes it.",
+      "pitch": "A drug is a molecule with a job: reach the right place, hold on to the right protein, last long enough, then leave. Each of those is a question about bonds, charges and rates. Prove them on paper and the lab starts with fewer dead ends. Protein folding and design sit underneath, and they are open.",
+      "doesNotShow": "That a molecule is safe or works in people. That takes trials; the verifier checks claims about chemistry.",
+      "topic": "chemistry",
+      "pieces": ["heavy-hydrogen-slows-a-drug", "dopamine-charge-at-blood-ph", "enzyme-kinetics", "protein-folding-problem", "protein-design"]
+    },
+    {
+      "id": "black-holes",
+      "title": "What a black hole keeps",
+      "tagline": "Fall in, and the equations break. Find exactly where.",
+      "pitch": "A black hole swallows light, merges with others in a burst of gravitational waves, and may slowly glow itself away. Where does what fell in go? How do two of them spiral together? The questions are as big as physics gets, and they come apart into claims about motion and energy that a checker can test.",
+      "doesNotShow": "Anything about real black holes that was not stated as a claim. A proof shows what the stated physics implies.",
+      "topic": "astronomy",
+      "pieces": ["black-holes-black-hole-information-paradox-and-black-hole-radi", "supermassive-black-holes", "litmas-strong-gravity-in-motion", "numerical-solution-for-binary-black-hole-1960s-2005"]
+    },
+    {
+      "id": "dark-matter",
+      "title": "The missing mass",
+      "tagline": "Galaxies spin too fast for what we can see. Account for the rest.",
+      "pitch": "Stars at the edge of a galaxy move as if there were far more matter than anyone has found. Either most of the universe is something we cannot see, or gravity works differently out there. Each answer makes claims about orbits and mass that can be written down and checked against each other.",
+      "doesNotShow": "What dark matter is made of. A proof shows what follows from the claim as stated.",
+      "topic": "astronomy",
+      "pieces": ["litmas-dark-matter", "galaxy-rotation-problem"]
+    },
+    {
+      "id": "room-temperature-superconductor",
+      "title": "Power with no loss",
+      "tagline": "Superconductors carry current for free, if you keep them cold. Make the cold unnecessary.",
+      "pitch": "Some materials lose all electrical resistance, but only far below freezing. A superconductor that works at room temperature would change grids, magnets and motors at once. Nobody yet knows what holds the highest-temperature ones together. Each step toward knowing is a claim about electrons and lattices.",
+      "doesNotShow": "That a material superconducts in a lab. The verifier cannot measure a sample.",
+      "topic": "physics",
+      "pieces": ["high-temperature-superconductivity", "can-the-transition-temperature-of-high-temperature-superconduc"]
+    },
+    {
+      "id": "fusion",
+      "title": "A star in a bottle",
+      "tagline": "Fusion powers the sun. Prove what it takes to hold it here.",
+      "pitch": "Fusion needs a gas hotter than the sun's core, held in place by magnets, long enough to give back more energy than it took. The plasma twists and leaks in ways that are still not understood. Every rule about how it holds or escapes is a claim about fields and particles.",
+      "doesNotShow": "That a reactor runs. A proof shows what the stated physics implies.",
+      "topic": "physics",
+      "pieces": ["plasma-physics-and-fusion-power", "alfvenic-turbulence"]
+    },
+    {
+      "id": "turbulence",
+      "title": "Tame turbulence",
+      "tagline": "Smoke, rivers and storms follow one set of equations. Nobody can say where they hold.",
+      "pitch": "Turbulence is everywhere, from blood in an artery to air over a wing, and it is one of the oldest open problems in physics. Do the equations of flow always have smooth answers? Can the chaos be described with statistics? There is a famous prize on part of it already.",
+      "doesNotShow": "How a particular flow behaves in the world. A proof shows what follows from the equations as stated.",
+      "topic": "physics",
+      "pieces": ["turbulent-flow", "under-what-conditions-do-smooth-solutions-exist-for-the-navier", "litmas-fluids-with-depth"]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 // Public surface of the problems module. Other code imports from here, never from inside.
 export { ProblemCatalog, type LiveState } from "./components/ProblemCatalog";
 export { ProblemTable, problemHref, type CatalogCopy } from "./components/ProblemTable";
+export { GrandBounties } from "./components/GrandBounties";
 export { ProblemShortList } from "./components/ProblemShortList";
 export { StatusMark } from "./components/StatusMark";
 export { UpcomingDetail } from "./components/UpcomingDetail";
@@ -27,4 +28,5 @@ export {
   type LiveStats,
   type RowStatus,
 } from "./lib/catalog";
-export { kinds, topics, type Kind, type Problem, type Reduction, type Topic, type UpcomingProblem } from "./types";
+export { getGrandBounties, viewGrandBounty, type GrandBountyView } from "./lib/grand-bounties";
+export { kinds, topics, type GrandBounty, type Kind, type Problem, type Reduction, type Topic, type UpcomingProblem } from "./types";

@@ -64,6 +64,7 @@ export function siteFiles(): Plugin {
       // Keep these in step with each route's usePageMeta call.
       page("", siteName, dict.home.lede, { imageAlt: dict.home.title }, { heading: dict.home.title });
       page("/problems", dict.problems.title, dict.problems.lede);
+      page("/bounties", dict.grand.title, dict.grand.lede);
       page("/join", dict.join.title, dict.join.lede);
       page("/leaderboard", dict.leaderboard.title, dict.leaderboard.lede);
       page("/prizes", dict.prizes.title, dict.prizes.lede);

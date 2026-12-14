@@ -6,6 +6,7 @@ declare module "virtual:repo-data" {
   export const human: { problems: unknown[] };
   export const ingested: { attribution: string; license: string; fetched: string; problems: unknown[] };
   export const upcoming: { problems: unknown[] };
+  export const grand: { bounties: unknown[] };
   /** The TOTUM pin from .github/workflows/check-answer.yml, e.g. "git+https://...@sha". */
   export const totumSpec: string;
 }

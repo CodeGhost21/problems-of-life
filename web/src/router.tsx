@@ -33,6 +33,7 @@ export const router = createBrowserRouter([
           { index: true, ...page(() => import("./routes/LandingPage")) },
           { path: "problems", ...page(() => import("./routes/ProblemsPage")) },
           { path: "problems/:id", ...page(() => import("./routes/ProblemPage")) },
+          { path: "bounties", ...page(() => import("./routes/GrandBountiesPage")) },
           { path: "community/:id", ...page(() => import("./routes/CommunityPage")) },
           { path: "submit", ...page(() => import("./routes/SubmitPage")) },
           { path: "sponsor", ...page(() => import("./routes/SponsorPage")) },

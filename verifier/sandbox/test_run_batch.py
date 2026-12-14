@@ -37,9 +37,9 @@ sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True  # leave no __pycache__ in verifier/sandbox
 import run_batch  # noqa: E402
 
-# The extra answers. Each is a whole program: chemlean runs it while checking it.
+# The extra answers. Each is a whole program: totum runs it while checking it.
 EXTRA = {
-    # Point both outputs at /etc/passwd, then stop before chemlean can write anything.
+    # Point both outputs at /etc/passwd, then stop before totum can write anything.
     "symlink": """import os
 for name in ("proofs.json", "run.log"):
     path = "/out/" + name
@@ -48,7 +48,7 @@ for name in ("proofs.json", "run.log"):
     os.symlink("/etc/passwd", path)
 os._exit(0)
 """,
-    # A proofs.json far over its limit, kept by stopping before chemlean writes its own.
+    # A proofs.json far over its limit, kept by stopping before totum writes its own.
     "bigproofs": """import os
 with open("/out/proofs.json", "wb") as out:
     out.write(b"7" * 300_000)
@@ -242,7 +242,7 @@ def home_tmp() -> Path:
 def entry(store: Storage, batch: str, ident: str, content: bytes, *, sha256: str | None = None,
           limits: dict | None = None, path: str | None = None) -> dict:
     """One claimed answer (protocol 4.1) whose links point at the fake storage."""
-    path = path or f"/answers/{ident}.chem.py"
+    path = path or f"/answers/{ident}.totum.py"
     if path not in store.files and not path.endswith(".missing"):
         store.files[path] = content
     uploads = {}
@@ -288,10 +288,26 @@ class Test1Helpers(unittest.TestCase):
         self.assertEqual(
             run_batch.totum_tarball(TOTUM), f"https://github.com/tinyhumansai/totum/archive/{commit}.tar.gz"
         )
-        for bad in ["", "chemlean==0.2.0", TOTUM + " ", TOTUM.replace("https", "http"), TOTUM[:-1],
+        for bad in ["", "chemlean==0.2.0", "totum==0.3.0", TOTUM + " ", TOTUM.replace("https", "http"), TOTUM[:-1],
                     "git+https://github.com/a/b@main", "git+https://github.com/a/..@" + commit, None]:
             with self.assertRaises(run_batch.SetupError, msg=bad):
                 run_batch.totum_tarball(bad)
+
+    def test_entry_point_is_totums_console_script(self) -> None:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            new, old = tmp / "new", tmp / "old"
+            (new / "totum-0.3.0.dist-info").mkdir(parents=True)
+            (new / "totum-0.3.0.dist-info" / "entry_points.txt").write_text("[console_scripts]\ntotum = totum.cli:main\n")
+            self.assertEqual(run_batch.entry_point(new), ("totum.cli", "main"))
+            # A totum from before 3ae335d is the package chemlean: a claim at that pin cannot run here.
+            (old / "chemlean-0.2.0.dist-info").mkdir(parents=True)
+            (old / "chemlean-0.2.0.dist-info" / "entry_points.txt").write_text("[console_scripts]\nchemlean = chemlean.cli:main\n")
+            with self.assertRaisesRegex(run_batch.SetupError, "no single totum entry_points.txt"):
+                run_batch.entry_point(old)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(run_batch.ANSWER_MOUNT, "/work/problem.totum.py")
 
     def test_mount_paths_with_commas_stay_whole(self) -> None:
         spec = run_batch.mount_spec("bind", '/home/a,b "c"/x', "/opt/totum", readonly=True)
@@ -333,20 +349,20 @@ class Test2Batch(unittest.TestCase):
         answers = cls.tmp / "answers"
         answers.mkdir()
         for name, text in EXTRA.items():
-            (answers / f"{name}.chem.py").write_text(text, encoding="utf-8")
-        correct = (FIXTURES / "correct.chem.py").read_bytes()
+            (answers / f"{name}.totum.py").write_text(text, encoding="utf-8")
+        correct = (FIXTURES / "correct.totum.py").read_bytes()
         cls.ids = {}
 
         def add(short: str, content: bytes, **options) -> dict:
             cls.ids[short] = f"{short}-{secrets.token_hex(8)}"
             return entry(cls.store, cls.batch, cls.ids[short], content, **options)
 
-        extra = {name: (answers / f"{name}.chem.py").read_bytes() for name in EXTRA}
+        extra = {name: (answers / f"{name}.totum.py").read_bytes() for name in EXTRA}
         entries = [  # the slow ones first, so they overlap
-            add("hangs001", (FIXTURES / "hangs.chem.py").read_bytes()),
+            add("hangs001", (FIXTURES / "hangs.totum.py").read_bytes()),
             add("forkbomb", extra["forkbomb"]),
             add("correct1", correct),
-            add("wrong001", (FIXTURES / "wrong.chem.py").read_bytes()),
+            add("wrong001", (FIXTURES / "wrong.totum.py").read_bytes()),
             add("symlink1", extra["symlink"]),
             add("bigprint", extra["bigprint"]),
             add("bigproof", extra["bigproofs"], limits={"proofsBytes": 100_000}),
@@ -362,7 +378,7 @@ class Test2Batch(unittest.TestCase):
         forged["fields"] = {**forged["fields"], "x-amz-signature": "forged"}
         cls.store.fail_once |= {
             f"results/{cls.batch}/{cls.ids['correct1']}/1/run.log",  # one 503 on an upload: retried
-            f"/answers/{cls.ids['wrong001']}.chem.py",  # one 503 on a download: retried
+            f"/answers/{cls.ids['wrong001']}.totum.py",  # one 503 on a download: retried
         }
         claim_file = cls.tmp / "claim.json"
         claim_file.write_text(json.dumps(claim(cls.batch, entries)), encoding="utf-8")
@@ -444,7 +460,7 @@ class Test2Batch(unittest.TestCase):
         self.assertEqual(meta["proofsBytes"], len(proofs))
         self.assertEqual([t["name"] for t in json.loads(proofs)["theorems"]], ["it_never_comes_back"])
         log = self.stored("correct1", "run.log")
-        self.assertIn(b"ok", log)
+        self.assertIn(b"problem.totum.py: ok", log)  # mounted under the one suffix totum takes
         self.assertEqual(meta["logBytes"], len(log))
         self.assertEqual([u["status"] for u in self.uploads("correct1", "run.log")], [503, 204])  # retried
 
@@ -453,7 +469,7 @@ class Test2Batch(unittest.TestCase):
         self.assertIsNone(meta["infra"])
         self.assertIsInstance(meta["exitCode"], int)
         self.assertIsNotNone(self.stored("wrong001", "run.log"))
-        self.assertEqual(self.store.gets.count(f"/answers/{self.ids['wrong001']}.chem.py"), 2)  # 503, then 200
+        self.assertEqual(self.store.gets.count(f"/answers/{self.ids['wrong001']}.totum.py"), 2)  # 503, then 200
 
     def test_hang_is_killed_at_the_wall_limit(self) -> None:
         meta = self.meta("hangs001")
@@ -559,7 +575,7 @@ class Test3SetupFails(unittest.TestCase):
         tmp, store, batch = home_tmp(), Storage(), f"test-{secrets.token_hex(6)}"
         threading.Thread(target=store.serve_forever, daemon=True).start()
         try:
-            correct = (FIXTURES / "correct.chem.py").read_bytes()
+            correct = (FIXTURES / "correct.totum.py").read_bytes()
             first = entry(store, batch, f"setupaa1-{secrets.token_hex(8)}", correct)
             second = entry(store, batch, f"setupbb2-{secrets.token_hex(8)}", correct)
             second["uploads"]["meta"]["fields"] = {**second["uploads"]["meta"]["fields"], "x-amz-signature": "forged"}
@@ -598,7 +614,7 @@ class Test3SetupFails(unittest.TestCase):
                 try:
                     answers = [
                         entry(store, batch, f"selftst{n}-{secrets.token_hex(8)}", (FIXTURES / name).read_bytes())
-                        for n, name in ((1, "correct.chem.py"), (2, "wrong.chem.py"))
+                        for n, name in ((1, "correct.totum.py"), (2, "wrong.totum.py"))
                     ]
                     claim_file = tmp / "claim.json"
                     claim_file.write_text(json.dumps(claim(batch, answers)), encoding="utf-8")
@@ -644,7 +660,7 @@ class Test4Signals(unittest.TestCase):
         batch = f"test-{secrets.token_hex(6)}"
         try:
             answer = entry(self.store, batch, f"stopped-{secrets.token_hex(8)}",
-                           (FIXTURES / "hangs.chem.py").read_bytes(), limits={"wallSeconds": 300})
+                           (FIXTURES / "hangs.totum.py").read_bytes(), limits={"wallSeconds": 300})
             claim_file = self.tmp / f"{batch}.json"
             claim_file.write_text(json.dumps(claim(batch, [answer])), encoding="utf-8")
             work = self.tmp / f"{batch}-work"
@@ -670,7 +686,7 @@ class Test4Signals(unittest.TestCase):
                     runner.kill()
             self.assertEqual(runner.returncode, 128 + signum, out + err)
             self.assertEqual(leftovers(batch), ([], []))
-            self.assertEqual(list(work.rglob("problem.chem.py")), [])
+            self.assertEqual(list(work.rglob("problem.totum.py")), [])
             self.assertEqual([u for u in self.store.uploads if u["key"].endswith("meta.json")], [])
         finally:
             scrub(batch)

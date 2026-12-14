@@ -14,12 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # totum (tinyhumansai/totum, called litmas until 2026-12-14) main with --proofs and certificates.py
-  # (#102) and plain unknown names only (#132, which closes a certificate forgery). PyPI chemlean 0.2.0
-  # predates all of them. At this commit its Python package and command are still `chemlean`; later
-  # commits rename them `totum`. Keep in step with verifier/totum.txt (the answers API and verify.yml
-  # read that file).
-  TOTUM: git+https://github.com/tinyhumansai/totum@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
+  # totum (tinyhumansai/totum, called litmas until 2026-12-14) main of 2026-12-14: --proofs and
+  # certificates.py (#102), plain unknown names only (#132, which closes a certificate forgery), the
+  # package and command `totum`, and programs named *.totum.py (*.chem.py is refused). PyPI totum 0.3.0
+  # still wants *.chem.py. Keep in step with verifier/totum.txt (the answers API and verify.yml read it).
+  TOTUM: git+https://github.com/tinyhumansai/totum@3ae335ded48424242865c348ef441b1a4a7621be
 
 jobs:
   run:
@@ -56,12 +55,12 @@ jobs:
         run: |
           mkdir -p out
           echo "$PR" > out/pr.txt
-          git diff --name-only "$BASE"...HEAD -- 'problems/*/problem.chem.py' > out/changed.txt
+          git diff --name-only "$BASE"...HEAD -- 'problems/*/problem.totum.py' > out/changed.txt
           while read -r file; do
             id=$(basename "$(dirname "$file")")
             mkdir -p "out/$id"
             set +e
-            timeout 1500 /tmp/totum/bin/chemlean --no-sorry --proofs "out/$id/proofs.json" "$file" > "out/$id/run.log" 2>&1
+            timeout 1500 /tmp/totum/bin/totum --no-sorry --proofs "out/$id/proofs.json" "$file" > "out/$id/run.log" 2>&1
             echo $? > "out/$id/exit.txt"
             set -e
             echo "$id: exit $(cat "out/$id/exit.txt")"

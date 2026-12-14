@@ -1,4 +1,4 @@
-import { getHumanProblems, getProblems, getUpcomingProblems } from "@/modules/problems";
+import { getGrandBounties, getHumanProblems, getProblems, getUpcomingProblems } from "@/modules/problems";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { sitePages } from "@/shared/site";
@@ -12,6 +12,12 @@ export function searchIndex(dict: Dictionary, locale: Locale): SearchEntry[] {
     { title: dict.nav.home, place: places.page, href: `/${locale}`, weight: 4 },
     ...sitePages.map((page) => ({ title: dict.nav[page], place: places.page, href: `/${locale}/${page}`, weight: 4 })),
   ];
+  const grand = getGrandBounties().map((b) => ({
+    title: b.title,
+    place: `${places.grand} · ${topic(b.topic)}`,
+    href: `/${locale}/bounties#${b.id}`,
+    weight: 3,
+  }));
   const seen = new Set<string>();
   const once = (entry: SearchEntry) => !seen.has(entry.href) && seen.add(entry.href) !== undefined;
   const problems = getProblems().map((p) => ({
@@ -32,5 +38,5 @@ export function searchIndex(dict: Dictionary, locale: Locale): SearchEntry[] {
     href: `/${locale}/problems/${p.id}`,
     weight: 1,
   }));
-  return [...pages, ...[...problems, ...worth, ...stated].filter(once)];
+  return [...pages, ...grand, ...[...problems, ...worth, ...stated].filter(once)];
 }

@@ -80,3 +80,18 @@ export interface UpcomingProblem {
   /** Copy that repeats a claim near a disease, and waits for a person to sign it off. */
   needsApproval?: boolean;
 }
+
+/**
+ * A big question the site pitches (data/clean/grand-bounties.json). It is shown only as the checkable
+ * problems under it, its pieces: listed problems or problems being stated.
+ */
+export interface GrandBounty {
+  id: string;
+  title: string;
+  tagline: string;
+  pitch: string;
+  /** What a proof of its pieces would not show. Shown with it, every time. */
+  doesNotShow: string;
+  topic: Topic;
+  pieces: string[];
+}

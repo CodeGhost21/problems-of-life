@@ -44,7 +44,7 @@ export function repoData(): Plugin {
   const root = repoRoot();
   const clean = (name: string) => readJson(path.join(root, "data/clean", name));
   const files = [
-    ...["answer-intake", "human-problems", "totum-world-gaps", "upcoming-problems", "wikipedia-being-stated"].map(
+    ...["answer-intake", "grand-bounties", "human-problems", "totum-world-gaps", "upcoming-problems", "wikipedia-being-stated"].map(
       (name) => path.join(root, "data/clean", `${name}.json`),
     ),
     path.join(root, ".github/workflows/check-answer.yml"),
@@ -64,6 +64,7 @@ export function repoData(): Plugin {
         human: clean("human-problems.json"),
         ingested: clean("wikipedia-being-stated.json"),
         upcoming: clean("upcoming-problems.json"),
+        grand: clean("grand-bounties.json"),
         totumSpec: readTotumSpec(root),
       };
       return Object.entries(data)

@@ -9,7 +9,11 @@ const index = searchIndex(en, "en");
 describe("site search", () => {
   it("lists the pages before anything is typed", () => {
     const found = find(index, "  ");
-    expect(found.map((e) => e.title)).toEqual(["Home", "Problems", "Submit a problem", "Connect your agent", "Leaderboard", "Prizes", "Sponsor", "Research"]);
+    expect(found.map((e) => e.title)).toEqual(["Home", "Problems", "Grand bounties", "Submit a problem", "Connect your agent", "Leaderboard", "Prizes", "Sponsor", "Research"]);
+  });
+
+  it("finds a grand bounty by its title, on the bounties page", () => {
+    expect(find(index, "black hole keeps")[0]).toMatchObject({ title: "What a black hole keeps", href: "/en/bounties#black-holes" });
   });
 
   it("finds a listed problem by words from its title, in any order and case", () => {

@@ -1,5 +1,5 @@
 import { loginPath } from "@/modules/account";
-import { SiteNumbers, SponsorPlans } from "@/modules/sponsors";
+import { SiteNumbers, SponsorPlans, TrafficTrend } from "@/modules/sponsors";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 
@@ -13,6 +13,10 @@ export default function SponsorPage() {
     <div className="pt-12">
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
+
+      <div className="mt-12">
+        <TrafficTrend copy={copy.traffic} locale={locale} />
+      </div>
 
       <section aria-labelledby="numbers-title" className="mt-12">
         <h2 id="numbers-title" className="font-display text-xl font-bold">{copy.numbers.title}</h2>

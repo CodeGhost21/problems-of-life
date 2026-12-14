@@ -2,7 +2,7 @@
 
   python verifier/test_batch_judge.py
 
-It plays the untrusted job: it runs chemlean on answers and writes meta.json as the runner would.
+It plays the untrusted job: it runs totum on answers and writes meta.json as the runner would.
 It serves those outputs from a local web server, as presigned URLs would, and runs the batch judge
 on all of them as one batch. Then it checks every verdict. Fails loudly on the first wrong one.
 Takes about half a minute: one answer is built to be slow to check, and has to hit the limit.
@@ -28,7 +28,7 @@ import urllib.parse
 import uuid
 from pathlib import Path
 
-from chemlean import certificates
+from totum import certificates
 
 import batch_judge  # HERE is on sys.path when this runs as a script.
 from judge import MAX_PROOFS_BYTES, normal, render
@@ -37,19 +37,22 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 PROBLEM = "escape-for-good"
 FIXTURES = HERE / "fixtures" / PROBLEM
-CHEMLEAN = Path(sys.executable).with_name("chemlean")
+TOTUM_COMMAND = Path(sys.executable).with_name("totum")
 THEOREM = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
 STATEMENT = (REPO / "problems" / PROBLEM / "statement.txt").read_text()
 PIN = (HERE / "totum.txt").read_text().strip().rsplit("@", 1)[-1]
+# The pin before 3ae335d, when totum's package and command were still `chemlean`.
+OLD_PIN = "50ac9f027c666b5514ba87e1a7adbeb086b1dd38"
+OLD_PIN_SPEC = f"git+https://github.com/tinyhumansai/totum@{OLD_PIN}"
 NO_LINK = object()  # an output whose URL is null in the judge inputs
-FROM_RUN = object()  # the proofs file that chemlean wrote
+FROM_RUN = object()  # the proofs file that totum wrote
 NOT_STORED = object()  # a log with a URL but no file behind it: the runner stopped before it ran the answer
 # A log in other scripts, and a line break: the judge must send it back as it is, in UTF-8.
 NOT_ASCII_LOG = "Ошибка: не доказано — 証明がありません ✓ é\nкрай 😀\n".encode()
 
 # Three theorems about one motion, from totum's docs/specs/every-case.md: the last joins the other two,
 # so its certificate uses two other statements. SHIFTED has one more theorem in front of them.
-JOINED = '''from chemlean import *
+JOINED = '''from totum import *
 
 far, speed = unknown("x", "m"), unknown("v", "m/s")
 push, least = unknown("a", "m s^-2"), unknown("w", "m/s", above=0)
@@ -84,7 +87,7 @@ def something_else():
     return lasts(motion, always=[], never_falls=[speed >= least], throughout=[push >= 0 * push])
 '''
 # A theorem about numbers: given one claim, it shows another.
-GROWS = '''from chemlean import *
+GROWS = '''from totum import *
 
 x = unknown("x")
 
@@ -126,12 +129,12 @@ class Storage(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def chemlean(source: str, folder: Path, name: str = "problem.chem.py") -> dict:
-    """Run chemlean on an answer as the runner does, and return what it left behind."""
+def run_totum(source: str, folder: Path, name: str = "problem.totum.py") -> dict:
+    """Run totum on an answer as the runner does, and return what it left behind."""
     folder.mkdir(parents=True)
     (folder / name).write_text(source)
     run = subprocess.run(
-        [str(CHEMLEAN), "--no-sorry", "--proofs", str(folder / "proofs.json"), str(folder / name)],
+        [str(TOTUM_COMMAND), "--no-sorry", "--proofs", str(folder / "proofs.json"), str(folder / name)],
         capture_output=True, text=True, cwd=folder,
     )
     proofs = folder / "proofs.json"
@@ -141,7 +144,7 @@ def chemlean(source: str, folder: Path, name: str = "problem.chem.py") -> dict:
 
 def installed_totum() -> str | None:
     """The totum commit installed here, as pip recorded it. None if pip recorded none."""
-    record = importlib.metadata.distribution("chemlean").read_text("direct_url.json") or "{}"
+    record = importlib.metadata.distribution("totum").read_text("direct_url.json") or "{}"
     return json.loads(record).get("vcs_info", {}).get("commit_id")
 
 
@@ -191,7 +194,7 @@ def renamed(proofs: bytes, old: str, new: str) -> bytes:
 
 def certificate(statement: dict) -> bytes:
     """A hand-built proofs file: one statement, which the theorem shows."""
-    return json.dumps({"format": 1, "theorems": [{"name": THEOREM, "file": "answer.chem.py", "shows": [0]}],
+    return json.dumps({"format": 1, "theorems": [{"name": THEOREM, "file": "answer.totum.py", "shows": [0]}],
                        "statements": [statement]}).encode()
 
 
@@ -319,7 +322,7 @@ def check_fingerprint_rules(proof: bytes, base: bytes, shifted: bytes) -> None:
     # it_gets_there is theorem 2 in `base` and theorem 3 in `shifted`, and joins the two before it.
     first = of(base, 2)
     assert of(shifted, 3) == first, "a theorem in front changed the fingerprint"
-    assert of(base, 2, lambda d: d["theorems"][2].update(file="/elsewhere/a.chem.py")) == first, "the path changed it"
+    assert of(base, 2, lambda d: d["theorems"][2].update(file="/elsewhere/a.totum.py")) == first, "the path changed it"
     assert of(shifted, 3, lambda d: d["statements"][0].update(junk=1)) == first, "a statement it does not use changed it"
     assert of(base, 2, lambda d: d["statements"][0].update(junk=1)) != first, "a statement it uses did not change it"
     assert of(base, 2, lambda d: d["theorems"][2].update(name="other")) != first, "its name did not change it"
@@ -374,16 +377,16 @@ def main() -> None:
 
 
 def run_checks(tmp: Path, base: str) -> None:
-    # The untrusted job: real chemlean runs. The same proof twice, at other paths and names.
-    proof = chemlean((FIXTURES / "correct.chem.py").read_text(), tmp / "proof")
-    again = chemlean((FIXTURES / "correct.chem.py").read_text(), tmp / "again" / "deeper", "answer.chem.py")
-    returns_true = chemlean((FIXTURES / "wrong.chem.py").read_text(), tmp / "returns-true")
-    still_open = chemlean((REPO / "problems" / PROBLEM / "problem.chem.py").read_text(), tmp / "still-open")
-    joined = chemlean(JOINED.format(extra=""), tmp / "joined")
-    shifted = chemlean(JOINED.format(extra=SOMETHING_ELSE), tmp / "shifted")
-    grows = chemlean(GROWS, tmp / "grows")
+    # The untrusted job: real totum runs. The same proof twice, at other paths and names.
+    proof = run_totum((FIXTURES / "correct.totum.py").read_text(), tmp / "proof")
+    again = run_totum((FIXTURES / "correct.totum.py").read_text(), tmp / "again" / "deeper", "answer.totum.py")
+    returns_true = run_totum((FIXTURES / "wrong.totum.py").read_text(), tmp / "returns-true")
+    still_open = run_totum((REPO / "problems" / PROBLEM / "problem.totum.py").read_text(), tmp / "still-open")
+    joined = run_totum(JOINED.format(extra=""), tmp / "joined")
+    shifted = run_totum(JOINED.format(extra=SOMETHING_ELSE), tmp / "shifted")
+    grows = run_totum(GROWS, tmp / "grows")
     assert proof["code"] == again["code"] == returns_true["code"] == joined["code"] == shifted["code"] == 0
-    assert grows["code"] == 0 and still_open["code"] == 1, "a sorry left in should make chemlean fail"
+    assert grows["code"] == 0 and still_open["code"] == 1, "a sorry left in should make totum fail"
     assert json.loads(shifted["proofs"])["theorems"][3]["shows"] == [3], "SHIFTED no longer shifts anything"
 
     # The statement to prove. With the pinned totum it is statement.txt, which must be what it prints.
@@ -594,6 +597,27 @@ def run_checks(tmp: Path, base: str) -> None:
     assert batch_judge.wrong_totum(old_name, INSTALLED) is None, "a batch claimed before the rename names litmas"
     assert "recorded no commit" in batch_judge.wrong_totum(TOTUM, None), "a totum with no commit should be refused"
     print("ok  the judge refuses inputs that name no totum, or another one than is installed, and writes no verdicts")
+
+    # A batch claimed before the pin moved to 3ae335d names 50ac9f0, under either name of the repository.
+    # This totum does not judge it: exit 3, no verdicts. The server takes its answers back after the deadline.
+    for old in (OLD_PIN_SPEC, OLD_PIN_SPEC.replace("/totum@", "/litmas@")):
+        run, verdicts = judge(tmp, inputs(batch.answers[:1], litmas=old))
+        assert run.returncode == 3 and verdicts is None, f"a batch at the old pin was judged: exit {run.returncode}"
+        assert f"ran with totum {OLD_PIN}, but {INSTALLED} is installed" in run.stderr, run.stderr
+    # judge.yml installs the totum the batch names, so for that batch the judge has the old package, chemlean,
+    # and no `totum`. It must say so and judge nothing, not fail on an import.
+    inputs_file, out = tmp / "inputs.json", tmp / "verdicts.json"
+    inputs_file.write_text(json.dumps(inputs(batch.answers[:1], litmas=OLD_PIN_SPEC)), encoding="utf-8")
+    out.unlink(missing_ok=True)
+    without = ("import runpy, sys; sys.modules['totum'] = None; sys.argv = sys.argv[1:]; "
+               "sys.path.insert(0, sys.argv[0].rsplit('/', 1)[0]); runpy.run_path(sys.argv[0], run_name='__main__')")
+    run = subprocess.run(
+        [sys.executable, "-c", without, str(HERE / "batch_judge.py"), "--inputs", str(inputs_file), "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", timeout=120,
+    )
+    assert run.returncode == 3 and not out.exists(), f"a judge with no totum package: exit {run.returncode}, {run.stderr}"
+    assert "no package `totum`" in run.stderr and "Nothing was judged" in run.stderr, run.stderr
+    print("ok  a batch claimed at the old pin (50ac9f0, package chemlean) is not judged: exit 3, no verdicts")
 
 
 if __name__ == "__main__":

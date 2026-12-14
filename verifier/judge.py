@@ -9,7 +9,7 @@ Usage:
 
 Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details, and "merge" says
 whether the trusted job may merge it.
-Needs only the standard library and `chemlean.certificates` from the pinned totum install.
+Needs only the standard library and `totum.certificates` from the pinned totum install.
 """
 
 import argparse
@@ -18,11 +18,13 @@ import re
 import sys
 from pathlib import Path
 
-from chemlean import certificates
+from totum import certificates
 
 MAX_PROOFS_BYTES = 5_000_000
 MAX_LOG_CHARS = 3_000
-ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.chem\.py$")
+ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.totum\.py$")
+# The name before totum 3ae335d (2026-12-14), which refuses it: an answer from an older main.
+OLD_ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.chem\.py$")
 
 
 def render(name: str, shown: list[list[str]]) -> str:
@@ -58,7 +60,7 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
         result["reason"] = "This problem has no pinned statement yet, so no answer can be checked."
         return result
     # The default branch's copy still has its `sorry` until an answer is merged: the first proved answer wins.
-    if "sorry(" not in (folder / "problem.chem.py").read_text(encoding="utf-8"):
+    if "sorry(" not in (folder / "problem.totum.py").read_text(encoding="utf-8"):
         result["reason"] = "This problem is already solved: an earlier answer was merged. Pick another problem."
         result["solved"] = True  # it can never be merged, so the trusted job closes it
         return result
@@ -168,8 +170,11 @@ def main() -> int:
     if outside or len(files) != 1:
         verdict = {
             "verdict": "failed",
-            "reason": "A pull request answers one problem: it changes exactly one file, problems/<id>/problem.chem.py."
-            + (f" This pull request also changes: {', '.join(outside[:10])}." if outside else ""),
+            "reason": "A pull request answers one problem: it changes exactly one file, problems/<id>/problem.totum.py."
+            + (f" This pull request also changes: {', '.join(outside[:10])}." if outside else "")
+            + (" Problem files were renamed from problem.chem.py to problem.totum.py on 2026-12-14, as totum now"
+               " refuses *.chem.py: update your branch from main and put the answer in problem.totum.py."
+               if any(OLD_ANSWER_FILE.match(f) for f in outside) else ""),
             "results": [],
         }
     else:

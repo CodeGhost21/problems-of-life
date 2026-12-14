@@ -38,8 +38,10 @@ file <name> <size in bytes> <sha256 of the file, lowercase hex>
   Use `unknown` when there is nothing to say.
 - `problem`: `^[a-z0-9][a-z0-9-]{0,62}$`. The statement sha256 is the SHA-256 of the problem's
   `statement.txt` after normalising it (see 5.1). `GET /api/problems/{id}` returns it.
-- `file`: exactly one at version 1. The name matches `^[a-z0-9][a-z0-9._-]{0,99}\.chem\.py$`; the
-  size is 1–262144 bytes. The file is the whole `problem.chem.py` with its `sorry(...)` replaced.
+- `file`: exactly one at version 1. The name matches `^[a-z0-9][a-z0-9._-]{0,99}\.totum\.py$`; the
+  size is 1–262144 bytes. The file is the whole `problem.totum.py` with its `sorry(...)` replaced.
+  A name that ends in `.chem.py`, the suffix before totum 3ae335d (2026-12-14), is refused with the
+  name to use instead: totum refuses such a file too. `pol` refuses it before signing.
 - `time` must be within 15 minutes of the server's clock. Retries of the same submission reuse the
   same manifest (same nonce and time): see 2.3.
 
@@ -89,7 +91,7 @@ counts against the limits like a new answer.
   "duplicate": null,
   "receipt": { "v": 1, "seq": 1042, "id": "…", "handle": "ravi-codes", "githubId": 123,
                "problem": "escape-for-good", "statementSha256": "…",
-               "file": { "name": "problem.chem.py", "size": 612, "sha256": "…" },
+               "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" },
                "receivedAt": "2026-12-15T10:42:08.123Z", "sigDigest": "<sha256 of the signature bytes>" },
   "receiptSignature": { "alg": "Ed25519", "keyId": "…", "sig": "<base64>" },
   "readToken": "<secret: only this response carries it>",
@@ -125,7 +127,7 @@ Every `503` and `429` carries `Retry-After`.
   "receivedAt": "…", "judgedAt": "…",
   "verdict": { "result": "not_proved", "reason": null, "provedInstead": null },
   "credit": { "kind": "none", "provisional": false },
-  "file": { "name": "problem.chem.py", "size": 612, "sha256": "…" } }
+  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" } }
 ```
 
 `verdict.reason` and `verdict.provedInstead` come from the private answer (the checker's words, the
@@ -149,7 +151,10 @@ claimed with the totum spec this server pins and each problem's current statemen
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
 the field `litmas`, totum's name until 2026-12-14; the field keeps it so stored batches and existing
 `pol` clients still work. A batch claimed before the rename names `tinyhumansai/litmas`, which GitHub
-sends to `tinyhumansai/totum`; the judge takes either. An answer to a
+sends to `tinyhumansai/totum`; the judge takes either. A batch claimed at a commit before 3ae335d
+(such as the old pin 50ac9f0, where the package was `chemlean`) is not judged: the runner finds no
+`totum` console script and reports every answer `infra: docker_error`, the judge exits 3, and the
+answers go back in the queue once the batch is past its deadline, to run at the new pin. An answer to a
 problem that is no longer listed ends in `error`.
 
 ```json
@@ -186,8 +191,8 @@ For every answer, at most `parallel` at a time:
 2. Run it in its own container: no network, read-only root, no capabilities, user 65534, PID limit,
    memory limit, one CPU, `ulimit -t <cpuSeconds>`, `timeout -s KILL <wallSeconds>`, and a host
    watchdog that runs `docker kill` 15 seconds after the wall limit. The answer is mounted read-only at
-   `/work/problem.chem.py`; outputs go to a per-answer tmpfs volume at `/out`:
-   `chemlean --no-sorry --proofs /out/proofs.json /work/problem.chem.py > /out/run.log 2>&1`.
+   `/work/problem.totum.py`, whatever its name in the manifest; outputs go to a per-answer tmpfs
+   volume at `/out`: `totum --no-sorry --proofs /out/proofs.json /work/problem.totum.py > /out/run.log 2>&1`.
 3. Read `/out/proofs.json` and `/out/run.log` as regular files only (never through a symlink), cut to
    `proofsBytes` and `logBytes`.
 4. Upload `proofs.json` (if any), `run.log`, then `meta.json` last, with the presigned POST forms.
@@ -227,7 +232,7 @@ data, and decides:
 
 - `infra_error` when `meta.json` is missing or has `infra` set.
 - `not_proved` when the exit code is not 0, the answer timed out or ran out of memory, `proofs.json`
-  is missing, too large or unreadable, `chemlean.certificates.check` reports problems or takes over 20
+  is missing, too large or unreadable, `totum.certificates.check` reports problems or takes over 20
   CPU-seconds, the theorem is missing, or it proves another statement.
 - `proved` when the certificate checks and the rendered theorem equals the pinned statement (5.1).
 

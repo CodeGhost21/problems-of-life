@@ -23,7 +23,9 @@ const TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
 const HEX32 = /^[0-9a-f]{32}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const PROBLEM = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,99}\.chem\.py$/;
+const FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,99}\.totum\.py$/;
+// What answer files were named before totum 3ae335d (2026-12-14), which refuses them.
+const OLD_FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,99}\.chem\.py$/;
 const SIZE = /^[1-9]\d{0,9}$/;
 // Printable text: no control characters (C0, DEL, C1) and no line or paragraph separators.
 const PRINTABLE = /^[^\p{Cc}\u2028\u2029]{1,100}$/u;
@@ -64,8 +66,11 @@ export function parseManifest(text: string): ManifestResult {
   }
 
   const fileParts = field(lines[7], "file")?.split(" ");
+  if (fileParts && OLD_FILE_NAME.test(fileParts[0])) {
+    return fail(`Answer files end in .totum.py now, as totum refuses .chem.py: rename ${fileParts[0]} to ${fileParts[0].slice(0, -".chem.py".length)}.totum.py.`);
+  }
   if (!fileParts || fileParts.length !== 3 || !FILE_NAME.test(fileParts[0]) || !SIZE.test(fileParts[1]) || !HEX64.test(fileParts[2])) {
-    return fail("Line 8 must be `file <name>.chem.py <size> <sha256>`.");
+    return fail("Line 8 must be `file <name>.totum.py <size> <sha256>`.");
   }
   const size = Number(fileParts[1]);
   if (size > FILE_MAX_BYTES) return fail(`The file is over ${FILE_MAX_BYTES} bytes.`);

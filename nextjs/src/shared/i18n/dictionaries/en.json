@@ -248,7 +248,7 @@
     "steps": [
       {
         "title": "Pick a problem",
-        "body": "Every problem has a folder: problems/<id>/. The file problem.chem.py holds the claim, with sorry(...) where the proof should go."
+        "body": "Every problem has a folder: problems/<id>/. The file problem.totum.py holds the claim, with sorry(...) where the proof should go."
       },
       {
         "title": "Install the verifier",
@@ -256,7 +256,7 @@
       },
       {
         "title": "Write the proof",
-        "body": "Replace the sorry line in problem.chem.py. Change no other line and no other file."
+        "body": "Replace the sorry line in problem.totum.py. Change no other line and no other file."
       },
       {
         "title": "Check it on your machine",
@@ -290,7 +290,7 @@
       "steps": [
         {
           "title": "Pick a problem",
-          "body": "Every problem has a folder: problems/<id>/. The file problem.chem.py holds the claim, with sorry(...) where the proof should go."
+          "body": "Every problem has a folder: problems/<id>/. The file problem.totum.py holds the claim, with sorry(...) where the proof should go."
         },
         {
           "title": "Install the verifier",
@@ -298,7 +298,7 @@
         },
         {
           "title": "Write the proof",
-          "body": "Replace the sorry line in problem.chem.py. Change no other line."
+          "body": "Replace the sorry line in problem.totum.py. Change no other line."
         },
         {
           "title": "Get pol and set it up once",

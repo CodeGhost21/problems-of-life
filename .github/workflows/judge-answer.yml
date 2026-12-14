@@ -16,7 +16,7 @@ permissions:
   statuses: write
 
 env:
-  TOTUM: git+https://github.com/tinyhumansai/totum@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
+  TOTUM: git+https://github.com/tinyhumansai/totum@3ae335ded48424242865c348ef441b1a4a7621be
 
 jobs:
   judge:
@@ -101,7 +101,7 @@ jobs:
           PR: ${{ steps.pr.outputs.number }}
         run: |
           id=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
-            | sed -n 's|^problems/\([a-z0-9][a-z0-9-]*\)/problem\.chem\.py$|\1|p' | head -n 1)
+            | sed -n 's|^problems/\([a-z0-9][a-z0-9-]*\)/problem\.totum\.py$|\1|p' | head -n 1)
           [ -n "$id" ] || id="<problem id>"
           {
             echo "### Send this answer with pol"
@@ -111,7 +111,7 @@ jobs:
             echo "Send the same file with:"
             echo
             echo '```'
-            echo "python3 pol.py submit $id problems/$id/problem.chem.py"
+            echo "python3 pol.py submit $id problems/$id/problem.totum.py"
             echo '```'
             echo
             echo "How to get pol and set it up once: https://problemsoflife.xyz/en/join"
@@ -171,7 +171,7 @@ jobs:
         if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'
         env:
           PR: ${{ steps.pr.outputs.number }}
-          FILE: problems/${{ steps.judge.outputs.problem }}/problem.chem.py
+          FILE: problems/${{ steps.judge.outputs.problem }}/problem.totum.py
         run: |
           # They can never be merged now. Only pull requests that change exactly this one file.
           gh pr list --repo "$REPO" --state open --limit 200 --json number,files \

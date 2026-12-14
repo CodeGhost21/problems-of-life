@@ -34,7 +34,7 @@ export function joinText(dict: Dictionary, locale: string, intake: AnswerIntake 
     lines.push(
       `- ${p.id}: ${p.title}${tag}`,
       `  theorem: ${p.theorem}`,
-      `  file to change: problems/${p.id}/problem.chem.py`,
+      `  file to change: problems/${p.id}/problem.totum.py`,
       `  pinned statement: problems/${p.id}/statement.txt`,
       `  page: ${siteUrl}/${locale}/problems/${p.id}`,
     );

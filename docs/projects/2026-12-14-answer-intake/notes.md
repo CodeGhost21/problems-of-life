@@ -2,6 +2,41 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-14, late: the pin moves to totum main (3ae335d)
+
+`verifier/totum.txt` and both pull-request workflows now pin
+`git+https://github.com/tinyhumansai/totum@3ae335ded48424242865c348ef441b1a4a7621be`, totum's main of
+2026-12-14 (352 commits after 50ac9f0). What changed there that touches us:
+- The package, the import and the command are `totum` (ADR 53). The judges, pol, the runner (it reads
+  the `totum` console script of the install), the workflows and the tests use them.
+- Programs end in `.totum.py`, and `*.chem.py` is refused with the name to use (ADR 54). So
+  `problems/escape-for-good/problem.chem.py` is now `problem.totum.py` (`git mv`), and so are the
+  fixtures. The runner mounts every answer at `/work/problem.totum.py`. The manifest's file name must end
+  in `.totum.py`; the API and pol refuse `.chem.py` with the new name; judge.py refuses a pull request
+  that changes `problem.chem.py` and says the file was renamed.
+- A program is given totum's names without `from totum import *` (ADR 62). The line is still allowed,
+  and the problem file keeps it. `from chemlean import *` now fails: no such module.
+- certificates.py grew (integrals: open, closing, by parts, of waves, windows). The unknown-name
+  refusal of #132 (`_plain_name`) is there unchanged, for both kinds of named atom. One new step,
+  `window`, compares two integrals (atoms) and names no statement: added to `KNOWN_STEPS`, not to
+  `NAMING_STEPS`. Only `use`, `kept` and a link of `joined` still name statements.
+- The statement is unchanged: the reference proof prints exactly `statement.txt` at the new pin, and its
+  proofs.json differs from the old pin's only in the `file` path, which the fingerprint leaves out.
+  So a proof has the same fingerprint at both pins.
+
+A batch claimed at the old pin is not judged: the runner finds no `totum` script and reports every
+answer `infra: docker_error`; `judge.yml` installs that commit, which has no `totum` package, and
+`batch_judge.py` exits 3 with one line. The answers go back in the queue past the deadline and run at
+the new pin. pol is not live (`answer-intake.json` says pull-requests), so no such batch exists.
+
+The landing example is the totum README's at 3ae335d, with the output pasted from a real run. Its
+command installs the pinned commit with `uvx --from git+...@3ae335d`, because `uvx totum` gets PyPI
+totum 0.3.0, which still wants `.chem.py`. Back to the README's command once PyPI catches up.
+
+Not moved: the world map (`scripts/ingest-totum-world.ts`, `data/clean/totum-world-gaps.json`, at
+e7eb869). At 3ae335d its `world.md` adds two gaps ("Genotype to phenotype", "Enzyme rates") and the
+biochemistry and genetics rows; re-ingesting there is a change of its own.
+
 ## 2026-12-14, evening: litmas is now totum
 
 The verifier's repository was renamed: `tinyhumansai/litmas` is now `tinyhumansai/totum` (PyPI `totum`

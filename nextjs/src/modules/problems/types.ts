@@ -21,7 +21,7 @@ export interface Problem {
   source: string;
   /** statement.txt: what a passing certificate must state, line for line. */
   statement: string;
-  /** problem.chem.py as it is on the default branch. */
+  /** problem.totum.py as it is on the default branch. */
   program: string;
 }
 

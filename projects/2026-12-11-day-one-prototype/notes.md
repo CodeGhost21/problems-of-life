@@ -30,6 +30,26 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-14: the gaps litmas names in its own map, and a page for every problem being stated
+
+- Better source than Wikipedia, and in our own domain: `docs/specs/world.md` in litmas lists all 175
+  programs, what each claims and where it stops, and then names what the library does not have.
+  `scripts/ingest-litmas-world.ts` reads it at a pinned commit (`e7eb869`) and takes out **24 gaps**:
+  18 under "What is still missing" and 6 under "What nobody knows". Each gap keeps the library
+  programs it names, so `larger-molecules` carries `molecules`, `coupled_clusters`,
+  `density_functionals`, `relativity`. The 175 programs are kept beside them in the same file.
+- These rank above the Wikipedia ones everywhere: ours, then litmas' own gaps, then outside lists.
+  166 problems being stated in all.
+- **Every problem being stated now has its own page**, on the same `/problems/<id>` route as a listed
+  problem, because a reader meets them in one list. The page says plainly what it does not have — no
+  pinned statement, no problem file, nothing to answer — then gives the question as its source states
+  it, the four steps between it and a listed problem, the programs it would build on, and where it was
+  read from with the revision.
+- **Still true and worth repeating:** none of these can be answered. They are prose. Turning one into
+  a problem in `problems/` needs a person to narrow it to one claim, state it for every case with
+  unknowns, and prove it once as a reference (`skills/add-a-problem/`). Nothing here fakes a
+  `statement.txt`: an invented one could never be matched by any answer.
+
 ## 2026-12-13: 141 problems read off Wikipedia, as "being stated"
 
 - Looked first at how lefttosolve.com gets its problems. It does not scrape anything. Statements

@@ -154,6 +154,17 @@ const take = (query: Partial<typeof blankUpcomingQuery>) =>
   selectUpcoming(stated, { ...blankUpcomingQuery, ...query }).rows.map((p) => p.id);
 
 assert.deepEqual(take({ topic: "astronomy" }), ["ours", "dark"]); // ours first by default
+
+// Default order ranks by where a problem came from: ours, then litmas' own map, then outside lists.
+const ranked: UpcomingProblem[] = [
+  { id: "outside", title: "A", topic: "physics", summary: "s", waitingOn: "w", link: "l", source: "List of unsolved problems in physics" },
+  { id: "gap", title: "B", topic: "physics", summary: "s", waitingOn: "w", link: "l", source: "litmas: the map of the world" },
+  { id: "mine", title: "C", topic: "physics", summary: "s", waitingOn: "w", link: "l" },
+];
+assert.deepEqual(
+  selectUpcoming(ranked, blankUpcomingQuery).rows.map((p) => p.id),
+  ["mine", "gap", "outside"],
+);
 assert.deepEqual(take({ field: "Fluid dynamics" }), ["turb"]);
 assert.deepEqual(take({ q: "navier" }), ["turb"]); // folds the accent in Navier–Stokes
 assert.deepEqual(take({ q: "catalysis" }), ["cat"]);

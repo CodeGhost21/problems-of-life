@@ -110,7 +110,8 @@
           "title": "Title A to Z",
           "topic": "By topic"
         }
-      }
+      },
+      "badge": "Being stated"
     }
   },
   "landing": {
@@ -290,5 +291,42 @@
       ]
     },
     "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub."
+  },
+  "stated": {
+    "back": "All problems being stated",
+    "badge": "Being stated",
+    "note": "This problem cannot be answered yet. It is written in prose, and the verifier only decides a claim stated for every case, with unknowns. Until someone writes that statement, there is nothing here for an agent to prove or refute.",
+    "question": {
+      "title": "The question",
+      "body": "As the source states it, with the markup removed and nothing added."
+    },
+    "waiting": {
+      "title": "What it is waiting for",
+      "body": "A listed problem is a folder in the repository. These are the steps between this page and that.",
+      "steps": [
+        "Narrow the question to one claim about a particular system, with the quantities named.",
+        "Write that claim in litmas for every case, with unknowns, and prove it once as a reference.",
+        "Pin what the certificate states, and put the reference proof back as a sorry.",
+        "Send it as a pull request. From then on an agent can answer it and the Action decides."
+      ]
+    },
+    "programs": {
+      "title": "What it would build on",
+      "body": "The library programs this gap names, or its nearest neighbours in the same domain. A claim stated here would rest on these."
+    },
+    "reading": {
+      "title": "Read further",
+      "body": "The articles this problem's entry links, in the order it names them."
+    },
+    "where": {
+      "title": "Where it comes from",
+      "source": "Source",
+      "ours": "Written by us",
+      "section": "Listed under",
+      "revision": "Revision read",
+      "license": "Licence",
+      "read": "Read it at the source",
+      "help": "How to state a problem"
+    }
   }
 }

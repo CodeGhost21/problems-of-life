@@ -1,0 +1,152 @@
+// A problem being stated, on its own page. It has the same shape as a listed problem's page, and
+// says plainly what it does not have: no pinned statement, no problem file, nothing to answer yet.
+// What it does have is what it would take to list it, and where it was read from.
+
+import Link from "next/link";
+import type { Locale } from "@/shared/i18n";
+import type { Dictionary } from "@/shared/i18n/dictionaries";
+import type { UpcomingProblem } from "../types";
+
+interface UpcomingDetailProps {
+  problem: UpcomingProblem;
+  dict: Pick<Dictionary, "problems" | "problem" | "stated">;
+  locale: Locale;
+}
+
+function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-line pt-8">
+      <h2 className="font-display text-2xl font-extrabold">{title}</h2>
+      {body && <p className="mt-2 max-w-prose text-muted">{body}</p>}
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
+
+export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
+  const copy = dict.stated;
+  return (
+    <article className="pt-8">
+      <Link href={`/${locale}/problems#being-stated`} className="text-sm underline underline-offset-4">
+        {copy.back}
+      </Link>
+
+      <header className="mt-6 flex items-start gap-6 sm:gap-8">
+        {/* A blank, dashed strip: there is nothing to dip yet. */}
+        <span
+          aria-hidden="true"
+          className="block h-40 w-12 shrink-0 rounded-sm border border-dashed border-muted"
+        />
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-3 text-sm text-muted">
+            <span>{dict.problems.topic[problem.topic]}</span>
+            {problem.field && <span className="rounded-sm border border-line px-1.5 text-xs">{problem.field}</span>}
+          </p>
+          <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.25rem)] leading-tight font-extrabold text-balance">
+            {problem.title}
+          </h1>
+          <p className="mt-4">
+            <span className="inline-block rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-semibold text-muted">
+              {copy.badge}
+            </span>
+          </p>
+        </div>
+      </header>
+
+      <p className="mt-8 max-w-prose border-s-4 border-litmus bg-litmus-soft p-4 text-sm">{copy.note}</p>
+
+      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="space-y-12">
+          <Section title={copy.question.title} body={copy.question.body}>
+            <p className="max-w-prose whitespace-pre-line">{problem.detail ?? problem.summary}</p>
+          </Section>
+
+          <Section title={copy.waiting.title} body={copy.waiting.body}>
+            <p className="max-w-prose">{problem.waitingOn}</p>
+            <ol className="mt-5 max-w-prose list-decimal space-y-2 ps-5 text-sm text-muted">
+              {copy.waiting.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </Section>
+
+          {problem.programs && problem.programs.length > 0 && (
+            <Section title={copy.programs.title} body={copy.programs.body}>
+              <ul className="flex flex-wrap gap-2">
+                {problem.programs.map((name) => (
+                  <li
+                    key={name}
+                    className="rounded-md border border-line bg-band px-3 py-1.5 font-mono text-sm"
+                  >
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+
+          {!problem.programs && problem.articles && problem.articles.length > 0 && (
+            <Section title={copy.reading.title} body={copy.reading.body}>
+              <ul className="flex flex-wrap gap-2">
+                {problem.articles.map((entry) => (
+                  <li key={entry.url}>
+                    <a
+                      href={entry.url}
+                      className="inline-block rounded-md border border-line bg-surface px-3 py-1.5 text-sm hover:border-litmus"
+                    >
+                      {entry.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <h2 className="font-display text-2xl font-extrabold">{copy.where.title}</h2>
+          <dl className="mt-5 space-y-4 text-sm">
+            <div>
+              <dt className="font-semibold">{copy.where.source}</dt>
+              <dd className="mt-1 text-muted">
+                <a href={problem.sourceUrl ?? problem.link} className="text-proved underline underline-offset-4">
+                  {problem.source ?? copy.where.ours}
+                </a>
+              </dd>
+            </div>
+            {problem.field && (
+              <div>
+                <dt className="font-semibold">{copy.where.section}</dt>
+                <dd className="mt-1 text-muted">{problem.field}</dd>
+              </div>
+            )}
+            {problem.revision ? (
+              <div>
+                <dt className="font-semibold">{copy.where.revision}</dt>
+                <dd className="mt-1 font-mono text-muted">{problem.revision}</dd>
+              </div>
+            ) : null}
+            {problem.license && (
+              <div>
+                <dt className="font-semibold">{copy.where.license}</dt>
+                <dd className="mt-1 text-muted">{problem.license}</dd>
+              </div>
+            )}
+          </dl>
+          <ul className="mt-6 space-y-2 text-sm">
+            <li>
+              <a href={problem.link} className="font-semibold text-proved underline underline-offset-4">
+                {copy.where.read}
+              </a>
+            </li>
+            <li>
+              <Link href={`/${locale}/join`} className="underline underline-offset-4">
+                {copy.where.help}
+              </Link>
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </article>
+  );
+}

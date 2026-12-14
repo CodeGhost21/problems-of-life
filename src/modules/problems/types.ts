@@ -39,4 +39,14 @@ export interface UpcomingProblem {
   source?: string;
   /** The licence that source is under, so the page can credit it. */
   license?: string;
+  /** The whole bullet, untruncated. The summary may be a first sentence; this never is. */
+  detail?: string;
+  /** Articles worth reading next, taken from the links in the bullet itself. */
+  articles?: { title: string; url: string }[];
+  /** The list it was read from, and the revision, so a reader can check what we read. */
+  sourceUrl?: string;
+  /** A Wikipedia revision id, or a litmas commit. */
+  revision?: string | number;
+  /** Library programs the problem names or would build on. Only on gaps read from litmas. */
+  programs?: string[];
 }

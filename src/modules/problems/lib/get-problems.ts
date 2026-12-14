@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import gaps from "@data/clean/litmas-world-gaps.json";
 import ingested from "@data/clean/wikipedia-being-stated.json";
 import upcoming from "@data/clean/upcoming-problems.json";
 import type { Kind, Problem, Topic, UpcomingProblem } from "../types";
@@ -47,13 +48,25 @@ export function getProblem(id: string): Problem | undefined {
  */
 export function getUpcomingProblems(): UpcomingProblem[] {
   const ours = upcoming.problems as UpcomingProblem[];
-  const ids = new Set(ours.map((problem) => problem.id));
-  const read = (ingested.problems as UpcomingProblem[]).filter((problem) => !ids.has(problem.id));
-  return [...ours, ...read];
+  const seen = new Set(ours.map((problem) => problem.id));
+  const keep = (list: UpcomingProblem[]) =>
+    list.filter((problem) => !seen.has(problem.id) && seen.add(problem.id) !== undefined);
+  // Ours first, then the gaps litmas names in its own map, then the Wikipedia lists. The middle
+  // group is the closest to being listable: each gap already names the programs it would build on.
+  return [...ours, ...keep(gaps.problems as UpcomingProblem[]), ...keep(ingested.problems as UpcomingProblem[])];
 }
 
-/** How the ingested problems have to be credited. Shown wherever they are listed. */
-export const ingestedCredit = { attribution: ingested.attribution, license: ingested.license, fetched: ingested.fetched };
+/** One problem being stated, by id. Used by its page, which shares the listed problems' route. */
+export function getUpcomingProblem(id: string): UpcomingProblem | undefined {
+  return getUpcomingProblems().find((problem) => problem.id === id);
+}
+
+/** How the read-in problems have to be credited. Shown wherever they are listed. */
+export const ingestedCredit = {
+  attribution: `${gaps.attribution} ${ingested.attribution}`,
+  license: ingested.license,
+  fetched: ingested.fetched,
+};
 
 /** The litmas install line, read from the workflow so the guide and the Action never disagree. */
 export function getLitmasInstall(): string {

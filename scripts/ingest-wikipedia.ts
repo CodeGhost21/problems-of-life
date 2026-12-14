@@ -106,10 +106,33 @@ export interface BeingStated {
   field: string;
   source: string;
   license: string;
+  /** The whole bullet, untruncated. The summary may be a first sentence; this never is. */
+  detail: string;
+  /** Every article the bullet links, for further reading on the problem's own page. */
+  articles: { title: string; url: string }[];
+  /** The list it was read from, and the revision, so a reader can check what we read. */
+  sourceUrl: string;
+  revision: number;
+}
+
+const article = (name: string): { title: string; url: string } => {
+  const title = name[0].toUpperCase() + name.slice(1);
+  return { title: title.replace(/_/g, " "), url: `${WIKI}/wiki/${encodeURIComponent(title.replace(/ /g, "_"))}` };
+};
+
+/**
+ * Every article a bullet links, in the order it names them, without repeats. References are cut
+ * first: a citation's links are about the source, not the problem.
+ */
+function articlesIn(body: string): { title: string; url: string }[] {
+  const prose = body.replace(/<ref[^>]*\/>/g, "").replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "");
+  const names = [...prose.matchAll(/\[\[([^\]|#]+)/g)].map((m) => m[1].trim()).filter(Boolean);
+  const unique = [...new Set(names.map((name) => name[0].toUpperCase() + name.slice(1)))];
+  return unique.slice(0, 12).map(article);
 }
 
 /** Pull one page's bullets apart, section by section. */
-function readPage(wikitext: string, page: Page): BeingStated[] {
+function readPage(wikitext: string, page: Page, revision: number): BeingStated[] {
   const out: BeingStated[] = [];
   const seen = new Set<string>();
   let section = "";
@@ -157,20 +180,24 @@ function readPage(wikitext: string, page: Page): BeingStated[] {
       field: section,
       source: page.title.replace(/_/g, " "),
       license: LICENSE,
+      detail: text,
+      articles: articlesIn(body),
+      sourceUrl: `${WIKI}/wiki/${page.title}#${encodeURIComponent(section.replace(/ /g, "_"))}`,
+      revision,
     });
   }
   return out;
 }
 
-async function fetchWikitext(title: string): Promise<{ wikitext: string; body: unknown }> {
+async function fetchWikitext(title: string): Promise<{ wikitext: string; body: unknown; revision: number }> {
   const url = `${WIKI}/w/api.php?action=parse&page=${title}&prop=wikitext|revid&format=json&formatversion=2`;
   const response = await fetch(url, { headers: { "user-agent": AGENT, accept: "application/json" } });
   if (!response.ok) throw new Error(`${title}: HTTP ${response.status}`);
-  const body = (await response.json()) as { parse?: { wikitext?: string }; error?: { info?: string } };
+  const body = (await response.json()) as { parse?: { wikitext?: string; revid?: number }; error?: { info?: string } };
   if (body.error) throw new Error(`${title}: ${body.error.info ?? "API error"}`);
   const wikitext = body.parse?.wikitext;
   if (!wikitext) throw new Error(`${title}: no wikitext in the answer`);
-  return { wikitext, body };
+  return { wikitext, body, revision: body.parse?.revid ?? 0 };
 }
 
 async function main(): Promise<number> {
@@ -180,8 +207,8 @@ async function main(): Promise<number> {
   const all: BeingStated[] = [];
 
   for (const page of pages) {
-    const { wikitext, body } = await fetchWikitext(page.title);
-    const problems = readPage(wikitext, page);
+    const { wikitext, body, revision } = await fetchWikitext(page.title);
+    const problems = readPage(wikitext, page, revision);
     const name = slug(page.title.replace(/_/g, " "));
 
     if (!dryRun) {

@@ -104,9 +104,15 @@ export function upcomingFacetsFor(problems: UpcomingProblem[], query: UpcomingQu
   };
 }
 
+/**
+ * Ours first, then the gaps litmas names in its own map, then everything read off an outside list.
+ * The middle group is nearest to being listable: each gap already names the programs it builds on.
+ */
+const rank = (problem: UpcomingProblem): number =>
+  !problem.source ? 0 : problem.source.startsWith("litmas") ? 1 : 2;
+
 const order: Record<UpcomingSort, (a: UpcomingProblem, b: UpcomingProblem) => number> = {
-  // Ours first, then everything read off a list: we can say what each of ours is waiting for.
-  default: (a, b) => Number(Boolean(a.source)) - Number(Boolean(b.source)) || a.title.localeCompare(b.title),
+  default: (a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title),
   title: (a, b) => a.title.localeCompare(b.title),
   topic: (a, b) => topics.indexOf(a.topic) - topics.indexOf(b.topic) || a.title.localeCompare(b.title),
 };

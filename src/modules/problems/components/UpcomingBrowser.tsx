@@ -58,7 +58,7 @@ export async function UpcomingBrowser({ searchParams, dict, locale }: UpcomingBr
         {total === 0 ? (
           <p className="text-muted">{dict.problems.noMatch}</p>
         ) : (
-          <UpcomingList problems={rows} dict={dict} />
+          <UpcomingList problems={rows} dict={dict} locale={locale} />
         )}
       </div>
 

@@ -19,3 +19,8 @@
   side padding on the first and last cells. Votes on problems being stated need pol-golang-backend's
   stated-votes change (votes on `data/clean` ids, and `GET /api/votes/counts`); until it is deployed the
   table falls back to the ranked counts and a vote on a stated problem is refused.
+- Later the same day: the typed goal runs on the heading's line. The problem filters are shadcn Input and
+  Select: the search narrows as you type (250 ms after the last key), each facet is a pill whose menu
+  counts the rows each choice leaves, and the sort sits on the right. zustand (with persist) holds the
+  votes: per account, kept between visits as `pol:votes`, so the table and a problem's page agree after a
+  vote. Grand bounty cards get living 3D objects (three.js, loaded only when a card nears the screen).

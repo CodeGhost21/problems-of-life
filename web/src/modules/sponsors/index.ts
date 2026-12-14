@@ -5,6 +5,6 @@ export { SponsorPlans } from "./components/SponsorPlans";
 export { SponsorStrip } from "./components/SponsorStrip";
 export { TitleSponsorLine } from "./components/TitleSponsorLine";
 export { TrafficTrend } from "./components/TrafficTrend";
-export { freeMonths, sponsorPrice, titleMonthCents } from "./lib/pricing";
+export { freeMonths, sponsorPrice, titleWeekCents } from "./lib/pricing";
 export { fetchSponsors, fetchStats, fetchTitleSlot, startSponsorCheckout } from "./lib/sponsors-api";
 export type { Interval, Plan, SiteStats, Sponsor, SponsorList, TitleSlot, TitleSponsor } from "./types";

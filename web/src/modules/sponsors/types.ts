@@ -1,6 +1,6 @@
 // Sponsorships and the site's numbers (docs/plans/growth.md in pol-golang-backend, section 5).
 
-/** sponsor: $1,000 a month or $9,000 a year. title: the one title slot, a month at a time, paid once. */
+/** sponsor: $1,000 a month or $9,000 a year. title: the one title slot, a week at a time, paid once. */
 export const plans = ["sponsor", "title"] as const;
 export type Plan = (typeof plans)[number];
 
@@ -35,7 +35,7 @@ export interface SponsorList {
 /** GET /api/sponsors/title: whether the title slot is free, and from when if not. */
 export interface TitleSlot {
   available: boolean;
-  /** When the current title's month runs out; null when free or while someone is paying for it. */
+  /** When the current title's week runs out; null when free or while someone is paying for it. */
   availableFrom: string | null;
   priceCents: number;
 }
@@ -55,10 +55,10 @@ export interface SiteStats {
   updatedAt: string;
 }
 
-/** POST /api/sponsors/checkout. The title is always interval "month". */
+/** POST /api/sponsors/checkout. The title is always interval "week". */
 export interface SponsorCheckout {
   plan: Plan;
-  interval: Interval;
+  interval: Interval | "week";
   payWith: PayWith;
   name: string;
   url: string;

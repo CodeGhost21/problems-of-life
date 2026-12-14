@@ -28,6 +28,15 @@ describe("LegalDocument", () => {
     expect(container.textContent).not.toMatch(/\{\w+\}/);
   });
 
+  it("says the title sponsor is one week, $5,000, paid once, with no refund for a week cut short", async () => {
+    const { container } = await render(<LegalDocument copy={en.legal.terms} updated={en.legal.updated} locale="en" />);
+    const sponsorships = section(container, "sponsorships");
+    expect(sponsorships).toContain("It is one week, paid once up front by card or stablecoin, for $5,000. It does not renew");
+    expect(sponsorships).not.toContain("$20,000");
+    expect(sponsorships).not.toContain("one month");
+    expect(section(container, "no-refunds")).toContain("a title week that is cut short");
+  });
+
   it("renders the Privacy Policy with what is collected, what is public, and who processes it", async () => {
     const { container } = await render(<LegalDocument copy={en.legal.privacy} updated={en.legal.updated} locale="en" />);
     expect(container.querySelector("h1")?.textContent).toBe(en.legal.privacy.title);

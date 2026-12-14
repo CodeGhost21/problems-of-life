@@ -3,8 +3,8 @@ import type { Interval } from "../types";
 // The prices the server charges (Stripe prices by lookup key). Keep in step with pol-golang-backend.
 const sponsorMonthCents = 100_000;
 
-/** The title sponsor's month, paid once. GET /api/sponsors/title says the same (priceCents). */
-export const titleMonthCents = 2_000_000;
+/** The title sponsor's week, paid once. GET /api/sponsors/title says the same (priceCents). */
+export const titleWeekCents = 500_000;
 
 /** A year costs nine months' price. */
 export const freeMonths = 3;

@@ -807,9 +807,9 @@
     },
     "titleSponsor": {
       "name": "Title sponsor",
-      "pitch": "One title sponsor at a time. Top billing on every page.",
-      "body": "\"Presented by\" with your logo under the header of every page, for one month, paid once by card or stablecoin.",
-      "from": "from {amount}",
+      "pitch": "One title sponsor at a time, one week each. Top billing on every page.",
+      "body": "\"Presented by\" with your logo under the header of every page, for one week, paid once by card or stablecoin.",
+      "price": "{amount} a week",
       "available": "Available now",
       "booked": "Booked until {date}",
       "pending": "Being booked right now. Check again in half an hour."
@@ -1024,7 +1024,7 @@
             "By card, a Sponsor plan is a subscription. It renews every month or year until you cancel it. Cancelling stops the next renewal; the sponsorship runs to the end of the period you paid for.",
             "By stablecoin, you pay once for the month or the year you choose. It does not renew.",
             "If a card payment fails, Stripe retries it. If the retries fail too, the sponsorship ends.",
-            "Title sponsor: one title sponsor at a time, shown as \"Presented by\" on every page. It is one month, paid once up front by card or stablecoin, from $20,000. It does not renew; when the month ends, the slot is open to anyone. A title checkout holds the slot for about 30 minutes; if it is not paid by then, the slot is released.",
+            "Title sponsor: one title sponsor at a time, shown as \"Presented by\" on every page. It is one week, paid once up front by card or stablecoin, for $5,000. It does not renew; when the week ends, the slot is open to anyone. A title checkout holds the slot for about 30 minutes; if it is not paid by then, the slot is released.",
             "Sponsor content (your name, link and logo) must be lawful, must be yours to use, and must follow the acceptable-use rules above. We may reject or remove any sponsor content at any time."
           ],
           "after": []
@@ -1034,7 +1034,7 @@
           "title": "No refunds",
           "body": [
             "All payments, for bounties and for sponsorships, are final and non-refundable, except where the law requires otherwise.",
-            "That includes a sponsorship cancelled partway through a period, a title month that is cut short, a sponsorship ended for a failed payment or for misuse, and a bounty pool that is never awarded."
+            "That includes a sponsorship cancelled partway through a period, a title week that is cut short, a sponsorship ended for a failed payment or for misuse, and a bounty pool that is never awarded."
           ],
           "list": [],
           "after": []

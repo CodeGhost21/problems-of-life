@@ -62,11 +62,15 @@ The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (br
 
 The site's half of branch `legal` in `tinyhumansai/pol-golang-backend` (`docs/plans/growth.md` section 5).
 
-- Plans are Sponsor ($1,000 a month, $9,000 a year) and Title sponsor (one slot, a month paid once,
-  from $20,000). Pro and Max are gone. The page starts on card, monthly; stablecoin may pay by the month.
+- Plans are Sponsor ($1,000 a month, $9,000 a year) and Title sponsor (one slot, a week paid once,
+  $5,000). Pro and Max are gone. The page starts on card, monthly; stablecoin may pay by the month.
   The Title card reads `GET /api/sponsors/title` (Available now, Booked until <date>, or being booked),
   and a 409 `title_taken` says someone went first. `TitleSponsorLine` puts "Presented by" under the
   header on every page (SiteFrame's `presenter` slot).
+- Title sponsor, changed later on 2026-12-14 from a month to a week: $5,000 a week, one week at a time (Stripe price
+  `pol_title_week_once`). The card says "$5,000 a week", the checkout body sends `interval: "week"`
+  (`lib/sponsor-form.ts`), and the Terms say one week, paid once, no renewal, no refund for a week cut
+  short. The server still decodes old title documents with interval `month`.
 - `/:lang/terms` and `/:lang/privacy`: long text lives in the dictionary (`legal.terms`, `legal.privacy`,
   one entry per section with `body`, `list`, `after`). The operator, governing law, contact email and
   effective date live only in `web/src/modules/legal/lib/identity.ts`; the text says `{operator}`,

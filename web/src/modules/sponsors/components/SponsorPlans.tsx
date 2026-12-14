@@ -6,7 +6,7 @@ import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
 import { chooseInterval, choosePayWith, initialBilling } from "../lib/billing";
-import { sponsorPrice, titleMonthCents } from "../lib/pricing";
+import { sponsorPrice, titleWeekCents } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
 import { fetchTitleSlot, startSponsorCheckout } from "../lib/sponsors-api";
 import { intervals, payWiths, type Plan } from "../types";
@@ -170,8 +170,7 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
               {plan === "title" && <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.chosen}</Badge>}
             </span>
             <span className="mt-4 flex items-baseline gap-1">
-              <span className="font-display text-4xl font-bold tabular-nums">{copy.titleSponsor.from.replace("{amount}", money(titleMonthCents))}</span>
-              <span className="text-muted-foreground">{copy.perMonth}</span>
+              <span className="font-display text-4xl font-bold tabular-nums">{copy.titleSponsor.price.replace("{amount}", money(titleWeekCents))}</span>
             </span>
             <span className="mt-4 font-semibold">{copy.titleSponsor.pitch}</span>
             <span className="mt-2 text-muted-foreground">{copy.titleSponsor.body}</span>

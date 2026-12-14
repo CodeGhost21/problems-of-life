@@ -46,7 +46,7 @@ describe("SponsorPlans", () => {
     expect(container.textContent).toContain(en.sponsor.payWith.stablecoinNote);
   });
 
-  it("shows the title sponsor as available, and books it for a month", async () => {
+  it("shows the title sponsor as available, and books it for a week", async () => {
     const redirect = vi.fn();
     const fetch = fakeApi({
       "GET /api/sponsors/title": () => json(200, free),
@@ -57,7 +57,9 @@ describe("SponsorPlans", () => {
     await settle();
     expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.pitch);
     expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.available);
-    expect(titleCard(container).textContent).toContain("$20,000");
+    expect(titleCard(container).textContent).toContain("$5,000");
+    expect(titleCard(container).textContent).toContain("$5,000 a week");
+    expect(titleCard(container).textContent).not.toContain("$20,000");
     await click(annual(container));
     await click(container.querySelector("input[name=plan][value=title]"));
     await type(field(container, "name"), "Big Co");
@@ -65,7 +67,7 @@ describe("SponsorPlans", () => {
     await click(container.querySelector("button[type=submit]"));
     await settle();
     const post = fetch.mock.calls.find((call) => call[1]?.method === "POST");
-    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: "title", interval: "month", payWith: "card", name: "Big Co", url: "https://big.test" });
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: "title", interval: "week", payWith: "card", name: "Big Co", url: "https://big.test" });
     expect(redirect).toHaveBeenCalledWith("https://checkout.stripe.com/t");
   });
 

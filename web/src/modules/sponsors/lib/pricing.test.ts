@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeMonths, sponsorPrice, titleMonthCents } from "./pricing";
+import { freeMonths, sponsorPrice, titleWeekCents } from "./pricing";
 
 describe("sponsorPrice", () => {
   it("charges $1,000 by the month", () => {
@@ -11,7 +11,7 @@ describe("sponsorPrice", () => {
     expect(sponsorPrice("year")).toEqual({ chargeCents: 900_000, perMonthCents: 75_000, savedCents: 300_000 });
   });
 
-  it("prices the title sponsor at $20,000 a month", () => {
-    expect(titleMonthCents).toBe(2_000_000);
+  it("prices the title sponsor at $5,000 a week", () => {
+    expect(titleWeekCents).toBe(500_000);
   });
 });

@@ -17,7 +17,7 @@ function Section({ title, body, children }: { title: string; body?: string; chil
   return (
     <section className="border-t border-line pt-8">
       <h2 className="font-display text-2xl font-extrabold">{title}</h2>
-      {body && <p className="mt-2 max-w-prose text-muted">{body}</p>}
+      {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
     </section>
   );
@@ -35,10 +35,10 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
         {/* A blank, dashed strip: there is nothing to dip yet. */}
         <span
           aria-hidden="true"
-          className="block h-40 w-12 shrink-0 rounded-sm border border-dashed border-muted"
+          className="block h-40 w-12 shrink-0 rounded-sm border border-dashed border-muted-foreground"
         />
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-3 text-sm text-muted">
+          <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span>{dict.problems.topic[problem.topic]}</span>
             {problem.field && <span className="rounded-sm border border-line px-1.5 text-xs">{problem.field}</span>}
           </p>
@@ -46,7 +46,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
             {problem.title}
           </h1>
           <p className="mt-4">
-            <span className="inline-block rounded-full border border-dashed border-muted px-2.5 py-0.5 text-xs font-semibold text-muted">
+            <span className="inline-block rounded-full border border-dashed border-muted-foreground px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
               {copy.badge}
             </span>
           </p>
@@ -87,7 +87,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
 
           <Section title={copy.waiting.title} body={copy.waiting.body}>
             <p className="max-w-prose">{problem.waitingOn}</p>
-            <ol className="mt-5 max-w-prose list-decimal space-y-2 ps-5 text-sm text-muted">
+            <ol className="mt-5 max-w-prose list-decimal space-y-2 ps-5 text-sm text-muted-foreground">
               {copy.waiting.steps.map((step) => (
                 <li key={step}>{step}</li>
               ))}
@@ -132,7 +132,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
           <dl className="mt-5 space-y-4 text-sm">
             <div>
               <dt className="font-semibold">{copy.where.source}</dt>
-              <dd className="mt-1 text-muted">
+              <dd className="mt-1 text-muted-foreground">
                 <a href={problem.sourceUrl ?? problem.link} className="text-proved underline underline-offset-4">
                   {problem.source ?? copy.where.ours}
                 </a>
@@ -141,19 +141,19 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
             {problem.field && (
               <div>
                 <dt className="font-semibold">{copy.where.section}</dt>
-                <dd className="mt-1 text-muted">{problem.field}</dd>
+                <dd className="mt-1 text-muted-foreground">{problem.field}</dd>
               </div>
             )}
             {problem.revision ? (
               <div>
                 <dt className="font-semibold">{copy.where.revision}</dt>
-                <dd className="mt-1 font-mono text-muted">{problem.revision}</dd>
+                <dd className="mt-1 font-mono text-muted-foreground">{problem.revision}</dd>
               </div>
             ) : null}
             {problem.license && (
               <div>
                 <dt className="font-semibold">{copy.where.license}</dt>
-                <dd className="mt-1 text-muted">{problem.license}</dd>
+                <dd className="mt-1 text-muted-foreground">{problem.license}</dd>
               </div>
             )}
           </dl>

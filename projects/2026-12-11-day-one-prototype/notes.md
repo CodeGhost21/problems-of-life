@@ -176,3 +176,61 @@ Kept up to date by whoever works here, agent or person. Newest first.
   Reran the test answers from `main`: #8 (correct) got a green `litmas / answer`, Proved; #9
   (`return True`) a red one, Not proved yet. The vendored copy left in old PR refs is now public code
   anyway, so it no longer blocks making this repo public.
+
+## 2026-12-14
+
+- Hosting: GitHub Pages, as a static export (`output: "export"`, `trailingSlash`), deployed by
+  `.github/workflows/deploy-site.yml` on push to `main`. Pages settings supply `BASE_PATH` and `SITE_URL`.
+- Static export does not support Cache Components, Partial Prefetching or the proxy: all three are off.
+  `public/index.html` sends `/` to `/en/`; a path without a language now shows the 404 page.
+- Trap: a file-convention share image (`opengraph-image.*`) got the `/problems-of-life` prefix twice
+  (once from `SITE_URL`, once from `basePath`), and the generated one had no file extension, so Pages
+  would serve it as binary. The share image is now `public/share.png`, set in the layout's metadata.
+- Needs an admin: Settings → Pages → Source: GitHub Actions. Pages on a private repo needs a paid plan.
+
+## 2026-12-14 (UI kit)
+
+- Moved the UI onto shadcn/ui (v4 CLI, Radix base, Nova style, RTL on). Components live in
+  `src/shared/design-system/ui/`. Our tokens stay the source: the shadcn names (`--background`,
+  `--primary`, `--border`, ...) are aliases in tokens.css, so all four themes still apply.
+- Trap: shadcn's `--muted` is a background; ours was grey text. Ours is now `--muted-foreground` and
+  every `text-muted` became `text-muted-foreground`.
+- `init` wrote its own grey palette and a `.dark` class variant; removed. `dark:` now follows our Ink
+  theme or a dark device with no saved choice. Buttons keep our 44px touch target.
+- Swapped: buttons, badges, the two tables, the skeleton, the theme select, the two callouts.
+  Kept ours: litmus strips (the brand), the command block (built on Button).
+
+## 2026-12-14 (own server)
+
+- Steven: problemsoflife.xyz points at our server and should be a simple Next.js server, because a
+  backend is coming. The site and the API will share one app and one domain (`/api/...`).
+- `npm run build` now makes a standalone Next.js server, run in Docker on 127.0.0.1:3220 behind the
+  host's nginx and Cloudflare. `STATIC_EXPORT=1` still builds the Pages copy until the server is live.
+- Found on the host (read-only): no nginx site for the domain, so HTTPS fell through to another site
+  on the box. The nginx file, certificate, deploy user and key need root; steps in `deploy/README.md`.
+- Deploy copies the pattern already on the host: `git archive | ssh` with a key forced to one script.
+
+## 2026-12-14 (automatic merge)
+
+- Judge answer now merges a proved answer itself, like Left to Solve's merger: squash, pinned to the
+  checked head (`--match-head-commit`), only into the default branch. The first proved answer merged
+  solves the problem: the judge refuses answers once main's problem.chem.py has no `sorry(` left.
+- One answer per pull request: exactly one changed file. Pipeline tests (`kind: pipeline-test`) are
+  proved but never merged, so the test problem stays open.
+- Trap: a merge made with the workflow's own token starts no push workflows, so the judge starts
+  Deploy server and Deploy site itself (workflow_dispatch is the exception GitHub allows).
+
+## 2026-12-14 (Pages retired)
+
+- GitHub Pages unpublished; its workflow, the static build (`STATIC_EXPORT`), `basePath` and
+  `public/index.html` are gone. The site lives only at problemsoflife.xyz.
+
+## 2026-12-14 (more of Left to Solve's flow)
+
+- `test.yml`: the site checks and the judge's test now run on every pull request and on main.
+- `[infra] ...` titles skip Check answer, so adding a problem is no longer judged as an answer.
+- Judge answer re-runs a Check answer that failed on our side (twice), then sets "error". litmas
+  installs retry three times.
+- Closing: once an answer is merged, other open answers to that problem are closed; a later answer
+  to a solved problem is closed with its verdict.
+- Not done: credit. It needs the backend API to report to.

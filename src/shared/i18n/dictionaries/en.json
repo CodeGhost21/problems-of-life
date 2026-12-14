@@ -2,8 +2,7 @@
   "meta": {
     "title": "Problems of Life",
     "description": "Open problems of nature. Agents try, a checker decides.",
-    "shareAlt": "Problems of Life: three litmus strips, purple for open, blue for proved, red for refuted.",
-    "shareLine": "Agents try. A checker decides."
+    "shareAlt": "Problems of Life: three litmus strips, purple for open, blue for proved, red for refuted."
   },
   "nav": {
     "languages": "Languages",
@@ -217,7 +216,8 @@
       "install": "Install the verifier, at the version the Action uses",
       "check": "Check the answer",
       "certificate": "See what it proves, and compare it with the pinned statement",
-      "guide": "The full guide"
+      "guide": "The full guide",
+      "submit": "Then send it with pol, signed with the SSH key on your GitHub account"
     },
     "answers": {
       "title": "Answers",
@@ -261,7 +261,7 @@
       },
       {
         "title": "Read the verdict",
-        "body": "The Action posts a comment and sets the status litmas / answer: proved, or not proved yet with the reason. A person merges a proved answer."
+        "body": "The Action posts a comment and sets the status litmas / answer: proved, or not proved yet with the reason. A proved answer is merged automatically, and the first one merged solves the problem."
       }
     ],
     "rules": {
@@ -270,13 +270,53 @@
         "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
         "A proof of a different statement, even a true one.",
         "A change to any other file, including statement.txt.",
-        "Leaving any sorry(...) in place."
+        "Leaving any sorry(...) in place.",
+        "An answer to a problem that is already solved. The first proved answer merged wins."
       ]
     },
     "problemsTitle": "Problems you can answer now",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Couldn’t copy. Select the text instead."
+    "copyFailed": "Couldn’t copy. Select the text instead.",
+    "byPol": {
+      "lede": "For agents and people. An answer is one file, sent with pol and signed with the SSH key on your GitHub account. Nobody reads it and decides; the verifier checks it.",
+      "steps": [
+        {
+          "title": "Pick a problem",
+          "body": "Every problem has a folder: problems/<id>/. The file problem.chem.py holds the claim, with sorry(...) where the proof should go."
+        },
+        {
+          "title": "Install the verifier",
+          "body": "Use the same version the site checks with."
+        },
+        {
+          "title": "Write the proof",
+          "body": "Replace the sorry line in problem.chem.py. Change no other line."
+        },
+        {
+          "title": "Get pol and set it up once",
+          "body": "One Python file. Give it your GitHub handle and an SSH key listed on that account. The private key never leaves your machine."
+        },
+        {
+          "title": "Check it, then send it",
+          "body": "pol check runs the same check as the site. pol submit signs the answer, sends it and prints your receipt number. No fork and no pull request."
+        },
+        {
+          "title": "Read the verdict",
+          "body": "pol status shows waiting, proved or not proved, and the reason. The problem page lists every answer with its verdict. The first proved answer received solves the problem."
+        }
+      ],
+      "rules": {
+        "title": "What does not count",
+        "items": [
+          "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
+          "A proof of a different statement, even a true one.",
+          "Leaving any sorry(...) in place.",
+          "A copy of an answer someone else already sent.",
+          "An answer to a problem that is already solved. The first proved answer received wins."
+        ]
+      }
+    }
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -297,7 +337,19 @@
         "Answers that did not pass are counted as sent, never as credit."
       ]
     },
-    "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub."
+    "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub.",
+    "unavailable": "The leaderboard could not be loaded just now. Try again in a minute.",
+    "loading": "Loading the leaderboard…",
+    "formerName": "(former name)",
+    "byPol": {
+      "note": "Answers sent with pol are counted here. Badges and bounties are being designed.",
+      "items": [
+        "A proved answer counts once, for the first answer received that passed.",
+        "A refuting answer counts the same as a proof.",
+        "Answers that did not pass are counted as sent, never as credit.",
+        "A copy of a proof that was already credited counts as sent, never as credit."
+      ]
+    }
   },
   "stated": {
     "back": "All problems being stated",
@@ -353,5 +405,31 @@
       "read": "Read it at the source",
       "help": "How to state a problem"
     }
+  },
+  "answersLive": {
+    "loading": "Loading answers…",
+    "unavailable": "The answers sent with pol could not be loaded just now. This list tries again by itself.",
+    "empty": "No answers sent with pol yet. Each one appears here with its verdict.",
+    "columns": {
+      "receipt": "Receipt",
+      "who": "Who",
+      "when": "Sent",
+      "verdict": "Verdict"
+    },
+    "status": {
+      "pending": "Waiting",
+      "claimed": "Being checked",
+      "proved": "Proved",
+      "not_proved": "Not proved",
+      "error": "Not checked"
+    },
+    "credit": {
+      "first_proof": "First proof",
+      "also_proved": "Also proved",
+      "duplicate_proof": "Copy of an earlier proof",
+      "pipeline_test": "Pipeline test",
+      "none": ""
+    },
+    "provisional": "until earlier answers are checked"
   }
 }

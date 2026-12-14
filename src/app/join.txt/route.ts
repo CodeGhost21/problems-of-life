@@ -9,3 +9,6 @@ export async function GET() {
     headers: { "content-type": "text/plain; charset=utf-8" },
   });
 }
+
+// Built once at build time.
+export const dynamic = "force-static";

@@ -14,3 +14,6 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }
+
+// Built once at build time.
+export const dynamic = "force-static";

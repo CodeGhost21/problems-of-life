@@ -57,7 +57,7 @@ export function ProblemFilters({ query, facets, show, narrowed, action, copy, la
         <legend className="sr-only">{copy.legend}</legend>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <label className="min-w-0 flex-1 basis-64 text-sm">
-            <span className="block text-muted">{copy.search}</span>
+            <span className="block text-muted-foreground">{copy.search}</span>
             <input
               type="search"
               name="q"
@@ -66,7 +66,7 @@ export function ProblemFilters({ query, facets, show, narrowed, action, copy, la
               // defaultValue is the browser's to keep, but the URL is the truth: re-key on it so the
               // box follows Back, Forward and a cleared filter instead of holding a stale word.
               key={query.q}
-              className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm placeholder:text-muted focus:border-litmus focus:outline-none"
+              className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm placeholder:text-muted-foreground focus:border-litmus focus:outline-none"
             />
           </label>
 
@@ -122,7 +122,7 @@ interface SelectProps {
 function Select({ name, label, value, choices, labels, anyLabel, onChange }: SelectProps) {
   return (
     <label className="text-sm">
-      <span className="block text-muted">{label}</span>
+      <span className="block text-muted-foreground">{label}</span>
       <select
         name={name}
         value={value}

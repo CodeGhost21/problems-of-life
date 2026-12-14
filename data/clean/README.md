@@ -11,5 +11,8 @@ What the site reads. Each file is checked, shaped and safe to quote.
   `scripts/ingest-wikipedia.ts`. Generated: never edit it, run the script again. Its descriptions are
   CC BY-SA 4.0, so wherever they are shown the credit under them has to stay.
 - Listed problems are not here: they live in `problems/<id>/`, the same files the GitHub Action checks.
-- Only the `problems` module reads this folder (`src/modules/problems/lib/`).
+- `answer-intake.json`: how answers arrive, `"pull-requests"` or `"pol"`. One switch for the site
+  (`src/shared/answer-intake.ts`, read at build time) and for `judge-answer.yml` (read on main): set it
+  to `"pol"` in an `[infra]` pull request on the day pol goes live (`deploy/README.md`).
+- Otherwise only the `problems` module reads this folder (`src/modules/problems/lib/`).
 - Changing the shape? Update `src/modules/problems/types.ts` in the same commit.

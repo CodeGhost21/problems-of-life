@@ -1,0 +1,8 @@
+ed25519.pub 256 SHA256:sm2nMeEnQqJ0R/zRU9algmL2CTDbVE0BlD1KRFu6jaE fixture-ed25519 (ED25519)
+ecdsa256.pub 256 SHA256:vJ+fZEAwkxsJUCNsiqMsLlP0HGqv13aaFxbVeh+x31o fixture-ecdsa256 (ECDSA)
+ecdsa384.pub 384 SHA256:iqpY1eswkzqCDwAmy1Mse85cwdna5vJU6PYpsN3qvBg fixture-ecdsa384 (ECDSA)
+ecdsa521.pub 521 SHA256:IukORPBfGiIgan4Ao3MtKfDNA12jyc8rHz5G3WxdC20 fixture-ecdsa521 (ECDSA)
+rsa2048.pub 2048 SHA256:9kEttjHJdDTAAU1k40lRzXdZCJgctMtulNrwga0cbM4 fixture-rsa2048 (RSA)
+rsa4096.pub 4096 SHA256:zcW3cspcEZSI4/ycgSMuCs7SpoCE36cBCQiW95+UB0w fixture-rsa4096 (RSA)
+rsa1024.pub 1024 SHA256:HFVHnrhmce1+PzCIwqnReeZtBL3rhhe3hGvJTDNqPKQ fixture-rsa1024 (RSA)
+sk-ed25519.pub 256 SHA256:CoaKnQJf/0HKphp8K5BJ+aIiIvzsVcgmLcWgaTNm0Dg fixture-sk-ed25519 (ED25519-SK)

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Command, LitmusStrip, StatusBadge } from "@/shared/design-system";
+import { polCommands } from "@/modules/answers";
+import { answerIntake } from "@/shared/answer-intake";
+import { Alert, AlertDescription, Badge, Command, LitmusStrip, StatusBadge } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { repoUrl } from "@/shared/site";
@@ -9,7 +11,7 @@ import { AnswersTable } from "./AnswersTable";
 
 interface ProblemDetailProps {
   problem: Problem;
-  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join">;
+  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive">;
   locale: Locale;
 }
 
@@ -17,7 +19,7 @@ function Section({ title, body, children }: { title: string; body?: string; chil
   return (
     <section className="border-t border-line pt-8">
       <h2 className="font-display text-2xl font-extrabold">{title}</h2>
-      {body && <p className="mt-2 max-w-prose text-muted">{body}</p>}
+      {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
     </section>
   );
@@ -37,10 +39,10 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
       <header className="mt-6 flex items-start gap-6 sm:gap-8">
         <LitmusStrip status={problem.status} progress={0.15} size="lg" />
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-3 text-sm text-muted">
+          <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span>{dict.problems.topic[problem.topic]}</span>
             {problem.kind === "pipeline-test" && (
-              <span className="rounded-sm border border-line px-1.5 text-xs">{dict.problems.kind["pipeline-test"]}</span>
+              <Badge variant="outline" className="rounded-sm">{dict.problems.kind["pipeline-test"]}</Badge>
             )}
           </p>
           <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.25rem)] leading-tight font-extrabold text-balance">
@@ -48,13 +50,15 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </h1>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <StatusBadge status={problem.status} label={dict.status[problem.status]} />
-            <code className="font-mono text-sm text-muted">{problem.theorem}</code>
+            <code className="font-mono text-sm text-muted-foreground">{problem.theorem}</code>
           </div>
         </div>
       </header>
 
       {problem.kind === "pipeline-test" && (
-        <p className="mt-8 max-w-prose border-s-4 border-litmus bg-litmus-soft p-4 text-sm">{copy.testNote}</p>
+        <Alert role="note" className="mt-8 max-w-prose rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
+          <AlertDescription className="text-ink">{copy.testNote}</AlertDescription>
+        </Alert>
       )}
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -65,7 +69,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               <dd className="mt-1">{problem.proves}</dd>
             </div>
             <div className="border-s-4 border-line ps-4">
-              <dt className="text-sm font-semibold text-muted">{copy.doesNotProve}</dt>
+              <dt className="text-sm font-semibold text-muted-foreground">{copy.doesNotProve}</dt>
               <dd className="mt-1">{problem.doesNotProve}</dd>
             </div>
           </dl>
@@ -79,13 +83,13 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </Section>
 
           <Section title={copy.answers.title}>
-            <AnswersTable copy={copy.answers} pullsUrl={pullsUrl} />
+            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} locale={locale} pullsUrl={pullsUrl} />
           </Section>
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <h2 className="font-display text-2xl font-extrabold">{copy.answer.title}</h2>
-          <p className="mt-2 text-muted">{copy.answer.body}</p>
+          <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
           <ol className="mt-5 space-y-5">
             {([["install", commands.install], ["check", commands.check], ["certificate", commands.certificate]] as const).map(
               ([key, command], i) => (
@@ -98,11 +102,17 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               ),
             )}
           </ol>
+          {answerIntake === "pol" && problem.status === "open" && (
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
+              <Command command={polCommands(problem.id).submit} labels={labels} />
+            </div>
+          )}
           <ul className="mt-6 space-y-2 text-sm">
             <li><Link href={`/${locale}/join`} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
             <li><a href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>
           </ul>
-          <p className="mt-6 text-sm text-muted">
+          <p className="mt-6 text-sm text-muted-foreground">
             <span className="font-semibold text-ink">{copy.source}:</span> {problem.source}
           </p>
         </aside>

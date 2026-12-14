@@ -13,7 +13,7 @@
   --band: #f4f1f8;
   --surface: #ffffff;
   --ink: #1f1a2b;
-  --muted: #625a72;
+  --muted-foreground: #625a72;
   --line: #e2dde9;
   --litmus: #7a4ea8;
   --litmus-soft: #efe7f7;
@@ -38,7 +38,7 @@
     --band: #1c1925;
     --surface: #1a1722;
     --ink: #ece8f4;
-    --muted: #a59db6;
+    --muted-foreground: #a59db6;
     --line: #2d2838;
     --litmus: #b48ce0;
     --litmus-soft: #2a2038;
@@ -64,7 +64,7 @@
   --band: #1c1925;
   --surface: #1a1722;
   --ink: #ece8f4;
-  --muted: #a59db6;
+  --muted-foreground: #a59db6;
   --line: #2d2838;
   --litmus: #b48ce0;
   --litmus-soft: #2a2038;
@@ -85,7 +85,7 @@
   --band: #ffffff;
   --surface: #ffffff;
   --ink: #000000;
-  --muted: #2b2b2b;
+  --muted-foreground: #2b2b2b;
   --line: #000000;
   --litmus: #4b1d7a;
   --litmus-soft: #ffffff;
@@ -97,4 +97,30 @@
   --type-display: var(--font-contrast-text), ui-sans-serif, system-ui, sans-serif;
   --type-body: var(--font-contrast-text), ui-sans-serif, system-ui, sans-serif;
   --type-code: var(--font-contrast-code), ui-monospace, monospace;
+}
+
+/*
+  shadcn/ui names (src/shared/design-system/ui/) for the tokens above. Each theme sets the tokens;
+  these follow them, so a theme never needs to set a shadcn name. All of them live on <html>, where
+  data-theme is set, so they resolve to the active theme.
+*/
+:root {
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--band);
+  --secondary-foreground: var(--ink);
+  --muted: var(--band);
+  --accent: var(--litmus-soft);
+  --accent-foreground: var(--ink);
+  --destructive: var(--refuted);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus);
+  --radius: var(--radius-md);
 }

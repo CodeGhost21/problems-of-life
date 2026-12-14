@@ -12,7 +12,7 @@ export function HowItWorks({ copy }: { copy: Dictionary["landing"]["how"] }) {
   return (
     <section id="how" className="scroll-mt-20 border-t border-line py-16 md:py-24">
       <h2 className="font-display text-4xl font-extrabold tracking-tight text-balance">{copy.title}</h2>
-      <p className="mt-4 max-w-2xl text-lg text-muted">{copy.lede}</p>
+      <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
       <ol className="mt-12 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
         {copy.steps.map((step, i) => (
           <li key={step.title} className="flex gap-4">
@@ -22,7 +22,7 @@ export function HowItWorks({ copy }: { copy: Dictionary["landing"]["how"] }) {
             <div>
               <p className="font-display text-sm font-extrabold text-litmus">{i + 1}</p>
               <h3 className="mt-1 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-2 text-muted">{step.body}</p>
+              <p className="mt-2 text-muted-foreground">{step.body}</p>
             </div>
           </li>
         ))}

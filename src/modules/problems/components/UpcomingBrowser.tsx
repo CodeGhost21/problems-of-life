@@ -48,7 +48,7 @@ export async function UpcomingBrowser({ searchParams, dict, locale }: UpcomingBr
       )}
 
       {hasBar && (
-        <p className="pt-4 text-sm text-muted" aria-live="polite">
+        <p className="pt-4 text-sm text-muted-foreground" aria-live="polite">
           {plural(locale, copy.count, total)}
           {rows.length < total && ` · ${dict.problems.showing.replace("{shown}", String(rows.length))}`}
         </p>
@@ -56,7 +56,7 @@ export async function UpcomingBrowser({ searchParams, dict, locale }: UpcomingBr
 
       <div className="mt-6">
         {total === 0 ? (
-          <p className="text-muted">{dict.problems.noMatch}</p>
+          <p className="text-muted-foreground">{dict.problems.noMatch}</p>
         ) : (
           <UpcomingList problems={rows} dict={dict} locale={locale} />
         )}
@@ -75,7 +75,7 @@ export async function UpcomingBrowser({ searchParams, dict, locale }: UpcomingBr
       )}
 
       {/* The licence the ingested descriptions come under. It has to stay wherever they are shown. */}
-      <p className="mt-8 max-w-prose text-xs text-muted">
+      <p className="mt-8 max-w-prose text-xs text-muted-foreground">
         {ingestedCredit.attribution} {copy.fetched.replace("{date}", ingestedCredit.fetched)}
       </p>
     </div>

@@ -1,6 +1,7 @@
 # Job two of two: judge an answer. It runs from the default branch after "Check answer", never checks
 # out the pull request's code, and reads that job's artifact only as data. It alone can comment and
-# set a status. It does not merge: a person does, once an answer is proved.
+# set a status. A proved answer is merged here (squash, pinned to the commit that was checked), and
+# the first one merged solves the problem: verifier/judge.py refuses answers to solved problems.
 name: Judge answer
 
 on:
@@ -9,13 +10,13 @@ on:
     types: [completed]
 
 permissions:
-  contents: read
-  actions: read
+  contents: write    # to merge a proved answer
+  actions: write     # to start the deploys: a merge with this token does not trigger them itself
   pull-requests: write
   statuses: write
 
 env:
-  LITMAS: git+https://github.com/tinyhumansai/litmas@e39362c51418c7fbd7e1b50f1d031a975d429151
+  LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
 
 jobs:
   judge:
@@ -26,16 +27,46 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
+      # What happened to "Check answer". It catches litmas' own refusals, so a failed run is our fault
+      # (a runner, a download): run it again, twice at most, then say so on the commit.
+      # Cancelled (a newer push) or skipped (an "[infra]" title): nothing to judge.
+      - name: Gate
+        id: gate
+        env:
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          case "$CONCLUSION" in
+            success) echo "go=true" >> "$GITHUB_OUTPUT" ;;
+            failure|timed_out|startup_failure)
+              if [ "$ATTEMPT" -lt 3 ]; then
+                echo "Check answer failed on our side (attempt $ATTEMPT): running it again."
+                gh run rerun "$RUN_ID" --failed --repo "$REPO"
+              else
+                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=error -f context="litmas / answer" \
+                  -f description="Could not be checked (our side failed 3 times). A maintainer will re-run it." \
+                  -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID" > /dev/null
+              fi ;;
+            *) echo "Check answer ended $CONCLUSION: nothing to judge." ;;
+          esac
+
       # The default branch: its problems/ hold the pinned statements, and verifier/ the judge.
       - uses: actions/checkout@v7
+        if: steps.gate.outputs.go == 'true'
         with:
           persist-credentials: false
 
       - name: Install litmas
-        run: python3 -m venv /tmp/litmas && /tmp/litmas/bin/pip install --quiet "$LITMAS"
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          python3 -m venv /tmp/litmas
+          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
 
       - uses: actions/download-artifact@v8
+        if: steps.gate.outputs.go == 'true'
         continue-on-error: true
         with:
           name: answer
@@ -44,27 +75,64 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Find the pull request
+        if: steps.gate.outputs.go == 'true'
         id: pr
         run: |
-          # pr.txt comes from the untrusted job: accept a number only, and only if that pull request's
-          # head is the commit that was run.
+          # pr.txt comes from the untrusted job: accept a number only, and only if that pull request
+          # targets the default branch and its head is the commit that was run.
           pr=$(head -c 12 answer/pr.txt 2>/dev/null | tr -cd '0-9')
-          if [ -z "$pr" ]; then echo "No pull request number in the artifact." >&2; exit 1; fi
-          head=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+          # No artifact: the check was skipped ("[infra]" title), so there is nothing to judge.
+          if [ -z "$pr" ]; then echo "::notice::No answer artifact: nothing to judge."; exit 0; fi
+          read -r head base < <(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha + " " + .base.ref')
           if [ "$head" != "$HEAD_SHA" ]; then echo "Pull request #$pr has moved on from $HEAD_SHA." >&2; exit 1; fi
+          if [ "$base" != "$DEFAULT_BRANCH" ]; then echo "Pull request #$pr is not into $DEFAULT_BRANCH." >&2; exit 1; fi
           echo "number=$pr" >> "$GITHUB_OUTPUT"
 
+      # How answers arrive: data/clean/answer-intake.json as the default branch has it (checked out above;
+      # the pull request's own copy is never read). Once it says "pol", answers come in with pol only.
+      - name: How answers arrive
+        if: steps.pr.outputs.number != ''
+        id: intake
+        run: echo "via=$(jq -r '.via // "pull-requests"' data/clean/answer-intake.json 2>/dev/null || echo pull-requests)" >> "$GITHUB_OUTPUT"
+
+      - name: Point the answer to pol
+        if: steps.intake.outputs.via == 'pol'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+            | sed -n 's|^problems/\([a-z0-9][a-z0-9-]*\)/problem\.chem\.py$|\1|p' | head -n 1)
+          [ -n "$id" ] || id="<problem id>"
+          {
+            echo "### Send this answer with pol"
+            echo
+            echo "Answers now arrive with pol, not as pull requests: no fork, and the file stays private until it is judged. Nothing in this pull request was run."
+            echo
+            echo "Send the same file with:"
+            echo
+            echo '```'
+            echo "python3 pol.py submit $id problems/$id/problem.chem.py"
+            echo '```'
+            echo
+            echo "How to get pol and set it up once: https://problemsoflife.xyz/en/join"
+          } > comment.md
+          gh pr close "$PR" --repo "$REPO" --comment "$(cat comment.md)"
+
       - name: Judge
+        if: steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         id: judge
         run: |
           gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
           set +e
           /tmp/litmas/bin/python verifier/judge.py --files changed.txt --answer answer --out verdict.json --comment comment.md
           echo "code=$?" >> "$GITHUB_OUTPUT"
+          echo "merge=$(jq -r '.merge // false' verdict.json)" >> "$GITHUB_OUTPUT"
+          echo "close=$(jq -r '.close // false' verdict.json)" >> "$GITHUB_OUTPUT"
+          echo "problem=$(jq -r '.results[0].problem // empty' verdict.json)" >> "$GITHUB_OUTPUT"
           cat comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report on the pull request
-        if: always() && steps.pr.outputs.number != ''
+        if: always() && steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         env:
           PR: ${{ steps.pr.outputs.number }}
           CODE: ${{ steps.judge.outputs.code }}
@@ -82,3 +150,39 @@ jobs:
           else
             gh api "repos/$REPO/issues/$PR/comments" -F body=@comment.md > /dev/null
           fi
+
+      - name: Merge a proved answer
+        if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          # --match-head-commit: GitHub refuses if anything was pushed after the checked commit. A second
+          # proved answer to the same problem conflicts with the first once that is merged, so it is refused too.
+          if ! out=$(gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1); then
+            echo "$out" >&2
+            gh api "repos/$REPO/issues/$PR/comments" -f body="Proved, but GitHub refused to merge it (the reason is in the Judge answer run). If another answer to this problem was merged first, it is already solved." > /dev/null
+            exit 1
+          fi
+          echo "Merged #$PR."
+          # A merge with this job's token starts no push workflows, so start the deploy by hand.
+          gh workflow run deploy-server.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"
+
+      - name: Close other answers to the solved problem
+        if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          FILE: problems/${{ steps.judge.outputs.problem }}/problem.chem.py
+        run: |
+          # They can never be merged now. Only pull requests that change exactly this one file.
+          gh pr list --repo "$REPO" --state open --limit 200 --json number,files \
+            --jq ".[] | select(.number != $PR and ([.files[].path] == [env.FILE])) | .number" |
+          while read -r n; do
+            gh pr close "$n" --repo "$REPO" --comment "Closed: #$PR solved this problem first, so this answer can no longer be merged. Thanks for trying; pick another problem." \
+              || echo "::warning::could not close #$n"
+          done
+
+      - name: Close an answer to a solved problem
+        if: steps.judge.outputs.close == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: gh pr close "$PR" --repo "$REPO"

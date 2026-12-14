@@ -19,6 +19,6 @@ export async function pageMetadata(
     description,
     alternates: { canonical: path },
     openGraph: { ...(await parent).openGraph, title, description, url: path },
-    twitter: { title, description },
+    twitter: { ...(await parent).twitter, title, description },
   };
 }

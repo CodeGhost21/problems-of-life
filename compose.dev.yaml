@@ -1,0 +1,41 @@
+# Local backing services for the answers API: MongoDB (a one-node replica set, for transactions) and
+# Moto (an S3 stand-in). Development and tests only; production uses compose.yaml and AWS S3.
+#   docker compose -f compose.dev.yaml up -d
+#   cp .env.example .env.development.local   # then: npm run dev
+name: problems-of-life-dev
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["--replSet", "rs0", "--bind_ip_all", "--setParameter", "diagnosticDataCollectionEnabled=false"]
+    # MongoDB 8 crashes at start on Linux 6.19+ kernels unless glibc owns rseq (SERVER-121912).
+    environment:
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
+    ports: ["127.0.0.1:27027:27017"]
+    volumes: [mongo-dev:/data/db]
+    healthcheck:
+      # Starts the replica set on first boot; healthy once this node is primary.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] }).ok }; db.hello().isWritablePrimary || quit(1)"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+      start_period: 5s
+
+  s3:
+    # Moto's S3: presigned GET and POST and checksums work like AWS for these tests. It keeps
+    # everything in memory, so a restart empties the bucket. LocalStack and MinIO no longer have a free image.
+    image: motoserver/moto:latest
+    ports: ["127.0.0.1:4566:5000"]
+    healthcheck:
+      # Creates the bucket the API expects (a second PUT fails harmlessly), then checks it is there.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u\ntry: u.urlopen(u.Request('http://127.0.0.1:5000/pol-dev', method='PUT'))\nexcept Exception: pass\nu.urlopen(u.Request('http://127.0.0.1:5000/pol-dev', method='HEAD'))"
+      interval: 3s
+      timeout: 10s
+      retries: 40
+      start_period: 3s
+
+volumes:
+  mongo-dev: {}

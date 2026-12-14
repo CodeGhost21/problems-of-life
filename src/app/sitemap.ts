@@ -10,3 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `${siteUrl}/${l}${page}`])) },
   }));
 }
+
+// Built once at build time.
+export const dynamic = "force-static";

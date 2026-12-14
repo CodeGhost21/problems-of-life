@@ -7,7 +7,8 @@ certificate proves with the one pinned in the problem's folder on the default br
 Usage:
   python verifier/judge.py --files changed.txt --answer answer/ --out verdict.json --comment comment.md
 
-Exit code 0 if every changed problem is proved, 1 otherwise. verdict.json holds the details.
+Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details, and "merge" says
+whether the trusted job may merge it.
 Needs only the standard library and `chemlean.certificates` from the pinned litmas install.
 """
 
@@ -56,6 +57,11 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     if not pinned:
         result["reason"] = "This problem has no pinned statement yet, so no answer can be checked."
         return result
+    # The default branch's copy still has its `sorry` until an answer is merged: the first proved answer wins.
+    if "sorry(" not in (folder / "problem.chem.py").read_text(encoding="utf-8"):
+        result["reason"] = "This problem is already solved: an earlier answer was merged. Pick another problem."
+        result["solved"] = True  # it can never be merged, so the trusted job closes it
+        return result
 
     exit_file = answer / problem_id / "exit.txt"
     code = exit_file.read_text(encoding="utf-8").strip() if exit_file.is_file() else ""
@@ -78,6 +84,20 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
         return result
 
     name = meta["theorem"]
+    # The answer wrote proofs.json itself, so its printed text is trusted only if nothing in it could
+    # imitate the pinned statement: plain names, no control characters, and every statement it shows
+    # concludes something. Same rule as batch_judge.py (imported here, since that module imports this one).
+    from batch_judge import distrust
+
+    try:
+        pairs = list(zip(data["theorems"], checked.theorems, strict=True))
+    except (KeyError, TypeError, ValueError):
+        result["reason"] = "The proofs file could not be read: its theorems do not match what the checker found."
+        return result
+    for entry, (theorem, shown) in pairs:
+        if theorem == name and (why := distrust(theorem, data, entry, shown)):
+            result["reason"] = why
+            return result
     found = [render(theorem, shown) for theorem, shown in checked.theorems if theorem == name]
     if not found:
         result["reason"] = (
@@ -92,6 +112,8 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
 
     result["verdict"] = "proved"
     result["reason"] = "The certificate checks, and it proves exactly the pinned statement."
+    # A pipeline test stays open so the next test has something to prove.
+    result["merge"] = meta.get("kind") != "pipeline-test"
     return result
 
 
@@ -118,7 +140,14 @@ def comment(verdict: dict) -> str:
             lines.append("What the answer proves instead:\n" + fence(r["proved"]))
         if r["verdict"] != "proved" and r["log"]:
             lines.append("<details><summary>litmas log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
-    lines.append("_A person merges an answer once it is proved._")
+    if verdict.get("close"):
+        lines.append("_This pull request is closed: the problem was solved by an earlier answer._")
+    elif verdict.get("merge"):
+        lines.append("_Proved answers are merged automatically. The first one merged solves the problem._")
+    elif verdict["verdict"] == "proved":
+        lines.append("_This problem is a pipeline test, so the answer is not merged: it stays open for the next test._")
+    else:
+        lines.append("_Push a new commit to this pull request to have it checked again._")
     return "\n\n".join(lines) + "\n"
 
 
@@ -135,17 +164,20 @@ def main() -> int:
     outside = [f for f in files if not ANSWER_FILE.match(f)]
     ids = sorted({m.group(1) for f in files if (m := ANSWER_FILE.match(f))})
 
-    if outside or not ids:
+    # One answer per pull request, so a merge solves exactly one problem.
+    if outside or len(files) != 1:
         verdict = {
             "verdict": "failed",
-            "reason": "An answer may change only problems/<id>/problem.chem.py."
+            "reason": "A pull request answers one problem: it changes exactly one file, problems/<id>/problem.chem.py."
             + (f" This pull request also changes: {', '.join(outside[:10])}." if outside else ""),
             "results": [],
         }
     else:
-        results = [judge_one(i, args.problems, args.answer) for i in ids]
-        ok = all(r["verdict"] == "proved" for r in results)
-        verdict = {"verdict": "proved" if ok else "failed", "reason": "", "results": results}
+        result = judge_one(ids[0], args.problems, args.answer)
+        verdict = {
+            "verdict": result["verdict"], "reason": "", "results": [result],
+            "merge": result.get("merge", False), "close": result.get("solved", False),
+        }
 
     args.out.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.comment:

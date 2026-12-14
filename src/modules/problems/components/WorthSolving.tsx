@@ -24,7 +24,7 @@ export function WorthSolving({ problems, dict, locale }: WorthSolvingProps) {
               className="mt-1 block h-10 w-3.5 shrink-0 rounded-sm border border-dashed border-litmus"
             />
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span>{dict.problems.topic[problem.topic]}</span>
                 {problem.programs?.slice(0, 3).map((name) => (
                   <code key={name} className="font-mono text-xs">
@@ -39,7 +39,7 @@ export function WorthSolving({ problems, dict, locale }: WorthSolvingProps) {
                 {problem.title}
               </Link>
               {problem.claim && (
-                <p className="mt-3 max-w-prose border-s-2 border-line ps-4 text-sm text-muted">
+                <p className="mt-3 max-w-prose border-s-2 border-line ps-4 text-sm text-muted-foreground">
                   <span className="font-semibold text-ink">{copy.claim}: </span>
                   {problem.claim}
                 </p>

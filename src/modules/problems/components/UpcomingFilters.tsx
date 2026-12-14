@@ -49,14 +49,14 @@ export function UpcomingFilters({ query, facets, narrowed, action, copy, topicLa
         <legend className="sr-only">{copy.legend}</legend>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
           <label className="min-w-0 flex-1 basis-64 text-sm">
-            <span className="block text-muted">{copy.search}</span>
+            <span className="block text-muted-foreground">{copy.search}</span>
             <input
               type="search"
               name="uq"
               defaultValue={query.q}
               key={query.q}
               placeholder={copy.searchPlaceholder}
-              className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm placeholder:text-muted focus:border-litmus focus:outline-none"
+              className="mt-1 min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm placeholder:text-muted-foreground focus:border-litmus focus:outline-none"
             />
           </label>
 
@@ -122,7 +122,7 @@ interface ChooseProps {
 function Choose({ name, label, value, choices, labels, anyLabel, onChange }: ChooseProps) {
   return (
     <label className="text-sm">
-      <span className="block text-muted">{label}</span>
+      <span className="block text-muted-foreground">{label}</span>
       <select
         name={name}
         value={value}

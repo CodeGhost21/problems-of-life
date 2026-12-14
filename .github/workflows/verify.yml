@@ -1,0 +1,80 @@
+# Checks one batch of answers sent through the site, without a pull request (docs/answer-protocol.md 4).
+# Only the server's GitHub App starts it (workflow_dispatch), titled with the batch it is for.
+#
+# Job `run` handles untrusted answers. It has no repository write token and no secrets. Its OIDC token
+# can do exactly one thing: claim this batch, once, for this run. Every answer runs in its own gVisor
+# container with no network, so no answer ever sees that token. Outputs go to S3 with presigned forms.
+# Job `judge` (judge.yml) is trusted: it never runs answer code; it checks certificates and posts verdicts.
+# Neither job prints links, answers or logs: Actions logs are public.
+name: Verify batch
+run-name: Verify batch ${{ inputs.batch_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_id:
+        description: The batch to check (a UUID the server made)
+        required: true
+        type: string
+
+permissions: {}
+
+# An explicit bash runs each step with -e and -o pipefail: a failure anywhere in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: verify-${{ inputs.batch_id }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BATCH_ID: ${{ inputs.batch_id }}
+      API: ${{ vars.POL_API_URL }}
+      AUDIENCE: ${{ vars.POL_OIDC_AUDIENCE || 'problems-of-life' }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$BATCH_ID" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || { echo "Not a batch id." >&2; exit 1; }
+          [[ "$API" =~ ^https://[a-z0-9.-]+$ ]] || { echo "Set the repository variable POL_API_URL (https://...)." >&2; exit 1; }
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            verifier
+            .github/scripts
+
+      - name: Install gVisor
+        run: .github/scripts/install-gvisor.sh
+
+      - name: Claim the batch
+        run: |
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -er .value)
+          echo "::add-mask::$token"
+          curl -fsS --retry 3 --retry-all-errors -X POST "$API/api/batches/claim" \
+            -H "authorization: Bearer $token" -H 'content-type: application/json' \
+            --data "{\"batchId\":\"$BATCH_ID\"}" -o "$RUNNER_TEMP/claim.json"
+          echo "answers in this batch: $(jq '.answers | length' "$RUNNER_TEMP/claim.json")"
+
+      - name: Run the answers
+        run: python3 verifier/sandbox/run_batch.py --claim "$RUNNER_TEMP/claim.json" --work "$RUNNER_TEMP/work" --runtime runsc
+
+  judge:
+    needs: run
+    # Judge whatever was uploaded, even if the run failed part-way: missing outputs become retries.
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/judge.yml
+    with:
+      batch_id: ${{ inputs.batch_id }}
+    permissions:
+      contents: read
+      id-token: write

@@ -55,7 +55,7 @@ export async function ProblemBrowser({ searchParams, dict, locale }: ProblemBrow
       )}
 
       {hasBar && (
-        <p className="pt-4 text-sm text-muted" aria-live="polite">
+        <p className="pt-4 text-sm text-muted-foreground" aria-live="polite">
           {plural(locale, copy.count, total)}
           {rows.length < total && ` · ${copy.showing.replace("{shown}", String(rows.length))}`}
         </p>
@@ -63,7 +63,7 @@ export async function ProblemBrowser({ searchParams, dict, locale }: ProblemBrow
 
       <div className="mt-4">
         {total === 0 && isNarrowed(query) ? (
-          <p className="text-muted">{copy.noMatch}</p>
+          <p className="text-muted-foreground">{copy.noMatch}</p>
         ) : (
           <ProblemList problems={rows} dict={dict} locale={locale} />
         )}

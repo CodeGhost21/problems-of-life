@@ -36,3 +36,24 @@ Open questions for the backend contract:
   site asks the site's own origin again after a public 404.
 - Error codes for a bad signature or a wallet linked elsewhere are not fixed; the site goes by status
   (400, 409).
+
+## 2026-12-14: Sign-In With Solana
+
+The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (branch `siws`).
+
+- `/:lang/wallet` connects a Solana wallet first. Discovery is the Wallet Standard
+  (`@wallet-standard/app` `getWallets()`, the only new dependency): wallets with `standard:connect`,
+  `solana:signIn` or `solana:signMessage`, and the `solana:mainnet` chain, now or as they register.
+  With none, `window.phantom.solana`, then `window.solana`. No `@solana/web3.js`, no wallet adapter.
+- Flow (`lib/link-solana-wallet.ts`): connect to learn the address (the challenge route needs it),
+  `POST /api/wallets/challenge {chain: "solana", address}`, then `solana:signIn` with the server's
+  `input` (the wallet writes the text) or `signMessage` with the bytes of the server's `message`, then
+  `POST /api/wallets/verify {chain, address, signedMessage, signature}`, both base64.
+- Verify's codes each get a line: `bad_signature`, `bad_message`, `expired` (400), `wallet_taken`
+  (409). Another 400 reads as a bad signature, as before.
+- The Ethereum connect stays below, as "Or an Ethereum wallet (payouts only)". The page shows the
+  wallet's `chain` (none from an older server means Ethereum).
+- TINY tiers live in one place, `lib/tiers.ts` (100k ×1.5, 1M ×2, 10M ×3, the server's default
+  `TINY_TIERS`); the page lists them. Balances show at most two decimals (TINY has 6).
+- The admin payout form offers USDC on Solana first, by default. The leaderboard's wallet badge
+  shortens a full address (first four and last four for Solana) if the server sends one.

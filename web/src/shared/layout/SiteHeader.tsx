@@ -30,7 +30,9 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
-        <Link to={`/${locale}`} className="shrink-0 font-display font-bold tracking-tight" lang="en">
+        <Link to={`/${locale}`} className="flex shrink-0 items-center gap-2.5 font-display font-bold tracking-tight" lang="en">
+          {/* The mark (public/icon.svg); decorative, since the name is written beside it. */}
+          <img src="/icon.svg" alt="" width={28} height={28} className="size-7" />
           {dict.meta.title}
         </Link>
         <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">

@@ -11,12 +11,12 @@ On every push to `main`, `.github/workflows/deploy-server.yml` sends the repo ov
 
 ## One-time setup (needs root on the host)
 
-1. **Deploy user.** A user in the `docker` group, with `rsync` and `curl` installed. The app lives in
-   `~/problems-of-life`.
-2. **Deploy key.** Copy `deploy.sh` to `~/problems-of-life-deploy.sh` (outside the checkout, so a
-   deploy cannot rewrite it) and add the public key to that user's `~/.ssh/authorized_keys`:
+1. **Deploy user.** `teeny` (already in the `docker` group, like the TinyHumans Labs site). The app
+   lives in `~teeny/problems-of-life`. Needs `rsync` and `curl`.
+2. **Deploy key.** Copy `deploy.sh` to `/home/teeny/problems-of-life-deploy.sh` (outside the checkout,
+   so a deploy cannot rewrite it) and add a new key to `~teeny/.ssh/authorized_keys`:
    ```
-   command="/home/<user>/problems-of-life-deploy.sh",restrict ssh-ed25519 AAAA… problems-of-life-deploy
+   command="/home/teeny/problems-of-life-deploy.sh",restrict ssh-ed25519 AAAA… problems-of-life-deploy
    ```
 3. **nginx.** Copy `problemsoflife.xyz.conf` to `/etc/nginx/sites-available/`, link it into
    `sites-enabled/`, then `nginx -t && systemctl reload nginx`.
@@ -26,7 +26,7 @@ On every push to `main`, `.github/workflows/deploy-server.yml` sends the repo ov
 6. **GitHub secrets** (repo settings → Secrets → Actions):
    - `DEPLOY_SSH_KEY`: the private half of the deploy key
    - `DEPLOY_KNOWN_HOSTS`: the output of `ssh-keyscan -p <port> <host>`
-   - `DEPLOY_TARGET`: `<user>@<host>`, plus `-p <port>` if not 22
+   - `DEPLOY_TARGET`: `teeny@<host>`, plus `-p <port>` if not 22
 
 Then run the **Deploy server** workflow once by hand and open https://problemsoflife.xyz/en.
 

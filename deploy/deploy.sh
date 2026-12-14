@@ -11,7 +11,8 @@ mkdir -p "$app"
 rsync -a --delete --exclude .env.local "$tmp"/ "$app"/
 cd "$app"
 docker compose up -d --build
-docker image prune -f >/dev/null
+# Only this project's old images: the host is shared with other projects.
+docker image prune -f --filter label=xyz.problemsoflife.app=web >/dev/null
 for _ in $(seq 1 30); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3220/en)" = 200 ] && { echo "deployed"; exit 0; }
   sleep 2

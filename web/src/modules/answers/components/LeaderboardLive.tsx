@@ -1,4 +1,5 @@
 import { Wallet } from "lucide-react";
+import { shortAddress } from "@/modules/wallet";
 import { useEffect, useState } from "react";
 import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -56,7 +57,7 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
             {row.renamed ? <span className="ms-2 font-sans text-muted-foreground">{copy.formerName}</span> : null}
             <span className="ms-2 inline-flex flex-wrap items-center gap-1 align-middle font-sans">
               {row.wallet && (
-                <span title={copy.wallet.replace("{address}", row.wallet)} aria-label={copy.wallet.replace("{address}", row.wallet)} role="img" className="text-muted-foreground">
+                <span title={copy.wallet.replace("{address}", shortAddress(row.wallet))} aria-label={copy.wallet.replace("{address}", shortAddress(row.wallet))} role="img" className="text-muted-foreground">
                   <Wallet aria-hidden className="size-4" />
                 </span>
               )}

@@ -31,6 +31,14 @@ describe("LeaderboardLive", () => {
     expect(second.textContent).not.toContain("TINY");
   });
 
+  it("shortens a full Solana address in the wallet badge to its first and last four characters", async () => {
+    const solana = { ...rows[1], wallet: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" };
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/leaderboard": () => json(200, { rows: [solana] }) }));
+    const { container } = await render(<table><LeaderboardLive copy={en.leaderboard} columns={6} sort="firstProofs" locale="en" /></table>);
+    await settle();
+    expect(container.querySelector("[title='Wallet 7xKX…gAsU']")).not.toBeNull();
+  });
+
   it("asks for the points order when sorted by points", async () => {
     const fetch = fakeApi({ "GET /api/leaderboard?sort=points": () => json(200, { rows }) });
     vi.stubGlobal("fetch", fetch);

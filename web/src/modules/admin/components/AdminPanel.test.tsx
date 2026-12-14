@@ -50,7 +50,7 @@ describe("AdminPanel", () => {
     expect(posted(fetch, "/api/admin/community/problems/c-0123456789ab")).toEqual({ status: "rejected", note: "Already listed." });
   });
 
-  it("queues a payout, and says when the winner has no wallet", async () => {
+  it("queues a USDC payout on Solana by default, and says when the winner has no wallet", async () => {
     let calls = 0;
     const fetch = fakeApi({
       ...base,
@@ -65,7 +65,8 @@ describe("AdminPanel", () => {
     await type(form.querySelector("[name=amount]"), "250");
     await click(form.querySelector("button[type=submit]"));
     await settle();
-    expect(posted(fetch, "/api/admin/payouts")).toEqual({ problemId: "escape-for-good", githubId: 1001, amountCents: 25_000, token: "USDC", chain: "base" });
+    expect((form.querySelector("[name=chain]") as HTMLSelectElement).value).toBe("solana");
+    expect(posted(fetch, "/api/admin/payouts")).toEqual({ problemId: "escape-for-good", githubId: 1001, amountCents: 25_000, token: "USDC", chain: "solana" });
     expect(container.textContent).toContain(en.admin.errors.noWallet);
     await click(form.querySelector("button[type=submit]"));
     await settle();

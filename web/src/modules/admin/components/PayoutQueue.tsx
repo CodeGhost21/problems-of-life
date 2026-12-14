@@ -30,7 +30,7 @@ export function PayoutQueue({ copy, locale }: PayoutQueueProps) {
   const [added, setAdded] = useState<Payout[]>([]);
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [hashes, setHashes] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ problemId: "", githubId: "", amount: "", chain: "base" as PayoutChain });
+  const [form, setForm] = useState({ problemId: "", githubId: "", amount: "", chain: "solana" as PayoutChain });
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 

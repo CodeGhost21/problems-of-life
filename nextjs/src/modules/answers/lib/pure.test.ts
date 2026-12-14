@@ -15,7 +15,7 @@ const manifest = (overrides: Partial<Record<string, string>> = {}) => {
     time: "time 2026-12-15T10:42:07Z",
     nonce: `nonce ${"0123456789abcdef".repeat(2)}`,
     problem: `problem escape-for-good ${HEX64}`,
-    file: `file problem.chem.py 612 ${HEX64}`,
+    file: `file problem.totum.py 612 ${HEX64}`,
     ...overrides,
   };
   return `${[f.header, f.handle, f.agent, f.model, f.time, f.nonce, f.problem, f.file].join("\n")}\n`;
@@ -26,7 +26,7 @@ describe("parseManifest", () => {
     const result = parseManifest(manifest());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.manifest).toMatchObject({ handle: "ravi-codes", agent: "claude-code", problem: "escape-for-good", file: { name: "problem.chem.py", size: 612 } });
+    expect(result.manifest).toMatchObject({ handle: "ravi-codes", agent: "claude-code", problem: "escape-for-good", file: { name: "problem.totum.py", size: 612 } });
     expect(result.manifest.time.toISOString()).toBe("2026-12-15T10:42:07.000Z");
   });
 
@@ -44,13 +44,18 @@ describe("parseManifest", () => {
     ["upper-case nonce", manifest({ nonce: `nonce ${"0123456789ABCDEF".repeat(2)}` })],
     ["bad problem id", manifest({ problem: `problem Escape ${HEX64}` })],
     ["bad statement hash", manifest({ problem: "problem escape-for-good abc" })],
-    ["path in file name", manifest({ file: `file ../x.chem.py 1 ${HEX64}` })],
-    ["not .chem.py", manifest({ file: `file answer.py 1 ${HEX64}` })],
-    ["zero size", manifest({ file: `file problem.chem.py 0 ${HEX64}` })],
-    ["too large", manifest({ file: `file problem.chem.py 262145 ${HEX64}` })],
+    ["path in file name", manifest({ file: `file ../x.totum.py 1 ${HEX64}` })],
+    ["not .totum.py", manifest({ file: `file answer.py 1 ${HEX64}` })],
+    ["zero size", manifest({ file: `file problem.totum.py 0 ${HEX64}` })],
+    ["too large", manifest({ file: `file problem.totum.py 262145 ${HEX64}` })],
     ["extra line", `${manifest()}extra\n`],
   ])("refuses %s", (_name, text) => {
     expect(parseManifest(text).ok).toBe(false);
+  });
+
+  it("refuses the old .chem.py name, and says what to rename it to", () => {
+    const result = parseManifest(manifest({ file: `file problem.chem.py 612 ${HEX64}` }));
+    expect(result).toEqual({ ok: false, message: expect.stringContaining("rename problem.chem.py to problem.totum.py") });
   });
 });
 

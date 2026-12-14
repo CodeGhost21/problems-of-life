@@ -18,7 +18,7 @@ export interface CatalogProblem {
   statement: string;
   statementSha256: string;
   limits: Limits;
-  /** True while problem.chem.py on main still has its sorry(...): the pull-request flow has not solved it. */
+  /** True while problem.totum.py on main still has its sorry(...): the pull-request flow has not solved it. */
   openInRepo: boolean;
 }
 
@@ -73,7 +73,7 @@ function readProblem(id: string): CatalogProblem | undefined {
 function readProblemFolder(id: string): CatalogProblem | undefined {
   const folder = path.join(root(), id);
   const file = (name: string) => path.join(folder, name);
-  if (!existsSync(file("problem.json")) || !existsSync(file("statement.txt")) || !existsSync(file("problem.chem.py"))) return undefined;
+  if (!existsSync(file("problem.json")) || !existsSync(file("statement.txt")) || !existsSync(file("problem.totum.py"))) return undefined;
   const meta = JSON.parse(readFileSync(file("problem.json"), "utf8")) as Record<string, unknown>;
   if (!meta || typeof meta !== "object" || Array.isArray(meta)) throw new Error("problem.json is not an object");
   const statementText = readFileSync(file("statement.txt"), "utf8");
@@ -87,7 +87,7 @@ function readProblemFolder(id: string): CatalogProblem | undefined {
     statement,
     statementSha256: createHash("sha256").update(statement, "utf8").digest("hex"),
     limits: limitsFrom(meta.limits),
-    openInRepo: /\bsorry\(/.test(readFileSync(file("problem.chem.py"), "utf8")),
+    openInRepo: /\bsorry\(/.test(readFileSync(file("problem.totum.py"), "utf8")),
   };
 }
 
@@ -99,7 +99,7 @@ function stampOfTree(): string {
     .filter((entry) => entry.isDirectory() && ID.test(entry.name))
     .map((entry) => {
       const folder = path.join(root(), entry.name);
-      const times = ["problem.json", "statement.txt", "problem.chem.py"].map((f) => {
+      const times = ["problem.json", "statement.txt", "problem.totum.py"].map((f) => {
         try {
           return statSync(path.join(folder, f)).mtimeMs;
         } catch {

@@ -16,7 +16,7 @@ describe("the guide shows one way to answer", () => {
     expect(guide.steps).toHaveLength(6);
     const commands = stepCommands("pol");
     expect(commands[4]).toEqual([expect.stringContaining("cli/pol.py"), "python3 pol.py setup --handle <your GitHub handle>"]);
-    expect(commands[5]).toEqual(["python3 pol.py check <id> problem.chem.py", "python3 pol.py submit <id> problem.chem.py"]);
+    expect(commands[5]).toEqual(["python3 pol.py check <id> problem.totum.py", "python3 pol.py submit <id> problem.totum.py"]);
     expect(commands[6]).toEqual(["python3 pol.py status <receipt>"]);
     // Every step with a command has text above it, and no command points past the last step.
     expect(Math.max(...Object.keys(commands).map(Number))).toBeLessThanOrEqual(guide.steps.length);

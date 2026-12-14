@@ -1,0 +1,58 @@
+// Test helpers for component tests that run under jsdom (`// @vitest-environment jsdom` at the top of
+// the test file). Plain react-dom and act: no testing library to install.
+import { act, type ReactNode } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { createMemoryRouter, RouterProvider } from "react-router";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+export interface Rendered {
+  container: HTMLElement;
+  unmount: () => void;
+}
+
+/** Renders a node inside a memory router (so Link works) and waits for its first effects. */
+export async function render(node: ReactNode, path = "/en"): Promise<Rendered> {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  let root: Root;
+  const router = createMemoryRouter([{ path: "*", element: node }], { initialEntries: [path] });
+  await act(async () => {
+    root = createRoot(container);
+    root.render(<RouterProvider router={router} />);
+  });
+  return {
+    container,
+    unmount: () => {
+      act(() => root.unmount());
+      container.remove();
+    },
+  };
+}
+
+/** Lets pending promises and the renders they cause settle. */
+export async function settle(): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+  });
+}
+
+export async function click(element: Element | null): Promise<void> {
+  if (!element) throw new Error("nothing to click");
+  await act(async () => {
+    (element as HTMLElement).click();
+  });
+}
+
+/** Types into an input the way React notices: the native value setter, then an input event. */
+export async function type(element: Element | null, value: string): Promise<void> {
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) throw new Error("not a text field");
+  const proto = element instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(element, value);
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });

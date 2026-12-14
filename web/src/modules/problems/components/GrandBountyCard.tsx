@@ -1,5 +1,5 @@
-// One grand bounty: a big question, pitched, and shown only as the checkable problems under it
-// (docs/brand/2026-12-11-approved-claims.md). The compact form is for the home page.
+// One grand bounty: a big goal, pitched, with the checkable problems under it and what a pass would not
+// show (docs/brand/2026-12-11-approved-claims.md). The compact form is for the home page.
 
 import { ArrowRight, Brain, Microscope, Orbit, Pill, Sparkles, Sun, Telescope, Wind, Zap, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";

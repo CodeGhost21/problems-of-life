@@ -12,8 +12,9 @@ What the site reads. Each file is checked, shaped and safe to quote.
   CC BY-SA 4.0, so wherever they are shown the credit under them has to stay.
 - `grand-bounties.json`: the big questions the site pitches as grand bounties (`/bounties`, and four on
   the home page). Each names its `pieces`, ids of listed problems or problems being stated, and what a
-  pass would not show. Copy follows `docs/brand/2026-12-11-approved-claims.md`: a headline problem is
-  shown only as the checkable claims under it, and nothing says we cure or treat anything. A test in
+  pass would not show. Copy follows `docs/brand/2026-12-11-approved-claims.md`: a title may name the
+  goal ("Solve cancer"), and the card always shows the checkable problems under it and what a pass would
+  not show. A test in
   `web/src/modules/problems/lib/grand-bounties.test.ts` fails if a piece id stops resolving.
 - Listed problems are not here: they live in `problems/<id>/`, the same files the GitHub Action checks.
 - `answer-intake.json`: how answers arrive, `"pull-requests"` or `"pol"`. One switch for the site

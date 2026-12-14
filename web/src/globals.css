@@ -171,6 +171,19 @@
   }
 }
 
+/* The hero's typewriter caret: on, off, on. Steady for anyone who asks for less motion. */
+@keyframes typewriter-blink {
+  50% { opacity: 0; }
+}
+.typewriter-caret {
+  animation: typewriter-blink 1s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .typewriter-caret {
+    animation: none !important;
+  }
+}
+
 /* Headings: the same family, condensed (tokens.css). */
 .font-display {
   font-stretch: var(--type-display-stretch);

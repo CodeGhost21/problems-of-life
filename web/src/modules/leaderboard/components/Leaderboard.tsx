@@ -34,7 +34,6 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
 
       {data && <SuccessNumbers data={data} copy={copy} locale={locale} />}
       <Podium copy={copy} items={items} locale={locale} />
-      <TinyBoost copy={copy} locale={locale} />
 
       <h2 className="mt-16 font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
 
@@ -91,6 +90,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
 
       {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
       {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}
+      <TinyBoost copy={copy} locale={locale} />
     </div>
   );
 }

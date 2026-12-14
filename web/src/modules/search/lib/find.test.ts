@@ -13,7 +13,7 @@ describe("site search", () => {
   });
 
   it("finds a grand bounty by its title, on the bounties page", () => {
-    expect(find(index, "black hole keeps")[0]).toMatchObject({ title: "What a black hole keeps", href: "/en/bounties#black-holes" });
+    expect(find(index, "understand black holes")[0]).toMatchObject({ title: "Understand black holes", href: "/en/bounties#black-holes" });
   });
 
   it("finds a listed problem by words from its title, in any order and case", () => {

@@ -18,6 +18,8 @@ COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 # Read at request time for problem pages that were not prerendered (src/modules/problems/lib).
 COPY --from=build /app/problems ./problems
+# The pinned litmas install spec: the API hands it to the runners and to `pol check`.
+COPY --from=build /app/verifier/litmas.txt ./verifier/litmas.txt
 COPY --from=build /app/.github/workflows/check-answer.yml ./.github/workflows/check-answer.yml
 USER node
 EXPOSE 3000

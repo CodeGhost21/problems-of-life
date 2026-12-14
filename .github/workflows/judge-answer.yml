@@ -16,7 +16,7 @@ permissions:
   statuses: write
 
 env:
-  LITMAS: git+https://github.com/tinyhumansai/litmas@e39362c51418c7fbd7e1b50f1d031a975d429151
+  LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
 
 jobs:
   judge:
@@ -88,8 +88,38 @@ jobs:
           if [ "$base" != "$DEFAULT_BRANCH" ]; then echo "Pull request #$pr is not into $DEFAULT_BRANCH." >&2; exit 1; fi
           echo "number=$pr" >> "$GITHUB_OUTPUT"
 
-      - name: Judge
+      # How answers arrive: data/clean/answer-intake.json as the default branch has it (checked out above;
+      # the pull request's own copy is never read). Once it says "pol", answers come in with pol only.
+      - name: How answers arrive
         if: steps.pr.outputs.number != ''
+        id: intake
+        run: echo "via=$(jq -r '.via // "pull-requests"' data/clean/answer-intake.json 2>/dev/null || echo pull-requests)" >> "$GITHUB_OUTPUT"
+
+      - name: Point the answer to pol
+        if: steps.intake.outputs.via == 'pol'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+            | sed -n 's|^problems/\([a-z0-9][a-z0-9-]*\)/problem\.chem\.py$|\1|p' | head -n 1)
+          [ -n "$id" ] || id="<problem id>"
+          {
+            echo "### Send this answer with pol"
+            echo
+            echo "Answers now arrive with pol, not as pull requests: no fork, and the file stays private until it is judged. Nothing in this pull request was run."
+            echo
+            echo "Send the same file with:"
+            echo
+            echo '```'
+            echo "python3 pol.py submit $id problems/$id/problem.chem.py"
+            echo '```'
+            echo
+            echo "How to get pol and set it up once: https://problemsoflife.xyz/en/join"
+          } > comment.md
+          gh pr close "$PR" --repo "$REPO" --comment "$(cat comment.md)"
+
+      - name: Judge
+        if: steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         id: judge
         run: |
           gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
@@ -102,7 +132,7 @@ jobs:
           cat comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report on the pull request
-        if: always() && steps.pr.outputs.number != ''
+        if: always() && steps.pr.outputs.number != '' && steps.intake.outputs.via != 'pol'
         env:
           PR: ${{ steps.pr.outputs.number }}
           CODE: ${{ steps.judge.outputs.code }}

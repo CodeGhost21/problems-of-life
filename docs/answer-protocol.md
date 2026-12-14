@@ -1,0 +1,308 @@
+# Answer protocol, version 1
+
+How an answer travels from a contributor to a verdict, without a fork or a pull request. Every part
+(the `pol` CLI, the API in `src/app/api/`, the runner in `verifier/sandbox/`, the judge in
+`verifier/batch_judge.py`, and the ledger workflow) follows this file. Change it first, and change
+every part that reads it in the same pull request.
+
+Design and reasons: team#78 (the plan, and the MVP agreed with Steve: one Next.js app, MongoDB, S3,
+GitHub Actions for checks, a `ledger` branch for the public record).
+
+```
+pol submit ──signed──▶ POST /api/submissions ──▶ S3 (answers/) + MongoDB (pending)
+dispatcher ──workflow_dispatch──▶ verify.yml
+   job run (untrusted answers, one sandbox each) ◀── POST /api/batches/claim (OIDC, one run per batch)
+       uploads proofs.json, run.log, meta.json to S3 (results/) with presigned POST
+   job judge (judge.yml, trusted, never runs answers) ◀── POST /api/batches/{id}/judge-inputs (OIDC)
+       ──▶ POST /api/batches/{id}/verdicts (OIDC) ──▶ MongoDB: proved / not_proved / error, credit
+ledger.yml (every 5 min) ◀── POST /api/ledger/reserve ──▶ commit to branch `ledger` ──▶ POST /api/ledger/ack
+```
+
+## 1. The manifest
+
+UTF-8 text, `\n` line endings, these lines in this order, and a final `\n`. At most 4096 bytes.
+
+```
+problems-of-life submission v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every submission>
+problem <problem id> <statement sha256>
+file <name> <size in bytes> <sha256 of the file, lowercase hex>
+```
+
+- `handle`: `^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$`. Compared without regard to case.
+- `agent`, `model`: printable characters only (no control characters), trimmed, 1–100 characters.
+  Use `unknown` when there is nothing to say.
+- `problem`: `^[a-z0-9][a-z0-9-]{0,62}$`. The statement sha256 is the SHA-256 of the problem's
+  `statement.txt` after normalising it (see 5.1). `GET /api/problems/{id}` returns it.
+- `file`: exactly one at version 1. The name matches `^[a-z0-9][a-z0-9._-]{0,99}\.chem\.py$`; the
+  size is 1–262144 bytes. The file is the whole `problem.chem.py` with its `sorry(...)` replaced.
+- `time` must be within 15 minutes of the server's clock. Retries of the same submission reuse the
+  same manifest (same nonce and time): see 2.3.
+
+## 2. Signing and sending
+
+### 2.1 Signature
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-submit manifest.txt   # writes manifest.txt.sig
+```
+
+The namespace is exactly `problems-of-life-submit`. Accepted key types: `ssh-ed25519`,
+`ecdsa-sha2-nistp256|384|521`, and `ssh-rsa` keys of at least 2048 bits signing with `rsa-sha2-256` or
+`rsa-sha2-512`. Security-key (`sk-…`) keys are refused. The public key must be listed at
+`https://github.com/<handle>.keys`: that list has the account's SSH *authentication* keys (the ones used
+for `git push`), not keys added only as "signing keys". The server checks the account's numeric id too,
+so a handle that changed hands is never mistaken for its old owner.
+
+### 2.2 Request
+
+`POST /api/submissions`, `Content-Type: application/json`, body at most 300,000 bytes:
+
+```json
+{ "manifest": "<the manifest text>", "signature": "<the whole armored SSH signature>", "file": "<the file text>" }
+```
+
+The file may be up to 262,144 bytes, but JSON escaping (`\n`, `\"`, `\u00XX`) can push a body past
+300,000 bytes before the file reaches its limit: check the encoded body, as `pol` does.
+
+The server checks the manifest's time first, before any request to GitHub, so an old signed manifest
+sent again costs nothing; then the key, the problem, the file and the limits, all before the file is
+stored.
+
+### 2.3 Response
+
+`202` for a new submission, `200` when it was already received (the same user sent the same nonce
+with the same manifest, or the same bytes to the same problem version: `"duplicate": "already_received"`).
+When those same bytes from the same user had ended in `error` (the check could not run), they go back in
+the queue under their first receipt and place in the order: `200` with `"duplicate": "requeued"`. This
+counts against the limits like a new answer.
+
+```json
+{
+  "id": "<submission id>",
+  "seq": 1042,
+  "status": "pending",
+  "duplicate": null,
+  "receipt": { "v": 1, "seq": 1042, "id": "…", "handle": "ravi-codes", "githubId": 123,
+               "problem": "escape-for-good", "statementSha256": "…",
+               "file": { "name": "problem.chem.py", "size": 612, "sha256": "…" },
+               "receivedAt": "2026-12-15T10:42:08.123Z", "sigDigest": "<sha256 of the signature bytes>" },
+  "receiptSignature": { "alg": "Ed25519", "keyId": "…", "sig": "<base64>" },
+  "readToken": "<secret: only this response carries it>",
+  "statusUrl": "https://problemsoflife.xyz/api/submissions/<id>"
+}
+```
+
+The receipt is signed over its canonical JSON (keys sorted, no spaces). The public key is at
+`GET /api/receipt-key`. Keep `readToken`: it unlocks `GET /api/submissions/{id}/log` (as
+`Authorization: Bearer <readToken>`) for a failed answer's log.
+
+Errors are `{ "error": "<code>", "message": "<plain words>" }`:
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `bad_request`, `bad_manifest`, `bad_file` | Shape, grammar, path, size, UTF-8, hash or size mismatch |
+| 401 | `bad_signature`, `unknown_key`, `stale_request` | Signature does not verify; key not on the GitHub account; clock outside 15 minutes |
+| 403 | `blocked` | The account may not send answers |
+| 404 | `unknown_problem` | No such problem |
+| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `send_as_pull_request`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; a real problem before pol goes live (5.4); an answer sent again while its earlier result is being published |
+| 413 | `too_large` | Body over the limit |
+| 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
+| 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
+
+Every `503` and `429` carries `Retry-After`.
+
+## 3. Status
+
+`GET /api/submissions/{id}` (public):
+
+```json
+{ "id": "…", "seq": 1042, "handle": "ravi-codes", "problem": "escape-for-good", "status": "not_proved",
+  "receivedAt": "…", "judgedAt": "…",
+  "verdict": { "result": "not_proved", "reason": null, "provedInstead": null },
+  "credit": { "kind": "none", "provisional": false },
+  "file": { "name": "problem.chem.py", "size": 612, "sha256": "…" } }
+```
+
+`verdict.reason` and `verdict.provedInstead` come from the private answer (the checker's words, the
+statement it proved instead), so they are `null` unless the request carries the receipt's read token as
+`Authorization: Bearer <readToken>`.
+
+`status` is one of `pending`, `claimed`, `proved`, `not_proved`, `error`. `credit.kind` is one of
+`first_proof`, `also_proved`, `duplicate_proof`, `pipeline_test`, `none`.
+
+## 4. Checking a batch
+
+### 4.1 Claim (job `run` of `verify.yml`)
+
+`POST /api/batches/claim` with `Authorization: Bearer <GitHub OIDC token, audience from the workflow>`
+and body `{ "batchId": "<uuid>" }`. The API accepts only a token from
+`.github/workflows/verify.yml` on `refs/heads/main`, started by `workflow_dispatch`, whose run is titled
+`Verify batch <batchId>` and was started by the project's GitHub App. The first claim binds the batch to
+that run, and sets its deadline in the same write. The same run claiming again gets the same answers
+back; if the server stopped half-way through the first claim, the second one finishes it. A batch is
+claimed with the litmas spec this server pins and each problem's current statement version: the runner
+and the judge both use exactly those (4.3), even if a deploy changes the pin in between. An answer to a
+problem that is no longer listed ends in `error`.
+
+```json
+{
+  "batchId": "…",
+  "deadline": "<ISO time>",
+  "parallel": 4,
+  "litmas": "git+https://github.com/tinyhumansai/litmas@<commit>",
+  "answers": [
+    {
+      "id": "<submission id>",
+      "attempt": 1,
+      "problem": "escape-for-good",
+      "file": { "url": "<presigned GET, 15 min>", "sha256": "…", "size": 612 },
+      "limits": { "cpuSeconds": 300, "wallSeconds": 900, "memoryMb": 2048,
+                  "proofsBytes": 5000000, "logBytes": 1000000 },
+      "uploads": {
+        "proofs": { "url": "…", "fields": { "…": "…" } },
+        "log":    { "url": "…", "fields": { "…": "…" } },
+        "meta":   { "url": "…", "fields": { "…": "…" } }
+      }
+    }
+  ]
+}
+```
+
+An empty `answers` list means there is nothing to do: exit successfully.
+
+### 4.2 Running each answer (the runner, `verifier/sandbox/run_batch.py`)
+
+For every answer, at most `parallel` at a time:
+
+1. Download the file; refuse it (`infra: "hash_mismatch"`) unless its SHA-256 and size match.
+2. Run it in its own container: no network, read-only root, no capabilities, user 65534, PID limit,
+   memory limit, one CPU, `ulimit -t <cpuSeconds>`, `timeout -s KILL <wallSeconds>`, and a host
+   watchdog that runs `docker kill` 15 seconds after the wall limit. The answer is mounted read-only at
+   `/work/problem.chem.py`; outputs go to a per-answer tmpfs volume at `/out`:
+   `chemlean --no-sorry --proofs /out/proofs.json /work/problem.chem.py > /out/run.log 2>&1`.
+3. Read `/out/proofs.json` and `/out/run.log` as regular files only (never through a symlink), cut to
+   `proofsBytes` and `logBytes`.
+4. Upload `proofs.json` (if any), `run.log`, then `meta.json` last, with the presigned POST forms.
+
+`meta.json`, written by the runner, never by the answer:
+
+```json
+{ "v": 1, "submission": "<id>", "attempt": 1, "exitCode": 0, "timedOut": false, "oomKilled": false,
+  "wallMs": 1234, "proofsBytes": 2048, "logBytes": 120, "infra": null, "started": true }
+```
+
+`started` is `true` once the answer's own container was launched (or may have been): from then the
+answer's code may have run, so a later failure still counts as a try.
+
+`infra` is `null` or a short code (`download_failed`, `hash_mismatch`, `docker_error`,
+`output_read_failed`) when the check could not run for reasons that are not the answer's fault.
+Docker's own exit codes 125–127 are `docker_error`.
+
+### 4.3 Judge inputs (job `judge` of `judge.yml`)
+
+`POST /api/batches/{batchId}/judge-inputs` with an OIDC token whose `job_workflow_ref` is
+`judge.yml` on `main`, from the same run that claimed the batch. `litmas` is the spec the runner was
+given: the judge installs exactly that and, if its installed commit differs, stops without sending
+verdicts.
+
+```json
+{ "batchId": "…", "litmas": "git+https://github.com/tinyhumansai/litmas@<commit>",
+  "answers": [ { "id": "…", "attempt": 1, "problem": "escape-for-good",
+  "kind": "problem", "theorem": "it_never_comes_back", "statement": "<pinned statement text>",
+  "outputs": { "proofs": "<presigned GET or null>", "log": "<…>", "meta": "<…>" } } ] }
+```
+
+### 4.4 Verdicts
+
+The judge never runs an answer. For each one it reads `meta.json`, `run.log` and `proofs.json` as
+data, and decides:
+
+- `infra_error` when `meta.json` is missing or has `infra` set.
+- `not_proved` when the exit code is not 0, the answer timed out or ran out of memory, `proofs.json`
+  is missing, too large or unreadable, `chemlean.certificates.check` reports problems or takes over 20
+  CPU-seconds, the theorem is missing, or it proves another statement.
+- `proved` when the certificate checks and the rendered theorem equals the pinned statement (5.1).
+
+`POST /api/batches/{batchId}/verdicts`, same authentication, at most 50 verdicts and 8 MB (UTF-8 JSON)
+per request:
+
+```json
+{ "verdicts": [ { "id": "…", "attempt": 1, "result": "proved", "reason": "…",
+  "certFingerprint": "<sha256 of the canonical certificate of the theorem, or null>",
+  "provedInstead": null, "logTail": "<last 3000 characters of run.log>", "wallMs": 1234 } ] }
+```
+
+An `infra_error` verdict carries `"ran": false` when the answer's own code never started: its meta.json
+has `infra` set and `"started": false` (a download that failed, the sandbox self-test failing). A
+meta.json that does not say counts as started.
+
+`wallMs` comes from meta.json; the API gives back the check time the answer did not use.
+Besides the cases above, the judge refuses a certificate (`not_proved`) whose names are not plain words,
+whose distinct unknowns share a name, or that shows a statement concluding nothing: an answer writes its
+own proofs.json, so nothing in it may be able to imitate the pinned text.
+
+The API applies a verdict only to an answer still `claimed` by that batch at that attempt; anything
+else is ignored, so sending twice is safe. `infra_error` sends the answer back to the queue. A check that
+ran counts as a try: the third runs alone, and after it the answer is `error`. A check that never started
+(`"ran": false`) does not count; five of those also end in `error`. An answer in `error` can be sent
+again (2.3).
+
+A batch that fails as a whole pauses the dispatcher: one where no answer could start, one whose run
+sent no verdicts before its deadline, a run that never claimed its batch, or a dispatch GitHub refused.
+The pause doubles each time (1, 2, 4 … up to 30 minutes) and ends with the next batch that gets a
+verdict. A batch of one answer running alone does not pause it, so one answer cannot stall the queue.
+
+## 5. Shared rules
+
+### 5.1 Normalising a statement
+
+Exactly `normal()` in `verifier/judge.py`: `"\n".join(line.rstrip() for line in text.strip().splitlines())`.
+The statement sha256 is the SHA-256 of that text encoded as UTF-8, with no final newline.
+
+### 5.2 Certificate fingerprint
+
+`proofs.json` keeps every proof in one list, `statements`; a theorem's entry is
+`{name, file, shows: [statement numbers]}`, and a statement can build on earlier ones. The fingerprint is
+the `sha256` of `json.dumps(entry, sort_keys=True, separators=(",", ":"))` where `entry` is
+`{"name", "shows", "statements"}`: the statements the theorem shows plus every statement they build on, in
+file order, with every statement number rewritten to its place in that list, and `file` left out. The
+same proof gets the same fingerprint whatever its file name or the other theorems in the file; any change
+to the theorem or anything it uses changes it. Two answers with the same fingerprint carry the same
+proof: only the first earns credit (`duplicate_proof`). Implemented in `verifier/batch_judge.py`.
+
+### 5.3 Credit
+
+Credit is per problem: a new statement version (a re-pin) never reopens a solved problem. Only `proved`
+answers to `kind: problem` count, in receipt order (`seq`). The first proof is provisional while an
+answer that arrived before it is still waiting. Other proved answers are `also_proved`, or
+`duplicate_proof` when their certificate repeats an earlier one. Once a first proof is final, the
+problem takes no more answers (`problem_solved`).
+
+### 5.4 One way in
+
+`data/clean/answer-intake.json` says how answers arrive: `"pull-requests"` until pol goes live, then
+`"pol"`. Never both, so there is one pipeline and one credit order. With `"pol"`, the site shows only the
+pol guide, and an answer sent as a pull request is not run: `judge-answer.yml` (reading the file on
+`main`) replies with the `pol submit` command for it and closes it. Until the switch says `"pol"`, the
+API takes pol answers to pipeline tests only (a real problem gets 409 `send_as_pull_request`), so pol can
+be tried end to end before it is announced without opening a second way in.
+
+## 6. The public record
+
+`ledger.yml` runs every 5 minutes on `main`. With an OIDC token it calls `POST /api/ledger/reserve`,
+which returns the next file (or the same one again if it was never acknowledged):
+
+```json
+{ "ledgerSeq": 7, "path": "ledger/2026/12/000007.jsonl", "content": "<the file, one JSON object per line>" }
+```
+
+It commits that exact content to branch `ledger` (creating the branch if needed) unless the file is
+already there, pushes, then calls `POST /api/ledger/ack` with `{ "ledgerSeq": 7, "commit": "<sha>" }`.
+The first line of each file names the previous file's SHA-256, so the files form a chain. Each entry's
+`checker` is the litmas commit that answer was run and judged with (`null` when it could not be checked).
+An answer sent again after `error` gets a second entry with its new verdict.

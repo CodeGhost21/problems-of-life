@@ -19,16 +19,21 @@ On 2026-12-11, 30 of the 43 theorems with open steps in litmas#88 (at 5cc3614) w
 other 13 join other theorems to a prose `sorry`. They need a formal statement
 before they can be listed.
 
+Names must be plain, or no answer can pass: the theorem and every unknown are letters, digits and
+`_`, starting with a letter, with single spaces allowed between words (`G M`), at most 40 characters.
+No `'`, `^`, `|` or `#`, though litmas takes them: the judges refuse any name that could imitate
+other text in the statement (`distrust()` in `verifier/batch_judge.py`, used by both judges).
+
 ## Steps
 
 1. Write the claim with a reference proof, outside the repo. Check it with the pinned litmas
-   (commit in `.github/workflows/check-answer.yml`):
+   (`verifier/litmas.txt`; the pull-request workflows pin the same commit):
    `chemlean --no-sorry --proofs proofs.json reference.chem.py`
 2. Pin the statement: `python -m chemlean.certificates proofs.json | tail -n +3 > problems/<id>/statement.txt`
 3. Replace the proof with `sorry(...)` in `problem.chem.py`. **Never commit the reference proof.**
 4. Write `problem.json`. Check the copy against `brand/2026-12-11-approved-claims.md`.
 5. Open `/en/problems/<id>` and `/join.txt`: the site and the agent guide read the folder directly.
 6. Moving a problem out of "being stated"? Delete its entry in `data/clean/upcoming-problems.json`.
-7. Run the judge's tests with litmas installed: `python verifier/test_judge.py`.
+7. Run the judges' tests with litmas installed: `python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
 8. Title the pull request `[infra] Add <id>`. Without that prefix, Check answer treats it as an answer
    and Judge answer marks it "not proved".

@@ -14,8 +14,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # litmas main with --proofs and certificates.py (#102). PyPI chemlean 0.2.0 predates both.
-  LITMAS: git+https://github.com/tinyhumansai/litmas@e39362c51418c7fbd7e1b50f1d031a975d429151
+  # litmas main with --proofs and certificates.py (#102) and plain unknown names only (#132, which
+  # closes a certificate forgery). PyPI chemlean 0.2.0 predates all of them. Keep in step with
+  # verifier/litmas.txt (the answers API and verify.yml read that file).
+  LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
 
 jobs:
   run:
@@ -29,13 +31,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # How answers arrive: data/clean/answer-intake.json as the base branch has it, never this pull
+      # request's copy. Once it says "pol", nothing here is run: Judge answer points the answer to pol.
+      - name: How answers arrive
+        id: intake
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: echo "via=$(git show "$BASE:data/clean/answer-intake.json" 2>/dev/null | jq -r '.via // empty' 2>/dev/null)" >> "$GITHUB_OUTPUT"
+
       - name: Install litmas
+        if: steps.intake.outputs.via != 'pol'
         # Downloads fail now and then: try three times. A failure here is ours, and Judge answer re-runs it.
         run: |
           python3 -m venv /tmp/litmas
           for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
 
       - name: Run each changed problem
+        if: steps.intake.outputs.via != 'pol'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           PR: ${{ github.event.pull_request.number }}
@@ -52,6 +64,12 @@ jobs:
             set -e
             echo "$id: exit $(cat "out/$id/exit.txt")"
           done < out/changed.txt
+
+      - name: Only the pull request number (answers arrive with pol)
+        if: steps.intake.outputs.via == 'pol'
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: mkdir -p out && echo "$PR" > out/pr.txt
 
       - uses: actions/upload-artifact@v7
         with:

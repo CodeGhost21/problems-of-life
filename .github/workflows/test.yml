@@ -1,5 +1,7 @@
 # Runs the repository's own checks on every pull request and on main: the site (types, lint, copy,
-# build) and the judge's test. Pull request code runs here, so: a read-only token and no secrets.
+# unit and integration tests against MongoDB and an S3 stand-in, the build), the judges and pol with the
+# pinned litmas, and the sandbox runner in Docker. Pull request code runs here, so: a read-only token and
+# no secrets.
 name: Test
 
 on:
@@ -17,14 +19,15 @@ concurrency:
   group: test-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-env:
-  # Keep in step with check-answer.yml and judge-answer.yml.
-  LITMAS: git+https://github.com/tinyhumansai/litmas@e39362c51418c7fbd7e1b50f1d031a975d429151
+# An explicit bash runs each step with -e and -o pipefail: a failure anywhere in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
 
 jobs:
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,24 +37,54 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      - name: Start MongoDB and the S3 stand-in (compose.dev.yaml)
+        run: docker compose -f compose.dev.yaml up -d --wait
       # PageProps and LayoutProps are generated into .next/; a fresh checkout has none.
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npx eslint
       - run: npm run check
+      - name: Unit and integration tests
+        env:
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27027/?replicaSet=rs0&directConnection=true
+          TEST_S3_ENDPOINT: http://127.0.0.1:4566
+        run: npm test
       - run: npm run build
         env:
           SITE_URL: https://problemsoflife.xyz
 
   judge:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install litmas
+      - name: Every flow uses the same litmas (verifier/litmas.txt)
         run: |
-          python3 -m venv /tmp/litmas
-          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
-      - run: /tmp/litmas/bin/python verifier/test_judge.py
+          spec=$(cat verifier/litmas.txt)
+          for f in .github/workflows/check-answer.yml .github/workflows/judge-answer.yml; do
+            grep -qF "LITMAS: $spec" "$f" || { echo "$f does not pin $spec (verifier/litmas.txt)" >&2; exit 1; }
+          done
+      - name: Install litmas
+        # Downloads fail now and then: try three times.
+        run: |
+          python3 -m venv ~/.venvs/pol-litmas
+          for i in 1 2 3; do ~/.venvs/pol-litmas/bin/pip install --quiet "$(cat verifier/litmas.txt)" && exit 0; sleep $((i * 15)); done; exit 1
+      - name: Judges
+        run: |
+          ~/.venvs/pol-litmas/bin/python verifier/test_judge.py
+          ~/.venvs/pol-litmas/bin/python verifier/test_batch_judge.py
+      - name: pol CLI
+        # With the pinned litmas, so the real check in the tests runs instead of being skipped.
+        run: POL_TEST_PYTHON="$HOME/.venvs/pol-litmas/bin/python" python3 cli/test_pol.py
+
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Sandbox runner (Docker)
+        run: python3 verifier/sandbox/test_run_batch.py

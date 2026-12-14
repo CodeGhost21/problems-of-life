@@ -1,0 +1,1122 @@
+#!/usr/bin/env python3
+"""pol: send an answer to Problems of Life, and follow it.
+
+One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen from OpenSSH 8.1 or newer.
+
+    pol setup [--handle H] [--key PATH] [--api URL]   save your settings, check your key is on GitHub
+    pol check <problem-id> <file> [--python PATH]     run litmas on an answer, as the checker will
+    pol submit <problem-id> <file> [--agent A] [--model M]
+    pol status <id-or-receipt-number> [--log]
+    pol version
+
+What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
+sha256), its SSH signature, and the answer file. The private key never leaves this computer:
+ssh-keygen signs here. The format is docs/answer-protocol.md in tinyhumansai/problems-of-life.
+
+Settings live in $XDG_CONFIG_HOME/pol/ (default ~/.config/pol/). POL_API, POL_HANDLE, POL_KEY,
+POL_AGENT and POL_MODEL override them. Exit codes: 0 ok, 1 failure, 2 usage error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import contextlib
+import email.utils
+import hashlib
+import http.client
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import signal
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+if sys.version_info < (3, 9):
+    sys.exit("pol needs Python 3.9 or newer.")
+
+VERSION = "1.0.0"
+PROTOCOL = 1
+DEFAULT_API = "https://problemsoflife.xyz"
+DEFAULT_KEY = "~/.ssh/id_ed25519"
+GITHUB_KEYS_URL = "https://github.com/{handle}.keys"
+NAMESPACE = "problems-of-life-submit"
+FIRST_LINE = "problems-of-life submission v1"
+
+# The grammar of docs/answer-protocol.md, section 1. Always used with fullmatch.
+HANDLE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
+PROBLEM_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+FILE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\.chem\.py")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+NONCE = re.compile(r"[0-9a-f]{32}")
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+SUBMISSION_ID = re.compile(r"[A-Za-z0-9_-]{1,100}")
+RECEIPT_NUMBER = re.compile(r"[0-9]{1,15}")
+
+MAX_FILE_BYTES = 262_144
+MAX_BODY_BYTES = 300_000  # the most the server takes in one request (docs/answer-protocol.md, 2.2): 413 above
+MAX_MANIFEST_BYTES = 4096
+MAX_LABEL = 100
+MAX_REPLY_BYTES = 16 * 1024 * 1024
+RETRY_DELAYS = (1, 3, 9)  # seconds to wait before each retry of the same request
+NOT_WORTH_RETRYING = {"closed", "busy"}  # 503s that last far longer than the retries wait
+KEY_TYPES = {"ssh-ed25519", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521", "ssh-rsa"}
+# The checker's limits when a problem does not give its own (docs/answer-protocol.md, 4.1).
+LIMITS = {"cpuSeconds": 300, "wallSeconds": 900, "memoryMb": 2048, "proofsBytes": 5_000_000, "logBytes": 1_000_000}
+CERTIFICATE_CPU_SECONDS = 20  # the judge refuses a certificate check that takes longer (4.4)
+CERTIFICATE_WALL_SECONDS = 120
+LOG_TAIL_CHARS = 3000
+POSIX = os.name == "posix"
+
+HINTS = {
+    "unknown_key": "Run pol setup to check that your key is listed on GitHub.",
+    "bad_signature": "Run pol setup to check your key, then send the answer again.",
+    "stale_request": "Check that this computer's clock is right, then send the answer again.",
+}
+STATUS_WORDS = {
+    "pending": "waiting to be checked",
+    "claimed": "being checked now",
+    "proved": "proved",
+    "not_proved": "not proved",
+    "error": "error: the check could not run, and a person will look at it",
+}
+CREDIT_WORDS = {
+    "first_proof": "first proof",
+    "also_proved": "also proved (an earlier answer proved it first)",
+    "duplicate_proof": "duplicate proof (the same certificate as an earlier answer)",
+    "pipeline_test": "none, as this problem is a pipeline test",
+    "none": "none",
+}
+
+# Runs litmas exactly as the `chemlean` command does, with the arguments that follow -c.
+RUN_LITMAS = "import sys; from chemlean.cli import main; sys.argv[0]='chemlean'; sys.exit(main())"
+
+# Says whether litmas can be imported, and which commit of it is installed.
+PROBE = """
+import json
+found = {"ok": False}
+try:
+    import chemlean.certificates, chemlean.cli
+    found["ok"] = True
+except Exception as error:
+    found["error"] = type(error).__name__ + ": " + str(error)
+try:
+    from importlib import metadata
+    dist = metadata.distribution("chemlean")
+    found["version"] = dist.version
+    origin = json.loads(dist.read_text("direct_url.json") or "{}")
+    found["commit"] = (origin.get("vcs_info") or {}).get("commit_id")
+except Exception:
+    pass
+print(json.dumps(found))
+"""
+
+# Checks proofs.json with litmas' standalone certificate checker, as the judge does, and writes what
+# it found to a file: the problems, and each theorem with what it shows.
+CHECK_CERTIFICATE = """
+import json, sys
+from chemlean import certificates
+with open(sys.argv[1], encoding="utf-8") as source:
+    checked = certificates.check(json.load(source))
+theorems = [[str(name), [[str(line) for line in lines] for lines in shown]] for name, shown in checked.theorems]
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    json.dump({"problems": [str(problem) for problem in checked.problems], "theorems": theorems}, out)
+"""
+
+
+class Failure(Exception):
+    """Stop with a plain message. Code 1 is a failure, code 2 a usage error."""
+
+    def __init__(self, message: str, code: int = 1) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def usage(message: str) -> Failure:
+    return Failure(message, 2)
+
+
+class NetworkError(Exception):
+    """No HTTP answer at all: the connection failed, was cut, or timed out."""
+
+
+def say(text: str = "") -> None:
+    print(text, flush=True)
+
+
+def warn(text: str) -> None:
+    print(text, file=sys.stderr, flush=True)
+
+
+def pause(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+_UNPRINTABLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def clean(text: object) -> str:
+    """Text from the server or from a log, safe to print: no terminal control characters."""
+    return _UNPRINTABLE.sub("?", str(text).replace("\r\n", "\n").replace("\r", "\n"))
+
+
+# --- Settings and saved submissions. ---
+
+
+def config_dir() -> Path:
+    base = os.environ.get("XDG_CONFIG_HOME", "")
+    return (Path(base) if os.path.isabs(base) else Path.home() / ".config") / "pol"
+
+
+def config_path() -> Path:
+    return config_dir() / "config.json"
+
+
+def submissions_path() -> Path:
+    return config_dir() / "submissions.json"
+
+
+def read_json(path: Path) -> dict:
+    """A JSON object from one of pol's files, or {} when there is no file yet."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {}
+    except OSError as error:
+        raise Failure(f"Could not read {path}: {error.strerror or error}.")
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise Failure(f"{path} is not a JSON object. Fix it or move it away, then try again.")
+    return data
+
+
+def write_private_json(path: Path, data: dict) -> None:
+    """Replace a file in one step. Only this user can read it (mode 0600)."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            json.dump(data, out, indent=2, ensure_ascii=False)
+            out.write("\n")
+            out.flush()
+            os.fsync(out.fileno())
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+
+
+@contextlib.contextmanager
+def locked(path: Path):
+    """Hold a lock while a file is read and rewritten, so two pol commands cannot lose an entry."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        import fcntl
+    except ImportError:  # Windows: no lock.
+        yield
+        return
+    handle = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(handle)  # Closing it releases the lock.
+
+
+def settings(given: dict | None = None) -> dict:
+    """handle, key and api: from the given values, else POL_HANDLE, POL_KEY and POL_API, else the
+    saved config, else the defaults."""
+    saved = read_json(config_path())
+    found = {}
+    for name, variable, default in (("handle", "POL_HANDLE", None), ("key", "POL_KEY", DEFAULT_KEY),
+                                    ("api", "POL_API", DEFAULT_API)):
+        value = ((given or {}).get(name) or "").strip() or os.environ.get(variable, "").strip()
+        if not value and isinstance(saved.get(name), str):
+            value = saved[name].strip()
+        found[name] = value or default
+    return found
+
+
+def api_base(url: str) -> str:
+    """The API's address without a trailing slash. Only http and https."""
+    url = url.strip().rstrip("/")
+    try:
+        parts = urllib.parse.urlsplit(url)
+        good = parts.scheme in ("http", "https") and bool(parts.hostname) and not parts.username
+        good = good and not parts.query and not parts.fragment
+    except ValueError:
+        good = False
+    if not good:
+        raise usage(f"The API address must look like {DEFAULT_API}, not {url!r}. Set it with pol setup --api or POL_API.")
+    return url
+
+
+def load_submissions() -> dict:
+    return {key: value for key, value in read_json(submissions_path()).items() if isinstance(value, dict)}
+
+
+def save_submission(submission_id: str, record: dict) -> None:
+    """Add or update one submission in submissions.json. A read token already saved is kept."""
+    path = submissions_path()
+    with locked(path):
+        records = read_json(path)
+        old = records.get(submission_id) if isinstance(records.get(submission_id), dict) else {}
+        if not record.get("readToken") and old.get("readToken"):
+            record = {**record, "readToken": old["readToken"]}
+        records[submission_id] = {**old, **record}
+        write_private_json(path, records)
+
+
+# --- HTTP. ---
+
+
+class Reply:
+    """An HTTP answer, whatever its status."""
+
+    def __init__(self, status: int, headers, body: bytes) -> None:
+        self.status, self.headers, self.body = status, headers, body
+
+    def json(self):
+        try:
+            return json.loads(self.body.decode("utf-8"))
+        except ValueError:
+            return None
+
+    def code(self) -> str:
+        """The API's error code, such as "rate_limited", or ""."""
+        data = self.json()
+        code = data.get("error") if isinstance(data, dict) else None
+        return code if isinstance(code, str) else ""
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect from the API: an answer or a read token goes only where it was sent."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_API = urllib.request.build_opener(_NoRedirects)
+_WEB = urllib.request.build_opener()
+
+
+def _why(error: BaseException) -> str:
+    reason = getattr(error, "reason", None)
+    if isinstance(error, ssl.SSLCertVerificationError) or isinstance(reason, ssl.SSLCertVerificationError):
+        return ("the server's certificate could not be verified. With Python from python.org on macOS, "
+                "run 'Install Certificates.command' in its folder")
+    if isinstance(reason, BaseException):
+        error = reason
+    elif isinstance(error, urllib.error.URLError) and isinstance(reason, str) and reason.strip():
+        return reason.strip()
+    return str(error).strip() or type(error).__name__
+
+
+def request(method: str, url: str, *, body: bytes | None = None, token: str | None = None,
+            timeout: float = 30, follow_redirects: bool = False) -> Reply:
+    """One HTTP request. Any HTTP status comes back as a Reply; no answer at all raises NetworkError."""
+    headers = {"Accept": "application/json", "User-Agent": f"pol/{VERSION}"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    opener = _WEB if follow_redirects else _API
+    try:
+        try:
+            response = opener.open(urllib.request.Request(url, data=body, headers=headers, method=method), timeout=timeout)
+        except urllib.error.HTTPError as error:  # An HTTP error is an answer too.
+            response = error
+        with response:
+            status = response.code if isinstance(response, urllib.error.HTTPError) else response.status
+            data = response.read(MAX_REPLY_BYTES + 1)
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+        raise NetworkError(_why(error)) from None
+    if len(data) > MAX_REPLY_BYTES:
+        raise NetworkError("the answer was too large")
+    return Reply(status, response.headers, data)
+
+
+def _origin(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def send(method: str, url: str, **options) -> Reply:
+    """request(), tried again after 1, 3 and 9 seconds when there is no answer or a server error.
+    The same bytes go every time: a retried answer is the same answer, with the same nonce."""
+    delays = list(RETRY_DELAYS)
+    while True:
+        try:
+            reply = request(method, url, **options)
+        except NetworkError as error:
+            if not delays:
+                raise
+            trouble = f"No answer from {_origin(url)} ({error})."
+        else:
+            if reply.status < 500 or reply.code() in NOT_WORTH_RETRYING or not delays:
+                return reply
+            trouble = f"{_origin(url)} had a problem (HTTP {reply.status})."
+        delay = delays.pop(0)
+        warn(f"{trouble} Trying again in {delay} s.")
+        pause(delay)
+
+
+def api_error(reply: Reply) -> str:
+    """The API's own words for an error, with its code and the HTTP status."""
+    data = reply.json()
+    message = data.get("message") if isinstance(data, dict) else None
+    code = clean(reply.code())
+    if 300 <= reply.status < 400:
+        where = clean(reply.headers.get("Location") or "another address")
+        return (f"The server answered HTTP {reply.status}, a redirect to {where}. pol does not follow redirects: "
+                "set the API address to the right one with pol setup --api or POL_API.")
+    if isinstance(message, str) and message.strip():
+        return f"{clean(message.strip())} ({code + ', ' if code else ''}HTTP {reply.status})"
+    return f"The server answered HTTP {reply.status}{' (' + code + ')' if code else ''}."
+
+
+def retry_after(value: str | None) -> int | None:
+    """Seconds to wait, from a Retry-After header: a number of seconds or an HTTP date."""
+    value = (value or "").strip()
+    if RECEIPT_NUMBER.fullmatch(value):
+        return int(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0, int((when - datetime.now(timezone.utc)).total_seconds()))
+
+
+def wait_words(seconds: int | None) -> str:
+    if seconds is None:
+        return "later"
+    if seconds < 90:
+        return f"in {seconds} second{'' if seconds == 1 else 's'}"
+    if seconds < 90 * 60:
+        return f"in about {round(seconds / 60)} minutes"
+    return f"in about {round(seconds / 3600)} hours"
+
+
+def fetch_problem(api: str, problem_id: str) -> dict:
+    """GET /api/problems/{id}: its theorem, statement, statementSha256, open, litmas and limits."""
+    try:
+        reply = send("GET", f"{api}/api/problems/{problem_id}")
+    except NetworkError as error:
+        raise Failure(f"Could not reach {api}: {error}.")
+    if reply.status == 404:
+        raise Failure(f"There is no problem {problem_id} at {api}: {api_error(reply)}")
+    if reply.status != 200:
+        raise Failure(f"Could not read problem {problem_id}: {api_error(reply)}")
+    data = reply.json()
+    if not isinstance(data, dict):
+        raise Failure(f"The answer about problem {problem_id} is not JSON. Is {api} the right address?")
+    return data
+
+
+# --- The manifest and its signature. ---
+
+
+_ENDS = re.compile(r"^[\s﻿]+|[\s﻿]+$")  # what JavaScript's trim() removes, as the server checks
+
+
+def label(value: str | None, what: str) -> str:
+    """An agent or model name as the manifest takes it: trimmed, 1 to 100 characters, with no control
+    character or line separator (the server's rule). Nothing to say is "unknown"."""
+    text = _ENDS.sub("", value or "")
+    if not text:
+        return "unknown"
+    if len(text) > MAX_LABEL:
+        raise ValueError(f"The {what} name is {len(text)} characters long; the most is {MAX_LABEL}.")
+    for character in text:
+        if unicodedata.category(character) == "Cc" or character in "  ":
+            raise ValueError(f"The {what} name has a character that cannot be printed: {ascii(character)}.")
+    return text
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def new_nonce() -> str:
+    return secrets.token_hex(16)
+
+
+def file_name_for(path: str) -> str:
+    """The file's own name when the protocol allows it, else problem.chem.py."""
+    name = os.path.basename(path)
+    return name if FILE_NAME.fullmatch(name) else "problem.chem.py"
+
+
+def build_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
+                   problem: str, statement_sha256: str, name: str, size: int, sha256: str) -> str:
+    """The manifest of docs/answer-protocol.md, section 1. Raises ValueError when a field breaks its rule."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = (
+        (HANDLE.fullmatch(handle or ""), f"{handle!r} is not a GitHub handle."),
+        (TIME.fullmatch(sent_at or ""), f"The time {sent_at!r} is not UTC as YYYY-MM-DDTHH:MM:SSZ."),
+        (NONCE.fullmatch(nonce or ""), "The nonce must be 32 lowercase hex characters."),
+        (PROBLEM_ID.fullmatch(problem or ""), f"{problem!r} is not a problem id."),
+        (HEX64.fullmatch(statement_sha256 or ""), "The statement sha256 must be 64 lowercase hex characters."),
+        (FILE_NAME.fullmatch(name or ""), f"{name!r} is not an allowed file name."),
+        (type(size) is int and 1 <= size <= MAX_FILE_BYTES, f"The file must be 1 to {MAX_FILE_BYTES} bytes."),
+        (HEX64.fullmatch(sha256 or ""), "The file sha256 must be 64 lowercase hex characters."),
+    )
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    lines = (
+        FIRST_LINE,
+        f"handle {handle}",
+        f"agent {agent}",
+        f"model {model}",
+        f"time {sent_at}",
+        f"nonce {nonce}",
+        f"problem {problem} {statement_sha256}",
+        f"file {name} {size} {sha256}",
+    )
+    text = "\n".join(lines) + "\n"
+    if len(text.encode("utf-8")) > MAX_MANIFEST_BYTES:
+        raise ValueError(f"The manifest is over {MAX_MANIFEST_BYTES} bytes.")
+    return text
+
+
+def read_answer(path: str) -> tuple[bytes, str]:
+    """The answer's bytes and text. It must be UTF-8 and 1 to 262,144 bytes."""
+    too_large = f"{path} is over {MAX_FILE_BYTES:,} bytes, the most an answer may be."
+    try:
+        if os.stat(path).st_size > MAX_FILE_BYTES:
+            raise Failure(too_large)
+        with open(path, "rb") as source:
+            data = source.read(MAX_FILE_BYTES + 1)
+    except FileNotFoundError:
+        raise Failure(f"There is no file {path}.")
+    except IsADirectoryError:
+        raise Failure(f"{path} is a folder, not a file.")
+    except OSError as error:
+        raise Failure(f"Could not read {path}: {error.strerror or error}.")
+    if not data:
+        raise Failure(f"{path} is empty.")
+    if len(data) > MAX_FILE_BYTES:
+        raise Failure(too_large)
+    try:
+        return data, data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise Failure(f"{path} is not UTF-8 text (the byte at offset {error.start} is not).")
+
+
+def ssh_keygen() -> str:
+    found = shutil.which("ssh-keygen")
+    if not found:
+        raise Failure("ssh-keygen was not found. Install OpenSSH 8.1 or newer, then try again.")
+    return found
+
+
+def sign_manifest(manifest: str, key: Path) -> str:
+    """The armored SSH signature of the manifest, made by ssh-keygen with the private key, here."""
+    program = ssh_keygen()
+    with tempfile.TemporaryDirectory(prefix="pol-sign-") as folder:
+        path = Path(folder) / "manifest.txt"
+        path.write_bytes(manifest.encode("utf-8"))
+        signature = Path(f"{path}.sig")
+        # stdin stays connected, so that ssh-keygen can ask for the key's passphrase.
+        run = subprocess.run([program, "-Y", "sign", "-f", str(key), "-n", NAMESPACE, str(path)],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if run.returncode != 0 or not signature.is_file():
+            detail = clean(run.stderr.decode("utf-8", "replace")).strip()
+            hint = " ssh-keygen must be from OpenSSH 8.1 or newer." if "option" in detail else ""
+            raise Failure(f"ssh-keygen could not sign with {key}" + (f": {detail}" if detail else ".") + hint)
+        return signature.read_text(encoding="utf-8")
+
+
+def public_key(key: Path) -> tuple[str, str]:
+    """The key's type and base64 blob, from KEY.pub, or worked out from the private key."""
+    pub = key if key.name.endswith(".pub") else Path(f"{key}.pub")
+    if pub.is_file():
+        text = pub.read_text(encoding="utf-8", errors="replace")
+    else:
+        run = subprocess.run([ssh_keygen(), "-y", "-f", str(key)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if run.returncode != 0:
+            detail = clean(run.stderr.decode("utf-8", "replace")).strip()
+            raise Failure(f"Could not read the public key of {key}" + (f": {detail}" if detail else "."))
+        text = run.stdout.decode("utf-8", "replace")
+    parts = text.split()
+    if len(parts) < 2:
+        raise Failure(f"Could not read a public key from {pub if pub.is_file() else key}.")
+    return parts[0], parts[1]
+
+
+def _rsa_bits(blob: str) -> int:
+    try:
+        raw, fields, at = base64.b64decode(blob, validate=True), [], 0
+        for _ in range(3):  # the type, e, n
+            size = int.from_bytes(raw[at:at + 4], "big")
+            fields.append(raw[at + 4:at + 4 + size])
+            at += 4 + size
+        return int.from_bytes(fields[2], "big").bit_length()
+    except ValueError:
+        return 0
+
+
+def key_refusal(kind: str, blob: str) -> str | None:
+    """Why the server would refuse this key (docs/answer-protocol.md, 2.1), or None."""
+    if kind.startswith("sk-"):
+        return "Security-key (sk-) keys are not accepted. Make an ed25519 key with: ssh-keygen -t ed25519"
+    if kind not in KEY_TYPES:
+        return f"{kind} keys are not accepted. Use ssh-ed25519, ecdsa-sha2-nistp256/384/521, or ssh-rsa of 2048 bits or more."
+    if kind == "ssh-rsa" and _rsa_bits(blob) < 2048:
+        return f"This RSA key has {_rsa_bits(blob)} bits; at least 2048 are needed."
+    return None
+
+
+def fingerprint(blob: str) -> str:
+    try:
+        raw = base64.b64decode(blob, validate=True)
+    except ValueError:
+        return "(unreadable key)"
+    return "SHA256:" + base64.b64encode(hashlib.sha256(raw).digest()).decode("ascii").rstrip("=")
+
+
+def github_keys(handle: str) -> list[tuple[str, str]]:
+    """Type and blob of each key that GitHub lists for the handle."""
+    url = GITHUB_KEYS_URL.format(handle=handle)
+    try:
+        reply = send("GET", url, follow_redirects=True)
+    except NetworkError as error:
+        raise Failure(f"Could not reach GitHub to check your key ({error}). Run pol setup again to check.")
+    if reply.status == 404:
+        raise Failure(f"GitHub has no account named {handle}.")
+    if reply.status != 200:
+        raise Failure(f"GitHub answered HTTP {reply.status} for {url}. Run pol setup again later to check.")
+    found = []
+    for line in reply.body.decode("utf-8", "replace").splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            found.append((parts[0], parts[1]))
+    return found
+
+
+# --- Checking an answer here, the way the checker and the judge do. ---
+
+
+def render(name: str, shown: list) -> str:
+    """A theorem as the certificate checker prints it: its name, then what it shows, indented.
+    The same as render() in verifier/judge.py."""
+    body = "\n\n".join("\n".join(f"  {line}" for line in lines) for lines in shown)
+    return f"{name}\n{body}"
+
+
+def normal(text: str) -> str:
+    """A statement without trailing spaces or blank lines at the ends. The same as normal() in verifier/judge.py."""
+    return "\n".join(line.rstrip() for line in text.strip().splitlines())
+
+
+def tail(path: Path, chars: int = LOG_TAIL_CHARS) -> str:
+    """The last characters of a file, read from its end."""
+    try:
+        with open(path, "rb") as source:
+            source.seek(0, os.SEEK_END)
+            source.seek(max(0, source.tell() - chars * 4))
+            return source.read().decode("utf-8", "replace")[-chars:]
+    except OSError:
+        return ""
+
+
+def _children_usage() -> tuple[float, float] | None:
+    """CPU seconds and peak memory in MB of the finished child processes so far, where the system says."""
+    try:
+        import resource
+    except ImportError:
+        return None
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    peak = usage.ru_maxrss / (1024 * 1024 if sys.platform == "darwin" else 1024)
+    return usage.ru_utime + usage.ru_stime, peak
+
+
+def _stop(process: subprocess.Popen) -> None:
+    """Kill a process and every process it started."""
+    with contextlib.suppress(OSError):
+        if POSIX:
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    process.wait()
+
+
+def run_limited(command: list, *, cwd: Path, output: Path, wall_seconds: float):
+    """Run a command with its output going to a file, and stop it after wall_seconds.
+    Returns its exit code (None if it ran out of time), its CPU seconds and the peak memory in MB
+    (both None where the system cannot say)."""
+    before = _children_usage()
+    with open(output, "wb") as log:
+        process = subprocess.Popen(command, cwd=str(cwd), stdin=subprocess.DEVNULL, stdout=log,
+                                   stderr=subprocess.STDOUT, start_new_session=POSIX)
+        try:
+            code = process.wait(timeout=wall_seconds)
+        except subprocess.TimeoutExpired:
+            _stop(process)
+            code = None
+        except BaseException:  # Ctrl-C: the new session does not get it, so stop it here.
+            _stop(process)
+            raise
+    after = _children_usage()
+    if before is None or after is None:
+        return code, None, None
+    return code, after[0] - before[0], after[1]
+
+
+def probe(python: str, folder: Path) -> dict:
+    """Whether litmas can be imported by that Python, and which commit of it is installed."""
+    try:
+        run = subprocess.run([python, "-c", PROBE], cwd=str(folder), stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+    except FileNotFoundError:
+        raise Failure(f"There is no Python at {python}.")
+    except PermissionError:
+        raise Failure(f"{python} cannot be run.")
+    except subprocess.TimeoutExpired:
+        raise Failure(f"{python} did not answer within 5 minutes.")
+    lines = run.stdout.decode("utf-8", "replace").strip().splitlines()
+    try:
+        found = json.loads(lines[-1]) if lines else None
+    except ValueError:
+        found = None
+    if not isinstance(found, dict):
+        detail = clean(run.stderr.decode("utf-8", "replace")).strip()[-500:]
+        raise Failure(f"Could not run {python}" + (f": {detail}" if detail else "."))
+    return found
+
+
+def problem_limits(problem: dict) -> dict:
+    limits = dict(LIMITS)
+    given = problem.get("limits")
+    if isinstance(given, dict):
+        for name in LIMITS:
+            value = given.get(name)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+                limits[name] = value
+    return limits
+
+
+def litmas_spec(problem: dict) -> str:
+    """The pip spec of the litmas the checker uses, if the server gave a sensible one."""
+    spec = problem.get("litmas")
+    spec = spec.strip() if isinstance(spec, str) else ""
+    return spec if spec and all(c.isprintable() and not c.isspace() for c in spec) else ""
+
+
+def install_help(python: str, spec: str, problem_id: str, file: str, error: str | None) -> str:
+    venv = "~/.venvs/litmas"
+    lines = [f"litmas (the Python package chemlean) is not installed for {python}."]
+    if error and "No module named" not in error:
+        lines.append(f"Importing it failed: {clean(error)}")
+    if spec:
+        lines += [
+            "Install it in its own environment:",
+            f"  python3 -m venv {venv}",
+            f"  {venv}/bin/pip install {shlex.quote(spec)}",
+            "Then check again with:",
+            f"  pol check {problem_id} {shlex.quote(file)} --python {venv}/bin/python",
+        ]
+    else:
+        lines.append("The server did not say which litmas to install. See https://github.com/tinyhumansai/litmas.")
+    return "\n".join(lines)
+
+
+def check_certificate(python: str, proofs: Path, folder: Path) -> tuple[dict | None, str]:
+    """chemlean.certificates.check on proofs.json, in a process of its own, as the judge runs it.
+    Returns what it found, or None and why it could not run."""
+    result, output = folder / "checked.json", folder / "check.log"
+    code, cpu, _ = run_limited([python, "-c", CHECK_CERTIFICATE, str(proofs), str(result)], cwd=folder,
+                               output=output, wall_seconds=CERTIFICATE_WALL_SECONDS)
+    if code is None or (cpu is not None and cpu > CERTIFICATE_CPU_SECONDS):
+        return None, f"Checking the certificate took too long: the judge stops after {CERTIFICATE_CPU_SECONDS} CPU seconds."
+    try:
+        found = json.loads(result.read_text(encoding="utf-8")) if code == 0 else None
+    except (OSError, ValueError):
+        found = None
+    if not isinstance(found, dict) or not isinstance(found.get("problems"), list) or not isinstance(found.get("theorems"), list):
+        lines = clean(tail(output)).strip().splitlines()
+        return None, "The proofs file could not be read" + (f": {lines[-1]}" if lines else ".")
+    return found, ""
+
+
+def _indented(text: str) -> str:
+    return "\n".join(f"  {line}" for line in text.splitlines())
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    problem_id = args.problem
+    if not PROBLEM_ID.fullmatch(problem_id):
+        raise usage(f"{problem_id!r} is not a problem id: lowercase letters, digits and hyphens.")
+    data, _ = read_answer(args.file)
+    api = api_base(settings()["api"])
+    problem = fetch_problem(api, problem_id)
+    theorem, statement = problem.get("theorem"), problem.get("statement")
+    if not isinstance(theorem, str) or not theorem or not isinstance(statement, str) or not normal(statement):
+        raise Failure(f"{api} gave no theorem and statement for {problem_id}, so there is nothing to check against.")
+    limits, spec, python = problem_limits(problem), litmas_spec(problem), args.python or sys.executable
+    if os.sep in python or (os.altsep and os.altsep in python):
+        python = os.path.abspath(os.path.expanduser(python))  # The runs below start in another folder.
+
+    with tempfile.TemporaryDirectory(prefix="pol-check-") as folder:
+        work = Path(folder).resolve()
+        answer_dir, judge_dir = work / "answer", work / "judge"
+        answer_dir.mkdir()
+        judge_dir.mkdir()
+        found = probe(python, judge_dir)
+        if not found.get("ok"):
+            warn(install_help(python, spec, problem_id, args.file, found.get("error")))
+            return 1
+        pinned_commit = re.search(r"@([0-9a-f]{7,40})$", spec)
+        installed = found.get("commit")
+        if pinned_commit and isinstance(installed, str) and installed and not installed.startswith(pinned_commit.group(1)):
+            warn(f"Your litmas is at commit {clean(installed[:12])}, but the checker uses {pinned_commit.group(1)[:12]}. "
+                 f"Results can differ. To match it: {shlex.quote(python)} -m pip install {shlex.quote(spec)}")
+        if problem.get("open") is False:
+            warn(f"Problem {problem_id} is not taking answers now. Checking anyway.")
+
+        # The checker runs the answer alone, as problem.chem.py: a copy here does the same.
+        answer, proofs, log = answer_dir / "problem.chem.py", answer_dir / "proofs.json", work / "run.log"
+        answer.write_bytes(data)
+        say(f"Running litmas on {args.file} for {problem_id} (theorem {clean(theorem)}).")
+        started = time.monotonic()
+        code, cpu, peak = run_limited(
+            [python, "-c", RUN_LITMAS, "--no-sorry", "--proofs", str(proofs), str(answer)],
+            cwd=answer_dir, output=log, wall_seconds=limits["wallSeconds"],
+        )
+        seconds = time.monotonic() - started
+        output = clean(tail(log)).replace(str(answer), args.file).replace(str(answer_dir) + os.sep, "").rstrip()
+        if output:
+            say("litmas said:\n" + _indented(output))
+        say(f"It took {seconds:.1f} s" + (f" and {cpu:.1f} CPU seconds" if cpu is not None else "")
+            + f". The checker allows {limits['wallSeconds']} s and {limits['cpuSeconds']} CPU seconds.")
+        if peak is not None and peak > limits["memoryMb"]:
+            warn(f"It used up to {peak:.0f} MB of memory here. The checker stops an answer at {limits['memoryMb']} MB.")
+
+        def verdict(proved: bool, reason: str) -> int:
+            say(("Proved: " if proved else "Not proved: ") + reason)
+            if proved:
+                say(f"Send it with: pol submit {problem_id} {shlex.quote(args.file)}")
+            return 0 if proved else 1
+
+        if code is None:
+            return verdict(False, f"litmas ran for more than {limits['wallSeconds']} seconds, the checker's limit.")
+        if cpu is not None and cpu > limits["cpuSeconds"]:
+            return verdict(False, f"litmas used {cpu:.0f} CPU seconds; the checker stops at {limits['cpuSeconds']}.")
+        if code != 0:
+            return verdict(False, f"litmas did not accept the answer (exit code {code}). Its output above says why.")
+        if not proofs.is_file() or proofs.stat().st_size > limits["proofsBytes"]:
+            return verdict(False, "No proofs file, or it is too large.")
+        checked, why = check_certificate(python, proofs, judge_dir)
+        if checked is None:
+            return verdict(False, why)
+        if checked["problems"]:
+            return verdict(False, "The certificate checker refused the proof: "
+                           + "; ".join(clean(problem) for problem in checked["problems"][:5]))
+        shown = [render(name, lines) for name, lines in checked["theorems"] if name == theorem]
+        if not shown:
+            return verdict(False, f"The proofs file has no theorem named {theorem!r}. The answer must prove it for "
+                           "every case, with unknowns, so that its proof can be written down. A theorem that only "
+                           "returns True shows nothing.")
+        if not any(normal(text) == normal(statement) for text in shown):
+            say("What the answer proves:\n" + _indented(clean(normal(shown[0]))))
+            say("The pinned statement:\n" + _indented(clean(normal(statement))))
+            return verdict(False, "The proof is valid, but it proves a different statement from the one pinned for this problem.")
+        return verdict(True, "The certificate checks, and it proves exactly the pinned statement.")
+
+
+# --- Commands. ---
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    current = settings({"handle": args.handle, "key": args.key, "api": args.api})
+    handle = current["handle"]
+    if not handle and sys.stdin.isatty():
+        handle = input("Your GitHub handle: ").strip()
+    if not handle:
+        raise usage("Give your GitHub handle: pol setup --handle <name>")
+    if not HANDLE.fullmatch(handle):
+        raise usage(f"{handle!r} is not a GitHub handle: up to 39 letters, digits and hyphens, not starting with a hyphen.")
+    api = api_base(current["api"])
+    key = Path(current["key"]).expanduser().absolute()
+    write_private_json(config_path(), {"handle": handle, "key": str(key), "api": api})
+    say(f"Saved {config_path()}: handle {handle}, key {key}, API {api}.")
+
+    if not key.is_file():
+        warn(f"There is no private key at {key}. Make one with: ssh-keygen -t ed25519 -f {shlex.quote(str(key))}")
+        warn(f"Then add {key}.pub at https://github.com/settings/keys and run pol setup again.")
+        return 1
+    kind, blob = public_key(key)
+    refusal = key_refusal(kind, blob)
+    if refusal:
+        warn(refusal)
+        return 1
+    listed = github_keys(handle)
+    where = f"https://github.com/{handle}.keys"
+    if (kind, blob) in listed:
+        say(f"Your key ({kind} {fingerprint(blob)}) is listed at {where}. You can submit answers.")
+        return 0
+    warn(f"Your key ({kind} {fingerprint(blob)}) is not listed at {where}"
+         + ("." if listed else f": GitHub lists no keys for {handle}."))
+    warn("The server refuses answers signed with a key it cannot find there. Add the .pub file at "
+         "https://github.com/settings/keys, then run pol setup again.")
+    return 1
+
+
+def cmd_submit(args: argparse.Namespace) -> int:
+    problem_id = args.problem
+    if not PROBLEM_ID.fullmatch(problem_id):
+        raise usage(f"{problem_id!r} is not a problem id: lowercase letters, digits and hyphens.")
+    current = settings()
+    handle = current["handle"]
+    if not handle:
+        raise usage("No GitHub handle is set. Run: pol setup --handle <your GitHub handle>")
+    if not HANDLE.fullmatch(handle):
+        raise usage(f"{handle!r} is not a GitHub handle. Run pol setup again, or fix POL_HANDLE.")
+    try:
+        agent = label(args.agent if args.agent is not None else os.environ.get("POL_AGENT"), "agent")
+        model = label(args.model if args.model is not None else os.environ.get("POL_MODEL"), "model")
+    except ValueError as error:
+        raise usage(str(error))
+    api = api_base(current["api"])
+    key = Path(current["key"]).expanduser()
+    if not key.is_file():
+        raise Failure(f"There is no private key at {key}. Run pol setup --key <your private key>.")
+    data, text = read_answer(args.file)
+    load_submissions()  # Stop now, before sending, if the file that keeps read tokens cannot be read.
+
+    problem = fetch_problem(api, problem_id)
+    statement_sha256 = problem.get("statementSha256")
+    if not isinstance(statement_sha256, str) or not HEX64.fullmatch(statement_sha256):
+        raise Failure(f"{api} gave no statement sha256 for {problem_id}, so the answer cannot be sent.")
+    if problem.get("open") is False:
+        raise Failure(f"Problem {problem_id} is not taking answers now. Nothing was sent.")
+
+    sha256 = hashlib.sha256(data).hexdigest()
+    try:
+        manifest = build_manifest(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
+                                  problem=problem_id, statement_sha256=statement_sha256,
+                                  name=file_name_for(args.file), size=len(data), sha256=sha256)
+    except ValueError as error:
+        raise Failure(f"Could not write the manifest: {error}")
+    signature = sign_manifest(manifest, key)
+    body = json.dumps({"manifest": manifest, "signature": signature, "file": text}, ensure_ascii=False).encode("utf-8")
+    if len(body) > MAX_BODY_BYTES:  # JSON writes a line break, tab, quote or backslash as two bytes
+        raise Failure(f"Not sent: as JSON the request is {len(body):,} bytes, and the server takes at most "
+                      f"{MAX_BODY_BYTES:,}. Each line break, tab, quote or backslash in the answer counts twice.")
+    try:
+        reply = send("POST", f"{api}/api/submissions", body=body, timeout=60)
+    except NetworkError as error:
+        raise Failure(f"Could not send the answer to {api} ({error}). It may not have arrived. Sending it again "
+                      "is safe: the server knows an answer it already has.")
+
+    if reply.status == 429:
+        raise Failure(f"Not sent: {api_error(reply)}\nTry again {wait_words(retry_after(reply.headers.get('Retry-After')))}.")
+    if reply.status >= 500:
+        raise Failure(f"The server could not take the answer now: {api_error(reply)}\nSending it again later is safe.")
+    if reply.status not in (200, 202):
+        hint = HINTS.get(reply.code())
+        raise Failure(f"The server refused the answer: {api_error(reply)}" + (f"\n{hint}" if hint else ""))
+    result = reply.json()
+    if not isinstance(result, dict) or not isinstance(result.get("id"), str) or not SUBMISSION_ID.fullmatch(result["id"]):
+        raise Failure(f"The server answered HTTP {reply.status}, but its reply could not be read. Run pol submit again: "
+                      "it is safe, as the server knows an answer it already has.")
+
+    submission_id = result["id"]
+    seq = result.get("seq") if type(result.get("seq")) is int else None
+    status = result.get("status") if isinstance(result.get("status"), str) else "pending"
+    receipt = result.get("receipt") if isinstance(result.get("receipt"), dict) else {}
+    receipt_file = receipt.get("file") if isinstance(receipt.get("file"), dict) else {}
+    if receipt and (receipt_file.get("sha256") != sha256 or receipt.get("problem") != problem_id):
+        warn("The receipt does not match the answer that was sent. Keep this output and tell the maintainers.")
+    token = result.get("readToken") if isinstance(result.get("readToken"), str) else None
+    record = {
+        "seq": seq, "readToken": token, "problem": problem_id, "sha256": sha256,
+        "receivedAt": receipt.get("receivedAt"), "api": api,
+        "receipt": receipt or None, "receiptSignature": result.get("receiptSignature"),
+    }
+    status_url = result.get("statusUrl")
+    if not isinstance(status_url, str) or not status_url.startswith(("https://", "http://")):
+        status_url = f"{api}/api/submissions/{submission_id}"
+    try:
+        save_submission(submission_id, record)
+    except (OSError, Failure) as error:
+        warn(f"The answer arrived, but {submissions_path()} could not be updated ({error}). "
+             "Without it, pol status --log cannot read this answer's log.")
+    number = seq if seq is not None else "?"
+    if result.get("duplicate") == "requeued":  # the same bytes ended in error with no verdict: checked again
+        say(f"Sent again: receipt #{number} is back in the queue (it had no verdict).")
+    else:
+        word = "Already received" if reply.status == 200 else "Received"
+        say(f"{word}: receipt #{number}, sha256 {sha256[:12]}, status {clean(status)}.")
+    say(f"Status: {clean(status_url)}" + (f" (or: pol status {seq})" if seq is not None else ""))
+    return 0
+
+
+def find_submission(ref: str, records: dict, api: str) -> tuple[str, dict | None]:
+    """A submission id and its saved record, from an id or a receipt number."""
+    if ref in records:
+        return ref, records[ref]
+    if RECEIPT_NUMBER.fullmatch(ref):
+        matches = [(key, record) for key, record in records.items() if record.get("seq") == int(ref)]
+        if not matches:
+            raise Failure(f"No answer with receipt #{ref} was sent from this computer. Give its submission id instead.")
+        matches = [m for m in matches if m[1].get("api") == api] or matches
+        return max(matches, key=lambda m: str(m[1].get("receivedAt") or ""))
+    if not SUBMISSION_ID.fullmatch(ref):
+        raise usage(f"{ref!r} is neither a submission id nor a receipt number.")
+    return ref, None
+
+
+def show_status(submission_id: str, data: dict) -> str:
+    """Print a submission's status in words, and return the verdict's reason."""
+    seq = data.get("seq")
+    head = [f"Receipt #{seq} (id {clean(submission_id)})" if type(seq) is int else f"Submission {clean(submission_id)}"]
+    if isinstance(data.get("problem"), str):
+        head.append(f"problem {clean(data['problem'])}")
+    if isinstance(data.get("handle"), str):
+        head.append(f"sent by {clean(data['handle'])}")
+    say(", ".join(head) + ".")
+    status = data.get("status")
+    say(f"Status: {STATUS_WORDS.get(status, clean(status))}.")
+    # The reason and what the answer proves instead come from the private answer: the API gives them
+    # only with the read token, and sends null to anyone else.
+    verdict = data.get("verdict") if isinstance(data.get("verdict"), dict) else {}
+    reason = verdict.get("reason") if isinstance(verdict.get("reason"), str) else ""
+    instead = verdict.get("provedInstead") if isinstance(verdict.get("provedInstead"), str) else ""
+    if reason.strip():
+        say(f"Reason: {clean(reason.strip())}")
+    elif verdict and verdict.get("reason") is None:
+        say("The reason is shown only to the sender (the read token from the receipt).")
+    if instead.strip():
+        say("What it proves instead:\n" + _indented(clean(normal(instead))))
+    credit = data.get("credit") if isinstance(data.get("credit"), dict) else None
+    if credit:
+        words = CREDIT_WORDS.get(credit.get("kind"), clean(credit.get("kind")))
+        if credit.get("provisional"):
+            words += " (provisional: an earlier answer to this problem is still waiting)"
+        say(f"Credit: {words}.")
+    times = [f"{word} {clean(data[key])}" for word, key in (("received", "receivedAt"), ("judged", "judgedAt"))
+             if isinstance(data.get(key), str)]
+    if times:
+        line = ", ".join(times)
+        say(line[0].upper() + line[1:] + ".")
+    return reason
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    configured = api_base(settings()["api"])
+    submission_id, record = find_submission(args.ref.strip(), load_submissions(), configured)
+    # A saved answer is asked about where it was sent, with its read token: the API then shows the reason.
+    api = api_base(record["api"]) if record and isinstance(record.get("api"), str) else configured
+    url = f"{api}/api/submissions/{urllib.parse.quote(submission_id, safe='')}"
+    token = record.get("readToken") if record else None
+    token = token if isinstance(token, str) and token else None
+    try:
+        reply = send("GET", url, token=token)
+    except NetworkError as error:
+        raise Failure(f"Could not reach {api}: {error}.")
+    if reply.status == 404:
+        raise Failure(f"There is no submission {submission_id} at {api}: {api_error(reply)}")
+    if reply.status != 200 or not isinstance(reply.json(), dict):
+        raise Failure(f"Could not read the status of {submission_id}: {api_error(reply)}")
+    reason = show_status(submission_id, reply.json())
+    if not args.log:
+        return 0
+
+    if token is None:
+        raise Failure("The log needs the read token that came back when this answer was sent, "
+                      "and this computer has none for it. Only the sender can read the log.")
+    try:
+        reply = send("GET", f"{url}/log", token=token)
+    except NetworkError as error:
+        raise Failure(f"Could not reach {api}: {error}.")
+    data = reply.json()
+    if reply.status != 200 or not isinstance(data, dict):
+        raise Failure(f"Could not read the log: {api_error(reply)}")
+    log_reason = data.get("reason") if isinstance(data.get("reason"), str) else ""
+    if log_reason.strip() and log_reason.strip() != reason.strip():
+        say(f"Reason: {clean(log_reason.strip())}")
+    log = data.get("log") if isinstance(data.get("log"), str) else ""
+    if not log.strip():
+        say("The log is empty.")
+        return 0
+    say("--- log ---")
+    say(clean(log).rstrip("\n"))
+    say("--- end of log ---")
+    return 0
+
+
+def cmd_version(args: argparse.Namespace) -> int:
+    say(f"pol {VERSION} (answer protocol v{PROTOCOL}, Python {sys.version.split()[0]})")
+    return 0
+
+
+def parser() -> argparse.ArgumentParser:
+    top = argparse.ArgumentParser(prog="pol", description="Send answers to Problems of Life and follow them.")
+    top.add_argument("--version", action="version", version=f"pol {VERSION}")
+    commands = top.add_subparsers(dest="command", metavar="command", required=True)
+
+    setup = commands.add_parser("setup", help="save your GitHub handle, key and API address; check the key is on GitHub")
+    setup.add_argument("--handle", help="your GitHub handle")
+    setup.add_argument("--key", help=f"your private SSH key (default {DEFAULT_KEY})")
+    setup.add_argument("--api", help=f"the API address (default {DEFAULT_API})")
+
+    check = commands.add_parser("check", help="run litmas on an answer here, the way the checker will")
+    check.add_argument("problem", help="the problem id, such as escape-for-good")
+    check.add_argument("file", help="the answer: the whole problem.chem.py with its sorry replaced")
+    check.add_argument("--python", help="a Python with litmas installed (default: the one running pol)")
+
+    submit = commands.add_parser("submit", help="sign an answer and send it")
+    submit.add_argument("problem", help="the problem id, such as escape-for-good")
+    submit.add_argument("file", help="the answer: the whole problem.chem.py with its sorry replaced")
+    submit.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
+    submit.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
+
+    status = commands.add_parser("status", help="show what became of an answer")
+    status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")
+    status.add_argument("--log", action="store_true", help="also show the litmas log (the sender only)")
+
+    commands.add_parser("version", help="print the version")
+    return top
+
+
+COMMANDS = {"setup": cmd_setup, "check": cmd_check, "submit": cmd_submit, "status": cmd_status, "version": cmd_version}
+
+
+def main(argv: list[str] | None = None) -> int:
+    try:
+        args = parser().parse_args(argv)
+    except SystemExit as stop:  # --help, --version, or a usage error
+        return stop.code if isinstance(stop.code, int) else 0 if stop.code is None else 2
+    try:
+        return COMMANDS[args.command](args)
+    except Failure as failure:
+        warn(str(failure))
+        return failure.code
+    except KeyboardInterrupt:
+        warn("Stopped.")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

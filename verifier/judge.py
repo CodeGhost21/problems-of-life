@@ -84,6 +84,20 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
         return result
 
     name = meta["theorem"]
+    # The answer wrote proofs.json itself, so its printed text is trusted only if nothing in it could
+    # imitate the pinned statement: plain names, no control characters, and every statement it shows
+    # concludes something. Same rule as batch_judge.py (imported here, since that module imports this one).
+    from batch_judge import distrust
+
+    try:
+        pairs = list(zip(data["theorems"], checked.theorems, strict=True))
+    except (KeyError, TypeError, ValueError):
+        result["reason"] = "The proofs file could not be read: its theorems do not match what the checker found."
+        return result
+    for entry, (theorem, shown) in pairs:
+        if theorem == name and (why := distrust(theorem, data, entry, shown)):
+            result["reason"] = why
+            return result
     found = [render(theorem, shown) for theorem, shown in checked.theorems if theorem == name]
     if not found:
         result["reason"] = (

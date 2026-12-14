@@ -119,6 +119,17 @@ def main() -> None:
                play("proof", tmp, [answer_file, f"problems/{PROBLEM}/statement.txt"]), "failed", "statement.txt")
         expect("unlisted problem", play("proof", tmp, ["problems/not-listed/problem.chem.py"]), "failed", "not listed")
         expect("broken proofs file", play("proof", tmp, [answer_file], proofs="{not json"), "failed", "could not be read")
+        # A certificate the checker takes, but whose one statement concludes nothing: its text is not trusted.
+        theorem = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
+        nothing = json.dumps({
+            "format": 1,
+            "theorems": [{"name": theorem, "file": "answer.chem.py", "shows": [0]}],
+            "statements": [{"rule": "joined", "atoms": [{"name": "R"}, {"name": "v"}],
+                            "rates": [[0, [["1", [[1, 1]]]]]], "links": [], "proofs": [], "always": [],
+                            "goal": [], "given": [], "start": [], "throughout": []}],
+        })
+        expect("a statement that concludes nothing", play("returns_true", tmp, [answer_file], proofs=nothing),
+               "failed", "concludes nothing")
         forged = play("returns_true", tmp, [answer_file])
         forged["results"][0]["log"] = "```\n@everyone"
         from judge import comment  # noqa: E402  (HERE is on sys.path when run as a script)

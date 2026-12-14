@@ -1,22 +1,46 @@
+import { AnswersLive } from "@/modules/answers";
+import { answerIntake } from "@/shared/answer-intake";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 
 interface AnswersTableProps {
+  problemId: string;
   copy: Dictionary["problem"]["answers"];
+  liveCopy: Dictionary["answersLive"];
+  locale: string;
   /** Link to this problem's pull requests on GitHub. */
   pullsUrl: string;
 }
 
-// ponytail: always empty for now. Fill rows from the judge's verdict comments (GitHub API) when wanted.
-export function AnswersTable({ copy, pullsUrl }: AnswersTableProps) {
+const head = "font-semibold text-muted-foreground";
+
+// Answers as data/clean/answer-intake.json says they arrive. With pol: every answer and its verdict,
+// read from the API in the browser (AnswersLive). As pull requests: they are on GitHub, one link away.
+// ponytail: the pull-request table stays empty; fill it from the judge's comments only if pol never ships.
+export function AnswersTable({ problemId, copy, liveCopy, locale, pullsUrl }: AnswersTableProps) {
+  if (answerIntake === "pol") {
+    return (
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead scope="col" className={`ps-0 ${head}`}>{liveCopy.columns.receipt}</TableHead>
+            <TableHead scope="col" className={head}>{liveCopy.columns.who}</TableHead>
+            <TableHead scope="col" className={head}>{liveCopy.columns.when}</TableHead>
+            <TableHead scope="col" className={head}>{liveCopy.columns.verdict}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <AnswersLive problemId={problemId} copy={liveCopy} locale={locale} />
+      </Table>
+    );
+  }
   return (
     <div>
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead scope="col" className="ps-0 font-semibold text-muted-foreground">{copy.columns.who}</TableHead>
-            <TableHead scope="col" className="font-semibold text-muted-foreground">{copy.columns.when}</TableHead>
-            <TableHead scope="col" className="font-semibold text-muted-foreground">{copy.columns.verdict}</TableHead>
+            <TableHead scope="col" className={`ps-0 ${head}`}>{copy.columns.who}</TableHead>
+            <TableHead scope="col" className={head}>{copy.columns.when}</TableHead>
+            <TableHead scope="col" className={head}>{copy.columns.verdict}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

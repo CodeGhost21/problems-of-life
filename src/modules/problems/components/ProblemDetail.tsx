@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { polCommands } from "@/modules/answers";
+import { answerIntake } from "@/shared/answer-intake";
 import { Alert, AlertDescription, Badge, Command, LitmusStrip, StatusBadge } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -9,7 +11,7 @@ import { AnswersTable } from "./AnswersTable";
 
 interface ProblemDetailProps {
   problem: Problem;
-  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join">;
+  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive">;
   locale: Locale;
 }
 
@@ -81,7 +83,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </Section>
 
           <Section title={copy.answers.title}>
-            <AnswersTable copy={copy.answers} pullsUrl={pullsUrl} />
+            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} locale={locale} pullsUrl={pullsUrl} />
           </Section>
         </div>
 
@@ -100,6 +102,12 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               ),
             )}
           </ol>
+          {answerIntake === "pol" && problem.status === "open" && (
+            <div className="mt-5">
+              <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
+              <Command command={polCommands(problem.id).submit} labels={labels} />
+            </div>
+          )}
           <ul className="mt-6 space-y-2 text-sm">
             <li><Link href={`/${locale}/join`} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
             <li><a href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>

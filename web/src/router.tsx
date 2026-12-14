@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, useParams } from "react-router";
 import { negotiateLocale } from "@/shared/i18n";
 import ErrorPage from "./routes/ErrorPage";
 import GlobalNotFound from "./routes/GlobalNotFound";
@@ -14,8 +14,15 @@ function RootRedirect() {
   return <Navigate to={`/${negotiateLocale(navigator.languages)}`} replace />;
 }
 
+/** "/u/<handle>", the short link printed on share cards, goes to the profile in the browser's language. */
+function ProfileRedirect() {
+  const { handle = "" } = useParams();
+  return <Navigate to={`/${negotiateLocale(navigator.languages)}/u/${encodeURIComponent(handle)}`} replace />;
+}
+
 export const router = createBrowserRouter([
   { path: "/", element: <RootRedirect /> },
+  { path: "/u/:handle", element: <ProfileRedirect /> },
   {
     path: "/:lang",
     element: <LangLayout />,
@@ -32,6 +39,7 @@ export const router = createBrowserRouter([
           { path: "wallet", ...page(() => import("./routes/WalletPage")) },
           { path: "join", ...page(() => import("./routes/JoinPage")) },
           { path: "leaderboard", ...page(() => import("./routes/LeaderboardPage")) },
+          { path: "u/:handle", ...page(() => import("./routes/ProfilePage")) },
           { path: "prizes", ...page(() => import("./routes/PrizesPage")) },
           { path: "research", ...page(() => import("./routes/ResearchPage")) },
           { path: "login", ...page(() => import("./routes/LoginPage")) },

@@ -7,6 +7,7 @@ import { collections, type Receipt, type SubmissionDoc } from "@/shared/server/d
 import { inTransaction } from "@/shared/server/db/client";
 import { isDuplicateKey, nextCounter, withLeaseWaiting } from "@/shared/server/db/coordination";
 import { readTokenFor, sha256Hex, signReceipt } from "@/shared/server/crypto/receipts";
+import { answerIntake, takesPolAnswers } from "@/shared/answer-intake";
 import { env } from "@/shared/server/env";
 import { ApiError } from "@/shared/server/http";
 import { log } from "@/shared/server/log";
@@ -120,6 +121,13 @@ export async function submitAnswer(raw: unknown): Promise<{ status: 200 | 202; b
   if (!problem) throw new ApiError(404, "unknown_problem", `There is no problem "${manifest.problem}".`);
   if (manifest.statementSha256 !== problem.statementSha256) {
     throw new ApiError(409, "statement_changed", "The problem's statement has changed since you fetched it. Fetch it again, check your answer, and sign again.");
+  }
+  if (!takesPolAnswers(problem.kind, answerIntake)) {
+    throw new ApiError(
+      409,
+      "send_as_pull_request",
+      "Until pol goes live, answers to this problem are sent as pull requests (see the guide on the site). pol takes answers to pipeline tests only for now.",
+    );
   }
   if (problem.kind === "problem" && (!problem.openInRepo || (await problemSolved(problem.id)))) {
     throw new ApiError(409, "problem_solved", "This problem is already proved. Pick another one.");

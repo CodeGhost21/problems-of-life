@@ -3,8 +3,11 @@ import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { WorkflowIdentity } from "@/shared/server/auth/oidc";
+
+// These tests send pol answers to real problems too: run them as the API runs once pol is live.
+vi.mock("@/shared/answer-intake", async (original) => ({ ...(await original<typeof import("@/shared/answer-intake")>()), answerIntake: "pol" }));
 
 // Drives the answers backend against a real MongoDB replica set and an S3 stand-in:
 //   docker compose -f compose.dev.yaml up -d

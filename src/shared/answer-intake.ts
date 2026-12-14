@@ -8,3 +8,12 @@ import intake from "@data/clean/answer-intake.json";
 export type AnswerIntake = "pull-requests" | "pol";
 
 export const answerIntake: AnswerIntake = intake.via === "pol" ? "pol" : "pull-requests";
+
+/**
+ * Whether pol may take an answer to a problem of this kind. One way in: until the switch says "pol",
+ * real problems take answers only as pull requests, while pipeline tests (which never earn credit) take
+ * pol answers, so pol can be tried end to end before it is announced.
+ */
+export function takesPolAnswers(kind: "problem" | "pipeline-test", intake: AnswerIntake = answerIntake): boolean {
+  return intake === "pol" || kind === "pipeline-test";
+}

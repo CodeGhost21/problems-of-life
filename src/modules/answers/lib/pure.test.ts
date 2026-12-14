@@ -3,6 +3,7 @@ import { computeCredits, type ProofEntry } from "./credits";
 import { parseManifest } from "./manifest";
 import { pickBatch, runsWanted, type Candidate } from "./batches";
 import { normalStatement, statementSha256 } from "./catalog";
+import { takesPolAnswers } from "@/shared/answer-intake";
 
 const HEX64 = "a".repeat(64);
 const manifest = (overrides: Partial<Record<string, string>> = {}) => {
@@ -130,5 +131,14 @@ describe("pickBatch", () => {
   it("skips busy accounts and keeps to the CPU budget", () => {
     const picked = pickBatch([c("a1", 1, 1), c("b1", 2, 2, { cpuSeconds: 1500 }), c("b2", 2, 3, { cpuSeconds: 1500 }), c("d1", 4, 4)], { ...opts, cpuBudget: 2000, busy: new Set([4]) });
     expect(picked.map((p) => p.id)).toEqual(["a1", "b1"]);
+  });
+});
+
+describe("takesPolAnswers", () => {
+  it("takes only pipeline tests until pol goes live, then every problem", () => {
+    expect(takesPolAnswers("pipeline-test", "pull-requests")).toBe(true);
+    expect(takesPolAnswers("problem", "pull-requests")).toBe(false);
+    expect(takesPolAnswers("problem", "pol")).toBe(true);
+    expect(takesPolAnswers("pipeline-test", "pol")).toBe(true);
   });
 });

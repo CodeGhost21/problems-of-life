@@ -46,7 +46,8 @@ def oidc() -> str:
 def post(path: str, body: dict | None = None) -> dict:
     data = json.dumps(body or {}).encode()
     for attempt in range(4):
-        req = urllib.request.Request(f"{API}{path}", data=data, method="POST", headers={"authorization": f"Bearer {oidc()}", "content-type": "application/json"})
+        headers = {"authorization": f"Bearer {oidc()}", "content-type": "application/json", "user-agent": "problems-of-life-ledger"}
+        req = urllib.request.Request(f"{API}{path}", data=data, method="POST", headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)

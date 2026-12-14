@@ -109,7 +109,7 @@ Errors are `{ "error": "<code>", "message": "<plain words>" }`:
 | 401 | `bad_signature`, `unknown_key`, `stale_request` | Signature does not verify; key not on the GitHub account; clock outside 15 minutes |
 | 403 | `blocked` | The account may not send answers |
 | 404 | `unknown_problem` | No such problem |
-| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; an answer sent again while its earlier result is being published |
+| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `send_as_pull_request`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; a real problem before pol goes live (5.4); an answer sent again while its earlier result is being published |
 | 413 | `too_large` | Body over the limit |
 | 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
 | 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
@@ -288,8 +288,9 @@ problem takes no more answers (`problem_solved`).
 `data/clean/answer-intake.json` says how answers arrive: `"pull-requests"` until pol goes live, then
 `"pol"`. Never both, so there is one pipeline and one credit order. With `"pol"`, the site shows only the
 pol guide, and an answer sent as a pull request is not run: `judge-answer.yml` (reading the file on
-`main`) replies with the `pol submit` command for it and closes it. The API does not read the switch, so
-pol can be tried before it is announced.
+`main`) replies with the `pol submit` command for it and closes it. Until the switch says `"pol"`, the
+API takes pol answers to pipeline tests only (a real problem gets 409 `send_as_pull_request`), so pol can
+be tried end to end before it is announced without opening a second way in.
 
 ## 6. The public record
 

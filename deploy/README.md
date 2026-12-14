@@ -42,6 +42,11 @@ docker compose down
 The same app serves `/api/...` (docs/answer-protocol.md). It needs MongoDB, an S3 bucket, a GitHub App
 and a few secrets. Until they are set the site works as before and the API answers 500/503.
 
+**Before the first deploy with this change:** `docker compose version` on the server must be v2.24.0 or
+newer (`env_file` with `required: false`, compose.yaml); an older one cannot read compose.yaml, so every
+deploy would fail. Until `data/clean/answer-intake.json` says `"pol"`, the API takes answers to pipeline
+tests only, so a test of pol never opens a second way in for real problems.
+
 ### 1. MongoDB (compose.yaml, service `mongo`)
 
 A one-node replica set with login, reachable only inside the compose network. Before the first
@@ -92,14 +97,26 @@ when it is rotated: rotate while no batch is running.
 - **Branch `ledger`:** created by `ledger.yml` on its first run. Add a ruleset: no deletion, no force
   push. `ledger.yml` pushes there with the built-in token. Approval needed: this is an automated push
   (AGENTS.md says pushes need a person; team#78 asks for this exception).
-- **Actions settings:** allow GitHub Actions to create the OIDC token (default) and keep "Require
-  approval for first-time contributors" as it is: verify.yml is started by the App, not by pull requests.
+- **Actions settings:** keep "Require approval for first-time contributors" as it is: verify.yml is
+  started by the App, not by pull requests. (OIDC needs no setting: each workflow asks for its token
+  with `id-token: write`.)
+- **Cloudflare:** the API's clients are programs, not browsers (pol, the Actions runners, ledger.yml), and
+  nginx takes traffic only from Cloudflare. Add a WAF custom rule for
+  `starts_with(http.request.uri.path, "/api/")` that skips Browser Integrity Check, Security Level, the
+  managed rules and Super Bot Fight Mode, and turn Bot Fight Mode off (it cannot be skipped per path).
+  Check from any machine: `curl -s https://problemsoflife.xyz/api/health` prints JSON, not a challenge page.
 - **Going live, last step:** once the steps above work end to end, merge an `[infra]` pull request that
   sets `data/clean/answer-intake.json` to `{"via": "pol"}`. The deploy it starts rebuilds the site with
   only the pol guide, and from then `judge-answer.yml` points answer pull requests to pol and closes
   them. Until then answers arrive as pull requests, and pol works for whoever is told the address.
 
 ### 4. `.env.local` (the API's settings, mode 600, next to compose.yaml)
+
+Make the file first (`umask 077; touch .env.local; chmod 600 .env.local`) and put pasted secrets in with an
+editor, not with `echo`, so they stay out of shell history. Keep key files (`.pem`) in a private folder
+outside the app folder (`install -d -m 700 ~/pol-keys`): a deploy deletes unknown files in the app folder
+and would build them into the image. Values with line breaks (the two keys) go on one line with `\n`:
+`printf 'RECEIPT_SIGNING_KEY=%s\n' "$(awk '{printf "%s\\n", $0}' ~/pol-keys/receipt-key.pem)" >> .env.local`.
 
 ```
 MONGODB_URI=mongodb://pol:<MONGO_APP_PASSWORD>@mongo:27017/problems_of_life?replicaSet=rs0&authSource=problems_of_life
@@ -141,8 +158,13 @@ Keep the receipt signing key forever (old receipts are checked with it) and back
   again. To put them all back after an outage, with the same mongosh as above:
   `db.submissions.updateMany({status:"error",purgedAt:null,"ledger.state":{$ne:"reserved"}},{$set:{status:"pending",attempts:0,skips:0,isolate:false,batchId:null,claimedAt:null,queuedAt:new Date(),verdict:null,credit:null,creditDirtyAt:new Date(),"ledger.state":"pending","ledger.fileSeq":null}})`
   (answers whose files were purged after 30 days are left out: only their senders can send them again).
-- **Backups:** a nightly `docker compose exec -T mongo mongodump --archive --gzip -u root -p … --authenticationDatabase admin`
-  to S3 (another bucket or prefix), kept 30 days; test a restore monthly.
+- **Backups:** nightly, to a second bucket (or prefix) with a lifecycle rule keeping 30 days, written by
+  an IAM user that may only `s3:PutObject` there; needs the AWS CLI on the host. Keep the root password
+  out of command lines (`ps` shows them): store it once in a 0600 file in the mongo config volume, from a
+  hidden prompt, `read -rsp 'root password: ' PW; printf 'password: %s\n' "$PW" | docker compose exec -T mongo
+  sh -c 'umask 077; cat > /data/configdb/dump.yaml'; unset PW`, then dump with
+  `docker compose exec -T mongo mongodump --archive --gzip -u root --authenticationDatabase admin --config /data/configdb/dump.yaml | aws s3 cp - s3://<backup-bucket>/mongo/<date>.archive.gz`.
+  Test a restore monthly.
 - **After a restore:** receipt numbers already handed out must never be reused. Before reopening intake,
   raise the counter past both the restored value and the highest receipt in the `ledger` branch, with a
   gap: `db.counters.updateOne({_id:"submission"},{$max:{value:<highest seen + 1000000>}})`.

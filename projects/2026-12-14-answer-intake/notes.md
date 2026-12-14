@@ -16,6 +16,9 @@ Kept as they were, because stored data and deployed clients use them: the JSON f
 judge inputs, `GET /api/problems/{id}`, the `batches` collection). The judge accepts a spec naming
 either `tinyhumansai/litmas` or `tinyhumansai/totum`, so batches claimed before the rename still judge.
 The pull-request status context is now `totum / answer`; no branch rule requires the old one.
+The world map's gaps (`scripts/ingest-totum-world.ts`, `data/clean/totum-world-gaps.json`, regenerated
+at the same commit) keep ids like `litmas-dark-matter`, because those are live page URLs; the raw
+export `data/raw/2026-12-14-litmas-world-map.md` keeps its name, as data/raw/ is never edited.
 Entries below keep the old name.
 
 ## 2026-12-14: first build of the pol flow

@@ -1,4 +1,4 @@
-"""The one check for the judge. Needs litmas installed (pinned commit in .github/workflows).
+"""The one check for the judge. Needs totum installed (pinned commit in .github/workflows).
 
   python verifier/test_judge.py
 

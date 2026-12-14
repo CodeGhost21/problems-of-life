@@ -1,7 +1,7 @@
 # Answer protocol, version 1
 
 How an answer travels from a contributor to a verdict, without a fork or a pull request. Every part
-(the `pol` CLI, the API in `src/app/api/`, the runner in `verifier/sandbox/`, the judge in
+(the `pol` CLI, the API in `nextjs/src/app/api/`, the runner in `verifier/sandbox/`, the judge in
 `verifier/batch_judge.py`, and the ledger workflow) follows this file. Change it first, and change
 every part that reads it in the same pull request.
 
@@ -145,8 +145,11 @@ and body `{ "batchId": "<uuid>" }`. The API accepts only a token from
 `Verify batch <batchId>` and was started by the project's GitHub App. The first claim binds the batch to
 that run, and sets its deadline in the same write. The same run claiming again gets the same answers
 back; if the server stopped half-way through the first claim, the second one finishes it. A batch is
-claimed with the litmas spec this server pins and each problem's current statement version: the runner
-and the judge both use exactly those (4.3), even if a deploy changes the pin in between. An answer to a
+claimed with the totum spec this server pins and each problem's current statement version: the runner
+and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
+the field `litmas`, totum's name until 2026-12-14; the field keeps it so stored batches and existing
+`pol` clients still work. A batch claimed before the rename names `tinyhumansai/litmas`, which GitHub
+sends to `tinyhumansai/totum`; the judge takes either. An answer to a
 problem that is no longer listed ends in `error`.
 
 ```json
@@ -154,7 +157,7 @@ problem that is no longer listed ends in `error`.
   "batchId": "…",
   "deadline": "<ISO time>",
   "parallel": 4,
-  "litmas": "git+https://github.com/tinyhumansai/litmas@<commit>",
+  "litmas": "git+https://github.com/tinyhumansai/totum@<commit>",
   "answers": [
     {
       "id": "<submission id>",
@@ -206,12 +209,12 @@ Docker's own exit codes 125–127 are `docker_error`.
 ### 4.3 Judge inputs (job `judge` of `judge.yml`)
 
 `POST /api/batches/{batchId}/judge-inputs` with an OIDC token whose `job_workflow_ref` is
-`judge.yml` on `main`, from the same run that claimed the batch. `litmas` is the spec the runner was
+`judge.yml` on `main`, from the same run that claimed the batch. `litmas` is the totum spec the runner was
 given: the judge installs exactly that and, if its installed commit differs, stops without sending
 verdicts.
 
 ```json
-{ "batchId": "…", "litmas": "git+https://github.com/tinyhumansai/litmas@<commit>",
+{ "batchId": "…", "litmas": "git+https://github.com/tinyhumansai/totum@<commit>",
   "answers": [ { "id": "…", "attempt": 1, "problem": "escape-for-good",
   "kind": "problem", "theorem": "it_never_comes_back", "statement": "<pinned statement text>",
   "outputs": { "proofs": "<presigned GET or null>", "log": "<…>", "meta": "<…>" } } ] }
@@ -304,5 +307,5 @@ which returns the next file (or the same one again if it was never acknowledged)
 It commits that exact content to branch `ledger` (creating the branch if needed) unless the file is
 already there, pushes, then calls `POST /api/ledger/ack` with `{ "ledgerSeq": 7, "commit": "<sha>" }`.
 The first line of each file names the previous file's SHA-256, so the files form a chain. Each entry's
-`checker` is the litmas commit that answer was run and judged with (`null` when it could not be checked).
+`checker` is the totum commit that answer was run and judged with (`null` when it could not be checked).
 An answer sent again after `error` gets a second entry with its new verdict.

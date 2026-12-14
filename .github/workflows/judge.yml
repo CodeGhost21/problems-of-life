@@ -1,7 +1,7 @@
 # The trusted half of verify.yml, as a reusable workflow so its OIDC token carries its own
 # job_workflow_ref: the server takes verdicts only from this file on main. It never runs answer code:
-# it reads each answer's outputs as data and checks the certificate with litmas' standalone checker.
-# That litmas is the one the runner used: the judge inputs name the spec the claim gave (protocol 4.3),
+# it reads each answer's outputs as data and checks the certificate with totum's standalone checker.
+# That totum is the one the runner used: the judge inputs name the spec the claim gave (protocol 4.3),
 # so a new pin on main during a run can never judge a batch with another checker.
 name: Judge batch
 
@@ -49,14 +49,16 @@ jobs:
           echo "answers to judge: $count"
           echo "count=$count" >> "$GITHUB_OUTPUT"
           [ "$count" -gt 0 ] || exit 0
-          litmas=$(jq -r '.litmas | strings' "$RUNNER_TEMP/inputs.json")
-          pinned='^git\+https://github\.com/tinyhumansai/litmas@[0-9a-f]{40}$'
-          if [[ ! "$litmas" =~ $pinned ]]; then
-            echo "The judge inputs name no pinned litmas commit (docs/answer-protocol.md 4.3)." >&2
+          # The field keeps totum's old name, litmas (protocol 4.3). So may a batch claimed before the
+          # rename: GitHub sends tinyhumansai/litmas to tinyhumansai/totum.
+          totum=$(jq -r '.litmas | strings' "$RUNNER_TEMP/inputs.json")
+          pinned='^git\+https://github\.com/tinyhumansai/(totum|litmas)@[0-9a-f]{40}$'
+          if [[ ! "$totum" =~ $pinned ]]; then
+            echo "The judge inputs name no pinned totum commit (docs/answer-protocol.md 4.3)." >&2
             exit 1
           fi
-          echo "litmas: ${litmas##*@}"
-          echo "litmas=$litmas" >> "$GITHUB_OUTPUT"
+          echo "totum: ${totum##*@}"
+          echo "totum=$totum" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         if: steps.inputs.outputs.count != '0'
@@ -64,20 +66,20 @@ jobs:
           persist-credentials: false
           sparse-checkout: verifier
 
-      - name: Install the litmas the answers ran with
+      - name: Install the totum the answers ran with
         if: steps.inputs.outputs.count != '0'
         env:
-          LITMAS: ${{ steps.inputs.outputs.litmas }}
+          TOTUM: ${{ steps.inputs.outputs.totum }}
         run: |
-          python3 -m venv "$RUNNER_TEMP/litmas"
-          "$RUNNER_TEMP/litmas/bin/pip" install --quiet "$LITMAS"
+          python3 -m venv "$RUNNER_TEMP/totum"
+          "$RUNNER_TEMP/totum/bin/pip" install --quiet "$TOTUM"
 
       - name: Judge
         if: steps.inputs.outputs.count != '0'
-        # Exit 3: the installed litmas is not the one the inputs name. Nothing is sent, and the server
+        # Exit 3: the installed totum is not the one the inputs name. Nothing is sent, and the server
         # takes the answers back once the batch is past its deadline.
         run: |
-          "$RUNNER_TEMP/litmas/bin/python" verifier/batch_judge.py \
+          "$RUNNER_TEMP/totum/bin/python" verifier/batch_judge.py \
             --inputs "$RUNNER_TEMP/inputs.json" --out "$RUNNER_TEMP/verdicts.json"
 
       - name: Send the verdicts

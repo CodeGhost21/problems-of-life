@@ -1,5 +1,5 @@
 {
-  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: litmas' map puts biology outside itself. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
+  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
   "kind": "worth-solving",
   "problems": [
     {
@@ -31,7 +31,7 @@
       "goal": "Show the chemical difference between the molecule people talk about and the one that is actually given as a medicine.",
       "claim": "From their pKa values, compute the charge each molecule carries at pH 7.4: dopamine's amine is protonated, so it is a cation, while L-DOPA carries a carboxylate as well and is a zwitterion with no net charge. State both charge states, with the fraction of each form.",
       "matters": "Dopamine is the most talked-about molecule in popular science and almost none of that talk mentions that it is charged at body pH.",
-      "doesNotProve": "Why L-DOPA actually reaches the brain. That is a transporter in a membrane, which is biology and outside litmas' map. The charge state is a reason to look, not the mechanism.",
+      "doesNotProve": "Why L-DOPA actually reaches the brain. That is a transporter in a membrane, which is biology and outside totum's map. The charge state is a reason to look, not the mechanism.",
       "programs": ["acids", "molecules"],
       "sources": []
     },
@@ -110,7 +110,7 @@
       "goal": "Derive the distance oxygen reaches by diffusion alone, and show why it forces blood vessels to exist.",
       "claim": "With a diffusion coefficient for oxygen in water and a steady consumption rate, solve the diffusion equation for the distance at which the concentration reaches zero. Show it is of the order of a hundred micrometres, and how it changes when consumption doubles.",
       "matters": "This single length explains capillary spacing throughout the body, and why a clump of cells beyond it must recruit a blood supply or stop growing.",
-      "doesNotProve": "That any tumour behaves this way. The length is diffusion; whether and how tissue responds by growing vessels is biology, and outside litmas' map.",
+      "doesNotProve": "That any tumour behaves this way. The length is diffusion; whether and how tissue responds by growing vessels is biology, and outside totum's map.",
       "programs": ["diffusion", "fluids"],
       "needsApproval": true,
       "sources": []

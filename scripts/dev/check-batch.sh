@@ -1,22 +1,22 @@
 #!/bin/bash
 # Development only. Plays verify.yml and judge.yml for one batch against a local `npm run dev` started with
 # CHECK_BACKEND=local and DEV_WORKER_TOKEN (see .env.example): claim, run every answer in Docker, judge,
-# send the verdicts. Needs Docker, and litmas in a venv for the judge, installed from git at the pin:
-#   python3 -m venv ~/.venvs/pol-litmas && ~/.venvs/pol-litmas/bin/pip install "$(cat verifier/litmas.txt)"
-#   DEV_WORKER_TOKEN=... LITMAS_PYTHON=~/.venvs/pol-litmas/bin/python scripts/dev/check-batch.sh
-# The judge refuses any litmas but the one the batch ran with (the judge inputs name it), as judge.yml does.
+# send the verdicts. Needs Docker, and totum in a venv for the judge, installed from git at the pin:
+#   python3 -m venv ~/.venvs/pol-totum && ~/.venvs/pol-totum/bin/pip install "$(cat verifier/totum.txt)"
+#   DEV_WORKER_TOKEN=... TOTUM_PYTHON=~/.venvs/pol-totum/bin/python scripts/dev/check-batch.sh
+# The judge refuses any totum but the one the batch ran with (the judge inputs name it), as judge.yml does.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 API=${API:-http://localhost:3000}
 : "${DEV_WORKER_TOKEN:?set DEV_WORKER_TOKEN to the value the dev server uses}"
-PY=${LITMAS_PYTHON:-python3}
+PY=${TOTUM_PYTHON:-python3}
 
-# The dev server gives batches the spec in verifier/litmas.txt. Check the judge's litmas before claiming,
+# The dev server gives batches the spec in verifier/totum.txt. Check the judge's totum before claiming,
 # so that a wrong one never leaves a claimed batch unjudged.
-spec=$(cat verifier/litmas.txt)
-have=$("$PY" -c 'import sys; sys.path.insert(0, "verifier"); import batch_judge; print(batch_judge.installed_litmas() or "")' 2>/dev/null || true)
+spec=$(cat verifier/totum.txt)
+have=$("$PY" -c 'import sys; sys.path.insert(0, "verifier"); import batch_judge; print(batch_judge.installed_totum() or "")' 2>/dev/null || true)
 if [ "$have" != "${spec##*@}" ]; then
-  echo "$PY has ${have:+litmas }${have:-no litmas from git}, but batches run with ${spec##*@}. Install it:" >&2
+  echo "$PY has ${have:+totum }${have:-no totum from git}, but batches run with ${spec##*@}. Install it:" >&2
   echo "  $PY -m pip install '$spec'" >&2
   exit 1
 fi

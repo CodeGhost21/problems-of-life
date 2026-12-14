@@ -14,10 +14,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # litmas main with --proofs and certificates.py (#102) and plain unknown names only (#132, which
-  # closes a certificate forgery). PyPI chemlean 0.2.0 predates all of them. Keep in step with
-  # verifier/litmas.txt (the answers API and verify.yml read that file).
-  LITMAS: git+https://github.com/tinyhumansai/litmas@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
+  # totum (tinyhumansai/totum, called litmas until 2026-12-14) main with --proofs and certificates.py
+  # (#102) and plain unknown names only (#132, which closes a certificate forgery). PyPI chemlean 0.2.0
+  # predates all of them. At this commit its Python package and command are still `chemlean`; later
+  # commits rename them `totum`. Keep in step with verifier/totum.txt (the answers API and verify.yml
+  # read that file).
+  TOTUM: git+https://github.com/tinyhumansai/totum@50ac9f027c666b5514ba87e1a7adbeb086b1dd38
 
 jobs:
   run:
@@ -39,12 +41,12 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: echo "via=$(git show "$BASE:data/clean/answer-intake.json" 2>/dev/null | jq -r '.via // empty' 2>/dev/null)" >> "$GITHUB_OUTPUT"
 
-      - name: Install litmas
+      - name: Install totum
         if: steps.intake.outputs.via != 'pol'
         # Downloads fail now and then: try three times. A failure here is ours, and Judge answer re-runs it.
         run: |
-          python3 -m venv /tmp/litmas
-          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
+          python3 -m venv /tmp/totum
+          for i in 1 2 3; do /tmp/totum/bin/pip install --quiet "$TOTUM" && exit 0; sleep $((i * 15)); done; exit 1
 
       - name: Run each changed problem
         if: steps.intake.outputs.via != 'pol'
@@ -59,7 +61,7 @@ jobs:
             id=$(basename "$(dirname "$file")")
             mkdir -p "out/$id"
             set +e
-            timeout 1500 /tmp/litmas/bin/chemlean --no-sorry --proofs "out/$id/proofs.json" "$file" > "out/$id/run.log" 2>&1
+            timeout 1500 /tmp/totum/bin/chemlean --no-sorry --proofs "out/$id/proofs.json" "$file" > "out/$id/run.log" 2>&1
             echo $? > "out/$id/exit.txt"
             set -e
             echo "$id: exit $(cat "out/$id/exit.txt")"

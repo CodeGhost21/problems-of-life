@@ -6,7 +6,7 @@
 #
 # To answer: replace the `sorry` line with a proof, and change nothing else in this folder.
 # Check it with:  chemlean --no-sorry --proofs proofs.json problems/escape-for-good/problem.chem.py
-# Hint: `lasts` in litmas' docs/specs/every-case.md.
+# Hint: `lasts` in totum's docs/specs/every-case.md.
 
 from chemlean import *
 

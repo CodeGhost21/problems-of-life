@@ -6,6 +6,7 @@ services:
   web:
     build:
       context: .
+      dockerfile: nextjs/Dockerfile
       args:
         SITE_URL: https://problemsoflife.xyz
       # deploy.sh prunes only images with this label: the host is shared.
@@ -23,7 +24,7 @@ services:
     # No depends_on: the pages never need MongoDB, so the site stays up even while the database is
     # being set up or restarted. The API connects on first use and retries.
     read_only: true
-    tmpfs: [/tmp, /app/.next/cache]
+    tmpfs: [/tmp, /repo/nextjs/.next/cache]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g

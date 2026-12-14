@@ -33,9 +33,10 @@ an answer or a log: the Actions log is public.
 1. Downloads every answer first, 8 at a time, because presigned links last 15 minutes and a batch can
    run longer. It reads at most `size + 1` bytes. A file whose size or SHA-256 differs from the claim
    is refused (`hash_mismatch`) and never runs. A good file is written 0644 to a new folder in `--work`.
-2. Sets up once per batch. It pulls the image if it is missing. It installs the claim's `litmas` spec
-   with `pip install --no-deps --target`, as the GitHub tarball of that commit (the image has no git),
-   into `~/.cache/pol-runner/litmas-<sha256 of the spec>`, kept for later batches. It reads chemlean's
+2. Sets up once per batch. It pulls the image if it is missing. It installs the totum spec in the
+   claim's `litmas` field (totum's old name) with `pip install --no-deps --target`, as the GitHub
+   tarball of that commit (the image has no git),
+   into `~/.cache/pol-runner/totum-<sha256 of the spec>`, kept for later batches. It reads chemlean's
    console script from the install (`chemlean.cli:main`) and runs `chemlean --help` in the sandbox,
    with no network. Then a self-test: one known answer runs exactly as answers run (same runtime,
    flags, mounts and command). It prints a new random token, which lands in `run.log`, and writes it
@@ -58,7 +59,7 @@ Each answer gets three things, named `pol-ans-<id>-<random>`, `pol-read-<id>-<ra
   `--security-opt no-new-privileges`, `--user 65534:65534`, `--pids-limit 256`, `--memory` and
   `--memory-swap` equal (no swap), `--cpus 1`, `--init`, `--log-driver none`, `--ulimit core=0`, a
   64 MB `/tmp`, and `--runtime` when given. The answer is mounted read-only at `/work/problem.chem.py`
-  and litmas read-only at `/opt/litmas` (`PYTHONPATH`). It runs
+  and totum read-only at `/opt/totum` (`PYTHONPATH`). It runs
   `sh -c 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --no-sorry --proofs /out/proofs.json /work/problem.chem.py > /out/run.log 2>&1'`,
   with `cpuSeconds`, `wallSeconds` and the chemlean line passed as `$1` to `$3`, never pasted into
   the script.
@@ -102,7 +103,7 @@ python3 verifier/sandbox/test_run_batch.py
 ```
 
 Needs docker, and skips with a message when `docker info` fails. The first run needs the network, to
-install litmas into `~/.cache/pol-runner`. It starts a fake storage server on 127.0.0.1 and keeps
+install totum into `~/.cache/pol-runner`. It starts a fake storage server on 127.0.0.1 and keeps
 answers and work folders in a temporary folder under `$HOME`. It runs one batch of 13 answers, 4 at a
 time: the three fixtures in `verifier/fixtures/escape-for-good/`, and answers that point their outputs
 at `/etc/passwd`, print 50 MB, write a proofs.json 3 times its limit, try the network, fork-bomb, run

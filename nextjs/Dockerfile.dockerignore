@@ -1,0 +1,9 @@
+# Used with `docker build -f nextjs/Dockerfile .` (the context is the repository root).
+**/node_modules
+**/.next
+**/out
+.git
+worktrees
+**/.env*
+**/__pycache__
+**/*.pyc

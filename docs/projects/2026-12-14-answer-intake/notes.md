@@ -1,0 +1,150 @@
+# Answers without pull requests (team#78): notes
+
+Kept up to date by whoever works here, agent or person. Newest first.
+
+## 2026-12-14, evening: litmas is now totum
+
+The verifier's repository was renamed: `tinyhumansai/litmas` is now `tinyhumansai/totum` (PyPI `totum`
+0.3.0). Every current reference here says totum: docs, skills, workflows, the judges, pol, the site
+copy, and the pin file, now `verifier/totum.txt`. The pin stays at 50ac9f0, which is in totum's history
+(main is 352 commits ahead). At that commit the Python package and command are still `chemlean` and
+programs end in `.chem.py`, so imports, the `chemlean` command and file names are unchanged. Moving
+to a totum main commit means `import totum`, the `totum` command and `.totum.py`, in the judges, the
+runner, pol and every problem file, and new pinned statements: a change of its own.
+
+Kept as they were, because stored data and deployed clients use them: the JSON field `litmas` (claim,
+judge inputs, `GET /api/problems/{id}`, the `batches` collection). The judge accepts a spec naming
+either `tinyhumansai/litmas` or `tinyhumansai/totum`, so batches claimed before the rename still judge.
+The pull-request status context is now `totum / answer`; no branch rule requires the old one.
+The world map's gaps (`scripts/ingest-totum-world.ts`, `data/clean/totum-world-gaps.json`, regenerated
+at the same commit) keep ids like `litmas-dark-matter`, because those are live page URLs; the raw
+export `data/raw/2026-12-14-litmas-world-map.md` keeps its name, as data/raw/ is never edited.
+Entries below keep the old name.
+
+## 2026-12-14: first build of the pol flow
+
+What it is: contributors send an answer with `cli/pol.py`, signed with the SSH key on their GitHub
+account. The API (Next.js route handlers, MongoDB, S3) receives it, a GitHub Actions run checks it in a
+sandbox, a separate trusted job judges it, and the verdict is published on branch `ledger`. The pull
+request flow keeps working beside it. Contract: `docs/answer-protocol.md`. Design: team#78 (the plan,
+and the MVP agreed with Steve: one Next.js app, MongoDB, S3).
+
+Built and tested locally:
+- API: `src/app/api/**/route.ts`, logic in `src/modules/answers/` (server code behind
+  `server.ts`), infrastructure in `src/shared/server/`. Intake checks the SSH signature, the GitHub
+  account (by numeric id, so a renamed handle is never confused), the clock, the problem's statement
+  version, the file's hash and size, duplicates and quotas, then stores the file in S3 by its sha256 and
+  signs a receipt (Ed25519).
+- Checking: the dispatcher starts `verify.yml` per batch (up to 20 answers, or after a minute); the run
+  claims its batch once, bound to its run id; each answer runs in its own gVisor container (no network,
+  CPU, memory, time and process limits, a watchdog); outputs go to S3 with presigned forms. `judge.yml`
+  (reusable, so its OIDC token names it) never runs answer code and posts verdicts. Overdue runs are
+  fenced and their answers retried: twice in batches, once alone, then marked for a person.
+- Credit: first proof by receipt order, provisional until earlier answers are judged; copies of a
+  certificate (same fingerprint) get nothing. The leaderboard and the problem page read the API.
+- Public record: `ledger.yml` commits one new file per batch of verdicts to branch `ledger`; files
+  chain by SHA-256 and are never edited.
+- Tests: `npm test` (unit), `npm run test:integration` (MongoDB + S3 stand-in via compose.dev.yaml),
+  `python3 cli/test_pol.py`, `verifier/test_batch_judge.py`, `verifier/sandbox/test_run_batch.py`.
+- End to end on a laptop (dev server, compose.dev.yaml, Docker without gVisor, real litmas at the pin,
+  `scripts/dev/check-batch.sh` playing the two workflows): `pol submit` of the reference proof, of
+  `return True`, and of a renamed copy of the proof gave receipts #1 to #3; the batch ran in the sandbox
+  and was judged #1 proved, #2 not proved ("no theorem named..."), #3 proved with the same certificate
+  fingerprint as #1 (so on a real problem the copy earns nothing). `pol status`, the problem page and
+  the leaderboard showed the verdicts; the log needs the receipt's read token. `publish-ledger.py` wrote
+  file 1 to branch `ledger` of a local bare repository, and a second run published nothing.
+- Before any answer runs, the runner checks the sandbox once per batch: a known answer must write to
+  `/out` and be read back. If not, every answer gets `infra docker_error` and is retried.
+
+Security fix in the same change: litmas is pinned at 50ac9f0 (litmas#132), which refuses unknown names
+that could imitate a statement. Both pull-request workflows and `verifier/litmas.txt` move together, and
+`problems/escape-for-good/statement.txt` is re-pinned (multi-word names now print in brackets:
+`(G M)`). The batch judge also refuses non-plain names, duplicate unknown names and statements that
+conclude nothing (`distrust()`); `verifier/judge.py` now runs the same check, so pull requests get it too.
+
+Not done here, needs a person:
+- Server setup in `deploy/README.md`: `.env.mongo`, `.env.local`, the S3 bucket and IAM user, the
+  GitHub App, the repository variables, a ruleset on `ledger`. Approval for `ledger.yml` pushing without
+  a person (AGENTS.md "Never").
+- Decisions still open from team#78: are answers public before their verdict (built: private until
+  judged), the answers' licence, the credit rules' details.
+- Both judges still compare rendered text, now behind `distrust()` and the litmas pin, which close
+  every forgery found so far. A structured match is the real fix (with the litmas maintainers).
+- Not yet run anywhere: gVisor (`runsc`), a Linux Actions runner, real S3, the GitHub App and OIDC.
+  The first real batch is the test; the runner's self-test stops a broken sandbox from judging.
+- Problem status on the problem list still comes from the file's `sorry(`; the problem page and the
+  leaderboard show pol verdicts. Switch the list once Mega Mind's problem browser lands.
+
+## 2026-12-14 (later): review fixes
+
+An independent review of the change found 27 problems (12 major, none critical). Fixed:
+- Credit: per problem, across statement versions. Every status change marks the answer in the same
+  write, and the scheduler finishes any recompute a request did not. (A report of merged pull requests to
+  the API, `POST /api/pr-proofs`, was built here and removed the same night: see "One way in" below.)
+- Batches: the deadline is set in the claim's binding write; a claim the server did not finish is
+  finished by the same run claiming again; litmas and each statement version are fixed per batch and the
+  judge installs exactly that litmas (`judge-inputs.litmas`). A check that never started (`started:
+  false` in meta.json) is not counted; a batch that fails as a whole pauses dispatch (1 to 30 minutes);
+  dispatch counts only answers a claim can take; the reaper rechecks live runs every 5 minutes.
+- Intake: the time is checked before any GitHub request; limits are read before the file is stored;
+  file writes are tracked and orphans swept after an hour; a purge and an intake of the same bytes hold
+  the same lease; a site-wide queue cap (`MAX_PENDING`, new accounts at most half); key lists cached per
+  handle (found or not) with a site budget of 600 reads a minute and no stale fallback while GitHub
+  throttles; an answer that ended in `error` can be sent again under its first receipt.
+- Scale: indexes for every scheduler and page query; the leaderboard is computed by the scheduler and
+  keyed by GitHub id; problem pages read counts from an index, cached 10 s, and stop polling when hidden.
+- Privacy and config: the checker's reason and `provedInstead` need the read token; empty `.env` values
+  are unset; production refuses to start without its secrets; GitHub failures are 503, not 500.
+- Workflows and deploy: `judge.yml` and `verify.yml` run under pipefail and a refused verdict POST fails
+  the job; gVisor pinned to release 20261207.4 with in-repo sums (the old script's `latest/<arch>/runsc`
+  download had started returning 404: gVisor now ships one tarball); the MongoDB healthcheck no longer
+  puts the root password on a command line; pol refuses files over 262,144 bytes and bodies over
+  300,000 bytes before sending.
+
+Checked: 133 TypeScript tests (16 against MongoDB and the S3 stand-in), batch judge, pull-request judge,
+pol (41), sandbox runner (27, real Docker), actionlint and shellcheck, both builds; then real batches on
+a laptop: proved, not proved, ledger file 2 with each entry's litmas commit.
+
+Left as they are, for a person to decide: the trusted judges install litmas from git with an unpinned
+build backend; `deploy-site.yml` restores an npm cache that a sandbox escape on a verify run could write
+(npm's integrity hashes are the guard); `.env.mongo` stays in the mongo container's environment.
+Deploy order for later changes to the judge contract: the API first, then the workflow.
+
+## 2026-12-14 (night): one way in
+
+Rebased onto main (GitHub Pages retired, so API routes are plain `route.ts` and the scheduler starts from
+`src/instrumentation.ts`); draft PR #20.
+
+Decided with the user (option A of three): answers arrive one way at a time, never both, because pull
+request answers cannot join pol's batches (two runner jobs each, against about two per 20 with pol), need
+a second judge and pipeline, and need syncing to keep credit fair. One switch,
+`data/clean/answer-intake.json`:
+- `"pull-requests"` (committed now): the site renders exactly as main does; pol is not shown anywhere;
+  pull requests are checked and merged as before. The pol API takes pipeline tests only (409
+  `send_as_pull_request` for real problems), so it can be tried end to end without a second way in.
+- `"pol"` (the go-live pull request): the guide, join.txt and problem pages show only pol; problem pages
+  list answers live and the leaderboard fills from the API; `check-answer.yml` runs nothing for an answer
+  pull request, and `judge-answer.yml` replies with the `pol submit` command for it and closes it.
+Removed as no longer needed: `POST /api/pr-proofs`, the `pr_proofs` collection, cross-path credit
+ordering, judge-answer's report step and `id-token` permission, judge.py's fingerprint.
+
+Later, pull requests could come back as a front door (option B): a trusted workflow reads the changed
+file, never runs it, submits it into the pol queue for the pull request's author, and closes the pull
+request with the receipt. That needs a new intake endpoint and arrival order by the pull request's time,
+and nothing built here stands in its way. Not decided: Steve and Mega Mind should confirm A before the
+go-live pull request.
+
+Decided by the issue's owner the same night: one way in, by command (pol) once live; both ways later
+(pull requests as a front door, option B, after go-live). Still open: the yes for `ledger.yml` pushing
+without a person.
+
+The database no longer depends on rollout order: on a first start without the logins from `.env.mongo`,
+`deploy/mongo/entrypoint.sh` waits ("waiting, not started") instead of creating a database with no
+users; with the file, `docker compose up -d mongo` starts it properly, and later starts never need the
+file. Tested on the production `mongo` service: no file → waits; file → starts, app login works; file
+deleted afterwards → still starts. The go-live order is in `deploy/README.md`.
+
+A fresh review of the go-live steps (11 findings) added: Docker Compose v2.24.0+ on the server before the
+first deploy, a Cloudflare rule so programs reach `/api/`, the API rule above, a User-Agent for the
+ledger job, safer key and secret handling on the server, and backups that keep the root password out of
+`ps`. All in `deploy/README.md`.

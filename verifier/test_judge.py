@@ -101,7 +101,12 @@ def main() -> None:
         failed = play("returns_true", tmp, [answer_file], kind=None)
         assert failed["merge"] is False, "a failed answer was set to merge"
         print("ok  a failed answer is never set to merge")
-        expect("already solved", play("proof", tmp, [answer_file], kind=None, solved=True), "failed", "already solved")
+        solved = play("proof", tmp, [answer_file], kind=None, solved=True)
+        expect("already solved", solved, "failed", "already solved")
+        assert solved["close"] is True and solved["merge"] is False and "is closed" in solved["comment"]
+        print("ok  an answer to a solved problem is set to close, not merge")
+        assert real["close"] is False and failed["close"] is False, "an open problem's answer was set to close"
+        print("ok  answers to an open problem are never set to close")
         expect("two answers in one pull request",
                play("proof", tmp, [answer_file, "problems/other-problem/problem.chem.py"]), "failed", "exactly one file")
         expect("return True", play("returns_true", tmp, [answer_file]), "failed", "no theorem named")

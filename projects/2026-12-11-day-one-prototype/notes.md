@@ -134,3 +134,13 @@ Kept up to date by whoever works here, agent or person. Newest first.
 
 - GitHub Pages unpublished; its workflow, the static build (`STATIC_EXPORT`), `basePath` and
   `public/index.html` are gone. The site lives only at problemsoflife.xyz.
+
+## 2026-12-14 (more of Left to Solve's flow)
+
+- `test.yml`: the site checks and the judge's test now run on every pull request and on main.
+- `[infra] ...` titles skip Check answer, so adding a problem is no longer judged as an answer.
+- Judge answer re-runs a Check answer that failed on our side (twice), then sets "error". litmas
+  installs retry three times.
+- Closing: once an answer is merged, other open answers to that problem are closed; a later answer
+  to a solved problem is closed with its verdict.
+- Not done: credit. It needs the backend API to report to.

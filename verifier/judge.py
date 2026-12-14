@@ -60,6 +60,7 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     # The default branch's copy still has its `sorry` until an answer is merged: the first proved answer wins.
     if "sorry(" not in (folder / "problem.chem.py").read_text(encoding="utf-8"):
         result["reason"] = "This problem is already solved: an earlier answer was merged. Pick another problem."
+        result["solved"] = True  # it can never be merged, so the trusted job closes it
         return result
 
     exit_file = answer / problem_id / "exit.txt"
@@ -125,7 +126,9 @@ def comment(verdict: dict) -> str:
             lines.append("What the answer proves instead:\n" + fence(r["proved"]))
         if r["verdict"] != "proved" and r["log"]:
             lines.append("<details><summary>litmas log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
-    if verdict.get("merge"):
+    if verdict.get("close"):
+        lines.append("_This pull request is closed: the problem was solved by an earlier answer._")
+    elif verdict.get("merge"):
         lines.append("_Proved answers are merged automatically. The first one merged solves the problem._")
     elif verdict["verdict"] == "proved":
         lines.append("_This problem is a pipeline test, so the answer is not merged: it stays open for the next test._")
@@ -157,7 +160,10 @@ def main() -> int:
         }
     else:
         result = judge_one(ids[0], args.problems, args.answer)
-        verdict = {"verdict": result["verdict"], "reason": "", "results": [result], "merge": result.get("merge", False)}
+        verdict = {
+            "verdict": result["verdict"], "reason": "", "results": [result],
+            "merge": result.get("merge", False), "close": result.get("solved", False),
+        }
 
     args.out.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.comment:

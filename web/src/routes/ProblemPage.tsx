@@ -38,7 +38,7 @@ export default function ProblemPage() {
         locale={locale}
         loginHref={loginHref}
         vote={<ProblemVote id={problem.id} copy={dict.votes} loginHref={loginHref} />}
-        bounty={<BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} loginHref={loginHref} />}
+        bounty={<BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={`/${locale}/terms`} />}
         banner={params.get("bounty") === "thanks" ? <BountyThanks text={dict.bounties.thanks} /> : null}
       />
     );

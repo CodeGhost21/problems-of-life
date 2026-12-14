@@ -10,11 +10,12 @@ afterEach(() => {
 });
 
 const pending = { id: "c-0123456789ab", title: "Why does tea cool faster?", tags: [], author: { handle: "ravi" }, votes: 0, bountyCents: 0, createdAt: "2026-12-14T10:00:00.000Z", status: "pending" };
-const queued = { id: "po1", problemId: "escape-for-good", amountCents: 50_000, token: "USDC", chain: "base", address: "0x5290", status: "queued", txHash: null, createdAt: "2026-12-14T10:00:00.000Z", sentAt: null };
+const failed = { id: "po1", problemId: "escape-for-good", githubId: 1001, handle: "ravi", amountCents: 50_000, status: "failed", failure: "balance_insufficient", payoutAccountStatus: "enabled", createdAt: "2026-12-14T10:00:00.000Z", sentAt: null };
+const paid = { id: "po0", problemId: "three-bodies", githubId: 1002, handle: "mei", amountCents: 10_000, status: "sent", failure: null, payoutAccountStatus: "pending", createdAt: "2026-12-13T10:00:00.000Z", sentAt: "2026-12-13T10:00:01.000Z" };
 
 const base = {
   "GET /api/community/problems?status=pending": () => json(200, { problems: [pending] }),
-  "GET /api/admin/payouts?status=queued": () => json(200, { payouts: [queued] }),
+  "GET /api/admin/payouts": () => json(200, { payouts: [failed, paid] }),
 };
 
 const button = (root: HTMLElement, text: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === text) ?? null;
@@ -50,47 +51,85 @@ describe("AdminPanel", () => {
     expect(posted(fetch, "/api/admin/community/problems/c-0123456789ab")).toEqual({ status: "rejected", note: "Already listed." });
   });
 
-  it("queues a USDC payout on Solana by default, and says when the winner has no wallet", async () => {
+  it("awards a payout with problem, winner and amount only, and says when the winner has no Stripe account", async () => {
     let calls = 0;
     const fetch = fakeApi({
       ...base,
-      "POST /api/admin/payouts": () => (++calls === 1 ? json(409, { error: "no_wallet", message: "" }) : json(200, { ...queued, id: "po2" })),
+      "POST /api/admin/payouts": () =>
+        ++calls === 1 ? json(409, { error: "no_payout_account", message: "" }) : json(200, { ...paid, id: "po2", problemId: "escape-for-good", handle: "ravi" }),
     });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(panel);
     await settle();
     const form = container.querySelector("form[data-form=payout]")!;
+    expect(form.querySelector("[name=chain], [name=token], [name=txHash]")).toBeNull();
     await type(form.querySelector("[name=problemId]"), "escape-for-good");
     await type(form.querySelector("[name=githubId]"), "1001");
     await type(form.querySelector("[name=amount]"), "250");
     await click(form.querySelector("button[type=submit]"));
     await settle();
-    expect((form.querySelector("[name=chain]") as HTMLSelectElement).value).toBe("solana");
-    expect(posted(fetch, "/api/admin/payouts")).toEqual({ problemId: "escape-for-good", githubId: 1001, amountCents: 25_000, token: "USDC", chain: "solana" });
-    expect(container.textContent).toContain(en.admin.errors.noWallet);
+    expect(posted(fetch, "/api/admin/payouts")).toEqual({ problemId: "escape-for-good", githubId: 1001, amountCents: 25_000 });
+    expect(container.textContent).toContain(en.admin.errors.noPayoutAccount);
     await click(form.querySelector("button[type=submit]"));
     await settle();
-    expect(container.textContent).toContain(en.admin.payouts.queued);
+    expect(container.textContent).toContain(en.admin.payouts.created);
+    expect(container.querySelector("[data-payout=po2]")).not.toBeNull();
   });
 
-  it("marks a queued payout sent with its transaction hash", async () => {
-    const fetch = fakeApi({ ...base, "POST /api/admin/payouts/po1/sent": () => json(200, { ...queued, status: "sent", txHash: "0xabc" }) });
+  it("lists payouts with the winner, the amount, their Stripe status and, for a failed one, Stripe's code", async () => {
+    vi.stubGlobal("fetch", fakeApi(base));
+    const { container } = await render(panel);
+    await settle();
+    expect(container.textContent).not.toMatch(/USDC|txHash|chain/i);
+    const row = container.querySelector("[data-payout=po1]")!.textContent!;
+    expect(row).toContain("escape-for-good");
+    expect(row).toContain("@ravi");
+    expect(row).toContain("$500");
+    expect(row).toContain(en.admin.payouts.statuses.failed);
+    expect(row).toContain("balance_insufficient");
+    expect(row).toContain(en.admin.payouts.accounts.enabled);
+    const other = container.querySelector("[data-payout=po0]")!;
+    expect(other.textContent).toContain(en.admin.payouts.accounts.pending);
+    expect(button(other as HTMLElement, en.admin.payouts.retry)).toBeNull();
+    expect(button(other as HTMLElement, en.admin.payouts.cancel)).toBeNull();
+  });
+
+  it("retries a failed payout", async () => {
+    const fetch = fakeApi({ ...base, "POST /api/admin/payouts/po1/retry": () => json(200, { ...failed, status: "sent", failure: null, sentAt: "2026-12-14T11:00:00.000Z" }) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(panel);
     await settle();
-    expect(container.textContent).toContain("$500");
-    await type(container.querySelector("input[name=txHash]"), "0xabc");
-    await click(button(container, en.admin.payouts.markSent));
+    await click(button(container, en.admin.payouts.retry));
     await settle();
-    expect(posted(fetch, "/api/admin/payouts/po1/sent")).toEqual({ txHash: "0xabc" });
-    expect(container.textContent).toContain(en.admin.payouts.sent);
-    expect(button(container, en.admin.payouts.markSent)).toBeNull();
+    expect(posted(fetch, "/api/admin/payouts/po1/retry")).toEqual({});
+    const row = container.querySelector("[data-payout=po1]")!;
+    expect(row.textContent).toContain(en.admin.payouts.statuses.sent);
+    expect(row.textContent).not.toContain("balance_insufficient");
+    expect(button(row as HTMLElement, en.admin.payouts.retry)).toBeNull();
+  });
+
+  it("cancels a failed payout, and says when that did not work", async () => {
+    let calls = 0;
+    const fetch = fakeApi({
+      ...base,
+      "POST /api/admin/payouts/po1/cancel": () => (++calls === 1 ? json(500, { error: "internal" }) : json(200, { ...failed, status: "canceled" })),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(panel);
+    await settle();
+    await click(button(container, en.admin.payouts.cancel));
+    await settle();
+    expect(container.textContent).toContain(en.admin.errors.failed);
+    await click(button(container, en.admin.payouts.cancel));
+    await settle();
+    expect(posted(fetch, "/api/admin/payouts/po1/cancel")).toEqual({});
+    expect(container.querySelector("[data-payout=po1]")!.textContent).toContain(en.admin.payouts.statuses.canceled);
   });
 
   it("leaves out a section whose feature is off", async () => {
     vi.stubGlobal("fetch", fakeApi({
       "GET /api/community/problems?status=pending": () => json(200, { problems: [] }),
-      "GET /api/admin/payouts?status=queued": () => json(503, { error: "not_configured" }),
+      "GET /api/admin/payouts": () => json(503, { error: "not_configured" }),
     }));
     const { container } = await render(panel);
     await settle();

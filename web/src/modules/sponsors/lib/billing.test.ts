@@ -1,24 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { chooseInterval, choosePayWith, initialBilling, monthlyAllowed } from "./billing";
+import { chooseInterval, choosePayWith, initialBilling } from "./billing";
 
 describe("sponsor billing", () => {
-  it("starts on card, billed yearly", () => {
-    expect(initialBilling).toEqual({ payWith: "card", interval: "year" });
+  it("starts on card, billed monthly", () => {
+    expect(initialBilling).toEqual({ payWith: "card", interval: "month" });
   });
 
-  it("forces a year when stablecoin is chosen", () => {
-    expect(choosePayWith({ payWith: "card", interval: "month" }, "stablecoin")).toEqual({ payWith: "stablecoin", interval: "year" });
+  it("allows stablecoin by the month: choosing it keeps the interval", () => {
+    expect(choosePayWith(initialBilling, "stablecoin")).toEqual({ payWith: "stablecoin", interval: "month" });
+    expect(choosePayWith({ payWith: "card", interval: "year" }, "stablecoin")).toEqual({ payWith: "stablecoin", interval: "year" });
   });
 
-  it("keeps the year when switching back to card", () => {
-    const stablecoin = choosePayWith({ payWith: "card", interval: "month" }, "stablecoin");
-    expect(choosePayWith(stablecoin, "card")).toEqual({ payWith: "card", interval: "year" });
+  it("keeps the current interval when switching back to card", () => {
+    expect(choosePayWith({ payWith: "stablecoin", interval: "year" }, "card")).toEqual({ payWith: "card", interval: "year" });
+    expect(choosePayWith({ payWith: "stablecoin", interval: "month" }, "card")).toEqual({ payWith: "card", interval: "month" });
   });
 
-  it("refuses monthly while paying in stablecoin, and allows it with a card", () => {
-    expect(chooseInterval({ payWith: "stablecoin", interval: "year" }, "month")).toEqual({ payWith: "stablecoin", interval: "year" });
-    expect(chooseInterval({ payWith: "card", interval: "year" }, "month")).toEqual({ payWith: "card", interval: "month" });
-    expect(monthlyAllowed("stablecoin")).toBe(false);
-    expect(monthlyAllowed("card")).toBe(true);
+  it("lets either way of paying pick either interval", () => {
+    expect(chooseInterval({ payWith: "stablecoin", interval: "year" }, "month")).toEqual({ payWith: "stablecoin", interval: "month" });
+    expect(chooseInterval({ payWith: "card", interval: "month" }, "year")).toEqual({ payWith: "card", interval: "year" });
   });
 });

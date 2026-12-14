@@ -1,41 +1,52 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { formatCents, httpsUrl } from "@/shared/api";
+import { FinalPaymentsNote } from "@/modules/legal";
+import { formatCents, httpsUrl, useApiData } from "@/shared/api";
 import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { chooseInterval, choosePayWith, initialBilling, monthlyAllowed } from "../lib/billing";
-import { planPrice } from "../lib/pricing";
+import { longDate } from "@/shared/long-date";
+import { chooseInterval, choosePayWith, initialBilling } from "../lib/billing";
+import { sponsorPrice, titleWeekCents } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
-import { startSponsorCheckout } from "../lib/sponsors-api";
-import { intervals, payWiths, plans, type Plan } from "../types";
+import { fetchTitleSlot, startSponsorCheckout } from "../lib/sponsors-api";
+import { intervals, payWiths, type Plan } from "../types";
 
 interface SponsorPlansProps {
   copy: Dictionary["sponsor"];
+  /** "All payments are final and non-refundable. See the Terms." */
+  legal: Dictionary["legal"];
   locale: string;
   /** The login page, coming back here. */
   loginHref: string;
+  /** The Terms of Service page. */
+  termsHref: string;
   /** Sends the browser to Stripe Checkout. */
   redirect?: (url: string) => void;
 }
 
-type Note = "none" | "signIn" | "failed" | "off";
+type Note = "none" | "signIn" | "failed" | "off" | "titleTaken";
 
 const goTo = (url: string) => window.location.assign(url);
+const card = "relative flex cursor-pointer flex-col rounded-lg border p-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus)";
 const input = "h-11 w-full rounded-md border border-line bg-paper px-3 aria-invalid:border-refuted";
 
 /**
- * How to pay (card, monthly or yearly; stablecoin, yearly only), the two plans with their price, and
- * the form that opens Stripe Checkout. Starts on card, billed yearly.
+ * How to pay (card or stablecoin, monthly or yearly), the Sponsor plan with its price, the Title sponsor
+ * card (one slot, a month paid once, with its availability), and the form that opens Stripe Checkout.
+ * Starts on card, billed monthly, on the Sponsor plan.
  */
-export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: SponsorPlansProps) {
+export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redirect = goTo }: SponsorPlansProps) {
   const [billing, setBilling] = useState(initialBilling);
   const { interval, payWith } = billing;
-  const [plan, setPlan] = useState<Plan>("pro");
+  const [plan, setPlan] = useState<Plan>("sponsor");
+  const [titleSlot, reloadTitleSlot] = useApiData(fetchTitleSlot, "title-slot");
+  const titleFree = titleSlot.kind === "ready" && titleSlot.data.available;
   const [fields, setFields] = useState<SponsorFields>({ name: "", url: "", logoUrl: "" });
   const [errors, setErrors] = useState<SponsorFieldErrors>({});
   const [note, setNote] = useState<Note>("none");
   const [sending, setSending] = useState(false);
   const money = (cents: number) => formatCents(cents, locale);
+  const price = sponsorPrice(interval);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -55,7 +66,11 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
     }
     setSending(false);
     if (result.ok) setNote("failed");
-    else setNote(result.error.kind === "unauthorized" ? "signIn" : result.error.kind === "not_configured" ? "off" : "failed");
+    else if (result.error.kind === "http" && result.error.code === "title_taken") {
+      setNote("titleTaken");
+      setPlan("sponsor");
+      reloadTitleSlot();
+    } else setNote(result.error.kind === "unauthorized" ? "signIn" : result.error.kind === "not_configured" ? "off" : "failed");
   };
 
   const text = (key: keyof SponsorFields, hint: string, error: string, required: boolean) => (
@@ -105,7 +120,6 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
                 key={value}
                 type="button"
                 aria-pressed={interval === value}
-                disabled={value === "month" && !monthlyAllowed(payWith)}
                 onClick={() => setBilling((b) => chooseInterval(b, value))}
                 className={`inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                   interval === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
@@ -126,33 +140,51 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
       <fieldset>
         <legend className="sr-only">{copy.form.plan}</legend>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {plans.map((value) => {
-            const price = planPrice(value, interval);
-            const chosen = plan === value;
-            return (
-              <label
-                key={value}
-                data-plan={value}
-                className={`relative flex cursor-pointer flex-col rounded-lg border bg-surface p-6 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus) ${
-                  chosen ? "border-litmus" : "border-line hover:border-litmus"
-                }`}
-              >
-                <input type="radio" name="plan" value={value} checked={chosen} onChange={() => setPlan(value)} className="sr-only" />
-                <span className="flex items-center justify-between gap-3">
-                  <span className="font-display text-xl font-bold">{copy.plans[value].name}</span>
-                  {chosen && <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.chosen}</Badge>}
-                </span>
-                <span className="mt-4 flex items-baseline gap-1">
-                  <span className="font-display text-4xl font-bold tabular-nums">{money(price.chargeCents)}</span>
-                  <span className="text-muted-foreground">{interval === "month" ? copy.perMonth : copy.perYear}</span>
-                </span>
-                {interval === "year" && (
-                  <span className="mt-1 text-sm text-proved">{copy.monthlyEquivalent.replace("{amount}", money(price.perMonthCents))}</span>
-                )}
-                <span className="mt-4 text-muted-foreground">{copy.plans[value].body}</span>
-              </label>
-            );
-          })}
+          <label
+            data-plan="sponsor"
+            className={`${card} bg-surface ${plan === "sponsor" ? "border-litmus" : "border-line hover:border-litmus"}`}
+          >
+            <input type="radio" name="plan" value="sponsor" checked={plan === "sponsor"} onChange={() => setPlan("sponsor")} className="sr-only" />
+            <span className="flex items-center justify-between gap-3">
+              <span className="font-display text-xl font-bold">{copy.plans.sponsor.name}</span>
+              {plan === "sponsor" && <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.chosen}</Badge>}
+            </span>
+            <span className="mt-4 flex items-baseline gap-1">
+              <span className="font-display text-4xl font-bold tabular-nums">{money(price.chargeCents)}</span>
+              <span className="text-muted-foreground">{interval === "month" ? copy.perMonth : copy.perYear}</span>
+            </span>
+            {interval === "year" && (
+              <span className="mt-1 text-sm text-proved">{copy.monthlyEquivalent.replace("{amount}", money(price.perMonthCents))}</span>
+            )}
+            <span className="mt-4 text-muted-foreground">{copy.plans.sponsor.body}</span>
+          </label>
+
+          <label
+            data-plan="title"
+            aria-disabled={!titleFree || undefined}
+            className={`${card} bg-litmus-soft ${plan === "title" ? "border-litmus" : "border-litmus/40 hover:border-litmus"} ${titleFree ? "" : "cursor-not-allowed opacity-80"}`}
+          >
+            <input type="radio" name="plan" value="title" checked={plan === "title"} disabled={!titleFree} onChange={() => setPlan("title")} className="sr-only" />
+            <span className="flex items-center justify-between gap-3">
+              <span className="font-display text-xl font-bold text-litmus">{copy.titleSponsor.name}</span>
+              {plan === "title" && <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.chosen}</Badge>}
+            </span>
+            <span className="mt-4 flex items-baseline gap-1">
+              <span className="font-display text-4xl font-bold tabular-nums">{copy.titleSponsor.price.replace("{amount}", money(titleWeekCents))}</span>
+            </span>
+            <span className="mt-4 font-semibold">{copy.titleSponsor.pitch}</span>
+            <span className="mt-2 text-muted-foreground">{copy.titleSponsor.body}</span>
+            {titleSlot.kind === "ready" && (
+              <span className="mt-4 flex items-center gap-2 text-sm">
+                <span aria-hidden className={`size-2 rounded-full ${titleSlot.data.available ? "bg-proved" : "bg-muted-foreground"}`} />
+                {titleSlot.data.available
+                  ? copy.titleSponsor.available
+                  : titleSlot.data.availableFrom
+                    ? copy.titleSponsor.booked.replace("{date}", longDate(titleSlot.data.availableFrom, locale))
+                    : copy.titleSponsor.pending}
+              </span>
+            )}
+          </label>
         </div>
       </fieldset>
 
@@ -168,7 +200,9 @@ export function SponsorPlans({ copy, locale, loginHref, redirect = goTo }: Spons
         {note === "signIn" && <Link to={loginHref} className="block underline underline-offset-4">{copy.errors.signIn}</Link>}
         {note === "failed" && <p role="alert" className="text-refuted">{copy.errors.failed}</p>}
         {note === "off" && <p role="alert" className="text-muted-foreground">{copy.errors.off}</p>}
+        {note === "titleTaken" && <p role="alert" className="text-refuted">{copy.errors.titleTaken}</p>}
         <p className="text-sm text-muted-foreground">{copy.form.note}</p>
+        <FinalPaymentsNote copy={legal} termsHref={termsHref} />
       </div>
     </form>
   );

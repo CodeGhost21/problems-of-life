@@ -26,9 +26,21 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const panel = (redirect = vi.fn()) => <BountyPanel problemId="p" locale="en" copy={copy} loginHref="/en/login" redirect={redirect} />;
+const legal = { finalPayments: "All payments are final and non-refundable.", seeTerms: "See the Terms." };
+
+const panel = (redirect = vi.fn()) => (
+  <BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/en/login" termsHref="/en/terms" redirect={redirect} />
+);
 
 describe("BountyPanel", () => {
+  it("says payments are final and links to the Terms", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/bounties?problemId=p": () => json(200, pool) }));
+    const { container } = await render(panel());
+    await settle();
+    expect(container.textContent).toContain(legal.finalPayments);
+    expect(container.querySelector("a[href='/en/terms']")?.textContent).toBe(legal.seeTerms);
+  });
+
   it("shows the pool and who funded it", async () => {
     vi.stubGlobal("fetch", fakeApi({ "GET /api/bounties?problemId=p": () => json(200, pool) }));
     const { container } = await render(panel());

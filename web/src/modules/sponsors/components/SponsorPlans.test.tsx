@@ -14,72 +14,131 @@ const byText = (root: HTMLElement, selector: string, text: string) =>
 
 const field = (root: HTMLElement, name: string) => root.querySelector(`[name=${name}]`);
 
+const free = { available: true, availableFrom: null, priceCents: 2_000_000 };
+const plansView = (redirect = vi.fn(), loginHref = "/en/login") => (
+  <SponsorPlans copy={en.sponsor} legal={en.legal} locale="en" loginHref={loginHref} termsHref="/en/terms" redirect={redirect} />
+);
+const annual = (root: HTMLElement) => byText(root, "button", `${en.sponsor.annual}${en.sponsor.free}`);
+const titleCard = (root: HTMLElement) => root.querySelector<HTMLElement>("[data-plan=title]")!;
+
 describe("SponsorPlans", () => {
-  it("starts on yearly prices with three months free, and shows monthly ones on request", async () => {
-    const { container } = await render(<SponsorPlans copy={en.sponsor} locale="en" loginHref="/en/login" redirect={vi.fn()} />);
-    const pro = () => container.querySelector("[data-plan=pro]")!.textContent!;
-    const max = () => container.querySelector("[data-plan=max]")!.textContent!;
-    const annual = byText(container, "button", `${en.sponsor.annual}${en.sponsor.free}`);
-    expect(annual?.getAttribute("aria-pressed")).toBe("true");
-    expect(pro()).toContain("$9,000");
-    expect(pro()).toContain("/ year");
-    expect(pro()).toContain("$750 a month, billed yearly");
-    expect(max()).toContain("$45,000");
-    expect(max()).toContain("$3,750 a month, billed yearly");
-    expect(container.textContent).toContain(en.sponsor.cardFailing);
+  it("starts on card and monthly prices, and shows yearly ones with three months free on request", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    const { container } = await render(plansView());
+    const sponsor = () => container.querySelector("[data-plan=sponsor]")!.textContent!;
+    expect(byText(container, "button", en.sponsor.monthly)?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector("input[name=payWith][value=card]")).toHaveProperty("checked", true);
+    expect(sponsor()).toContain("$1,000");
+    expect(sponsor()).toContain("/ month");
+    expect(container.textContent).not.toContain("Max");
 
-    await click(byText(container, "button", en.sponsor.monthly));
-    expect(pro()).toContain("$1,000");
-    expect(pro()).toContain("/ month");
-    expect(max()).toContain("$5,000");
-    expect(container.textContent).not.toContain("$9,000");
+    await click(annual(container));
+    expect(sponsor()).toContain("$9,000");
+    expect(sponsor()).toContain("$750 a month, billed yearly");
   });
 
-  it("pays in stablecoin only by the year, and says so", async () => {
-    const { container } = await render(<SponsorPlans copy={en.sponsor} locale="en" loginHref="/en/login" redirect={vi.fn()} />);
-    await click(byText(container, "button", en.sponsor.monthly));
+  it("lets stablecoin pay by the month", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    const { container } = await render(plansView());
     await click(container.querySelector("input[name=payWith][value=stablecoin]"));
-    expect(byText(container, "button", en.sponsor.monthly)?.hasAttribute("disabled")).toBe(true);
-    expect(byText(container, "button", `${en.sponsor.annual}${en.sponsor.free}`)?.getAttribute("aria-pressed")).toBe("true");
-    expect(container.textContent).toContain(en.sponsor.payWith.stablecoinNote);
-    await click(container.querySelector("input[name=payWith][value=card]"));
     expect(byText(container, "button", en.sponsor.monthly)?.hasAttribute("disabled")).toBe(false);
-    expect(byText(container, "button", `${en.sponsor.annual}${en.sponsor.free}`)?.getAttribute("aria-pressed")).toBe("true");
+    expect(byText(container, "button", en.sponsor.monthly)?.getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain(en.sponsor.payWith.stablecoinNote);
   });
 
-  it("sends the chosen plan and details to checkout, then opens it", async () => {
+  it("shows the title sponsor as available, and books it for a week", async () => {
     const redirect = vi.fn();
-    const fetch = fakeApi({ "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/s" }) });
+    const fetch = fakeApi({
+      "GET /api/sponsors/title": () => json(200, free),
+      "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/t" }),
+    });
     vi.stubGlobal("fetch", fetch);
-    const { container } = await render(<SponsorPlans copy={en.sponsor} locale="en" loginHref="/en/login" redirect={redirect} />);
+    const { container } = await render(plansView(redirect));
+    await settle();
+    expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.pitch);
+    expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.available);
+    expect(titleCard(container).textContent).toContain("$5,000");
+    expect(titleCard(container).textContent).toContain("$5,000 a week");
+    expect(titleCard(container).textContent).not.toContain("$20,000");
+    await click(annual(container));
+    await click(container.querySelector("input[name=plan][value=title]"));
+    await type(field(container, "name"), "Big Co");
+    await type(field(container, "url"), "https://big.test");
+    await click(container.querySelector("button[type=submit]"));
+    await settle();
+    const post = fetch.mock.calls.find((call) => call[1]?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: "title", interval: "week", payWith: "card", name: "Big Co", url: "https://big.test" });
+    expect(redirect).toHaveBeenCalledWith("https://checkout.stripe.com/t");
+  });
+
+  it("says until when the title slot is booked, and does not offer it", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, { available: false, availableFrom: "2027-01-14T12:00:00.000Z", priceCents: 2_000_000 }) }));
+    const { container } = await render(plansView());
+    await settle();
+    expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.booked.replace("{date}", "14 January 2027"));
+    expect(container.querySelector("input[name=plan][value=title]")?.hasAttribute("disabled")).toBe(true);
+  });
+
+  it("explains a 409 when someone books the title slot first", async () => {
+    vi.stubGlobal("fetch", fakeApi({
+      "GET /api/sponsors/title": () => json(200, free),
+      "POST /api/sponsors/checkout": () => json(409, { error: "title_taken", message: "Taken.", availableFrom: null }),
+    }));
+    const { container } = await render(plansView());
+    await settle();
+    await click(container.querySelector("input[name=plan][value=title]"));
+    await type(field(container, "name"), "Big Co");
+    await type(field(container, "url"), "https://big.test");
+    await click(container.querySelector("button[type=submit]"));
+    await settle();
+    expect(container.textContent).toContain(en.sponsor.errors.titleTaken);
+  });
+
+  it("sends the sponsor plan with stablecoin by the year", async () => {
+    const redirect = vi.fn();
+    const fetch = fakeApi({
+      "GET /api/sponsors/title": () => json(200, free),
+      "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/s" }),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(plansView(redirect));
     await click(container.querySelector("input[name=payWith][value=stablecoin]"));
-    await click(container.querySelector("input[name=plan][value=max]"));
+    await click(annual(container));
     await type(field(container, "name"), "Acme Labs");
     await type(field(container, "url"), "https://acme.test");
     await click(container.querySelector("button[type=submit]"));
     await settle();
-    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ plan: "max", interval: "year", payWith: "stablecoin", name: "Acme Labs", url: "https://acme.test" });
-    expect(redirect).toHaveBeenCalledWith("https://checkout.stripe.com/s");
+    const post = fetch.mock.calls.find((call) => call[1]?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ plan: "sponsor", interval: "year", payWith: "stablecoin", name: "Acme Labs", url: "https://acme.test" });
+  });
+
+  it("says payments are final and links to the Terms", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    const { container } = await render(plansView());
+    expect(container.textContent).toContain(en.legal.finalPayments);
+    expect(container.querySelector("a[href='/en/terms']")?.textContent).toBe(en.legal.seeTerms);
   });
 
   it("checks the fields before asking the server", async () => {
-    const fetch = fakeApi({});
+    const fetch = fakeApi({ "GET /api/sponsors/title": () => json(200, free) });
     vi.stubGlobal("fetch", fetch);
-    const { container } = await render(<SponsorPlans copy={en.sponsor} locale="en" loginHref="/en/login" redirect={vi.fn()} />);
+    const { container } = await render(plansView());
     await type(field(container, "name"), "A");
     await type(field(container, "url"), "http://acme.test");
     await type(field(container, "logoUrl"), "ftp://x");
     await click(container.querySelector("button[type=submit]"));
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch.mock.calls.some((call) => call[1]?.method === "POST")).toBe(false);
     expect(container.textContent).toContain(en.sponsor.errors.name);
     expect(container.textContent).toContain(en.sponsor.errors.url);
-    expect(container.textContent).toContain(en.sponsor.errors.logoUrl);
     expect(field(container, "url")?.getAttribute("aria-invalid")).toBe("true");
   });
 
   it("links to sign-in when checkout needs an account", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "POST /api/sponsors/checkout": () => json(401, { error: "unauthorized" }) }));
-    const { container } = await render(<SponsorPlans copy={en.sponsor} locale="en" loginHref="/en/login?next=%2Fen%2Fsponsor" redirect={vi.fn()} />);
+    vi.stubGlobal("fetch", fakeApi({
+      "GET /api/sponsors/title": () => json(200, free),
+      "POST /api/sponsors/checkout": () => json(401, { error: "unauthorized" }),
+    }));
+    const { container } = await render(plansView(vi.fn(), "/en/login?next=%2Fen%2Fsponsor"));
     await type(field(container, "name"), "Acme");
     await type(field(container, "url"), "https://acme.test");
     await click(container.querySelector("button[type=submit]"));

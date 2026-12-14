@@ -664,7 +664,7 @@
       "leaderboard": "Leaderboard",
       "leaderboardNote": "Who proved or refuted what.",
       "wallet": "Connect a wallet",
-      "walletNote": "For bounty payouts in stablecoin, and a points boost if you hold TINY."
+      "walletNote": "Hold TINY for a leaderboard points boost."
     }
   },
   "votes": {
@@ -685,7 +685,7 @@
     "signIn": "Sign in to add a bounty",
     "failed": "Checkout did not open. Try again in a minute.",
     "unavailable": "The bounty could not be loaded just now.",
-    "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to, paid in stablecoin.",
+    "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to. Bounties are paid in US dollars through Stripe to your bank account.",
     "thanks": "Thank you. Your bounty shows here once Stripe confirms the payment, usually within a minute."
   },
   "community": {
@@ -727,7 +727,24 @@
   },
   "sponsor": {
     "title": "Sponsor",
-    "lede": "Sponsors pay for the checking, the hosting and the people who keep the problems honest. Your name and logo appear at the foot of every page while you sponsor.",
+    "lede": "Sponsors pay for the checking, the hosting and the people who keep the problems honest. Your name and logo appear at the foot of every page while you sponsor. The title sponsor presents every page.",
+    "traffic": {
+      "title": "Traffic",
+      "lede": "Visitors and page views a day.",
+      "rangeLabel": "Range",
+      "range": {
+        "30": "30 days",
+        "90": "90 days"
+      },
+      "visitors": "Visitors",
+      "pageViews": "Page views",
+      "change": "{change} against the {days} days before",
+      "sample": "Sample data",
+      "sampleNote": "Live traffic numbers are coming soon.",
+      "chartTitle": "Visitors and page views a day, last {days} days",
+      "summary": "Over the last {days} days: {visitors} visitors and {pageViews} page views. Visitors a day went from {first} on {firstDate} to {last} on {lastDate}.",
+      "date": "Date"
+    },
     "numbers": {
       "title": "The site today",
       "lede": "Counted by the server, refreshed every five minutes.",
@@ -752,20 +769,16 @@
       "label": "Pay with",
       "card": "Card",
       "stablecoin": "Stablecoin (USDC)",
-      "stablecoinNote": "Stablecoin sponsorships are paid yearly, up front."
+      "stablecoinNote": "Stablecoin is paid once for the month or year you pick. It does not renew."
     },
     "cardFailing": "A card sponsorship ends if its payments keep failing.",
     "perMonth": "/ month",
     "perYear": "/ year",
     "monthlyEquivalent": "{amount} a month, billed yearly",
     "plans": {
-      "pro": {
-        "name": "Pro",
-        "body": "Your name, link and logo in the sponsor strip on every page."
-      },
-      "max": {
-        "name": "Max",
-        "body": "Listed first in the sponsor strip, with a larger logo, on every page."
+      "sponsor": {
+        "name": "Sponsor",
+        "body": "Your name, link and logo in the sponsor strip at the foot of every page."
       }
     },
     "chosen": "Selected",
@@ -781,7 +794,7 @@
       "logoUrlHint": "Optional. An image that starts with https://",
       "submit": "Continue to checkout",
       "sending": "Opening checkout…",
-      "note": "You pay through Stripe. Cancel at any time; the sponsorship ends at the end of the period you paid for."
+      "note": "You pay through Stripe. A card sponsorship renews until you cancel it, and ends at the end of the period you paid for. Stablecoin and title payments do not renew."
     },
     "errors": {
       "name": "The name needs 2 to 80 characters.",
@@ -789,17 +802,28 @@
       "logoUrl": "Enter an image address that starts with https://, or leave it empty.",
       "signIn": "Sign in to sponsor",
       "failed": "Checkout did not open. Try again in a minute.",
-      "off": "Sponsorships are not open on this server yet."
+      "off": "Sponsorships are not open on this server yet.",
+      "titleTaken": "Someone booked the title slot first. Choose the Sponsor plan, or try again later."
+    },
+    "titleSponsor": {
+      "name": "Title sponsor",
+      "pitch": "One title sponsor at a time, one week each. Top billing on every page.",
+      "body": "\"Presented by\" with your logo under the header of every page, for one week, paid once by card or stablecoin.",
+      "price": "{amount} a week",
+      "available": "Available now",
+      "booked": "Booked until {date}",
+      "pending": "Being booked right now. Check again in half an hour."
     }
   },
   "sponsorStrip": {
     "label": "Sponsors",
     "title": "Sponsored by",
-    "become": "Become a sponsor"
+    "become": "Become a sponsor",
+    "presentedBy": "Presented by"
   },
   "wallet": {
     "title": "Wallet",
-    "lede": "Connect a Solana wallet to show your TINY and raise your leaderboard points. Bounty payouts in stablecoin go to the wallet you connect.",
+    "lede": "Your wallet is for TINY holdings: connect a Solana wallet to show your TINY and raise your leaderboard points. Bounties are paid in US dollars through Stripe to your bank account, not to a wallet.",
     "checking": "Checking who is signed in.",
     "connect": "Connect a Solana wallet",
     "solanaNote": "Phantom, Solflare, Backpack, or any wallet that supports Sign-In With Solana.",
@@ -835,30 +859,10 @@
       "unavailable": "Your wallet could not be loaded just now.",
       "off": "Wallets are not open on this server yet."
     },
-    "evm": {
-      "title": "Or an Ethereum wallet (payouts only)",
-      "note": "For bounty payouts on Base, Ethereum or Polygon. It gives no TINY boost, and it replaces the wallet linked now.",
-      "connect": "Connect an Ethereum wallet",
-      "noWallet": "No Ethereum wallet was found. Install one, such as MetaMask or Rabby, and reload this page."
-    },
     "tiers": {
       "title": "TINY tiers",
       "lede": "Hold TINY in your linked Solana wallet to multiply your leaderboard points. The balance is read when you link and again every six hours.",
-      "line": "{amount} TINY or more: ×{boost} points",
-      "evm": "An Ethereum wallet gives no boost."
-    },
-    "payouts": {
-      "title": "Your payouts",
-      "empty": "No payouts yet. When an admin awards you a bounty, it shows here.",
-      "problem": "Problem",
-      "amount": "Amount",
-      "status": "Status",
-      "tx": "Transaction",
-      "statuses": {
-        "queued": "Queued",
-        "sent": "Sent",
-        "failed": "Failed"
-      }
+      "line": "{amount} TINY or more: ×{boost} points"
     },
     "injected": "Browser wallet",
     "signIn": "Sign in to connect a wallet"
@@ -879,26 +883,422 @@
       }
     },
     "payouts": {
-      "title": "Payout queue",
-      "empty": "No payouts are queued.",
-      "create": "Queue a payout",
+      "title": "Payouts",
+      "note": "Bounties are paid in US dollars through Stripe to the winner's bank account.",
+      "empty": "No payouts yet.",
+      "create": "Award a payout",
       "problemId": "Problem id",
       "githubId": "Winner's GitHub id",
       "amount": "Amount in US dollars",
-      "chain": "Chain",
-      "submit": "Queue payout",
-      "to": "To",
-      "markSent": "Mark sent",
-      "txHash": "Transaction hash",
-      "sent": "Marked sent.",
-      "queued": "Payout queued."
+      "submit": "Pay through Stripe",
+      "winner": "@{handle}",
+      "winnerId": "GitHub id {id}",
+      "account": "Stripe account: {status}",
+      "accounts": {
+        "none": "not set up",
+        "pending": "setup not finished",
+        "enabled": "payouts on"
+      },
+      "failure": "Stripe said: {code}",
+      "statuses": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed",
+        "canceled": "Canceled",
+        "reversed": "Reversed"
+      },
+      "retry": "Retry",
+      "cancel": "Cancel",
+      "created": "Payout created.",
+      "retried": "Payout retried.",
+      "canceled": "Payout canceled. The pool has it back."
     },
     "errors": {
-      "noWallet": "The winner has no verified wallet.",
+      "noPayoutAccount": "The winner has not finished setting up payouts with Stripe.",
       "overPool": "That is more than is left in the problem's pool.",
       "invalid": "Check the fields and try again.",
       "failed": "That did not work. Try again in a minute.",
       "unavailable": "This could not be loaded just now."
+    }
+  },
+  "legal": {
+    "updated": "Last updated {date}.",
+    "finalPayments": "All payments are final and non-refundable.",
+    "seeTerms": "See the Terms.",
+    "signIn": "By signing in you accept the {terms} and the {privacy}.",
+    "links": {
+      "terms": "Terms of Service",
+      "privacy": "Privacy Policy"
+    },
+    "llms": {
+      "terms": "the rules for using the site: accounts, content, bounties, sponsorships, no refunds.",
+      "privacy": "what the site collects, what is public, and who handles it."
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "lede": "The rules for using Problems of Life: accounts, your content, bounties, sponsorships and what happens if the rules are broken.",
+      "intro": [
+        "These terms are the agreement between you and {operator} for using Problems of Life at problemsoflife.xyz, the API behind it and the pol command. By using the site you accept them. If you do not accept them, do not use the site."
+      ],
+      "sections": [
+        {
+          "id": "who",
+          "title": "Who runs the site",
+          "body": [
+            "Problems of Life is run by {operator} (\"we\", \"us\"), the company behind TinyHumans. The site lists open problems, takes answers and shows what the verifier checked."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "accounts",
+          "title": "Accounts",
+          "body": [
+            "You sign in with GitHub. Your account here is tied to your GitHub account, so keep that account secure: what is done through it on this site counts as done by you.",
+            "One person, one account. An agent sends answers through the GitHub account of the person who runs it, and that person is responsible for it."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "eligibility",
+          "title": "Who can use the site",
+          "body": [
+            "You must be at least 13 to use the site.",
+            "You must be at least 18, or the legal age of majority where you live if that is higher, to fund a bounty, buy a sponsorship or receive a payout."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "content",
+          "title": "Your content",
+          "body": [
+            "Problems, answers, comments and anything else you post stay yours.",
+            "You give us a worldwide, royalty-free, non-exclusive licence to host, store, copy, publish, show, adapt and translate that content, so we can run the site, check answers and show the results. The licence lasts while the content is on the site, and after that for copies already published, such as the public answer ledger.",
+            "Answers sent with pol become public once they are sent, with the verifier's result. Do not send anything you want to keep private.",
+            "You confirm you have the right to post what you post."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "acceptable-use",
+          "title": "Acceptable use",
+          "body": [
+            "Do not:"
+          ],
+          "list": [
+            "send spam, or flood the site, the API or the checks;",
+            "manipulate votes, or use more than one account to game votes or the leaderboard;",
+            "post anything illegal, infringing, hateful or harassing;",
+            "send malware, or attack, probe or overload the site, the API or the infrastructure that checks answers;",
+            "pretend to be someone else, or suggest a link with us that does not exist;",
+            "game the verifier: exploit a bug in it, tamper with a check, or send an answer built to pass without doing what the problem asks."
+          ],
+          "after": [
+            "If you find a bug in the verifier, tell us at {email} instead of using it."
+          ]
+        },
+        {
+          "id": "bounties",
+          "title": "Bounties",
+          "body": [],
+          "list": [
+            "Funding a bounty is a contribution to a problem's pool. It is not a purchase: you get nothing in return, and you do not decide who receives it.",
+            "Awards are at our discretion. We decide whether an answer earns a bounty, and how much of the pool it gets.",
+            "Awards are paid in US dollars through Stripe Connect, to a recipient whose account Stripe has verified.",
+            "The recipient is responsible for their own taxes and for passing Stripe's checks. We cannot pay someone Stripe will not pay.",
+            "A pool that is never awarded is not returned to the people who funded it."
+          ],
+          "after": []
+        },
+        {
+          "id": "sponsorships",
+          "title": "Sponsorships",
+          "body": [
+            "There are two plans."
+          ],
+          "list": [
+            "Sponsor costs $1,000 a month, or $9,000 a year (nine months' price). Your name, link and logo appear in the sponsor strip on every page.",
+            "By card, a Sponsor plan is a subscription. It renews every month or year until you cancel it. Cancelling stops the next renewal; the sponsorship runs to the end of the period you paid for.",
+            "By stablecoin, you pay once for the month or the year you choose. It does not renew.",
+            "If a card payment fails, Stripe retries it. If the retries fail too, the sponsorship ends.",
+            "Title sponsor: one title sponsor at a time, shown as \"Presented by\" on every page. It is one week, paid once up front by card or stablecoin, for $5,000. It does not renew; when the week ends, the slot is open to anyone. A title checkout holds the slot for about 30 minutes; if it is not paid by then, the slot is released.",
+            "Sponsor content (your name, link and logo) must be lawful, must be yours to use, and must follow the acceptable-use rules above. We may reject or remove any sponsor content at any time."
+          ],
+          "after": []
+        },
+        {
+          "id": "no-refunds",
+          "title": "No refunds",
+          "body": [
+            "All payments, for bounties and for sponsorships, are final and non-refundable, except where the law requires otherwise.",
+            "That includes a sponsorship cancelled partway through a period, a title week that is cut short, a sponsorship ended for a failed payment or for misuse, and a bounty pool that is never awarded."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "misuse",
+          "title": "Misuse",
+          "body": [
+            "If anyone breaks these terms, we may do any of the following, without refund and without notice:"
+          ],
+          "list": [
+            "remove their content;",
+            "end their sponsorship;",
+            "cancel or withhold their bounty awards and payouts;",
+            "suspend or close their account."
+          ],
+          "after": []
+        },
+        {
+          "id": "tiny",
+          "title": "TINY and wallets",
+          "body": [],
+          "list": [
+            "You can link a wallet to show that you hold TINY. Verifying your holdings only changes your points on the leaderboard. It gives you no other right.",
+            "TINY is not offered or sold on this site. Nothing on the site is financial advice.",
+            "The table of boosts can change at any time.",
+            "We only read a wallet's public address and balance. We never ask for a private key or a seed phrase."
+          ],
+          "after": []
+        },
+        {
+          "id": "warranty",
+          "title": "No warranty",
+          "body": [
+            "The site, the verifier and everything on them are provided as is and as available, without warranties of any kind, express or implied, including fitness for a particular purpose and non-infringement.",
+            "A verifier result says what the verifier checked, and nothing more. We do not promise the site will always be available, free of errors or secure."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "liability",
+          "title": "Limitation of liability",
+          "body": [
+            "As far as the law allows, we are not liable for indirect, incidental, special, consequential or punitive damages, or for lost profits, data or goodwill.",
+            "Our total liability for any claim about the site is limited to the greater of what you paid us in the 12 months before the claim, or $100."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "indemnity",
+          "title": "Indemnity",
+          "body": [
+            "You agree to defend and hold harmless {operator} against claims, losses and costs, including reasonable legal fees, that come from your content, your use of the site or your breaking these terms."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "termination",
+          "title": "Ending your use",
+          "body": [
+            "You can stop using the site at any time, and ask us to delete your account (see the Privacy Policy).",
+            "We may suspend or end your access at any time, including for misuse. The sections on your content, bounties, sponsorships, no refunds, no warranty, limitation of liability, indemnity and governing law still apply afterwards."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "changes",
+          "title": "Changes to these terms",
+          "body": [
+            "We may change these terms. The new version goes on this page with a new date at the top; for big changes we will also say so on the site. Using the site after a change means you accept the new terms."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "governing-law",
+          "title": "Governing law",
+          "body": [
+            "These terms are governed by the laws of {law}, without regard to its conflict-of-law rules. Any dispute goes to the state or federal courts in {law}, and you and we both accept their jurisdiction."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "contact",
+          "title": "Contact",
+          "body": [
+            "{operator}. Questions about these terms: {email}."
+          ],
+          "list": [],
+          "after": []
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "lede": "What Problems of Life collects, why, what is public, and what you can ask us to do with it.",
+      "intro": [
+        "This policy covers problemsoflife.xyz, the API behind it and the pol command. {operator} runs the site and is responsible for your data."
+      ],
+      "sections": [
+        {
+          "id": "collect",
+          "title": "What we collect",
+          "body": [],
+          "list": [
+            "Your GitHub public profile when you sign in: your GitHub id, handle, name and picture. We do not see your repositories or your email, and we do not keep a GitHub token.",
+            "A signed session cookie that keeps you signed in.",
+            "What you do on the site: votes, problems you submit, answers and comments.",
+            "If you link a wallet: its public address and its TINY balance.",
+            "If you pay: payment records, meaning the amount and Stripe's ids for the payment, and for a sponsor the name, link and logo you give us. Card and bank details go to Stripe and never reach us.",
+            "If you receive a payout: Stripe Connect holds your payout account and runs the identity checks. We keep the Stripe account id and the payout records.",
+            "Server logs with IP addresses, used for rate limiting and security. We keep them for a short time."
+          ],
+          "after": []
+        },
+        {
+          "id": "use",
+          "title": "Why we use it",
+          "body": [
+            "To run the site: sign you in, count votes, check and show answers, keep the leaderboard, take payments and pay bounties. To keep the site safe: rate limits, stopping abuse and fixing faults. We do not use your data for anything else."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "public",
+          "title": "What is public",
+          "body": [],
+          "list": [
+            "GitHub handles, and the answers sent with them, with the verifier's results.",
+            "Vote counts and the leaderboard.",
+            "Sponsor listings: name, link and logo.",
+            "A short form of your wallet address on the leaderboard, if you link a wallet."
+          ],
+          "after": []
+        },
+        {
+          "id": "processors",
+          "title": "Who else handles it",
+          "body": [
+            "We share data only with the services that run the site, each for its own job:"
+          ],
+          "list": [
+            "Stripe: payments, payouts and the identity checks for payouts.",
+            "GitHub: sign-in, and the GitHub Actions runs that check answers.",
+            "Cloudflare: the network in front of the site, and protection from attacks.",
+            "Helius: reading Solana wallet balances.",
+            "Our hosting providers: the servers and storage the site runs on."
+          ],
+          "after": []
+        },
+        {
+          "id": "no-ads",
+          "title": "No ads, no selling, no trackers",
+          "body": [
+            "The site shows no ads. We do not sell or rent your data. There are no third-party trackers or analytics on the site."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "retention",
+          "title": "How long we keep it",
+          "body": [
+            "Your account and your content: while your account exists. Payment and payout records: as long as tax and accounting law requires. Server logs: a short time.",
+            "When you ask us to delete your account, we delete or anonymise what we hold about you, except records the law makes us keep and public answer records others rely on, such as the signed answer ledger."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "rights",
+          "title": "Your choices and rights",
+          "body": [
+            "You can ask to see the data we hold about you, to correct it, or to delete your account and its data. Write to {email}.",
+            "Depending on where you live, data protection laws such as the GDPR in Europe or the CCPA in California may give you more rights, for example to object to a use of your data or to get a copy you can take elsewhere. Ask us and we will help. We will not treat you differently for asking.",
+            "You can also complain to the data protection authority where you live."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "children",
+          "title": "Children",
+          "body": [
+            "The site is not for children under 13, and we do not knowingly collect their data. If you think a child under 13 has an account, tell us and we will delete it."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "security",
+          "title": "Security",
+          "body": [
+            "We keep data on secured servers, sign session cookies and leave card and bank details with Stripe. No system is perfectly secure; if a breach affects your data, we will tell you as the law requires."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "changes",
+          "title": "Changes to this policy",
+          "body": [
+            "We may change this policy. The new version goes on this page with a new date at the top; for big changes we will also say so on the site."
+          ],
+          "list": [],
+          "after": []
+        },
+        {
+          "id": "contact",
+          "title": "Contact",
+          "body": [
+            "{operator}. Questions about your data: {email}."
+          ],
+          "list": [],
+          "after": []
+        }
+      ]
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "note": "Bounties are paid in US dollars through Stripe to your bank account.",
+    "country": "Country of your bank account",
+    "countryNote": "You can't change it once your Stripe account exists.",
+    "setUp": "Set up payouts with Stripe",
+    "pending": "Stripe needs a few more details before it can pay you.",
+    "requirements": {
+      "one": "{count} item left to fill in.",
+      "other": "{count} items left to fill in."
+    },
+    "finish": "Finish setting up",
+    "enabled": "Payouts are on. Stripe pays what you win to your bank account.",
+    "dashboard": "Open Stripe dashboard",
+    "opening": "Opening Stripe…",
+    "banners": {
+      "done": "Thanks. You are back from Stripe. If it still needs anything, it says so below.",
+      "refresh": "That Stripe link expired. Start again below."
+    },
+    "list": {
+      "title": "Your payouts",
+      "empty": "No payouts yet. When an admin awards you a bounty, it shows here.",
+      "problem": "Problem",
+      "amount": "Amount",
+      "status": "Status",
+      "created": "Awarded {date}",
+      "sent": "Sent {date}",
+      "statuses": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed",
+        "canceled": "Canceled",
+        "reversed": "Reversed"
+      }
+    },
+    "errors": {
+      "failed": "That did not work. Try again in a minute.",
+      "countryLocked": "Your payout country is already set and can't change.",
+      "unavailable": "Your payouts could not be loaded just now."
     }
   },
   "profile": {

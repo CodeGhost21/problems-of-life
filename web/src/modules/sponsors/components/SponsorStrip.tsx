@@ -8,10 +8,10 @@ interface SponsorStripProps {
   locale: string;
 }
 
-const sponsoredTab = { target: "_blank", rel: "sponsored noopener noreferrer" } as const;
+export const sponsoredTab = { target: "_blank", rel: "sponsored noopener noreferrer" } as const;
 
 /**
- * The sponsors, at the top of the footer on every page (SiteFrame's `sponsors` slot). Says nothing at all
+ * The sponsors (not the title sponsor, who has TitleSponsorLine), at the top of the footer on every page (SiteFrame's `sponsors` slot). Says nothing at all
  * while there are none, while it loads, or when the API fails.
  */
 export function SponsorStrip({ copy, locale }: SponsorStripProps) {
@@ -27,14 +27,13 @@ export function SponsorStrip({ copy, locale }: SponsorStripProps) {
         <ul className="flex flex-wrap items-center gap-x-6 gap-y-3">
           {sponsors.map((sponsor) => {
             const logo = httpsUrl(sponsor.logoUrl);
-            const big = sponsor.plan === "max";
             return (
               <li key={`${sponsor.name}-${sponsor.url}`}>
                 <a {...sponsoredTab} href={sponsor.url} className="flex items-center gap-2 rounded-md font-semibold hover:text-litmus">
                   {logo ? (
-                    <img src={logo} alt={sponsor.name} referrerPolicy="no-referrer" loading="lazy" className={`${big ? "h-8" : "h-6"} w-auto max-w-40 object-contain`} />
+                    <img src={logo} alt={sponsor.name} referrerPolicy="no-referrer" loading="lazy" className="h-6 w-auto max-w-40 object-contain" />
                   ) : (
-                    <span className={big ? "text-base" : ""}>{sponsor.name}</span>
+                    <span>{sponsor.name}</span>
                   )}
                 </a>
               </li>

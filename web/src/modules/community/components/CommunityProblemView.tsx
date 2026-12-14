@@ -10,7 +10,7 @@ import { Markdown } from "./Markdown";
 
 interface CommunityProblemViewProps {
   id: string;
-  dict: Pick<Dictionary, "community" | "votes" | "bounties">;
+  dict: Pick<Dictionary, "community" | "votes" | "bounties" | "legal">;
   locale: string;
   /** The login page, coming back here. */
   loginHref: string;
@@ -68,7 +68,7 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
           <p className="max-w-prose border-s-4 border-line ps-4 text-sm text-muted-foreground">{copy.note}</p>
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
-          <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} loginHref={loginHref} />
+          <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={`/${locale}/terms`} />
         </aside>
       </div>
     </article>

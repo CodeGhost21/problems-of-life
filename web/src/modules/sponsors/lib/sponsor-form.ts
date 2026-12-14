@@ -10,7 +10,7 @@ export interface SponsorFields {
 
 export type SponsorFieldErrors = Partial<Record<keyof SponsorFields, true>>;
 
-/** The checkout body, or which fields break the server's rules (name 2-80, https links). */
+/** The checkout body (a title is always one week), or which fields break the server's rules (name 2-80, https links). */
 export function readSponsorForm(
   plan: Plan,
   { interval, payWith }: Billing,
@@ -24,5 +24,7 @@ export function readSponsorForm(
   if (!httpsUrl(url)) errors.url = true;
   if (logoUrl && !httpsUrl(logoUrl)) errors.logoUrl = true;
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, body: { plan, interval, payWith, name, url, ...(logoUrl ? { logoUrl } : {}) } };
+  // The title is one week, whatever the interval toggle shows.
+  const billed = plan === "title" ? "week" : interval;
+  return { ok: true, body: { plan, interval: billed, payWith, name, url, ...(logoUrl ? { logoUrl } : {}) } };
 }

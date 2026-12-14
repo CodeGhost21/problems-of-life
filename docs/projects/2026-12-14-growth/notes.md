@@ -57,3 +57,47 @@ The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (br
   `TINY_TIERS`); the page lists them. Balances show at most two decimals (TINY has 6).
 - The admin payout form offers USDC on Solana first, by default. The leaderboard's wallet badge
   shortens a full address (first four and last four for Solana) if the server sends one.
+
+## 2026-12-14: Sponsor and Title plans, legal pages, traffic trend
+
+The site's half of branch `legal` in `tinyhumansai/pol-golang-backend` (`docs/plans/growth.md` section 5).
+
+- Plans are Sponsor ($1,000 a month, $9,000 a year) and Title sponsor (one slot, a week paid once,
+  $5,000). Pro and Max are gone. The page starts on card, monthly; stablecoin may pay by the month.
+  The Title card reads `GET /api/sponsors/title` (Available now, Booked until <date>, or being booked),
+  and a 409 `title_taken` says someone went first. `TitleSponsorLine` puts "Presented by" under the
+  header on every page (SiteFrame's `presenter` slot).
+- Title sponsor, changed later on 2026-12-14 from a month to a week: $5,000 a week, one week at a time (Stripe price
+  `pol_title_week_once`). The card says "$5,000 a week", the checkout body sends `interval: "week"`
+  (`lib/sponsor-form.ts`), and the Terms say one week, paid once, no renewal, no refund for a week cut
+  short. The server still decodes old title documents with interval `month`.
+- `/:lang/terms` and `/:lang/privacy`: long text lives in the dictionary (`legal.terms`, `legal.privacy`,
+  one entry per section with `body`, `list`, `after`). The operator, governing law, contact email and
+  effective date live only in `web/src/modules/legal/lib/identity.ts`; the text says `{operator}`,
+  `{law}`, `{email}`. Linked from the footer, the login page and, as "All payments are final and
+  non-refundable. See the Terms.", the bounty and sponsor forms. In the sitemap and llms.txt.
+- Traffic trend on the sponsor page (`GET /api/stats/traffic?days=30|90`). The only source today is a
+  mock: the section then shows "Sample data" and "Live traffic numbers are coming soon." Never show
+  those numbers without the badge.
+
+## 2026-12-14: payouts through Stripe
+
+The site's half of `docs/plans/stripe-payouts.md` in `tinyhumansai/pol-golang-backend` (branch
+`stripe-payouts`). No crypto payouts: a winner is paid in US dollars through Stripe Connect Express.
+
+- New module `payouts`: the dashboard's Payouts card. `GET /api/payouts/account`; `none` shows a country
+  select (`lib/countries.ts`: the United States first, then Stripe's Express countries by their name in
+  the reader's language, `Intl.DisplayNames`) and "Set up payouts with Stripe", which posts
+  `POST /api/payouts/account {country}` and follows the https `url`. `pending` posts the stored country
+  again ("Finish setting up") and says how many items are left. `enabled` posts
+  `POST /api/payouts/account/dashboard {}`. The tab opens blank in the click (so popup blockers allow it), goes to the url when it comes, closes if none does; blocked, Stripe opens in the same tab. `?payouts=done|refresh`
+  show a banner. The list is `GET /api/payouts/mine`. 503 `not_configured` hides the card.
+- Wallet page: TINY only. The Ethereum connect, `eip6963.ts`, `link-wallet.ts` and the payouts list are
+  gone. A wallet linked on Ethereum before still shows its chain.
+- Admin: the form sends `{problemId, githubId, amountCents}`, nothing else. The list is
+  `GET /api/admin/payouts` (no status filter); each row shows the winner (`handle`, else the GitHub id),
+  the amount, the status and the winner's `payoutAccountStatus`. A failed row shows `failure` (Stripe's
+  code) and has Retry and Cancel (`POST /api/admin/payouts/:id/retry|cancel`, body `{}`).
+  `409 no_payout_account` has its own line.
+- Field names the plan does not fix, so the site guesses: `handle`, `payoutAccountStatus` and `failure`
+  on admin list items.

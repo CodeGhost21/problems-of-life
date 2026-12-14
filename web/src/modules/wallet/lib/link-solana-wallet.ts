@@ -1,6 +1,13 @@
-import type { LinkResult } from "./link-wallet";
+import type { ApiError } from "@/shared/api";
+import type { Wallet } from "../types";
 import type { SignedProof, SolanaWallet } from "./solana-wallets";
 import { requestSolanaChallenge, verifySolanaWallet } from "./wallet-api";
+
+export type LinkResult =
+  | { ok: true; wallet: Wallet }
+  /** rejected: the person said no in the wallet. wallet: the wallet failed. api: the server said no. */
+  | { ok: false; reason: "rejected" | "wallet" }
+  | { ok: false; reason: "api"; error: ApiError };
 
 /** Standard base64 with padding, as the server's verify route reads signedMessage and signature. */
 export function toBase64(bytes: Uint8Array): string {

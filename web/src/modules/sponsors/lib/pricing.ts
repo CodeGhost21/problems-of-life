@@ -1,7 +1,10 @@
-import type { Interval, Plan } from "../types";
+import type { Interval } from "../types";
 
-// The prices the server charges (inline Stripe price_data). Keep in step with pol-golang-backend.
-const monthlyCents: Record<Plan, number> = { pro: 100_000, max: 500_000 };
+// The prices the server charges (Stripe prices by lookup key). Keep in step with pol-golang-backend.
+const sponsorMonthCents = 100_000;
+
+/** The title sponsor's week, paid once. GET /api/sponsors/title says the same (priceCents). */
+export const titleWeekCents = 500_000;
 
 /** A year costs nine months' price. */
 export const freeMonths = 3;
@@ -15,9 +18,9 @@ export interface Price {
   savedCents: number;
 }
 
-export function planPrice(plan: Plan, interval: Interval): Price {
-  const month = monthlyCents[plan];
-  if (interval === "month") return { chargeCents: month, perMonthCents: month, savedCents: 0 };
-  const year = month * (12 - freeMonths);
-  return { chargeCents: year, perMonthCents: year / 12, savedCents: month * freeMonths };
+/** The Sponsor plan's price per interval. */
+export function sponsorPrice(interval: Interval): Price {
+  if (interval === "month") return { chargeCents: sponsorMonthCents, perMonthCents: sponsorMonthCents, savedCents: 0 };
+  const year = sponsorMonthCents * (12 - freeMonths);
+  return { chargeCents: year, perMonthCents: year / 12, savedCents: sponsorMonthCents * freeMonths };
 }

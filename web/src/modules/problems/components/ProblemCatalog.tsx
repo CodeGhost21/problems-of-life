@@ -3,6 +3,8 @@
 
 import { useMemo } from "react";
 import { Link } from "react-router";
+import { fetchVoteCounts, useMyVotes, type VoteCopy } from "@/modules/votes";
+import { useApiData } from "@/shared/api";
 import { Pager } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -28,12 +30,18 @@ interface ProblemCatalogProps {
   live: LiveState;
   dict: Pick<Dictionary, "problems">;
   locale: Locale;
+  /** The upvote on every row. */
+  votes: { copy: VoteCopy; loginHref: string };
 }
 
-export function ProblemCatalog({ searchParams, live, dict, locale }: ProblemCatalogProps) {
+export function ProblemCatalog({ searchParams, live, dict, locale, votes }: ProblemCatalogProps) {
   const copy = dict.problems.catalog;
   const liveRows = live.kind === "ready" ? live.rows : null;
-  const rows = useMemo(() => buildCatalog(getProblems(), getUpcomingProblems(), liveRows), [liveRows]);
+  // Every problem's votes, those being stated too. Until the API has the route, the ranked counts stand.
+  const [countState] = useApiData(() => fetchVoteCounts("problem"), "vote-counts");
+  const counts = useMemo(() => (countState.kind === "ready" ? new Map(Object.entries(countState.data.counts)) : null), [countState]);
+  const voted = useMyVotes("problem");
+  const rows = useMemo(() => buildCatalog(getProblems(), getUpcomingProblems(), liveRows, counts), [liveRows, counts]);
   const titles = useMemo(() => new Map(rows.map((row) => [row.id, row.title])), [rows]);
   const query = parseCatalogQuery(searchParams);
   const facets = catalogFacets(rows, query);
@@ -67,6 +75,7 @@ export function ProblemCatalog({ searchParams, live, dict, locale }: ProblemCata
             locale={locale}
             titleOf={(id) => titles.get(id) ?? id}
             live={live.kind === "ready"}
+            vote={{ ...votes, voted }}
           />
         )}
       </div>

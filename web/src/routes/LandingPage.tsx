@@ -1,4 +1,4 @@
-import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, SiteIndex, TwoWays } from "@/modules/landing";
+import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, SiteIndex, TwoWays, Typewriter } from "@/modules/landing";
 import { getProblems, GrandBounties } from "@/modules/problems";
 import { usePools } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
@@ -8,17 +8,23 @@ import { siteUrl } from "@/shared/site";
 export default function LandingPage() {
   const dict = useDictionary();
   const locale = useLocale();
-  usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: `/${locale}`, siteName: dict.meta.title, imageAlt: dict.home.title });
+  usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: `/${locale}`, siteName: dict.meta.title, imageAlt: dict.meta.shareTitle });
   const openCount = getProblems().filter((p) => p.status === "open").length;
   const pools = usePools();
   return (
     <>
       <div className="grid grid-cols-1 items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
         <section className="lg:col-span-7">
-          <h1 className="font-display text-4xl leading-[1.02] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+          <h1 className="font-display text-5xl leading-[1.02] font-bold tracking-tight text-balance sm:text-6xl lg:text-7xl">
             {dict.home.title}
           </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted-foreground">{dict.home.lede}</p>
+          <Typewriter
+            phrases={dict.home.typewriter}
+            label={dict.home.typewriterLabel}
+            className="mt-3 font-display text-3xl leading-tight font-bold tracking-tight text-litmus sm:text-4xl lg:text-5xl"
+          />
+          <p className="mt-8 max-w-2xl text-xl font-semibold text-balance">{dict.home.pitch}</p>
+          <p className="mt-3 max-w-2xl text-lg text-muted-foreground">{dict.home.lede}</p>
         </section>
         <div className="lg:col-span-5">
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />

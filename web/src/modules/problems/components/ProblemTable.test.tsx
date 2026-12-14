@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { render } from "@/shared/testing/render";
+import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
 import type { CatalogRow } from "../lib/catalog";
 import { ProblemTable } from "./ProblemTable";
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 
@@ -41,5 +42,32 @@ describe("ProblemTable", () => {
     expect(cell.querySelector("a[href='/en/problems/dark-matter']")).not.toBeNull();
     expect(cell.querySelector("[aria-hidden], svg, span")).not.toBeNull();
     expect(cell.firstElementChild?.className).toContain("flex");
+  });
+
+  it("starts every row with an upvote that carries the count, in place of the votes column", async () => {
+    const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set(["p2"]) };
+    const { container } = await render(
+      <ProblemTable rows={[row({ votes: 3 }), row({ id: "p2", votes: 8 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live vote={vote} />,
+    );
+    const heads = [...container.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(heads).toEqual([en.problems.catalog.columns.votes, en.problems.catalog.columns.problem, en.problems.catalog.columns.answers, en.problems.catalog.columns.bounty]);
+    const buttons = [...container.querySelectorAll("tbody tr td:first-child button")];
+    expect(buttons.map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+      [`${en.votes.up}3`, "false"],
+      [`${en.votes.remove}8`, "true"],
+    ]);
+  });
+
+  it("sends the vote for a problem still being stated, by its id", async () => {
+    const fetch = fakeApi({ "POST /api/votes": () => json(200, { id: "dark-matter", votes: 4, voted: true }) });
+    vi.stubGlobal("fetch", fetch);
+    const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set<string>() };
+    const { container } = await render(
+      <ProblemTable rows={[row({ votes: 3 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live vote={vote} />,
+    );
+    await click(container.querySelector("tbody button"));
+    await settle();
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual({ target: "problem", id: "dark-matter", up: true });
+    expect(container.querySelector("tbody button")!.textContent).toBe(`${en.votes.remove}4`);
   });
 });

@@ -65,6 +65,17 @@ describe("the problem catalogue", () => {
     expect(rows.find((row) => row.id === "c-abc")).toMatchObject({ source: "community", status: "stated" });
   });
 
+  it("takes every problem's votes from the counts when the API has them, problems being stated too", () => {
+    const ranked = [live("open-one", { votes: 5 })];
+    const before = buildCatalog(listed, [stated("wiki-1")], ranked);
+    expect(before.find((row) => row.id === "open-one")?.votes).toBe(5);
+    expect(before.find((row) => row.id === "wiki-1")?.votes).toBe(0);
+    const after = buildCatalog(listed, [stated("wiki-1")], ranked, new Map([["open-one", 6], ["wiki-1", 2]]));
+    expect(after.find((row) => row.id === "open-one")?.votes).toBe(6);
+    expect(after.find((row) => row.id === "wiki-1")?.votes).toBe(2);
+    expect(after.find((row) => row.id === "proved-one")?.votes).toBe(0);
+  });
+
   it("reads any URL without breaking, and writes back only what differs from the defaults", () => {
     expect(parseCatalogQuery({})).toEqual(blankCatalogQuery);
     expect(parseCatalogQuery({ status: "maybe", sort: "cheap", page: "-3", shape: "x" })).toEqual(blankCatalogQuery);

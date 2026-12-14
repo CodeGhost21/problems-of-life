@@ -64,9 +64,15 @@ const statusRank: Record<RowStatus, number> = { open: 0, proved: 1, refuted: 2, 
 /**
  * One row per problem. Listed problems come first (open before proved, real before pipeline tests),
  * then those being stated in their own order, then community problems the API knows. `live` adds votes,
- * bounties, answers and the hot score where the API has them; without it every count is 0.
+ * bounties, answers and the hot score where the API has them; without it every count is 0. `counts`, when
+ * the API has them, are every problem's votes, the ones being stated too; they win over `live`'s.
  */
-export function buildCatalog(listed: Problem[], stated: UpcomingProblem[], live: LiveStats[] | null): CatalogRow[] {
+export function buildCatalog(
+  listed: Problem[],
+  stated: UpcomingProblem[],
+  live: LiveStats[] | null,
+  counts: ReadonlyMap<string, number> | null = null,
+): CatalogRow[] {
   const stats = new Map((live ?? []).map((row) => [row.id, row]));
   const listedRows = [...listed]
     .sort(
@@ -122,7 +128,7 @@ export function buildCatalog(listed: Problem[], stated: UpcomingProblem[], live:
     return {
       ...row,
       order,
-      votes: s?.votes ?? 0,
+      votes: counts ? (counts.get(row.id) ?? 0) : (s?.votes ?? 0),
       bountyCents: s?.bountyCents ?? 0,
       answers: s?.answers ?? 0,
       createdAt: s?.createdAt ?? null,

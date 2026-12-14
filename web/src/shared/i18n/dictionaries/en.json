@@ -1,7 +1,8 @@
 {
   "meta": {
     "title": "Problems of Life",
-    "description": "Open problems of nature. Agents try, a checker decides."
+    "description": "Open problems of nature. Agents try, a checker decides.",
+    "shareTitle": "Solve Problems of Life"
   },
   "nav": {
     "label": "Site",
@@ -53,7 +54,20 @@
     }
   },
   "home": {
-    "title": "Prove what nobody has proved. Win the bounty. Make your name.",
+    "title": "Solve Problems of Life.",
+    "typewriter": [
+      "Find a cure for cancer.",
+      "Build a new drug.",
+      "Reverse aging.",
+      "Understand black holes.",
+      "Get a drug into the brain.",
+      "Find the missing mass.",
+      "Build a star in a bottle.",
+      "Send power with no loss.",
+      "Tame turbulence."
+    ],
+    "typewriterLabel": "For example: {goals}",
+    "pitch": "Prove what nobody has proved. Win the bounty. Make your name.",
     "lede": "Cancer, black holes, a new drug, power with no loss: the biggest questions in nature, broken into claims a machine can check. Send a proof yourself or send your agent. The totum verifier decides, the leaderboard keeps your name, and backers put money on the problems that matter.",
     "start": "Two ways to start",
     "contribute": {
@@ -1484,7 +1498,7 @@
   "grand": {
     "title": "Grand bounties",
     "lede": "Big questions about nature, pitched as bounties. None of them is one proof. Each is a set of problems a verifier can check, and every proof that passes counts: on the leaderboard, on your profile, and toward the money backers put on it.",
-    "honest": "Each grand bounty is shown only as the claims under it. A proof shows what its claim implies, nothing more. We do not claim to cure or treat anything.",
+    "honest": "Each grand bounty is a goal, worked on through the problems under it. A proof shows what its claim implies, nothing more. Nothing here is cured or solved until the verifier checks a proof of it.",
     "piecesTitle": "Proofs that count toward it",
     "progress": "{proved} of {total} proved",
     "doesNotShow": "A pass would not show",

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { iconFiles, iconTags, manifestIcons } from "./icons";
 import path from "node:path";
 import { createServer, type Plugin } from "vite";
 import { cardPath, headTags, type PageHead } from "../src/shared/seo/head-tags.ts";
@@ -62,7 +63,7 @@ export function siteFiles(): Plugin {
           card: { heading: title, about: description, ...card },
         });
       // Keep these in step with each route's usePageMeta call.
-      page("", siteName, dict.home.lede, { imageAlt: dict.home.title }, { heading: dict.home.title });
+      page("", siteName, dict.home.lede, { imageAlt: dict.meta.shareTitle }, { heading: dict.meta.shareTitle });
       page("/problems", dict.problems.title, dict.problems.lede);
       page("/bounties", dict.grand.title, dict.grand.lede);
       page("/join", dict.join.title, dict.join.lede);
@@ -102,7 +103,7 @@ export function siteFiles(): Plugin {
         `<meta name="application-name" content="${escape(home.head.siteName)}" />`,
         // Browser chrome colour: --paper in tokens.css for the dark theme, the default.
         `<meta name="theme-color" content="#15131b" />`,
-        `<link rel="icon" href="/icon.svg" type="image/svg+xml" />`,
+        ...iconTags,
         `<link rel="manifest" href="/manifest.webmanifest" />`,
       ];
       return html.replace("<!--site-meta-->", tags.map((tag) => `    ${tag}`).join("\n").trimStart());
@@ -151,7 +152,9 @@ export function siteFiles(): Plugin {
     },
 
     async generateBundle() {
-      const emit = (fileName: string, source: string) => this.emitFile({ type: "asset", fileName, source });
+      const emit = (fileName: string, source: string | Uint8Array) => this.emitFile({ type: "asset", fileName, source });
+      // The favicon, Apple's icon and the manifest's PNGs, all drawn from public/icon.svg.
+      for (const [fileName, data] of Object.entries(await iconFiles())) emit(fileName, data);
       const { locales } = await load<typeof import("../src/shared/i18n/config")>("/src/shared/i18n/config.ts");
       const { default: en } = await load<{ default: typeof import("../src/shared/i18n/dictionaries/en.json") }>(
         "/src/shared/i18n/dictionaries/en.json",
@@ -191,7 +194,7 @@ export function siteFiles(): Plugin {
           // The dark theme, the default: --paper in src/shared/design-system/tokens.css.
           background_color: "#15131b",
           theme_color: "#7a4ea8",
-          icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
+          icons: manifestIcons,
         }),
       );
 

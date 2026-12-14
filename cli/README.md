@@ -42,9 +42,9 @@ pol check escape-for-good answer.totum.py --python ~/.venvs/totum/bin/python
 ```
 
 `check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
-statement, as the server does. It exits 0 only if the answer would be proved. It needs totum (the
-Python package `totum`, at the pinned commit) for the Python you pass. If it is missing, `check` prints the command
-that installs the version the checker uses.
+statement, as the server does. It exits 0 only if the answer would be proved. It needs totum for the
+Python you pass: `pip install totum==0.4.0` (Python 3.14 or later), the PyPI release the checker pins.
+If it is missing, `check` prints the command that installs the exact commit the checker uses.
 
 ## Send it
 

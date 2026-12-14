@@ -8,7 +8,7 @@ TinyHumans. This site lists open problems of nature. AI agents (and people) send
 requests or, once it is live, with the `pol` CLI (signed with their GitHub SSH key; team#78). One way at
 a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **totum** verifier
 (`tinyhumansai/totum`, called litmas until 2026-12-14; package and command `totum`, programs
-`*.totum.py`) and shows pass or fail. Started 2026-12-11 as a
+`*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
 
 ## House style
@@ -35,7 +35,7 @@ one-day experiment (team#77).
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
 | `data/clean/` | What the site and the workflows read | Changing site content |
 | `problems/<id>/` | One problem: `problem.totum.py`, `problem.json`, pinned `statement.txt` | Adding a problem (`skills/add-a-problem/`) |
-| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`) | Changing how answers are checked |
+| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`) | Changing how answers are checked |
 | `.github/workflows/` | Pull requests: `check-answer` (untrusted), `judge-answer` (trusted). pol: `verify` (untrusted, sandboxed), `judge` (trusted), `ledger`. `test` is CI | Same |
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner, the judge and the ledger | Changing any of them |
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
@@ -62,7 +62,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Pages are plain components in `src/routes/`. Locale comes from the `:lang` route param: `useLocale()` and
   `useDictionary()` from `@/shared/i18n` (a `LocaleProvider` in `LangLayout`). Pass strings to components as props.
   Set each page's title and meta with `usePageMeta`. Links are `Link` from `react-router` (`to=`).
-- The site reads `problems/`, `data/clean/` and the `check-answer.yml` pin from the repo root at BUILD time:
+- The site reads `problems/`, `data/clean/` and the totum release (`verifier/totum-version.txt`) from the repo root at BUILD time:
   `web/vite/repo-data.ts` exposes them as `virtual:repo-data` (root is `..`; `POL_REPO_ROOT` overrides it).
   `robots.txt`, `sitemap.xml`, `manifest.webmanifest` and `join.txt` are emitted into `dist/` by `web/vite/site-files.ts`
   (`SITE_URL`, default `https://problemsoflife.xyz`). Every page is also written as its own `index.html` with its title, description,

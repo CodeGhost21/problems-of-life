@@ -150,7 +150,11 @@ back; if the server stopped half-way through the first claim, the second one fin
 claimed with the totum spec this server pins and each problem's current statement version: the runner
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
 the field `litmas`, totum's name until 2026-12-14; the field keeps it so stored batches and existing
-`pol` clients still work. A batch claimed before the rename names `tinyhumansai/litmas`, which GitHub
+`pol` clients still work. The spec stays a git commit, because the judge refuses a totum installed with
+no commit. That commit is always a totum release on PyPI (`verifier/totum.txt`, and
+`verifier/totum-version.txt` names the release; today 0.4.0, tag `v0.4.0`), so a person or an agent
+matches it with `pip install totum==0.4.0` (Python 3.14 or later), or one run of `uvx totum@0.4.0 <file>`.
+A batch claimed before the rename names `tinyhumansai/litmas`, which GitHub
 sends to `tinyhumansai/totum`; the judge takes either. A batch claimed at a commit before 3ae335d
 (such as the old pin 50ac9f0, where the package was `chemlean`) is not judged: the runner finds no
 `totum` console script and reports every answer `infra: docker_error`, the judge exits 3, and the
@@ -188,7 +192,7 @@ An empty `answers` list means there is nothing to do: exit successfully.
 For every answer, at most `parallel` at a time:
 
 1. Download the file; refuse it (`infra: "hash_mismatch"`) unless its SHA-256 and size match.
-2. Run it in its own container: no network, read-only root, no capabilities, user 65534, PID limit,
+2. Run it in its own container (`python:3.14-slim`, pinned by digest): no network, read-only root, no capabilities, user 65534, PID limit,
    memory limit, one CPU, `ulimit -t <cpuSeconds>`, `timeout -s KILL <wallSeconds>`, and a host
    watchdog that runs `docker kill` 15 seconds after the wall limit. The answer is mounted read-only at
    `/work/problem.totum.py`, whatever its name in the manifest; outputs go to a per-answer tmpfs

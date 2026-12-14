@@ -59,7 +59,12 @@ const linkRoutes = {
   "POST /api/wallets/verify": (init: RequestInit | undefined) => json(200, JSON.parse(String(init?.body)).chain === "solana" ? solLinked : linked),
 };
 
-const notLinked = { ...linkRoutes, "GET /api/wallets/mine": () => json(200, { address: null }) };
+const serverTiers = { chain: "solana", token: "mint", tiers: [{ min: 250_000, boost: 1.5 }, { min: 5_000_000, boost: 4 }] };
+const notLinked = {
+  ...linkRoutes,
+  "GET /api/wallets/mine": () => json(200, { address: null }),
+  "GET /api/wallets/tiers": () => json(200, serverTiers),
+};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -140,13 +145,20 @@ describe("WalletPanel", () => {
     expect(field(container, en.wallet.chain)).toBe(en.wallet.chains.evm);
   });
 
-  it("explains the TINY tiers", async () => {
+  it("explains the TINY tiers the server sends", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
     const { container } = await render(panel(async () => []));
     await settle();
     expect(container.textContent).toContain(en.wallet.tiers.title);
-    expect(container.textContent).toContain("100,000 TINY");
-    expect(container.textContent).toContain("×3");
+    expect(container.textContent).toContain("250,000 TINY");
+    expect(container.textContent).toContain("×4");
+  });
+
+  it("leaves the tiers out when the server cannot say them", async () => {
+    vi.stubGlobal("fetch", fakeApi({ ...notLinked, "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "" }) }));
+    const { container } = await render(panel(async () => []));
+    await settle();
+    expect(container.textContent).not.toContain(en.wallet.tiers.title);
   });
 
   it("connects the only Ethereum wallet there is, then shows the balance, tier and boost", async () => {

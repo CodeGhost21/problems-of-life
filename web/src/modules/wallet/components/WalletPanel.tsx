@@ -9,7 +9,7 @@ import { formatTokenAmount } from "../lib/format";
 import { linkSolanaWallet } from "../lib/link-solana-wallet";
 import { linkWallet, type LinkResult } from "../lib/link-wallet";
 import { discoverSolanaWallets, type SolanaWallet, type SolanaWindow } from "../lib/solana-wallets";
-import { tierLines } from "../lib/tiers";
+import { fetchTiers, tierLines } from "../lib/tiers";
 import { fetchMyWallet, refreshWallet, removeWallet } from "../lib/wallet-api";
 import { walletNote, type WalletNote } from "../lib/wallet-errors";
 import type { Wallet } from "../types";
@@ -41,6 +41,7 @@ const findEvmWallets = () => discoverWallets(window);
  */
 export function WalletPanel({ copy, locale, loginHref, discoverSolana = findSolanaWallets, discoverEvm = findEvmWallets }: WalletPanelProps) {
   const [mine] = useApiData(fetchMyWallet, "wallet");
+  const [tiers] = useApiData(fetchTiers, "tiers");
   const [changed, setChanged] = useState<Wallet | null>(null);
   const [choices, setChoices] = useState<Choices>(null);
   const [busy, setBusy] = useState<Busy>("none");
@@ -204,14 +205,16 @@ export function WalletPanel({ copy, locale, loginHref, discoverSolana = findSola
         {note !== "none" && note !== "noWallet" && note !== "noEvmWallet" && note !== "signIn" && <p className="text-refuted">{copy.errors[note]}</p>}
       </div>
 
-      <section className="mt-8">
-        <h2 className="font-display text-xl font-bold">{copy.tiers.title}</h2>
-        <p className="mt-2 text-muted-foreground">{copy.tiers.lede}</p>
-        <ul className="mt-3 list-disc space-y-1 ps-5 tabular-nums">
-          {tierLines(copy.tiers.line, locale).map((line) => <li key={line}>{line}</li>)}
-        </ul>
-        <p className="mt-3 text-sm text-muted-foreground">{copy.tiers.evm}</p>
-      </section>
+      {tiers.kind === "ready" && tiers.data.tiers.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-bold">{copy.tiers.title}</h2>
+          <p className="mt-2 text-muted-foreground">{copy.tiers.lede}</p>
+          <ul className="mt-3 list-disc space-y-1 ps-5 tabular-nums">
+            {tierLines(tiers.data.tiers, copy.tiers.line, locale).map((line) => <li key={line}>{line}</li>)}
+          </ul>
+          <p className="mt-3 text-sm text-muted-foreground">{copy.tiers.evm}</p>
+        </section>
+      )}
 
       <section className="mt-8 rounded-lg border border-line p-5 sm:p-6">
         <h2 className="font-semibold">{copy.evm.title}</h2>

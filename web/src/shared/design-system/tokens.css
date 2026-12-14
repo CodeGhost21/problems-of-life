@@ -1,64 +1,15 @@
 /*
   Design tokens. The only place a colour, font or radius is written as a value.
-  Each theme is a whole design: its own colours AND its own fonts (loaded in fonts.ts, from @fontsource).
+  Two themes, dark (the default) and light. One sans-serif family for text, one monospace for code
+  (fonts.ts).
   Components use the Tailwind names mapped in globals.css (bg-surface, text-litmus, ...).
 
   The idea: litmus paper. A problem starts purple (open), turns blue when proved,
   red when refuted. See docs/brand/2026-12-11-colours.md for why.
 */
 
+/* Dark: the default, and what a page shows with no saved choice. */
 :root {
-  color-scheme: light;
-  --paper: #ffffff;
-  --band: #f4f1f8;
-  --surface: #ffffff;
-  --ink: #1f1a2b;
-  --muted-foreground: #625a72;
-  --line: #e2dde9;
-  --litmus: #7a4ea8;
-  --litmus-soft: #efe7f7;
-  --proved: #2457cf;
-  --proved-soft: #e5ecfc;
-  --refuted: #cc2f3a;
-  --refuted-soft: #fce6e7;
-  --focus: #7a4ea8;
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --type-display: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --type-body: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --type-code: "IBM Plex Mono", ui-monospace, monospace;
-}
-
-/* No saved choice: follow the device. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --paper: #15131b;
-    --band: #1c1925;
-    --surface: #1a1722;
-    --ink: #ece8f4;
-    --muted-foreground: #a59db6;
-    --line: #2d2838;
-    --litmus: #b48ce0;
-    --litmus-soft: #2a2038;
-    --proved: #7ea2ff;
-    --proved-soft: #1a2547;
-    --refuted: #ff7e86;
-    --refuted-soft: #3d1a20;
-    --focus: #b48ce0;
-    --type-display: "Newsreader Variable", ui-serif, Georgia, serif;
-    --type-body: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
-    --type-code: "JetBrains Mono Variable", ui-monospace, monospace;
-  }
-}
-
-/* "light" uses the :root values above. */
-[data-theme="light"] {
-  color-scheme: light;
-}
-
-[data-theme="dark"] {
   color-scheme: dark;
   --paper: #15131b;
   --band: #1c1925;
@@ -73,30 +24,66 @@
   --refuted: #ff7e86;
   --refuted-soft: #3d1a20;
   --focus: #b48ce0;
-  --type-display: "Newsreader Variable", ui-serif, Georgia, serif;
-  --type-body: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  /* The glows that come in from the page's sides: litmus purple, proved blue, refuted red. */
+  --glow-open: rgb(139 61 255 / 0.8);
+  --glow-proved: rgb(37 99 255 / 0.75);
+  --glow-refuted: rgb(255 46 99 / 0.65);
+  /* Code colours (CodeBlock, the totum site's palette): each at least 5.5:1 on the code background. */
+  --tok-keyword: #e3a8ff;
+  --tok-mark: #ff9aae;
+  --tok-definition: #93bbff;
+  --tok-call: #a9c7f2;
+  --tok-builtin: #bdb2ff;
+  --tok-word: #5fd8e6;
+  --tok-element: #ffb070;
+  --tok-molecule: #f2c95c;
+  --tok-string: #7fd6b3;
+  --tok-docstring: #9cc9b5;
+  --tok-operator: #f19bd0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --type-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --type-body: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
   --type-code: "JetBrains Mono Variable", ui-monospace, monospace;
+  /* Headings (font-display) are set condensed. */
+  --type-display-stretch: 78%;
 }
 
-/* For low vision and bright sunlight: pure black on white, strong borders, no soft tints. */
-[data-theme="contrast"] {
+/* "dark" uses the :root values above. */
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
   color-scheme: light;
   --paper: #ffffff;
-  --band: #ffffff;
+  --band: #f4f1f8;
   --surface: #ffffff;
-  --ink: #000000;
-  --muted-foreground: #2b2b2b;
-  --line: #000000;
-  --litmus: #4b1d7a;
-  --litmus-soft: #ffffff;
-  --proved: #0033a8;
-  --proved-soft: #ffffff;
-  --refuted: #a3000f;
-  --refuted-soft: #ffffff;
-  --focus: #000000;
-  --type-display: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
-  --type-body: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
-  --type-code: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --ink: #1f1a2b;
+  --muted-foreground: #625a72;
+  --line: #e2dde9;
+  --litmus: #7a4ea8;
+  --litmus-soft: #efe7f7;
+  --proved: #2457cf;
+  --proved-soft: #e5ecfc;
+  --refuted: #cc2f3a;
+  --refuted-soft: #fce6e7;
+  --focus: #7a4ea8;
+  --glow-open: rgb(139 61 255 / 0.55);
+  --glow-proved: rgb(37 99 255 / 0.5);
+  --glow-refuted: rgb(255 46 99 / 0.45);
+  --tok-keyword: #7a1fa2;
+  --tok-mark: #b3123b;
+  --tok-definition: #1f4fb5;
+  --tok-call: #2c5d9e;
+  --tok-builtin: #5b4fa8;
+  --tok-word: #0b6b78;
+  --tok-element: #a3450a;
+  --tok-molecule: #8a5a00;
+  --tok-string: #17694d;
+  --tok-docstring: #3f6f5c;
+  --tok-operator: #a01f6b;
 }
 
 /*

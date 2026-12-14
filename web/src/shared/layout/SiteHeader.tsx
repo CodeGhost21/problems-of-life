@@ -1,35 +1,61 @@
 import { Link } from "react-router";
-import { useDictionary, useLocale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
-import { LanguageSwitcher } from "@/shared/i18n";
+import { LanguageSwitcher, useDictionary, useLocale } from "@/shared/i18n";
 import { ThemeSwitcher } from "@/shared/theme";
+import { headerPages } from "@/shared/site";
+import { SocialLinks } from "./SocialLinks";
 
-export function SiteHeader() {
-  const dict = useDictionary();
-  const locale = useLocale();
-  return <SiteHeaderView dict={dict} locale={locale} />;
+import type { ReactNode } from "react";
+
+interface Slots {
+  /** The search box and the account menu, passed in by the route (shared/ never imports a module). */
+  search?: ReactNode;
+  account?: ReactNode;
 }
 
-/** The header without reading the route; for pages outside the :lang route (the unknown-URL page). */
-export function SiteHeaderView({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+export function SiteHeader({ search, account }: Slots) {
+  const dict = useDictionary();
+  const locale = useLocale();
+  return <SiteHeaderView dict={dict} locale={locale} search={search} account={account} />;
+}
+
+/**
+ * The header without reading the route; for pages outside the [lang] layout (global-not-found).
+ * Desktop: one row, name, links, controls. Phone: name and controls, then the links in a row that
+ * scrolls sideways.
+ */
+export type HeaderSlots = Slots;
+
+export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict: Dictionary; locale: Locale }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-        <Link to={`/${locale}`} className="font-display text-lg font-extrabold" lang="en">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
+      <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
+        <Link to={`/${locale}`} className="shrink-0 font-display font-bold tracking-tight" lang="en">
           {dict.meta.title}
         </Link>
-        <nav className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <Link to={`/${locale}/problems`}>{dict.nav.problems}</Link>
-          <Link to={`/${locale}#how`}>{dict.nav.how}</Link>
-          <Link to={`/${locale}/join`}>{dict.nav.join}</Link>
-          <Link to={`/${locale}/leaderboard`}>{dict.nav.leaderboard}</Link>
+        <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">
+          {headerPages.map((page) => (
+            <Link key={page} to={`/${locale}/${page}`} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-band hover:text-ink">
+              {dict.nav[page]}
+            </Link>
+          ))}
         </nav>
-        <div className="ms-auto flex flex-wrap items-center gap-3">
+        <div className="ms-auto flex items-center gap-1">
+          {search}
           <LanguageSwitcher current={locale} label={dict.nav.languages} />
-          <ThemeSwitcher label={dict.theme.label} names={dict.theme} />
+          <SocialLinks labels={dict.nav.links} className="hidden sm:flex" />
+          <ThemeSwitcher labels={dict.theme} />
+          {account}
         </div>
       </div>
+      <nav aria-label={dict.nav.label} className="mx-auto flex w-full max-w-site gap-1 overflow-x-auto px-3 pb-2 text-sm whitespace-nowrap sm:px-6 md:hidden">
+        {headerPages.map((page) => (
+          <Link key={page} to={`/${locale}/${page}`} className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-band hover:text-ink">
+            {dict.nav[page]}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

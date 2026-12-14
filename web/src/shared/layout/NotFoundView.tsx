@@ -10,16 +10,16 @@ export function NotFoundView({ copy, locale }: { copy: Dictionary["notFound"]; l
       <LitmusStrip status="open" progress={0} size="lg" />
       <div>
         <p className="font-mono text-sm text-muted-foreground">{copy.code}</p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">{copy.title}</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.lede}</p>
         <ul className="mt-8 space-y-3">
           <li>
-            <Link to={`/${locale}#problems`} className="font-semibold text-proved underline underline-offset-4">
+            <Link to={`/${locale}/problems`} className="font-medium underline underline-offset-4">
               {copy.back}
             </Link>
           </li>
           <li>
-            <Link to={`/${locale}#how`} className="underline underline-offset-4">{copy.how}</Link>
+            <Link to={`/${locale}/research#how`} className="underline underline-offset-4">{copy.how}</Link>
           </li>
           <li>
             <Link to={`/${locale}/design-system`} className="underline underline-offset-4">{copy.designSystem}</Link>

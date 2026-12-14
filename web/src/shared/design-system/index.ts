@@ -1,7 +1,17 @@
 // shadcn/ui components (ui/, added with `npx shadcn@latest add <name>`), styled by tokens.css.
 export { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+export { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 export { Badge } from "./ui/badge";
+export { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 export { Button } from "./ui/button";
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./ui/dropdown-menu";
 export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 export { Skeleton } from "./ui/skeleton";
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
@@ -11,3 +21,5 @@ export { StatusBadge, type Status } from "./components/StatusBadge";
 export { LitmusStrip } from "./components/LitmusStrip";
 export { CopyButton } from "./components/CopyButton";
 export { Command } from "./components/Command";
+export { CodeBlock } from "./components/CodeBlock";
+export { DiscordIcon, GitHubIcon, PythonIcon } from "./components/BrandIcons";

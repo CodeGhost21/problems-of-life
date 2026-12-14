@@ -10,11 +10,11 @@ export function Leaderboard({ copy }: { copy: Dictionary["leaderboard"] }) {
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
   const pol = answerIntake === "pol";
   return (
-    <div className="pt-10">
-      <h1 className="font-display text-5xl font-extrabold tracking-tight">{copy.title}</h1>
+    <div className="pt-12">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
 
-      <div className="mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-12 grid grid-cols-1 gap-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <Table className="min-w-[32rem] text-base">
           <TableHeader className="[&_tr]:border-b-2 [&_tr]:border-ink">
             <TableRow className="hover:bg-transparent">
@@ -36,7 +36,7 @@ export function Leaderboard({ copy }: { copy: Dictionary["leaderboard"] }) {
 
         <aside className="space-y-8">
           <section>
-            <h2 className="font-display text-2xl font-extrabold">{copy.rules.title}</h2>
+            <h2 className="font-display text-xl font-bold">{copy.rules.title}</h2>
             <ul className="mt-4 list-disc space-y-2 ps-5">
               {(pol ? copy.byPol.items : copy.rules.items).map((item) => <li key={item}>{item}</li>)}
             </ul>

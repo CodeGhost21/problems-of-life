@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 import { polCommands } from "@/modules/answers";
 import { answerIntake } from "@/shared/answer-intake";
-import { Alert, AlertDescription, Badge, Command, LitmusStrip, StatusBadge } from "@/shared/design-system";
+import { Alert, AlertDescription, Badge, Command, LitmusStrip, CodeBlock, StatusBadge } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { repoUrl } from "@/shared/site";
+import { newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/get-problems";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
@@ -18,7 +18,7 @@ interface ProblemDetailProps {
 function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-8">
-      <h2 className="font-display text-2xl font-extrabold">{title}</h2>
+      <h2 className="font-display text-xl font-bold">{title}</h2>
       {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
     </section>
@@ -45,7 +45,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               <Badge variant="outline" className="rounded-sm">{dict.problems.kind["pipeline-test"]}</Badge>
             )}
           </p>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.25rem)] leading-tight font-extrabold text-balance">
+          <h1 className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
             {problem.title}
           </h1>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -61,7 +61,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
         </Alert>
       )}
 
-      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-12">
           <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="border-s-4 border-proved ps-4">
@@ -75,11 +75,11 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </dl>
 
           <Section title={copy.statement.title} body={copy.statement.body}>
-            <pre className="overflow-x-auto rounded-md border border-line bg-band p-4 font-mono text-sm leading-relaxed">{problem.statement}</pre>
+            <CodeBlock source={problem.statement} />
           </Section>
 
           <Section title={copy.program.title} body={copy.program.body}>
-            <pre className="max-h-[32rem] overflow-auto rounded-md border border-line bg-surface p-4 font-mono text-sm leading-relaxed">{problem.program}</pre>
+            <CodeBlock python source={problem.program} className="max-h-[32rem]" />
           </Section>
 
           <Section title={copy.answers.title}>
@@ -87,8 +87,8 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           </Section>
         </div>
 
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <h2 className="font-display text-2xl font-extrabold">{copy.answer.title}</h2>
+        <aside className="lg:sticky lg:top-8 lg:self-start">
+          <h2 className="font-display text-xl font-bold">{copy.answer.title}</h2>
           <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
           <ol className="mt-5 space-y-5">
             {([["install", commands.install], ["check", commands.check], ["certificate", commands.certificate]] as const).map(
@@ -110,7 +110,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
           )}
           <ul className="mt-6 space-y-2 text-sm">
             <li><Link to={`/${locale}/join`} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
-            <li><a href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>
+            <li><a {...newTab} href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>
           </ul>
           <p className="mt-6 text-sm text-muted-foreground">
             <span className="font-semibold text-ink">{copy.source}:</span> {problem.source}

@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!--site-meta-->
     <script>
-      // Sets data-theme before first paint, from the "theme" cookie. Keep in step with src/shared/theme/themes.ts.
+      // Sets data-theme before first paint, from the "theme" cookie. No saved choice: dark (tokens.css :root). Keep in step with src/shared/theme/themes.ts.
       (function () {
         try {
           var m = document.cookie.match(/(?:^|; )theme=([^;]*)/);
           var t = m && m[1];
-          if (t && ["light", "dark", "contrast"].indexOf(t) >= 0) document.documentElement.setAttribute("data-theme", t);
+          if (t && ["light", "dark"].indexOf(t) >= 0) document.documentElement.setAttribute("data-theme", t);
         } catch (e) {}
       })();
     </script>

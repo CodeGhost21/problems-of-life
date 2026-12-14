@@ -9,6 +9,8 @@ interface PageMeta {
   path: string;
   /** The site name, appended to the title. */
   siteName: string;
+  /** Keep the page out of search results (login, dashboard). */
+  noindex?: boolean;
 }
 
 const set = (selector: string, make: () => HTMLElement, attribute: string, value: string) => {
@@ -23,7 +25,7 @@ const meta = (key: "name" | "property", name: string) => () => {
 };
 
 /** Sets the document title and the description, canonical and share tags for the current page. */
-export function usePageMeta({ title, description, path, siteName }: PageMeta): void {
+export function usePageMeta({ title, description, path, siteName, noindex = false }: PageMeta): void {
   useEffect(() => {
     const full = title === siteName ? title : `${title} | ${siteName}`;
     const url = `${siteUrl}${path}`;
@@ -40,5 +42,8 @@ export function usePageMeta({ title, description, path, siteName }: PageMeta): v
       "href",
       url,
     );
-  }, [title, description, path, siteName]);
+    const robots = document.head.querySelector('meta[name="robots"]');
+    if (noindex) set('meta[name="robots"]', meta("name", "robots"), "content", "noindex");
+    else robots?.remove();
+  }, [title, description, path, siteName, noindex]);
 }

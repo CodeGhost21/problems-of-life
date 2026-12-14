@@ -1,28 +1,35 @@
-import { Link } from "react-router";
-import { useLocation } from "react-router";
+import { Languages } from "lucide-react";
+import { useLocation, useNavigate } from "react-router";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
 import { locales, localeNames, type Locale } from "./config";
 
-/** Links to the same page in every language. */
+/**
+ * The language picker: a translate symbol that opens the list of languages, each in its own name.
+ * Picking one opens the same page in that language. Adding one is skills/add-a-language/.
+ */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const { pathname } = useLocation();
-  // Nothing to switch to yet. Appears on its own once a second locale is added.
-  if (locales.length < 2) return null;
+  const navigate = useNavigate();
   const rest = pathname.split("/").slice(2).join("/");
 
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-1">
-      {locales.map((locale) => (
-        <Link
-          key={locale}
-          to={`/${locale}${rest ? `/${rest}` : ""}`}
-          hrefLang={locale}
-          lang={locale}
-          aria-current={locale === current ? "page" : undefined}
-          className="rounded-full border border-line px-3 py-1.5 text-sm aria-[current=page]:border-litmus aria-[current=page]:text-litmus"
-        >
-          {localeNames[locale]}
-        </Link>
-      ))}
-    </nav>
+    <Select value={current} onValueChange={(locale) => navigate(`/${locale}${rest ? `/${rest}` : ""}`)}>
+      <SelectTrigger
+        aria-label={`${label}: ${localeNames[current]}`}
+        title={`${label}: ${localeNames[current]}`}
+        className="size-9 justify-center border-transparent p-0 text-muted-foreground bg-transparent shadow-none hover:bg-band dark:bg-transparent dark:hover:bg-band hover:text-ink data-[size=default]:h-9 [&>svg:last-child]:hidden"
+      >
+        <SelectValue>
+          <Languages aria-hidden="true" className="size-4" />
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {locales.map((locale) => (
+          <SelectItem key={locale} value={locale} lang={locale}>
+            {localeNames[locale]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

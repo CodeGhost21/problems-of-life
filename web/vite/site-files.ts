@@ -7,7 +7,7 @@ const webRoot = path.resolve(import.meta.dirname, "..");
 
 /**
  * The files Next used to generate, written into dist/ when the site is built: robots.txt, sitemap.xml,
- * manifest.webmanifest and join.txt. They use the site's own modules (the dictionary, the problem list,
+ * manifest.webmanifest, join.txt and llms.txt. They use the site's own modules (the dictionary, the problem list,
  * joinText), loaded in Node through a throwaway Vite server so there is one copy of that logic.
  * Also fills the <!--site-meta--> marker in index.html with the page's default meta tags.
  */
@@ -47,9 +47,8 @@ export function siteFiles(): Plugin {
         `<title>${escape(title)}</title>`,
         `<meta name="description" content="${escape(description)}" />`,
         `<meta name="application-name" content="${escape(title)}" />`,
-        // Browser chrome colour per OS scheme: --paper in tokens.css for the Paper and Ink designs.
-        `<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />`,
-        `<meta name="theme-color" content="#15131b" media="(prefers-color-scheme: dark)" />`,
+        // Browser chrome colour: --paper in tokens.css for the dark theme, the default.
+        `<meta name="theme-color" content="#15131b" />`,
         `<link rel="icon" href="/icon.svg" type="image/svg+xml" />`,
         `<link rel="manifest" href="/manifest.webmanifest" />`,
         `<meta property="og:type" content="website" />`,
@@ -80,10 +79,13 @@ export function siteFiles(): Plugin {
       const { joinText } = await load<typeof import("../src/modules/join/lib/join-text")>(
         "/src/modules/join/lib/join-text.ts",
       );
+      const { llmsText } = await load<typeof import("../src/modules/join/lib/llms-text")>(
+        "/src/modules/join/lib/llms-text.ts",
+      );
 
       emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/design-system", ...getProblems().map((p) => `/problems/${p.id}`)];
+      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/research", "/design-system", ...getProblems().map((p) => `/problems/${p.id}`)];
       const entries = pages.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}/${l}${page}" />`)
@@ -103,8 +105,8 @@ export function siteFiles(): Plugin {
           description: en.meta.description,
           start_url: "/",
           display: "browser",
-          // Paper design, from src/shared/design-system/tokens.css (:root --paper and --litmus).
-          background_color: "#ffffff",
+          // The dark theme, the default: --paper in src/shared/design-system/tokens.css.
+          background_color: "#15131b",
           theme_color: "#7a4ea8",
           icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
         }),
@@ -112,6 +114,8 @@ export function siteFiles(): Plugin {
 
       // For agents: the join page as plain text, from the same steps and problems.
       emit("join.txt", joinText(en, locales[0]));
+      // For agents: the site in llmstxt.org form, every open problem and the rules first.
+      emit("llms.txt", llmsText(en, locales[0]));
     },
   };
 }

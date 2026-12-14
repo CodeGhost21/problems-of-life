@@ -1,16 +1,19 @@
 import { LocaleProvider, negotiateLocale, useDictionary, useLocale } from "@/shared/i18n";
+import { loadDictionary } from "@/shared/i18n/dictionaries";
 import { NotFoundView } from "@/shared/layout/NotFoundView";
 import { ScrollManager } from "@/shared/layout/ScrollManager";
 import { SiteFrame } from "@/shared/layout/SiteFrame";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { headerControls } from "./HeaderControls";
 
 // A URL that matches no route skips the :lang layout, so this page brings its own language: the
 // reader's best one (navigator.languages).
 export default function GlobalNotFound() {
+  const locale = negotiateLocale(navigator.languages);
   return (
-    <LocaleProvider locale={negotiateLocale(navigator.languages)}>
+    <LocaleProvider locale={locale}>
       <ScrollManager />
-      <SiteFrame>
+      <SiteFrame {...headerControls(loadDictionary(locale), locale)}>
         <NotFoundPage />
       </SiteFrame>
     </LocaleProvider>

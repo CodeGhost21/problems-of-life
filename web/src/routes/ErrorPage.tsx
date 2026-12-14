@@ -16,7 +16,7 @@ export default function ErrorPage() {
     <section className="flex max-w-2xl items-start gap-6 pt-16 sm:gap-10">
       <LitmusStrip status="refuted" size="lg" />
       <div>
-        <h1 className="font-display text-4xl font-extrabold sm:text-5xl">{copy.title}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.lede}</p>
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <Button onClick={() => navigate(0)}>{copy.retry}</Button>

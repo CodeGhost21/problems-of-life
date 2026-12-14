@@ -1,31 +1,29 @@
-import { Link } from "react-router";
-import { CheckItYourself, Credit, Hero, HowItWorks, PassMeans } from "@/modules/landing";
-import { getProblems, ProblemList } from "@/modules/problems";
+import { AgentPrompt, SiteIndex, TwoWays } from "@/modules/landing";
+import { getProblems } from "@/modules/problems";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { siteUrl } from "@/shared/site";
 
 export default function LandingPage() {
   const dict = useDictionary();
   const locale = useLocale();
   usePageMeta({ title: dict.meta.title, description: dict.meta.description, path: `/${locale}`, siteName: dict.meta.title });
-  const problems = getProblems();
-  const copy = dict.landing;
+  const openCount = getProblems().filter((p) => p.status === "open").length;
   return (
     <>
-      <Hero copy={copy.hero} />
-      <HowItWorks copy={copy.how} />
-      <section id="problems" className="scroll-mt-20 border-t border-line py-16 md:py-24">
-        <h2 className="font-display text-4xl font-extrabold tracking-tight">{copy.problems.title}</h2>
-        <div className="mt-10">
-          <ProblemList problems={problems} dict={dict} locale={locale} />
-          <Link to={`/${locale}/problems`} className="mt-4 inline-block font-semibold text-proved underline underline-offset-4">
-            {copy.problems.all}
-          </Link>
+      <div className="grid grid-cols-1 items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
+        <section className="lg:col-span-7">
+          <h1 className="font-display text-4xl leading-[1.02] font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+            {dict.home.title}
+          </h1>
+          <p className="mt-6 max-w-2xl text-lg text-muted-foreground">{dict.home.lede}</p>
+        </section>
+        <div className="lg:col-span-5">
+          <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
-      </section>
-      <CheckItYourself copy={copy.check} />
-      <PassMeans copy={copy.pass} />
-      <Credit copy={copy.credit} />
+      </div>
+      <TwoWays copy={dict.home} locale={locale} />
+      <SiteIndex dict={dict} locale={locale} openCount={openCount} />
     </>
   );
 }

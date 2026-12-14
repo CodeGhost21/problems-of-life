@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { Outlet, useParams } from "react-router";
 import { directionOf, hasLocale, LocaleProvider } from "@/shared/i18n";
+import { loadDictionary } from "@/shared/i18n/dictionaries";
 import { ScrollManager } from "@/shared/layout/ScrollManager";
 import { SiteFrame } from "@/shared/layout/SiteFrame";
 import GlobalNotFound from "./GlobalNotFound";
+import { headerControls } from "./HeaderControls";
 
 /** Everything under /:lang: the language, the page frame, and the page. An unknown language is a 404. */
 export default function LangLayout() {
@@ -20,7 +22,7 @@ export default function LangLayout() {
   return (
     <LocaleProvider locale={locale}>
       <ScrollManager />
-      <SiteFrame>
+      <SiteFrame {...headerControls(loadDictionary(locale), locale)}>
         <Outlet />
       </SiteFrame>
     </LocaleProvider>

@@ -43,15 +43,23 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 ## What is in place
 
 - **Languages:** English only for now. Routing by `:lang`, the `navigator.languages` redirect,
-  plural forms, right-to-left support and the switcher are in place; adding a language is a
-  dictionary file and one line (`skills/add-a-language/`).
-- **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
-  fonts**. Saved in a cookie and applied before first paint by an inline script in `web/index.html`.
+  plural forms, right-to-left support and the language picker in the header are in place; adding a
+  language is a dictionary file and one line (`skills/add-a-language/`).
+- **Designs:** dark (the default) and light, switched with the sun button in the header, saved in a
+  cookie and applied before first paint by an inline script in `web/index.html`. Archivo for text
+  (bold and condensed for headings), JetBrains Mono for code, with Python coloured as on the totum
+  site. Strong colour comes in from the page's sides.
+- **Layout:** one 1080px column, with grids that stack on a phone.
 - **Design system:** tokens in `web/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
-  status badge, command) in `components/`; a live reference at `/en/design-system`.
-- **Modules:** features live in `web/src/modules/<name>/`: `landing` (the home page), `problems`, `join`,
-  `answers` and `leaderboard`.
+  status badge, command, code block) in `components/`; a live reference at `/en/design-system`.
+- **Modules:** features live in `web/src/modules/<name>/`: `landing` (the home page), `problems`,
+  `join`, `leaderboard`, `prizes`, `research`, `search`, `account` (sign in with GitHub),
+  `dashboard` and `answers`.
+- **Sign in:** `/en/login` signs in with GitHub; `/en/dashboard` is the signed-in view of the
+  problems. The session lives in the Go backend (`/api/auth/*`); the site only reads it.
+- **For agents:** `/llms.txt` is the whole site in one Markdown file (llmstxt.org); `/join.txt` is
+  the answer guide as plain text. Both are written into `dist/` from the dictionary and the problem list.
 
 ## Deploying
 

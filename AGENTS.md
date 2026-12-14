@@ -20,8 +20,9 @@ one-day experiment (team#77).
 - Every colour, font and radius lives in `web/src/shared/design-system/tokens.css`. No raw hex in components.
 - UI parts come from shadcn/ui in `web/src/shared/design-system/ui/` (add with `npx shadcn@latest add`).
   Grey text is `text-muted-foreground`; `muted` is a background, as in shadcn.
-- Each theme is a whole design with its own fonts (`docs/brand/2026-12-11-colours.md`). Use `font-display`,
-  `font-sans`, `font-mono`; never name a font family in a component.
+- Dark by default, light on request (`docs/brand/2026-12-11-colours.md`). Archivo for text: `font-display`
+  (bold, condensed) for headings, `font-sans` for body; JetBrains Mono (`font-mono`) for code. Show code
+  with `CodeBlock` (`python` to colour it). Never name a font family in a component.
 - Colour is never the only signal: a status strip always sits beside a text badge.
 
 ## Folder map

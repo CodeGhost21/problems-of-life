@@ -2,7 +2,8 @@ import { Link } from "react-router";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
-import { totumUrl, repoUrl } from "@/shared/site";
+import { discordUrl, newTab, repoUrl, sitePages, totumUrl } from "@/shared/site";
+import { SocialLinks } from "./SocialLinks";
 
 export function SiteFooter() {
   const dict = useDictionary();
@@ -12,16 +13,29 @@ export function SiteFooter() {
 
 /** The footer without reading the route; for pages outside the :lang route (the unknown-URL page). */
 export function SiteFooterView({ dict, locale }: { dict: Dictionary; locale: Locale }) {
-  const copy = dict.landing.footer;
+  const link = "text-muted-foreground hover:text-ink";
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground sm:px-6">
-        <p>{copy.note}</p>
-        <nav className="flex flex-wrap gap-5">
-          <Link to={`/${locale}/design-system`} className="underline underline-offset-4">{dict.nav.designSystem}</Link>
-          <a href={totumUrl} className="underline underline-offset-4">{copy.verifier}</a>
-          <a href={repoUrl} className="underline underline-offset-4">{copy.source}</a>
+    <footer className="mt-24 border-t border-line">
+      <div className="mx-auto grid w-full max-w-site grid-cols-2 gap-10 px-5 py-12 text-sm sm:px-8 md:grid-cols-4">
+        <div className="col-span-2">
+          <p className="font-display font-bold" lang="en">{dict.meta.title}</p>
+          <p className="mt-2 max-w-sm text-muted-foreground">{dict.footer.note}</p>
+          <SocialLinks labels={dict.nav.links} className="-ms-2 mt-4" />
+        </div>
+        <nav aria-label={dict.nav.label}>
+          <ul className="space-y-2">
+            {sitePages.map((page) => (
+              <li key={page}><Link to={`/${locale}/${page}`} className={link}>{dict.nav[page]}</Link></li>
+            ))}
+          </ul>
         </nav>
+        <ul className="space-y-2">
+          <li><a {...newTab} href={discordUrl} className={link}>{dict.nav.discord}</a></li>
+          <li><a {...newTab} href={repoUrl} className={link}>{dict.nav.github}</a></li>
+          <li><a {...newTab} href={totumUrl} className={link}>{dict.nav.totum}</a></li>
+          <li><a href="/llms.txt" className={link}>{dict.nav.llms}</a></li>
+          <li><Link to={`/${locale}/design-system`} className={link}>{dict.nav.designSystem}</Link></li>
+        </ul>
       </div>
     </footer>
   );

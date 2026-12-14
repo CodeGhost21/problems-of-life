@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import { SiteFooter } from "./SiteFooter";
-import { SiteHeader } from "./SiteHeader";
+import { SiteHeader, type HeaderSlots } from "./SiteHeader";
 
-/** The page frame: header, the page, footer. Needs a LocaleProvider above it. */
-export function SiteFrame({ children }: { children: ReactNode }) {
+/**
+ * The page frame: header, the page, footer, in a 1080px column. Needs a LocaleProvider above it.
+ * The header's search and account controls come from the route (shared/ never imports a module).
+ */
+export function SiteFrame({ children, ...slots }: HeaderSlots & { children: ReactNode }) {
   return (
     <>
-      <SiteHeader />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">{children}</main>
+      <SiteHeader {...slots} />
+      <main className="mx-auto w-full max-w-site flex-1 px-5 sm:px-8">{children}</main>
       <SiteFooter />
     </>
   );

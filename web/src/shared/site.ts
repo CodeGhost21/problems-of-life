@@ -1,6 +1,14 @@
 /** Where the site lives. Set SITE_URL when building; links in shares, robots, the sitemap, join.txt and llms.txt use it. */
 export const siteUrl: string = __SITE_URL__;
 
+/**
+ * The address of a public API route, such as `/api/leaderboard`. In production that is the API's own
+ * host (API_URL at build time, api.problemsoflife.xyz), which can be scaled apart from the site; by
+ * default it is the site's own origin. Sign-in (`/api/auth/*`) never goes through this: its cookie lives
+ * on the site's origin.
+ */
+export const apiUrl = (path: `/api/${string}`): string => __API_URL__ + path;
+
 /** The site's own repository, where problems live and answers are sent. */
 export const repoUrl = "https://github.com/tinyhumansai/problems-of-life";
 

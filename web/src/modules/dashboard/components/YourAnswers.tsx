@@ -3,7 +3,7 @@ import { useSession } from "@/modules/account";
 import type { LeaderboardRow } from "@/modules/answers";
 import type { AnswerIntake } from "@/shared/answer-intake";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab, repoUrl } from "@/shared/site";
+import { apiUrl, newTab, repoUrl } from "@/shared/site";
 
 interface YourAnswersProps {
   copy: Dictionary["dashboard"]["you"];
@@ -24,7 +24,7 @@ export function YourAnswers({ copy, intake }: YourAnswersProps) {
   useEffect(() => {
     if (intake !== "pol" || userId === null) return;
     let live = true;
-    fetch("/api/leaderboard", { cache: "no-store" })
+    fetch(apiUrl("/api/leaderboard"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", row: body.rows.find((r) => r.githubId === userId) ?? null }))
       .catch(() => live && setState({ kind: "unavailable" }));

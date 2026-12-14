@@ -65,7 +65,9 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - The site reads `problems/`, `data/clean/` and the `check-answer.yml` pin from the repo root at BUILD time:
   `web/vite/repo-data.ts` exposes them as `virtual:repo-data` (root is `..`; `POL_REPO_ROOT` overrides it).
   `robots.txt`, `sitemap.xml`, `manifest.webmanifest` and `join.txt` are emitted into `dist/` by `web/vite/site-files.ts`
-  (`SITE_URL`, default `https://problemsoflife.xyz`). Live data (answers, leaderboard) comes from `/api/...` at runtime.
+  (`SITE_URL`, default `https://problemsoflife.xyz`). Live data (answers, leaderboard) comes from the API at runtime:
+  always through `apiUrl("/api/...")` from `@/shared/site`, which prefixes `API_URL` (build time; production builds
+  set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in (`/api/auth/*`) stays a plain same-origin path.
 - Dev: `npm run dev` on port 5173, `/api` proxied to the Go backend at `http://127.0.0.1:8080` (`POL_API_URL`).
 - Before you say done, from `web/`: `npx tsc -b`, `npx eslint .`, `npm run check`, `npm test`, `npm run build`.
   Then `npx vite preview` and open the page.

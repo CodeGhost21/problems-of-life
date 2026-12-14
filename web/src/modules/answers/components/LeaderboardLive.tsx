@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { apiUrl } from "@/shared/site";
 import type { LeaderboardRow } from "../types";
 
 // Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
@@ -18,7 +19,7 @@ export function LeaderboardLive({ copy, columns }: LeaderboardLiveProps) {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/leaderboard", { cache: "no-store" })
+    fetch(apiUrl("/api/leaderboard"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", rows: body.rows }))
       .catch(() => live && setState({ kind: "unavailable" }));

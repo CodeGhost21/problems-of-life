@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { repoRoot, siteUrlFromEnv } from "./repo-root.ts";
+import { apiUrlFromEnv, repoRoot, siteUrlFromEnv } from "./repo-root.ts";
 
 const VIRTUAL = "virtual:repo-data";
 const RESOLVED = "\0" + VIRTUAL;
@@ -32,7 +32,7 @@ function readTotumSpec(root: string): string {
 /**
  * The repo's content for the site, read in Node when the site is built and handed to the browser as the
  * module `virtual:repo-data`: problems/, data/clean/, verifier/totum.txt and the check-answer workflow.
- * Also defines __SITE_URL__ (from SITE_URL). Nothing in the browser reads a file.
+ * Also defines __SITE_URL__ (from SITE_URL) and __API_URL__ (from API_URL). Nothing in the browser reads a file.
  */
 export function repoData(): Plugin {
   const root = repoRoot();
@@ -46,7 +46,7 @@ export function repoData(): Plugin {
   ];
   return {
     name: "pol:repo-data",
-    config: () => ({ define: { __SITE_URL__: JSON.stringify(siteUrlFromEnv()) } }),
+    config: () => ({ define: { __SITE_URL__: JSON.stringify(siteUrlFromEnv()), __API_URL__: JSON.stringify(apiUrlFromEnv()) } }),
     resolveId: (id) => (id === VIRTUAL ? RESOLVED : undefined),
     load(id) {
       if (id !== RESOLVED) return undefined;

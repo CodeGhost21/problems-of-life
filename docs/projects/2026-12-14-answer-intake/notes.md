@@ -205,3 +205,8 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   the URL holds a search. The old field took most of the row and showed two focus marks at once: its own
   border and the site-wide `:focus-visible` outline in `globals.css`, which sits outside Tailwind's layers
   and so beat `focus:outline-none`. The field now shows only its border (`outline-none!`).
+- The API has its own host, `https://api.problemsoflife.xyz` (nginx on the server, same Go containers
+  behind one upstream, so more instances can be added). The site reads public data through `apiUrl()`
+  (`web/src/shared/site.ts`, `API_URL` at build time); sign-in stays on `problemsoflife.xyz/api/auth/*`,
+  where its cookie lives. `pol` defaults to the api host; `https://problemsoflife.xyz/api/*` still works
+  for older installs.

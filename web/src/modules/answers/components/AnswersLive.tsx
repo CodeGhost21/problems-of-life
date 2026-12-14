@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { apiUrl } from "@/shared/site";
 import type { ProblemAnswers } from "../types";
 
 // The answers sent with pol to one problem, read from the API in the browser so the page itself stays
@@ -21,7 +22,7 @@ export function AnswersLive({ problemId, copy, locale }: AnswersLiveProps) {
     let live = true;
     const load = async () => {
       try {
-        const response = await fetch(`/api/problems/${encodeURIComponent(problemId)}/answers?limit=50`, { cache: "no-store" });
+        const response = await fetch(apiUrl(`/api/problems/${encodeURIComponent(problemId)}/answers?limit=50`), { cache: "no-store" });
         if (!response.ok) throw new Error(String(response.status));
         const data = (await response.json()) as ProblemAnswers;
         if (live) setState({ kind: "ready", data });

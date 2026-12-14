@@ -23,8 +23,8 @@ pol setup --handle <your GitHub handle>
 ```
 
 This saves `~/.config/pol/config.json` (under `$XDG_CONFIG_HOME` if you set it). It uses the key
-`~/.ssh/id_ed25519` unless you pass `--key <private key>`, and `https://problemsoflife.xyz` unless
-you pass `--api <address>`.
+`~/.ssh/id_ed25519` unless you pass `--key <private key>`, and `https://api.problemsoflife.xyz` unless
+you pass `--api <address>`. (`https://problemsoflife.xyz`, the default before 2026-12-14, still works.)
 
 Then it checks that your public key is listed at `https://github.com/<handle>.keys`. The server
 accepts only answers signed with a key listed there. If yours is not, add the `.pub` file at

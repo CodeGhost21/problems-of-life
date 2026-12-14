@@ -49,7 +49,7 @@ if sys.version_info < (3, 9):
 
 VERSION = "1.0.0"
 PROTOCOL = 1
-DEFAULT_API = "https://problemsoflife.xyz"
+DEFAULT_API = "https://api.problemsoflife.xyz"
 DEFAULT_KEY = "~/.ssh/id_ed25519"
 GITHUB_KEYS_URL = "https://github.com/{handle}.keys"
 NAMESPACE = "problems-of-life-submit"

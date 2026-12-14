@@ -1,0 +1,20 @@
+# Problems of Life on Cuttlefish. nginx (deploy/nginx/) sends problemsoflife.xyz to 127.0.0.1:3220.
+name: problems-of-life
+services:
+  web:
+    build:
+      context: .
+      args:
+        SITE_URL: https://problemsoflife.xyz
+    image: problems-of-life:latest
+    restart: unless-stopped
+    # Localhost only: the internet reaches it through Cloudflare and nginx, never directly.
+    ports: ["127.0.0.1:3220:3000"]
+    environment:
+      SITE_URL: https://problemsoflife.xyz
+    read_only: true
+    tmpfs: [/tmp, /app/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    cpus: 2

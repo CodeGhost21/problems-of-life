@@ -109,3 +109,13 @@ Kept up to date by whoever works here, agent or person. Newest first.
   theme or a dark device with no saved choice. Buttons keep our 44px touch target.
 - Swapped: buttons, badges, the two tables, the skeleton, the theme select, the two callouts.
   Kept ours: litmus strips (the brand), the command block (built on Button).
+
+## 2026-12-14 (own server)
+
+- Steven: problemsoflife.xyz points at our server and should be a simple Next.js server, because a
+  backend is coming. The site and the API will share one app and one domain (`/api/...`).
+- `npm run build` now makes a standalone Next.js server, run in Docker on 127.0.0.1:3220 behind the
+  host's nginx and Cloudflare. `STATIC_EXPORT=1` still builds the Pages copy until the server is live.
+- Found on the host (read-only): no nginx site for the domain, so HTTPS fell through to another site
+  on the box. The nginx file, certificate, deploy user and key need root; steps in `deploy/README.md`.
+- Deploy copies the pattern already on the host: `git archive | ssh` with a key forced to one script.

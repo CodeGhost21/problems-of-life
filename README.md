@@ -33,16 +33,15 @@ npm run build      # must pass before you push
 
 ## Deploying
 
-The site is plain files on GitHub Pages. `npm run build` writes them to `out/`, and
-`.github/workflows/deploy-site.yml` builds and publishes them on every push to `main`. It sets
-`BASE_PATH` (`/problems-of-life` on `tinyhumansai.github.io`, empty on a custom domain) and `SITE_URL`
-(share links and the sitemap) from the repository's Pages settings.
+The site is moving from GitHub Pages to its own server at `problemsoflife.xyz`. Until that server is
+live, both deploys run on every push to `main`:
 
-One-time setup by an admin: Settings → Pages → Source: **GitHub Actions**. A custom domain is set there
-too; the next deploy picks it up with no code change.
-
-Because it is static: no server picks a language (`public/index.html` sends `/` to `/en/`), and a path
-without a language, such as `/problems`, shows the 404 page.
+- **Server** (`.github/workflows/deploy-server.yml`): `npm run build` makes a Next.js server, run in
+  Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. Setup and the nginx file are in
+  `deploy/`. The workflow skips itself until its secrets are set.
+- **GitHub Pages** (`.github/workflows/deploy-site.yml`): builds with `STATIC_EXPORT=1` into `out/`,
+  with `BASE_PATH` (`/problems-of-life`) and `SITE_URL` from the Pages settings. On Pages no server
+  picks a language, so `public/index.html` sends `/` to `/en/`. This goes once the server is verified.
 
 ## How an answer is checked
 

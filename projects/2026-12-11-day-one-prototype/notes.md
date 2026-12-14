@@ -86,3 +86,14 @@ Kept up to date by whoever works here, agent or person. Newest first.
   Reran the test answers from `main`: #8 (correct) got a green `litmas / answer`, Proved; #9
   (`return True`) a red one, Not proved yet. The vendored copy left in old PR refs is now public code
   anyway, so it no longer blocks making this repo public.
+
+## 2026-12-14
+
+- Hosting: GitHub Pages, as a static export (`output: "export"`, `trailingSlash`), deployed by
+  `.github/workflows/deploy-site.yml` on push to `main`. Pages settings supply `BASE_PATH` and `SITE_URL`.
+- Static export does not support Cache Components, Partial Prefetching or the proxy: all three are off.
+  `public/index.html` sends `/` to `/en/`; a path without a language now shows the 404 page.
+- Trap: a file-convention share image (`opengraph-image.*`) got the `/problems-of-life` prefix twice
+  (once from `SITE_URL`, once from `basePath`), and the generated one had no file extension, so Pages
+  would serve it as binary. The share image is now `public/share.png`, set in the layout's metadata.
+- Needs an admin: Settings → Pages → Source: GitHub Actions. Pages on a private repo needs a paid plan.

@@ -43,12 +43,14 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 
 ## Code rules
 
-- Next.js 16, App Router, React 19, Tailwind 4, TypeScript strict. `cacheComponents` is on.
+- Next.js 16, App Router, React 19, Tailwind 4, TypeScript strict. The site is a static export
+  (`output: "export"`) for GitHub Pages: no Cache Components, no proxy, nothing read per request.
 - Import a module only through its `index.ts`. Modules may use `shared/`; `shared/` never imports a module.
 - Pages are Server Components. Add `"use client"` only to the leaf that needs the browser.
 - Locale comes from the `[lang]` root segment: call `getDictionary()` / `getLocale()` from
   `@/shared/i18n/dictionaries`. Client components get strings as props.
-- The proxy (`src/proxy.ts`) redirects paths without a locale. Don't add another locale check.
+- Links Next.js builds (`<Link>`, metadata) get the `/problems-of-life` prefix by themselves. A plain
+  `<a>` or a URL in a manifest needs `basePath` from `@/shared/site`.
 - Before you say done: `npx tsc --noEmit`, `npx eslint`, `npm run check`, `npm run build`. Then open the page.
 - After a session that changed something, add a dated entry to the project's `notes.md`.
 

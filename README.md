@@ -28,8 +28,16 @@ npm run build      # must pass before you push
 
 ## Deploying
 
-Set `SITE_URL` (e.g. `https://problems.example.org`). Share links, `robots.txt` and the sitemap use it;
-without it they point at `http://localhost:3000`.
+The site is plain files on GitHub Pages. `npm run build` writes them to `out/`, and
+`.github/workflows/deploy-site.yml` builds and publishes them on every push to `main`. It sets
+`BASE_PATH` (`/problems-of-life` on `tinyhumansai.github.io`, empty on a custom domain) and `SITE_URL`
+(share links and the sitemap) from the repository's Pages settings.
+
+One-time setup by an admin: Settings → Pages → Source: **GitHub Actions**. A custom domain is set there
+too; the next deploy picks it up with no code change.
+
+Because it is static: no server picks a language (`public/index.html` sends `/` to `/en/`), and a path
+without a language, such as `/problems`, shows the 404 page.
 
 ## How an answer is checked
 

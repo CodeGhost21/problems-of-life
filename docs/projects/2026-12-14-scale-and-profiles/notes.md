@@ -36,3 +36,18 @@ pieces (reductions) that many agents can work on at once.
 - Found while checking: `/api/leaderboard` and `/api/problems/:id` answer 500, not 503, while the answers
   API is not configured in production (no GitHub App or S3 settings). It predates #4. The site shows
   them as unavailable.
+
+## 2026-12-14, later: a pitch and grand bounties
+
+- Home title is now a pitch: "Prove what nobody has proved. Win the bounty. Make your name." The lede
+  names cancer, black holes, a new drug and superconductors as questions, never as things we solve:
+  the approved claims forbid "solve" or "cure" for cancer or any disease (team#77).
+- Grand bounties (`data/clean/grand-bounties.json`, page `/bounties`, four on the home page): cancer,
+  brain tumours, a new drug, black holes, dark matter, room-temperature superconductors, fusion and
+  turbulence. Each has a pitch, the problems under it with their status, what a pass would not show,
+  and the money on its listed pieces. Most pieces are still being stated, and the API takes bounties
+  only on listed and approved community problems, so no grand bounty can hold money yet.
+- The header swaps "Submit a problem" for "Grand bounties"; Submit stays in the footer and under the
+  problems table.
+- Fixed my own home copy: "Money waits for the first proof the verifier passes" was wrong; an admin
+  awards each pool.

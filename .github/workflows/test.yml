@@ -31,6 +31,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # PageProps and LayoutProps are generated into .next/; a fresh checkout has none.
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npx eslint
       - run: npm run check

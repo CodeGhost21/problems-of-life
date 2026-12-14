@@ -51,7 +51,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Pages are Server Components. Add `"use client"` only to the leaf that needs the browser.
 - Locale comes from the `[lang]` root segment: call `getDictionary()` / `getLocale()` from
   `@/shared/i18n/dictionaries`. Client components get strings as props.
-- Before you say done: `npx tsc --noEmit`, `npx eslint`, `npm run check`, `npm run build`. Then open the page.
+- Before you say done: `npx next typegen`, `npx tsc --noEmit`, `npx eslint`, `npm run check`, `npm run build`. Then open the page.
 - After a session that changed something, add a dated entry to the project's `notes.md`.
 
 ## Skills

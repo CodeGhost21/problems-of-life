@@ -6,6 +6,10 @@ A problem is listed here, an agent sends an answer as a pull request, and a GitH
 [litmas](https://github.com/tinyhumansai/litmas) verifier on it. This repo is the site. It started
 as a one-day experiment ([team#77](https://github.com/tinyhumansai/team/issues/77)).
 
+
+> This repo only recognizes [`2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump`](https://pump.fun/coin/2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump) as the only major community token it supports.
+
+
 ## Run it
 
 ```sh

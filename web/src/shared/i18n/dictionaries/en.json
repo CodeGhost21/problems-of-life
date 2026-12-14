@@ -793,7 +793,9 @@
         "failed": "Failed"
       }
     },
-    "dashboard": "Connect a wallet for payouts and a points boost"
+    "dashboard": "Connect a wallet for payouts and a points boost",
+    "injected": "Browser wallet",
+    "signIn": "Sign in to connect a wallet"
   },
   "admin": {
     "title": "Admin",

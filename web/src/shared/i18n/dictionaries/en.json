@@ -876,7 +876,7 @@
     "dashboard": "Open Stripe dashboard",
     "opening": "Opening Stripe…",
     "banners": {
-      "done": "Thanks. Stripe is checking your details; this page shows when payouts are on.",
+      "done": "Thanks. You are back from Stripe. If it still needs anything, it says so below.",
       "refresh": "That Stripe link expired. Start again below."
     },
     "list": {

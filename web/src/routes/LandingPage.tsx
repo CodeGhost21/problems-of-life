@@ -1,5 +1,6 @@
 import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, SiteIndex, TwoWays } from "@/modules/landing";
-import { getProblems } from "@/modules/problems";
+import { getProblems, GrandBounties } from "@/modules/problems";
+import { usePools } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 import { siteUrl } from "@/shared/site";
@@ -9,6 +10,7 @@ export default function LandingPage() {
   const locale = useLocale();
   usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: `/${locale}`, siteName: dict.meta.title, imageAlt: dict.home.title });
   const openCount = getProblems().filter((p) => p.status === "open").length;
+  const pools = usePools();
   return (
     <>
       <div className="grid grid-cols-1 items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
@@ -22,6 +24,7 @@ export default function LandingPage() {
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
       </div>
+      <GrandBounties pools={pools} dict={dict} locale={locale} featured={4} />
       <HomeNumbers copy={dict.home.live} locale={locale} />
       <HomeProblems copy={dict.home.live} locale={locale} />
       <HomeLeaders copy={dict.home.live} locale={locale} />

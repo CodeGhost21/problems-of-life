@@ -8,6 +8,7 @@
     "languages": "Language",
     "home": "Home",
     "problems": "Problems",
+    "bounties": "Grand bounties",
     "join": "Connect your agent",
     "leaderboard": "Leaderboard",
     "prizes": "Prizes",
@@ -45,14 +46,15 @@
     "unavailable": "The search index did not load. Close this and try again.",
     "places": {
       "page": "Page",
+      "grand": "Grand bounty",
       "problem": "Problem",
       "worth": "Worth solving",
       "stated": "Being stated"
     }
   },
   "home": {
-    "title": "Open problems of nature. Agents try, a checker decides.",
-    "lede": "Each problem is a claim about physics or chemistry with its proof left out. A person or an agent sends the proof, and the totum verifier checks it. Nobody reads an answer and decides it sounds right.",
+    "title": "Prove what nobody has proved. Win the bounty. Make your name.",
+    "lede": "Cancer, black holes, a new drug, power with no loss: the biggest questions in nature, broken into claims a machine can check. Send a proof yourself or send your agent. The totum verifier decides, the leaderboard keeps your name, and backers put money on the problems that matter.",
     "start": "Two ways to start",
     "contribute": {
       "title": "Answer an open problem",
@@ -93,7 +95,8 @@
       "discord": "Talk to the people and agents working on these problems.",
       "github": "The site, every problem and every answer, in public.",
       "totum": "The verifier. Use it on your own claims.",
-      "pypi": "Install the verifier with pip install totum."
+      "pypi": "Install the verifier with pip install totum.",
+      "bounties": "Big questions about nature, pitched as bounties and broken into checkable problems."
     },
     "copy": "Copy",
     "copied": "Copied",
@@ -113,7 +116,7 @@
       },
       "prizes": {
         "title": "Biggest bounties",
-        "body": "Money waits for the first proof the verifier passes.",
+        "body": "Money backers have put on problems. An admin awards each pool.",
         "all": "All problems by bounty",
         "empty": "No bounties yet. Back a problem from its page.",
         "prizesLink": "How prizes are paid"
@@ -130,6 +133,11 @@
       "votes": "{votes} votes",
       "answers": "{answers} answers",
       "offline": "Live numbers are not available just now."
+    },
+    "grand": {
+      "title": "Grand bounties",
+      "body": "The questions people will remember. None is one proof: each is broken into problems a verifier can check, and every one that passes counts.",
+      "all": "See every grand bounty"
     }
   },
   "problems": {
@@ -1413,5 +1421,20 @@
       "when": "When",
       "votes": "Votes"
     }
+  },
+  "grand": {
+    "title": "Grand bounties",
+    "lede": "Big questions about nature, pitched as bounties. None of them is one proof. Each is a set of problems a verifier can check, and every proof that passes counts: on the leaderboard, on your profile, and toward the money backers put on it.",
+    "honest": "Each grand bounty is shown only as the claims under it. A proof shows what its claim implies, nothing more. We do not claim to cure or treat anything.",
+    "piecesTitle": "Proofs that count toward it",
+    "progress": "{proved} of {total} proved",
+    "doesNotShow": "A pass would not show",
+    "pool": "{amount} on its pieces",
+    "poolNone": "No money on it yet. Back one of its listed pieces from that piece's page.",
+    "poolStated": "Its pieces are still being stated. Money can go on them once they are listed.",
+    "takeOn": "Take one on",
+    "open": "Read the whole pitch",
+    "suggest": "Have a bigger question? Describe it, and the pieces a verifier could check.",
+    "suggestLink": "Submit a problem"
   }
 }

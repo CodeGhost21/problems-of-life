@@ -20,6 +20,18 @@ const icons: Record<string, LucideIcon> = {
   turbulence: Wind,
 };
 
+/** How each icon moves (globals.css, .grand-icon-*): the orbit turns, the brain pulses, the pill wobbles. */
+const motions: Record<string, string> = {
+  cancer: "focus",
+  "brain-tumours": "pulse",
+  "new-drug": "wobble",
+  "black-holes": "orbit",
+  "dark-matter": "twinkle",
+  "room-temperature-superconductor": "flicker",
+  fusion: "sun",
+  turbulence: "drift",
+};
+
 const tones = ["text-litmus bg-litmus-soft ring-litmus", "text-proved bg-proved-soft ring-proved", "text-refuted bg-refuted-soft ring-refuted"];
 
 const say = (text: string, values: Record<string, string | number>) =>
@@ -38,6 +50,9 @@ interface GrandBountyCardProps {
 export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, compact = false }: GrandBountyCardProps) {
   const Icon = icons[b.id] ?? Telescope;
   const tone = tones[index % tones.length];
+  const motion = `grand-icon grand-icon-${motions[b.id] ?? "focus"}`;
+  // Staggered, so the cards do not all move in step.
+  const stagger = { animationDelay: `${-((index * 0.7) % 3.6)}s` };
   const pieceHref = (id: string) => `/${locale}/problems/${id}`;
   const listed = b.found.some((piece) => piece.kind === "listed");
   const money =
@@ -50,8 +65,8 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
   if (compact) {
     return (
       <li className="group relative flex flex-col rounded-xl border border-line bg-surface p-5 transition-colors hover:border-litmus">
-        <span aria-hidden className={`grid size-11 place-items-center rounded-full ring-1 ${tone}`}>
-          <Icon className="size-5" />
+        <span aria-hidden style={stagger} className={`grand-badge grid size-11 place-items-center rounded-full ring-1 ${tone}`}>
+          <Icon className={`size-5 ${motion}`} />
         </span>
         <h3 className="mt-4 font-display text-xl leading-tight font-bold">
           <Link to={`/${locale}/bounties#${b.id}`} className="after:absolute after:inset-0">{b.title}</Link>
@@ -70,8 +85,8 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div>
           <div className="flex items-start gap-4">
-            <span aria-hidden className={`grid size-14 shrink-0 place-items-center rounded-full ring-1 ${tone}`}>
-              <Icon className="size-7" />
+            <span aria-hidden style={stagger} className={`grand-badge grid size-14 shrink-0 place-items-center rounded-full ring-1 ${tone}`}>
+              <Icon className={`size-7 ${motion}`} />
             </span>
             <div className="min-w-0">
               <h2 className="font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{b.title}</h2>

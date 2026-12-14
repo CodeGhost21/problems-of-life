@@ -85,6 +85,92 @@
   animation: dip 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/*
+  Grand bounty icons: each moves in a way that fits its question, and a soft ring ripples out of the
+  badge. Slow and small, staggered by the card (an inline animation-delay), and still for anyone who
+  asks for less motion. The ring takes the badge's text colour.
+*/
+.grand-badge {
+  position: relative;
+  isolation: isolate;
+  transition: transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.group:hover .grand-badge {
+  transform: scale(1.08);
+}
+.grand-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  border: 1px solid currentColor;
+  animation: grand-halo 3.6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  animation-delay: inherit;
+}
+.grand-icon {
+  animation-duration: 4s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-delay: inherit;
+  transform-origin: center;
+}
+.grand-icon-focus { animation-name: grand-focus; }
+.grand-icon-pulse { animation-name: grand-pulse; animation-duration: 2.4s; }
+.grand-icon-wobble { animation-name: grand-wobble; animation-duration: 3s; }
+.grand-icon-orbit { animation-name: grand-spin; animation-duration: 9s; animation-timing-function: linear; }
+.grand-icon-twinkle { animation-name: grand-twinkle; animation-duration: 2.8s; }
+.grand-icon-flicker { animation-name: grand-flicker; animation-duration: 3.2s; animation-timing-function: steps(1, end); }
+.grand-icon-sun { animation-name: grand-spin; animation-duration: 24s; animation-timing-function: linear; }
+.grand-icon-drift { animation-name: grand-drift; animation-duration: 3.4s; }
+
+@keyframes grand-halo {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes grand-focus {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2px) rotate(-6deg); }
+}
+@keyframes grand-pulse {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.12); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.08); }
+}
+@keyframes grand-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-14deg); }
+  75% { transform: rotate(14deg); }
+}
+@keyframes grand-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes grand-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.82) rotate(18deg); opacity: 0.55; }
+}
+@keyframes grand-flicker {
+  0%, 100% { opacity: 1; }
+  80% { opacity: 0.35; }
+  84% { opacity: 1; }
+  88% { opacity: 0.5; }
+  92% { opacity: 1; }
+}
+@keyframes grand-drift {
+  0%, 100% { transform: translateX(-1.5px) skewX(0deg); }
+  50% { transform: translateX(1.5px) skewX(-8deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grand-icon,
+  .grand-badge::after {
+    animation: none !important;
+  }
+  .grand-badge::after {
+    opacity: 0;
+  }
+}
+
 /* Headings: the same family, condensed (tokens.css). */
 .font-display {
   font-stretch: var(--type-display-stretch);

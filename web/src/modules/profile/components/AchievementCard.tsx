@@ -1,40 +1,9 @@
-import {
-  Atom,
-  Award,
-  CalendarDays,
-  CircleCheck,
-  Crown,
-  HandCoins,
-  Lightbulb,
-  Lock,
-  Puzzle,
-  Send,
-  Split,
-  Sunrise,
-  ThumbsUp,
-  Trophy,
-  type LucideIcon,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { XIcon } from "@/shared/design-system";
 import { progressOf, roman, shareUrl, xIntent } from "../lib/profile";
-import type { Achievement, AchievementId } from "../types";
-
-const icons: Record<AchievementId, LucideIcon> = {
-  "first-answer": Send,
-  solver: CircleCheck,
-  "first-proof": Trophy,
-  "piece-solver": Puzzle,
-  reducer: Split,
-  polymath: Atom,
-  regular: CalendarDays,
-  "well-received": ThumbsUp,
-  proposer: Lightbulb,
-  backer: HandCoins,
-  "prize-winner": Award,
-  "top-ten": Crown,
-  early: Sunrise,
-};
+import type { Achievement } from "../types";
+import { AchievementIcon } from "./AchievementIcon";
 
 type Copy = Dictionary["profile"];
 const say = (text: string, values: Record<string, string | number>) =>
@@ -51,7 +20,6 @@ interface AchievementCardProps {
 
 /** One trophy or badge: its mark, name, tier, what it takes, and how close the next tier is. */
 export function AchievementCard({ achievement: a, handle, copy, locale, shareable }: AchievementCardProps) {
-  const Icon = icons[a.id];
   const item = copy.items[a.id];
   const earned = a.tier > 0;
   const tone = a.kind === "trophy" ? "text-litmus" : "text-proved";
@@ -65,7 +33,7 @@ export function AchievementCard({ achievement: a, handle, copy, locale, shareabl
         aria-hidden
         className={`relative grid size-12 shrink-0 place-items-center rounded-full ring-2 ${earned ? `${ring} ${tone}` : "text-muted-foreground ring-line"}`}
       >
-        <Icon className="size-6" />
+        <AchievementIcon id={a.id} className="size-6" />
         {!earned && <Lock className="absolute -end-1 -bottom-1 size-4 rounded-full bg-paper p-0.5" />}
       </span>
       <div className="min-w-0 flex-1">

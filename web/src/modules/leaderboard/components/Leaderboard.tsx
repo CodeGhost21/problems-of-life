@@ -2,31 +2,44 @@ import { Link } from "react-router";
 import { LeaderboardLive, type LeaderboardSort } from "@/modules/answers";
 import { answerIntake } from "@/shared/answer-intake";
 import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
+import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { AwardsWall, FirstsAndPrizes, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
 
 // With pol (data/clean/answer-intake.json), rows come from the API in the browser (LeaderboardLive).
 // While answers arrive as pull requests the table stays empty, as before.
 interface LeaderboardProps {
   copy: Dictionary["leaderboard"];
-  locale: string;
+  /** Names and rules of the trophies and badges, shared with the profile pages. */
+  items: Dictionary["profile"]["items"];
+  locale: Locale;
   /** From ?sort= on the page: "points", or first proofs by default. */
   sort: LeaderboardSort;
 }
 
-export function Leaderboard({ copy, locale, sort }: LeaderboardProps) {
+export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.points, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
   const sorts: [LeaderboardSort, string, string][] = [
     ["firstProofs", copy.sort.firstProofs, `/${locale}/leaderboard`],
     ["points", copy.sort.points, `/${locale}/leaderboard?sort=points`],
   ];
   const pol = answerIntake === "pol";
+  const highlights = useHighlights();
+  const data = highlights.kind === "ready" ? highlights.data : null;
   return (
     <div className="pt-12">
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
+      <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
+      <h1 className="mt-2 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
+      <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
+
+      {data && <SuccessNumbers data={data} copy={copy} locale={locale} />}
+      <Podium copy={copy} items={items} locale={locale} />
+      <TinyBoost copy={copy} locale={locale} />
+
+      <h2 className="mt-16 font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
 
       {pol && (
-        <nav aria-label={copy.sort.label} className="mt-10 inline-flex rounded-lg border border-line bg-surface p-1">
+        <nav aria-label={copy.sort.label} className="mt-6 inline-flex rounded-lg border border-line bg-surface p-1">
           {sorts.map(([value, label, href]) => (
             <Link
               key={value}
@@ -75,6 +88,9 @@ export function Leaderboard({ copy, locale, sort }: LeaderboardProps) {
           </Alert>
         </aside>
       </div>
+
+      {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
+      {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}
     </div>
   );
 }

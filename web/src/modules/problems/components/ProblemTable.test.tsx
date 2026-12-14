@@ -1,0 +1,45 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import en from "@/shared/i18n/dictionaries/en.json";
+import { render } from "@/shared/testing/render";
+import type { CatalogRow } from "../lib/catalog";
+import { ProblemTable } from "./ProblemTable";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+const row = (over: Partial<CatalogRow>): CatalogRow => ({
+  id: "dark-matter", source: "listed", title: "The missing mass", summary: "", topic: "astronomy", status: "stated", test: false,
+  field: "Astrophysics", parent: null, pieces: { total: 0, proved: 0 }, votes: 3, bountyCents: 0, answers: 1, createdAt: null, score: null, order: 0,
+  ...over,
+});
+
+const table = (rows: CatalogRow[]) => (
+  <ProblemTable rows={rows} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live />
+);
+
+describe("ProblemTable", () => {
+  it("keeps the status in the problem column: no column of its own", async () => {
+    const { container } = await render(table([row({})]));
+    const heads = [...container.querySelectorAll("thead th")].map((th) => th.textContent);
+    expect(heads).toEqual([en.problems.catalog.columns.problem, en.problems.catalog.columns.answers, en.problems.catalog.columns.votes, en.problems.catalog.columns.bounty]);
+    expect(container.querySelectorAll("tbody tr:first-child td")).toHaveLength(4);
+  });
+
+  it("writes the status as the first chip, before the topic and the field", async () => {
+    const { container } = await render(table([row({ status: "stated" }), row({ id: "p2", status: "open", topic: "chemistry", field: null })]));
+    const chips = (tr: Element) => [...tr.querySelectorAll("td:first-child p > span.rounded-full")].map((s) => s.textContent);
+    const [stated, open] = [...container.querySelectorAll("tbody tr")];
+    expect(chips(stated)).toEqual([en.problems.catalog.statuses.stated, en.problems.topic.astronomy, "Astrophysics"]);
+    expect(chips(open)).toEqual([en.problems.catalog.statuses.open, en.problems.topic.chemistry]);
+  });
+
+  it("puts the status strip beside the title, in the same cell", async () => {
+    const { container } = await render(table([row({})]));
+    const cell = container.querySelector("tbody td:first-child")!;
+    expect(cell.querySelector("a[href='/en/problems/dark-matter']")).not.toBeNull();
+    expect(cell.querySelector("[aria-hidden], svg, span")).not.toBeNull();
+    expect(cell.firstElementChild?.className).toContain("flex");
+  });
+});

@@ -1,4 +1,5 @@
 // Public surface of the profile module: a person's page, trophies and badges, and sharing them on X.
+export { AchievementIcon } from "./components/AchievementIcon";
 export { ProfileView } from "./components/ProfileView";
 export { fetchProfile, orderAchievements, roman, shareUrl, xIntent } from "./lib/profile";
 export { achievementIds, type Achievement, type AchievementId, type Profile } from "./types";

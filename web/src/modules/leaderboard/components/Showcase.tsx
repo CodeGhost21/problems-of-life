@@ -1,0 +1,333 @@
+// The leaderboard's showcase: what has been won, who is at the top and what they earned, the latest
+// first proofs and prizes, every trophy and badge with its holders, and the TINY boost. Every number
+// comes from the API; a part the server has switched off hides itself.
+
+import { ArrowRight, Crown } from "lucide-react";
+import { Link } from "react-router";
+import type { LeaderboardRow } from "@/modules/answers";
+import { AchievementIcon, fetchProfile, orderAchievements, profileHref, roman, type AchievementId } from "@/modules/profile";
+import { fetchTiers } from "@/modules/wallet";
+import { formatCents, getPublic, useApiData } from "@/shared/api";
+import { Avatar, AvatarFallback, AvatarImage, GitHubIcon } from "@/shared/design-system";
+import { plural, type Locale } from "@/shared/i18n";
+import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { newTab } from "@/shared/site";
+import { boosted, fetchHighlights, type Highlights } from "../lib/highlights";
+
+type Copy = Dictionary["leaderboard"];
+type Items = Dictionary["profile"]["items"];
+
+const say = (text: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
+const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=160`;
+
+function Heading({ title, lede }: { title: string; lede?: string }) {
+  return (
+    <div>
+      <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+      {lede && <p className="mt-2 max-w-2xl text-muted-foreground">{lede}</p>}
+    </div>
+  );
+}
+
+function More({ to, children }: { to: string; children: React.ReactNode }) {
+  return (
+    <Link to={to} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-proved underline-offset-4 hover:underline">
+      {children}
+      <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
+    </Link>
+  );
+}
+
+/** The highlights, loaded once for the sections that share them. */
+export function useHighlights() {
+  return useApiData(fetchHighlights, "highlights")[0];
+}
+
+/** Five counts of what has been won. */
+export function SuccessNumbers({ data, copy, locale }: { data: Highlights; copy: Copy; locale: Locale }) {
+  const n = new Intl.NumberFormat(locale);
+  const t = data.totals;
+  const figures: [string, string][] = [
+    [copy.success.people, n.format(t.people)],
+    [copy.success.firstProofs, n.format(t.firstProofs)],
+    [copy.success.proved, n.format(t.proved)],
+    [copy.success.awards, n.format(t.awards)],
+    [copy.success.prizes, formatCents(t.prizeCents, locale)],
+  ];
+  return (
+    <section aria-label={copy.success.title} className="mt-10">
+      <h2 className="sr-only">{copy.success.title}</h2>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {figures.map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-line bg-surface p-4">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        {say(copy.success.updated, { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(data.updatedAt)) })}
+      </p>
+    </section>
+  );
+}
+
+function PodiumCard({ row, place, copy, items, locale }: { row: LeaderboardRow; place: number; copy: Copy; items: Items; locale: Locale }) {
+  const [profile] = useApiData(() => fetchProfile(row.handle), row.handle);
+  const n = new Intl.NumberFormat(locale);
+  const earned = profile.kind === "ready" ? orderAchievements(profile.data.achievements).filter((a) => a.tier > 0).slice(0, 5) : [];
+  const first = place === 1;
+  return (
+    <li
+      className={`relative flex flex-col items-center rounded-xl border p-6 text-center ${
+        first ? "border-litmus bg-litmus-soft lg:-mt-6 lg:pb-10" : "border-line bg-surface"
+      } ${place === 1 ? "lg:order-2" : place === 2 ? "lg:order-1" : "lg:order-3"}`}
+    >
+      <span className={`font-display text-4xl font-bold tabular-nums ${first ? "text-litmus" : "text-muted-foreground"}`}>
+        {first && <Crown aria-hidden className="mx-auto mb-1 size-6" />}#{place}
+      </span>
+      <Avatar className={`mt-3 ring-2 ${first ? "size-24 ring-litmus" : "size-20 ring-line"}`}>
+        <AvatarImage src={avatarOf(row.handle)} alt="" />
+        <AvatarFallback className="font-display text-2xl">{row.handle.slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      <Link
+        to={profileHref(locale, row.handle)}
+        aria-label={say(copy.podium.profile, { handle: row.handle })}
+        className="mt-3 max-w-full truncate font-display text-xl font-bold hover:underline hover:underline-offset-4"
+      >
+        {row.handle}
+      </Link>
+      <p className="mt-1 font-semibold tabular-nums">{say(copy.podium.points, { points: n.format(row.points ?? 0) })}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {plural(locale, copy.podium.firstProofs, row.firstProofs)} · {say(copy.podium.proved, { count: row.proved })}
+      </p>
+      {row.boost != null && row.boost > 1 && (
+        <p className="mt-2 rounded-full border border-litmus/40 px-2.5 py-0.5 text-xs font-semibold text-litmus">{say(copy.podium.boost, { boost: n.format(row.boost) })}</p>
+      )}
+      {earned.length > 0 && (
+        <ul className="mt-4 flex flex-wrap justify-center gap-1.5">
+          {earned.map((a) => {
+            const name = a.tiers.length > 1 ? `${items[a.id].name} ${roman(a.tier)}` : items[a.id].name;
+            return (
+              <li
+                key={a.id}
+                title={name}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                  a.kind === "trophy" ? "border-litmus/40 text-litmus" : "border-proved/40 text-proved"
+                }`}
+              >
+                <AchievementIcon id={a.id} className="size-3.5" />
+                {name}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <a
+        {...newTab}
+        href={`https://github.com/${encodeURIComponent(row.handle)}`}
+        aria-label={say(copy.podium.github, { handle: row.handle })}
+        title={say(copy.podium.github, { handle: row.handle })}
+        className="absolute end-3 top-3 grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-band hover:text-ink"
+      >
+        <GitHubIcon className="size-4" />
+      </a>
+    </li>
+  );
+}
+
+/** The top three by points, each with their best trophies and badges. */
+export function Podium({ copy, items, locale }: { copy: Copy; items: Items; locale: Locale }) {
+  const [state] = useApiData(() => getPublic<{ rows: LeaderboardRow[] }>("/api/leaderboard?sort=points"), "podium");
+  if (state.kind === "off" || state.kind === "error" || state.kind === "loading") return null;
+  const top = state.data.rows.slice(0, 3);
+  return (
+    <section className="mt-16">
+      <Heading title={copy.podium.title} />
+      {top.length === 0 ? (
+        <p className="mt-6 rounded-xl border border-dashed border-line p-8 text-center text-muted-foreground">{copy.podium.empty}</p>
+      ) : (
+        <ol className="mt-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          {top.map((row, i) => (
+            <PodiumCard key={row.githubId} row={row} place={i + 1} copy={copy} items={items} locale={locale} />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+/** The latest first proofs beside the latest prizes paid. */
+export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy: Copy; locale: Locale }) {
+  const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+  const who = (handle: string) => (
+    <Link to={profileHref(locale, handle)} className="inline-flex items-center gap-2 font-semibold hover:underline hover:underline-offset-4">
+      <Avatar className="size-7">
+        <AvatarImage src={avatarOf(handle)} alt="" />
+        <AvatarFallback>{handle.slice(0, 1).toUpperCase()}</AvatarFallback>
+      </Avatar>
+      {handle}
+    </Link>
+  );
+  return (
+    <section className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-2">
+      <div>
+        <Heading title={copy.firsts.title} lede={copy.firsts.lede} />
+        {data.firstProofs.length === 0 ? (
+          <p className="mt-6 border-y border-line py-6 text-muted-foreground">{copy.firsts.empty}</p>
+        ) : (
+          <ol className="mt-6 divide-y divide-line border-y border-line">
+            {data.firstProofs.map((f) => (
+              <li key={`${f.problem}-${f.at}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+                <div className="min-w-0">
+                  {who(f.handle)}
+                  <Link to={`/${locale}/problems/${f.problem}`} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">
+                    {f.title}
+                    {f.parent && <span className="ms-2 rounded-full border border-line px-1.5 text-xs">{copy.firsts.piece}</span>}
+                  </Link>
+                </div>
+                <span className="text-xs text-muted-foreground">{date(f.at)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <More to={`/${locale}/problems?status=open`}>{copy.firsts.browse}</More>
+      </div>
+      <div>
+        <Heading title={copy.prizes.title} lede={copy.prizes.lede} />
+        {data.prizes.length === 0 ? (
+          <p className="mt-6 border-y border-line py-6 text-muted-foreground">{copy.prizes.empty}</p>
+        ) : (
+          <ol className="mt-6 divide-y divide-line border-y border-line">
+            {data.prizes.map((p) => (
+              <li key={`${p.problem}-${p.at}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+                <div className="min-w-0">
+                  {who(p.handle)}
+                  <Link to={`/${locale}/problems/${p.problem}`} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">{p.title}</Link>
+                </div>
+                <span className="text-end">
+                  <span className="block font-display text-xl font-bold text-proved tabular-nums">{formatCents(p.amountCents, locale)}</span>
+                  <span className="text-xs text-muted-foreground">{date(p.at)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <More to={`/${locale}/problems?sort=bounty`}>{copy.prizes.browse}</More>
+      </div>
+    </section>
+  );
+}
+
+/** Every trophy and badge: what it takes, how many hold it, and who holds it highest. */
+export function AwardsWall({ data, copy, items, locale }: { data: Highlights; copy: Copy; items: Items; locale: Locale }) {
+  const awards = [...data.awards].sort((a, b) => Number(b.kind === "trophy") - Number(a.kind === "trophy"));
+  return (
+    <section className="mt-16">
+      <Heading title={copy.awards.title} lede={copy.awards.lede} />
+      <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {awards.map((a) => {
+          const item = items[a.id as AchievementId];
+          if (!item) return null;
+          const trophy = a.kind === "trophy";
+          return (
+            <li key={a.id} className={`rounded-lg border p-4 ${a.holders ? "border-line bg-surface" : "border-dashed border-line"}`}>
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className={`grid size-11 shrink-0 place-items-center rounded-full ring-2 ${
+                    trophy ? "bg-litmus-soft text-litmus ring-litmus" : "bg-proved-soft text-proved ring-proved"
+                  }`}
+                >
+                  <AchievementIcon id={a.id} className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-semibold">{item.name}</span>
+                    <span className="text-xs text-muted-foreground">{trophy ? copy.awards.trophy : copy.awards.badge}</span>
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.how}</p>
+                  <p className={`mt-2 text-sm font-semibold ${a.holders ? "" : "text-muted-foreground"}`}>
+                    {a.holders ? plural(locale, copy.awards.holders, a.holders) : copy.awards.none}
+                  </p>
+                  {a.top.length > 0 && (
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {a.top.map((h) => (
+                        <li key={h.handle}>
+                          <Link
+                            to={profileHref(locale, h.handle)}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-line py-0.5 ps-0.5 pe-2 text-xs font-semibold hover:border-litmus"
+                          >
+                            <Avatar className="size-5">
+                              <AvatarImage src={avatarOf(h.handle)} alt="" />
+                              <AvatarFallback>{h.handle.slice(0, 1).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            {h.handle}
+                            {item && a.top.length > 0 && h.tier > 1 && <span className="text-muted-foreground">{roman(h.tier)}</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** The TINY pitch: the tiers from the server, a worked example, the fine print, and the way in. */
+export function TinyBoost({ copy, locale }: { copy: Copy; locale: Locale }) {
+  const [state] = useApiData(fetchTiers, "tiers");
+  if (state.kind === "off" || state.kind === "loading") return null;
+  const c = copy.tinyBoost;
+  const n = new Intl.NumberFormat(locale);
+  const tiers = state.kind === "ready" ? [...state.data.tiers].sort((a, b) => a.min - b.min) : [];
+  const top = tiers[tiers.length - 1];
+  const token = state.kind === "ready" && state.data.chain === "solana" ? state.data.token : null;
+  return (
+    <section className="mt-16 overflow-hidden rounded-xl border border-litmus/50 bg-litmus-soft p-6 sm:p-8">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div>
+          <h2 className="font-display text-3xl font-bold tracking-tight">{c.title}</h2>
+          <p className="mt-3 max-w-prose text-lg">{c.lede}</p>
+          {top && (
+            <p className="mt-4 max-w-prose font-semibold text-litmus">
+              {say(c.example, { amount: n.format(top.min), points: n.format(boosted(100, top.boost)) })}
+            </p>
+          )}
+          <p className="mt-4 max-w-prose text-sm text-muted-foreground">{c.fine}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Link to={`/${locale}/wallet`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
+              {c.cta}
+              <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
+            </Link>
+            {token && (
+              <a {...newTab} href={`https://solscan.io/token/${encodeURIComponent(token)}`} className="text-sm font-semibold underline underline-offset-4">
+                {c.token}
+              </a>
+            )}
+          </div>
+        </div>
+        {state.kind === "error" ? (
+          <p className="text-muted-foreground">{c.off}</p>
+        ) : (
+          <ol className="grid content-start gap-3">
+            {tiers.map((t, i) => (
+              <li key={t.min} className="flex items-center justify-between gap-4 rounded-lg border border-line bg-paper/70 px-5 py-4">
+                <span className="font-semibold">{say(c.line, { amount: n.format(t.min) })}</span>
+                <span className={`font-display font-bold tabular-nums text-litmus ${i === tiers.length - 1 ? "text-4xl" : i === 0 ? "text-2xl" : "text-3xl"}`}>
+                  {say(c.boost, { boost: n.format(t.boost) })}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </section>
+  );
+}

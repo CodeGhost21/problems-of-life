@@ -25,7 +25,7 @@ export default function GlobalNotFound() {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <SiteHeaderView dict={dict} locale="en" />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 sm:px-6">
           <NotFoundView copy={dict.notFound} locale="en" />
         </main>
         <SiteFooterView dict={dict} locale="en" />

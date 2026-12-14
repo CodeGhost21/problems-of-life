@@ -18,7 +18,7 @@ interface ProblemDetailProps {
 function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-8">
-      <h2 className="font-display text-2xl font-extrabold">{title}</h2>
+      <h2 className="font-display text-xl font-semibold">{title}</h2>
       {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
     </section>
@@ -45,7 +45,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
               <Badge variant="outline" className="rounded-sm">{dict.problems.kind["pipeline-test"]}</Badge>
             )}
           </p>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.25rem)] leading-tight font-extrabold text-balance">
+          <h1 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-balance">
             {problem.title}
           </h1>
           <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -61,7 +61,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
         </Alert>
       )}
 
-      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-10 grid grid-cols-1 gap-12">
         <div className="space-y-12">
           <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="border-s-4 border-proved ps-4">
@@ -88,7 +88,7 @@ export function ProblemDetail({ problem, dict, locale }: ProblemDetailProps) {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <h2 className="font-display text-2xl font-extrabold">{copy.answer.title}</h2>
+          <h2 className="font-display text-xl font-semibold">{copy.answer.title}</h2>
           <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
           <ol className="mt-5 space-y-5">
             {([["install", commands.install], ["check", commands.check], ["certificate", commands.certificate]] as const).map(

@@ -63,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <SiteHeader />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-3xl flex-1 px-5 pb-16 sm:px-6">{children}</main>
         <SiteFooter />
       </body>
     </html>

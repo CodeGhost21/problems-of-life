@@ -1,30 +1,35 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useId } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
 import { locales, localeNames, type Locale } from "./config";
 
-/** Links to the same page in every language. */
+/**
+ * The language picker: the same page in another language. Always shown, even with one language,
+ * so people can see which languages exist. Adding one is skills/add-a-language/.
+ */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const pathname = usePathname();
-  // Nothing to switch to yet. Appears on its own once a second locale is added.
-  if (locales.length < 2) return null;
+  const router = useRouter();
+  const id = useId();
   const rest = pathname.split("/").slice(2).join("/");
 
   return (
-    <nav aria-label={label} className="flex flex-wrap gap-1">
-      {locales.map((locale) => (
-        <Link
-          key={locale}
-          href={`/${locale}${rest ? `/${rest}` : ""}`}
-          hrefLang={locale}
-          lang={locale}
-          aria-current={locale === current ? "page" : undefined}
-          className="rounded-full border border-line px-3 py-1.5 text-sm aria-[current=page]:border-litmus aria-[current=page]:text-litmus"
-        >
-          {localeNames[locale]}
-        </Link>
-      ))}
-    </nav>
+    <div className="flex items-center">
+      <label htmlFor={id} className="sr-only">{label}</label>
+      <Select value={current} onValueChange={(locale) => router.push(`/${locale}${rest ? `/${rest}` : ""}`)}>
+        <SelectTrigger id={id} size="sm" className="border-transparent px-2 text-xs shadow-none hover:border-line">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {locales.map((locale) => (
+            <SelectItem key={locale} value={locale} lang={locale}>
+              {localeNames[locale]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

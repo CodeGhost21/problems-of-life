@@ -100,6 +100,19 @@
 }
 
 /*
+  The colour picker's swatches: each design's ground and ink, fixed, so every swatch shows its own
+  design whichever one is active. Keep in step with the blocks above.
+*/
+:root {
+  --swatch-light-paper: #ffffff;
+  --swatch-light-ink: #1f1a2b;
+  --swatch-dark-paper: #15131b;
+  --swatch-dark-ink: #ece8f4;
+  --swatch-contrast-paper: #ffffff;
+  --swatch-contrast-ink: #000000;
+}
+
+/*
   shadcn/ui names (src/shared/design-system/ui/) for the tokens above. Each theme sets the tokens;
   these follow them, so a theme never needs to set a shadcn name. All of them live on <html>, where
   data-theme is set, so they resolve to the active theme.

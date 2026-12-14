@@ -14,8 +14,8 @@ export async function generateMetadata(_: unknown, parent: ResolvingMetadata): P
 export default async function ProblemsPage({ searchParams }: PageProps<"/[lang]/problems">) {
   const [dict, locale] = await Promise.all([getDictionary(), getLocale()]);
   return (
-    <div className="pt-10">
-      <h1 className="font-display text-5xl font-extrabold tracking-tight">{dict.problems.title}</h1>
+    <div className="pt-12">
+      <h1 className="font-display text-3xl font-semibold tracking-tight">{dict.problems.title}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{dict.problems.lede}</p>
       <div className="mt-10">
         <Suspense fallback={<ProblemListSkeleton />}>
@@ -23,7 +23,7 @@ export default async function ProblemsPage({ searchParams }: PageProps<"/[lang]/
         </Suspense>
       </div>
       <section id="worth-solving" className="mt-20 scroll-mt-20">
-        <h2 className="font-display text-3xl font-extrabold">{dict.problems.worth.title}</h2>
+        <h2 className="font-display text-xl font-semibold">{dict.problems.worth.title}</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">{dict.problems.worth.lede}</p>
         <div className="mt-8">
           <WorthSolving problems={getHumanProblems()} dict={dict} locale={locale} />
@@ -31,7 +31,7 @@ export default async function ProblemsPage({ searchParams }: PageProps<"/[lang]/
       </section>
 
       <section id="being-stated" className="mt-20 scroll-mt-20">
-        <h2 className="font-display text-3xl font-extrabold">{dict.problems.upcoming.title}</h2>
+        <h2 className="font-display text-xl font-semibold">{dict.problems.upcoming.title}</h2>
         <p className="mt-2 max-w-2xl text-muted-foreground">{dict.problems.upcoming.lede}</p>
         <div className="mt-8">
           <Suspense fallback={<ProblemListSkeleton />}>

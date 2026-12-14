@@ -34,7 +34,7 @@ export function WorthSolving({ problems, dict, locale }: WorthSolvingProps) {
               </p>
               <Link
                 href={`/${locale}/problems/${problem.id}`}
-                className="mt-1 block font-display text-xl font-extrabold text-balance after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4"
+                className="mt-1 block font-display text-lg font-semibold text-balance after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4"
               >
                 {problem.title}
               </Link>

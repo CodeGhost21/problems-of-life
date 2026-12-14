@@ -16,7 +16,7 @@ interface UpcomingDetailProps {
 function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-8">
-      <h2 className="font-display text-2xl font-extrabold">{title}</h2>
+      <h2 className="font-display text-xl font-semibold">{title}</h2>
       {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
     </section>
@@ -42,7 +42,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
             <span>{dict.problems.topic[problem.topic]}</span>
             {problem.field && <span className="rounded-sm border border-line px-1.5 text-xs">{problem.field}</span>}
           </p>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4.5vw,3.25rem)] leading-tight font-extrabold text-balance">
+          <h1 className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-balance">
             {problem.title}
           </h1>
           <p className="mt-4">
@@ -58,7 +58,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
         <p className="mt-4 max-w-prose border-s-4 border-refuted p-4 text-sm">{copy.approval}</p>
       )}
 
-      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="mt-10 grid grid-cols-1 gap-12">
         <div className="space-y-12">
           {problem.goal && (
             <Section title={copy.goal.title} body={copy.goal.body}>
@@ -128,7 +128,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <h2 className="font-display text-2xl font-extrabold">{copy.where.title}</h2>
+          <h2 className="font-display text-xl font-semibold">{copy.where.title}</h2>
           <dl className="mt-5 space-y-4 text-sm">
             <div>
               <dt className="font-semibold">{copy.where.source}</dt>

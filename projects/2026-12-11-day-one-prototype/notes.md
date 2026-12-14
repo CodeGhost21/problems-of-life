@@ -30,6 +30,25 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-14: ten human problems, as the claims under them
+
+- `data/clean/human-problems.json`, written by hand, not read off a list: the way lefttosolve.com
+  writes its 68 physics and its biology problems. Each is a problem a person has, shown only as the
+  chemistry or physics claim underneath, which is what `brand/2026-12-11-approved-claims.md` asks
+  for. Quitting smoking becomes nicotine's free-base fraction at pH 7.4 (`acids`). One drink an hour
+  becomes a saturated enzyme (`catalysts`). A nerve impulse becomes Nernst (`electrochemistry`). A
+  3 T scanner becomes the proton's magnetic moment (`magnetic_moments`).
+- Listed under **Worth solving**, above the problems being stated, and ranked above them everywhere:
+  ours, then these, then litmas' gaps, then the outside lists. Each has a page carrying what it would
+  give us, the claim, why it matters, and what it does not prove.
+- Every "does not prove" is placed on the seam where litmas stops: dopamine's charge at pH 7.4 is
+  computable, whether it crosses into the brain is a transporter and biology. The oxygen diffusion
+  length is physics; whether a tumour grows vessels is not.
+- **Three need a person:** `isotope-half-life-and-dose`, `compton-dose-in-tissue` and
+  `oxygen-diffusion-limit` carry `needsApproval`, and their pages say so in the open, because the
+  Never list leaves copy near a disease to a person. Nothing claims to treat anyone.
+- 196 pages prerendered.
+
 ## 2026-12-14: an unknown problem id showed a blank page
 
 - `/problems/<unknown-id>` answered 200 with an empty `<main>`, in the production build as well as in

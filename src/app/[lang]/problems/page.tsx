@@ -1,6 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { Suspense } from "react";
-import { ProblemBrowser, ProblemListSkeleton, UpcomingBrowser } from "@/modules/problems";
+import { getHumanProblems, ProblemBrowser, ProblemListSkeleton, UpcomingBrowser, WorthSolving } from "@/modules/problems";
 import { getDictionary, getLocale } from "@/shared/i18n/dictionaries";
 import { pageMetadata } from "@/shared/site";
 
@@ -22,6 +22,14 @@ export default async function ProblemsPage({ searchParams }: PageProps<"/[lang]/
           <ProblemBrowser searchParams={searchParams} dict={dict} locale={locale} />
         </Suspense>
       </div>
+      <section id="worth-solving" className="mt-20 scroll-mt-20">
+        <h2 className="font-display text-3xl font-extrabold">{dict.problems.worth.title}</h2>
+        <p className="mt-2 max-w-2xl text-muted">{dict.problems.worth.lede}</p>
+        <div className="mt-8">
+          <WorthSolving problems={getHumanProblems()} dict={dict} locale={locale} />
+        </div>
+      </section>
+
       <section id="being-stated" className="mt-20 scroll-mt-20">
         <h2 className="font-display text-3xl font-extrabold">{dict.problems.upcoming.title}</h2>
         <p className="mt-2 max-w-2xl text-muted">{dict.problems.upcoming.lede}</p>

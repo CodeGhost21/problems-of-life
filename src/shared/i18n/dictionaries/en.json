@@ -112,6 +112,13 @@
         }
       },
       "badge": "Being stated"
+    },
+    "worth": {
+      "title": "Worth solving",
+      "lede": "Problems people actually have, shown as the chemistry or physics claim underneath. Each is narrow enough to state in litmas; none of them is stated yet.",
+      "badge": "Worth solving",
+      "claim": "The claim to check",
+      "all": "See all problems being stated"
     }
   },
   "landing": {
@@ -300,6 +307,24 @@
       "title": "The question",
       "body": "As the source states it, with the markup removed and nothing added."
     },
+    "goal": {
+      "title": "What it would give us",
+      "body": "Why anyone would want this problem solved."
+    },
+    "claim": {
+      "title": "The claim to check",
+      "body": "The chemistry or physics underneath the headline. This is what litmas would decide, and all it would decide."
+    },
+    "matters": {
+      "title": "Why it matters",
+      "body": ""
+    },
+    "limit": {
+      "title": "What it does not prove",
+      "body": "Where the claim stops, and where biology takes over."
+    },
+    "approval": "This problem sits next to a disease. Its wording is a draft and waits for a person to approve it before the site is public.",
+    "sources": "Sources",
     "waiting": {
       "title": "What it is waiting for",
       "body": "A listed problem is a folder in the repository. These are the steps between this page and that.",

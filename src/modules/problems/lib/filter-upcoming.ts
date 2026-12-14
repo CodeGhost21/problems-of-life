@@ -109,7 +109,7 @@ export function upcomingFacetsFor(problems: UpcomingProblem[], query: UpcomingQu
  * The middle group is nearest to being listable: each gap already names the programs it builds on.
  */
 const rank = (problem: UpcomingProblem): number =>
-  !problem.source ? 0 : problem.source.startsWith("litmas") ? 1 : 2;
+  !problem.source ? 0 : problem.source === "Written by us" ? 1 : problem.source.startsWith("litmas") ? 2 : 3;
 
 const order: Record<UpcomingSort, (a: UpcomingProblem, b: UpcomingProblem) => number> = {
   default: (a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title),

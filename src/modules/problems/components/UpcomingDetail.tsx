@@ -54,12 +54,36 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
       </header>
 
       <p className="mt-8 max-w-prose border-s-4 border-litmus bg-litmus-soft p-4 text-sm">{copy.note}</p>
+      {problem.needsApproval && (
+        <p className="mt-4 max-w-prose border-s-4 border-refuted p-4 text-sm">{copy.approval}</p>
+      )}
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-12">
-          <Section title={copy.question.title} body={copy.question.body}>
-            <p className="max-w-prose whitespace-pre-line">{problem.detail ?? problem.summary}</p>
+          {problem.goal && (
+            <Section title={copy.goal.title} body={copy.goal.body}>
+              <p className="max-w-prose">{problem.goal}</p>
+            </Section>
+          )}
+
+          <Section
+            title={problem.claim ? copy.claim.title : copy.question.title}
+            body={problem.claim ? copy.claim.body : copy.question.body}
+          >
+            <p className="max-w-prose whitespace-pre-line">{problem.claim ?? problem.detail ?? problem.summary}</p>
           </Section>
+
+          {problem.matters && (
+            <Section title={copy.matters.title}>
+              <p className="max-w-prose">{problem.matters}</p>
+            </Section>
+          )}
+
+          {problem.doesNotProve && (
+            <Section title={copy.limit.title} body={copy.limit.body}>
+              <p className="max-w-prose border-s-4 border-line ps-4">{problem.doesNotProve}</p>
+            </Section>
+          )}
 
           <Section title={copy.waiting.title} body={copy.waiting.body}>
             <p className="max-w-prose">{problem.waitingOn}</p>
@@ -133,12 +157,28 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
               </div>
             )}
           </dl>
+          {problem.sources && problem.sources.length > 0 && (
+            <div className="mt-6 text-sm">
+              <p className="font-semibold">{copy.sources}</p>
+              <ul className="mt-2 space-y-1">
+                {problem.sources.map((entry) => (
+                  <li key={entry.url}>
+                    <a href={entry.url} className="text-proved underline underline-offset-4">
+                      {entry.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <ul className="mt-6 space-y-2 text-sm">
-            <li>
-              <a href={problem.link} className="font-semibold text-proved underline underline-offset-4">
-                {copy.where.read}
-              </a>
-            </li>
+            {problem.link && (
+              <li>
+                <a href={problem.link} className="font-semibold text-proved underline underline-offset-4">
+                  {copy.where.read}
+                </a>
+              </li>
+            )}
             <li>
               <Link href={`/${locale}/join`} className="underline underline-offset-4">
                 {copy.where.help}

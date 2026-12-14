@@ -49,4 +49,15 @@ export interface UpcomingProblem {
   revision?: string | number;
   /** Library programs the problem names or would build on. Only on gaps read from litmas. */
   programs?: string[];
+  /** What a person would get out of it, in plain words. Only on the hand-written ones. */
+  goal?: string;
+  /** The chemistry or physics claim underneath the headline. This is what would be checked. */
+  claim?: string;
+  /** Why the problem is worth anyone's time, with its numbers. */
+  matters?: string;
+  /** Where the claim stops. On these it marks the seam where chemistry ends and biology starts. */
+  doesNotProve?: string;
+  sources?: { label: string; url: string }[];
+  /** Copy that repeats a claim near a disease, and waits for a person to sign it off. */
+  needsApproval?: boolean;
 }

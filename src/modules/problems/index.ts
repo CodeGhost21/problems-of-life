@@ -4,10 +4,11 @@ export { ProblemBrowser } from "./components/ProblemBrowser";
 export { UpcomingList } from "./components/UpcomingList";
 export { UpcomingBrowser } from "./components/UpcomingBrowser";
 export { UpcomingDetail } from "./components/UpcomingDetail";
+export { WorthSolving } from "./components/WorthSolving";
 export { ProblemDetail } from "./components/ProblemDetail";
 export { ProblemSkeleton } from "./components/ProblemSkeleton";
 export { ProblemListSkeleton } from "./components/ProblemListSkeleton";
-export { answerCommands, getLitmasInstall, getProblem, getProblems, getUpcomingProblem, getUpcomingProblems, ingestedCredit } from "./lib/get-problems";
+export { answerCommands, getLitmasInstall, getProblem, getProblems, getHumanProblems, getUpcomingProblem, getUpcomingProblems, ingestedCredit } from "./lib/get-problems";
 export {
   blankQuery,
   facetsFor,

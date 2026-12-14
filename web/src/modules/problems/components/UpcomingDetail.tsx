@@ -28,7 +28,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
   const copy = dict.stated;
   return (
     <article className="pt-8">
-      <Link to={`/${locale}/problems#being-stated`} className="text-sm underline underline-offset-4">
+      <Link to={`/${locale}/problems?source=stated`} className="text-sm underline underline-offset-4">
         {copy.back}
       </Link>
 

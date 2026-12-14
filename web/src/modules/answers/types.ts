@@ -60,6 +60,8 @@ export interface ProblemAnswers {
   firstProof: { seq: number; handle: string } | null;
   counts: { sent: number; waiting: number; proved: number };
   answers: AnswerRow[];
+  /** Pass as ?before= for the next, older page; null when there is none. Absent on older servers. */
+  nextBefore?: number | null;
 }
 
 export interface LeaderboardRow {

@@ -77,7 +77,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 
 ## Skills
 
-- `skills/add-a-language/` · `skills/add-a-theme/` · `skills/add-a-module/` · `skills/add-a-problem/`
+- `skills/add-a-language/` · `skills/add-a-theme/` · `skills/add-a-module/` · `skills/add-a-problem/` · `skills/add-a-reduction/`
 
 ## Never
 

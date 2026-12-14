@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
 import { LanguageSwitcher, useDictionary, useLocale } from "@/shared/i18n";
-import { ThemeSwitcher } from "@/shared/theme";
 import { headerPages } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
 
@@ -44,8 +43,7 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
         <div className="ms-auto flex items-center gap-1">
           {search}
           <LanguageSwitcher current={locale} label={dict.nav.languages} />
-          <SocialLinks labels={dict.nav.links} className="hidden sm:flex" />
-          <ThemeSwitcher labels={dict.theme} />
+          <SocialLinks labels={dict.nav.links} only={["github"]} className="hidden sm:flex" />
           {account}
         </div>
       </div>

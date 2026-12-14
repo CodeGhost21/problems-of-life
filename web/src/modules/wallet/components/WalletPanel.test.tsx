@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
-import type { DiscoveredWallet, Eip1193Provider } from "../lib/eip6963";
 import type { SolanaWallet } from "../lib/solana-wallets";
 import { WalletPanel } from "./WalletPanel";
 
@@ -10,18 +9,6 @@ const address = "0x52908400098527886e0f7030069857d2e4169ee7";
 const solAddress = "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU";
 const solLinked = { chain: "solana", address: solAddress, tinyBalance: "2500000.123456", tier: 1000000, boost: 2, checkedAt: "2026-12-14T10:00:00.000Z" };
 const linked = { chain: "evm", address, chainId: 8453, tinyBalance: "12500.5", tier: 10000, boost: 1.25, checkedAt: "2026-12-14T10:00:00.000Z" };
-
-const provider = (): Eip1193Provider & { calls: string[] } => {
-  const calls: string[] = [];
-  return {
-    calls,
-    request: async ({ method }) => {
-      calls.push(method);
-      return method === "eth_requestAccounts" ? [address] : "0xsig";
-    },
-  };
-};
-const wallet = (name: string, p = provider()): DiscoveredWallet => ({ info: { uuid: name, name, icon: "", rdns: `x.${name}` }, provider: p });
 
 const byText = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll<HTMLElement>("button")].find((b) => b.textContent?.trim() === text) ?? null;
@@ -46,17 +33,16 @@ const solana = (name: string, canSignIn = true): SolanaWallet & { calls: string[
 const field = (root: HTMLElement, label: string) =>
   [...root.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent ?? null;
 
-const panel = (discoverEvm: () => Promise<DiscoveredWallet[]>, discoverSolana: () => Promise<SolanaWallet[]> = async () => []) => (
-  <WalletPanel copy={en.wallet} locale="en" loginHref="/en/login" discoverEvm={discoverEvm} discoverSolana={discoverSolana} />
+const panel = (discoverSolana: () => Promise<SolanaWallet[]> = async () => []) => (
+  <WalletPanel copy={en.wallet} locale="en" loginHref="/en/login" discoverSolana={discoverSolana} />
 );
 
 const linkRoutes = {
-  "GET /api/payouts/mine": () => json(200, { payouts: [] }),
   "POST /api/wallets/challenge": (init: RequestInit | undefined) =>
     JSON.parse(String(init?.body)).chain === "solana"
       ? json(200, { chain: "solana", nonce: "n", input: { domain: "problemsoflife.xyz", address: solAddress }, message: "sign in" })
-      : json(200, { message: "sign in", nonce: "n" }),
-  "POST /api/wallets/verify": (init: RequestInit | undefined) => json(200, JSON.parse(String(init?.body)).chain === "solana" ? solLinked : linked),
+      : json(400, { error: "bad_chain" }),
+  "POST /api/wallets/verify": () => json(200, solLinked),
 };
 
 const serverTiers = { chain: "solana", token: "mint", tiers: [{ min: 250_000, boost: 1.5 }, { min: 5_000_000, boost: 4 }] };
@@ -75,7 +61,7 @@ describe("WalletPanel", () => {
   it("connects the only Solana wallet there is with signIn, then shows the chain, balance, tier and boost", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
     const phantom = solana("Phantom");
-    const { container } = await render(panel(async () => [], async () => [phantom]));
+    const { container } = await render(panel(async () => [phantom]));
     await settle();
     await click(byText(container, en.wallet.connect));
     await settle();
@@ -91,7 +77,7 @@ describe("WalletPanel", () => {
   it("signs the message text with a Solana wallet that has no signIn", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
     const solflare = solana("Solflare", false);
-    const { container } = await render(panel(async () => [], async () => [solflare]));
+    const { container } = await render(panel(async () => [solflare]));
     await settle();
     await click(byText(container, en.wallet.connect));
     await settle();
@@ -102,7 +88,7 @@ describe("WalletPanel", () => {
   it("asks which Solana wallet to use when there are several", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
     const backpack = solana("Backpack");
-    const { container } = await render(panel(async () => [], async () => [solana("Phantom"), backpack]));
+    const { container } = await render(panel(async () => [solana("Phantom"), backpack]));
     await settle();
     await click(byText(container, en.wallet.connect));
     await settle();
@@ -115,7 +101,7 @@ describe("WalletPanel", () => {
 
   it("says so when the browser has no Solana wallet", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
-    const { container } = await render(panel(async () => [], async () => []));
+    const { container } = await render(panel());
     await settle();
     await click(byText(container, en.wallet.connect));
     await settle();
@@ -130,7 +116,7 @@ describe("WalletPanel", () => {
   ] as const) {
     it(`says why when verify answers ${status} ${code}`, async () => {
       vi.stubGlobal("fetch", fakeApi({ ...notLinked, "POST /api/wallets/verify": () => json(status, { error: code, message: "" }) }));
-      const { container } = await render(panel(async () => [], async () => [solana("Phantom")]));
+      const { container } = await render(panel(async () => [solana("Phantom")]));
       await settle();
       await click(byText(container, en.wallet.connect));
       await settle();
@@ -138,16 +124,16 @@ describe("WalletPanel", () => {
     });
   }
 
-  it("names the chain of a linked wallet, Ethereum when an older server sends none", async () => {
+  it("still names an Ethereum wallet linked before payouts moved to Stripe", async () => {
     vi.stubGlobal("fetch", fakeApi({ ...linkRoutes, "GET /api/wallets/mine": () => json(200, { ...linked, chain: undefined }) }));
-    const { container } = await render(panel(async () => []));
+    const { container } = await render(panel());
     await settle();
     expect(field(container, en.wallet.chain)).toBe(en.wallet.chains.evm);
   });
 
   it("explains the TINY tiers the server sends", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
-    const { container } = await render(panel(async () => []));
+    const { container } = await render(panel());
     await settle();
     expect(container.textContent).toContain(en.wallet.tiers.title);
     expect(container.textContent).toContain("250,000 TINY");
@@ -156,55 +142,17 @@ describe("WalletPanel", () => {
 
   it("leaves the tiers out when the server cannot say them", async () => {
     vi.stubGlobal("fetch", fakeApi({ ...notLinked, "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "" }) }));
-    const { container } = await render(panel(async () => []));
+    const { container } = await render(panel());
     await settle();
     expect(container.textContent).not.toContain(en.wallet.tiers.title);
   });
 
-  it("connects the only Ethereum wallet there is, then shows the balance, tier and boost", async () => {
-    vi.stubGlobal("fetch", fakeApi(notLinked));
-    const metamask = provider();
-    const { container } = await render(panel(async () => [wallet("MetaMask", metamask)]));
-    await settle();
-    await click(byText(container, en.wallet.evm.connect));
-    await settle();
-    expect(metamask.calls).toEqual(["eth_requestAccounts", "personal_sign"]);
-    const text = container.textContent!;
-    expect(text).toContain(address);
-    expect(text).toContain("12,500.5");
-    expect(text).toContain("10,000");
-    expect(text).toContain("×1.25");
-  });
-
-  it("asks which Ethereum wallet to use when there are several", async () => {
-    vi.stubGlobal("fetch", fakeApi(notLinked));
-    const rabby = provider();
-    const { container } = await render(panel(async () => [wallet("MetaMask"), wallet("Rabby", rabby)]));
-    await settle();
-    await click(byText(container, en.wallet.evm.connect));
-    await settle();
-    expect(container.textContent).toContain(en.wallet.choose);
-    await click(byText(container, "Rabby"));
-    await settle();
-    expect(rabby.calls).toEqual(["eth_requestAccounts", "personal_sign"]);
-    expect(container.textContent).toContain(address);
-  });
-
-  it("says so when the browser has no Ethereum wallet", async () => {
-    vi.stubGlobal("fetch", fakeApi(notLinked));
-    const { container } = await render(panel(async () => []));
-    await settle();
-    await click(byText(container, en.wallet.evm.connect));
-    await settle();
-    expect(container.textContent).toContain(en.wallet.evm.noWallet);
-  });
-
   it("says the request was cancelled when the person says no in the wallet", async () => {
     vi.stubGlobal("fetch", fakeApi(notLinked));
-    const refusing: Eip1193Provider = { request: () => Promise.reject(Object.assign(new Error("no"), { code: 4001 })) };
-    const { container } = await render(panel(async () => [wallet("MetaMask", refusing as Eip1193Provider & { calls: string[] })]));
+    const refusing = { ...solana("Phantom"), signIn: () => Promise.reject(Object.assign(new Error("no"), { code: 4001 })) };
+    const { container } = await render(panel(async () => [refusing]));
     await settle();
-    await click(byText(container, en.wallet.evm.connect));
+    await click(byText(container, en.wallet.connect));
     await settle();
     expect(container.textContent).toContain(en.wallet.errors.rejected);
   });
@@ -217,7 +165,7 @@ describe("WalletPanel", () => {
       "POST /api/wallets/refresh": () =>
         ++refreshes === 1 ? json(200, { ...linked, tinyBalance: "200000", tier: 100000, boost: 1.5 }) : json(429, { error: "rate_limited" }, { "retry-after": "60" }),
     }));
-    const { container } = await render(panel(async () => []));
+    const { container } = await render(panel());
     await settle();
     await click(byText(container, en.wallet.refresh));
     await settle();
@@ -230,7 +178,7 @@ describe("WalletPanel", () => {
 
   it("removes the wallet", async () => {
     vi.stubGlobal("fetch", fakeApi({ ...linkRoutes, "GET /api/wallets/mine": () => json(200, linked), "POST /api/wallets/remove": () => json(200, { ok: true }) }));
-    const { container } = await render(panel(async () => []));
+    const { container } = await render(panel());
     await settle();
     await click(byText(container, en.wallet.remove));
     await settle();
@@ -238,25 +186,21 @@ describe("WalletPanel", () => {
     expect(byText(container, en.wallet.connect)).not.toBeNull();
   });
 
-  it("lists payouts", async () => {
-    vi.stubGlobal("fetch", fakeApi({
-      ...linkRoutes,
-      "GET /api/wallets/mine": () => json(200, linked),
-      "GET /api/payouts/mine": () => json(200, { payouts: [{ id: "po1", problemId: "three-bodies", amountCents: 50_000, token: "USDC", chain: "base", address, status: "sent", txHash: "0xabc", createdAt: "2026-12-14T10:00:00.000Z", sentAt: "2026-12-14T11:00:00.000Z" }] }),
-    }));
-    const { container } = await render(panel(async () => []));
+  it("is for TINY only: no Ethereum connect and no payouts list", async () => {
+    const fetch = fakeApi({ ...notLinked, "GET /api/wallets/mine": () => json(200, solLinked) });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(panel());
     await settle();
-    const row = container.querySelector("tbody tr")!.textContent!;
-    expect(row).toContain("three-bodies");
-    expect(row).toContain("$500");
-    expect(row).toContain("USDC");
-    expect(row).toContain(en.wallet.payouts.statuses.sent);
-    expect(row).toContain("0xabc");
+    const text = container.textContent!;
+    expect(text).not.toMatch(/ethereum/i);
+    expect(text).not.toMatch(/payout/i);
+    expect(container.querySelector("table")).toBeNull();
+    expect(fetch.mock.calls.some((c) => String(c[0]).includes("/api/payouts"))).toBe(false);
   });
 
   it("says wallets are off when the server has them off", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/mine": () => json(503, { error: "not_configured" }), "GET /api/payouts/mine": () => json(503, { error: "not_configured" }) }));
-    const { container } = await render(panel(async () => []));
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/mine": () => json(503, { error: "not_configured" }) }));
+    const { container } = await render(panel());
     await settle();
     expect(container.textContent).toBe(en.wallet.errors.off);
   });

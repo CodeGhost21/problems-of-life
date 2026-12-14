@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
+import { ThemeSwitcher } from "@/shared/theme";
 import { discordUrl, newTab, repoUrl, sitePages, totumUrl } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
 
@@ -23,7 +24,11 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
         <div className="col-span-2">
           <p className="font-display font-bold" lang="en">{dict.meta.title}</p>
           <p className="mt-2 max-w-sm text-muted-foreground">{dict.footer.note}</p>
-          <SocialLinks labels={dict.nav.links} className="-ms-2 mt-4" />
+          <div className="-ms-2 mt-4 flex items-center gap-1">
+            <SocialLinks labels={dict.nav.links} />
+            <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+            <ThemeSwitcher labels={dict.theme} />
+          </div>
         </div>
         <nav aria-label={dict.nav.label}>
           <ul className="space-y-2">

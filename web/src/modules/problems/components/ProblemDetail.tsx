@@ -5,9 +5,10 @@ import { Alert, AlertDescription, Badge, Command, LitmusStrip, CodeBlock, Status
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
-import { answerCommands } from "../lib/get-problems";
+import { answerCommands, getProblems } from "../lib/get-problems";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
+import { ProblemPieces } from "./ProblemPieces";
 
 interface ProblemDetailProps {
   problem: Problem;
@@ -21,9 +22,9 @@ interface ProblemDetailProps {
   banner?: React.ReactNode;
 }
 
-function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
+function Section({ id, title, body, children }: { id?: string; title: string; body?: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-line pt-8">
+    <section id={id} className="scroll-mt-20 border-t border-line pt-8">
       <h2 className="font-display text-xl font-bold">{title}</h2>
       {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
       <div className="mt-5">{children}</div>
@@ -37,10 +38,29 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const folderUrl = `${repoUrl}/tree/main/problems/${problem.id}`;
   const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr problems/${problem.id}`)}`;
+  const all = getProblems();
+  const parent = problem.parent ? all.find((p) => p.id === problem.parent) : undefined;
+  const pieces = problem.children.map((id) => all.find((p) => p.id === id)).filter((p): p is Problem => !!p);
+  const say = (text: string, values: Record<string, string | number>) =>
+    Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
+  const tabs = [
+    ["overview", copy.tabs.overview],
+    ["answers", copy.tabs.answers],
+    ["pieces", copy.tabs.pieces],
+    ["files", copy.tabs.files],
+  ] as const;
 
   return (
     <article className="pt-8">
-      <Link to={`/${locale}/problems`} className="text-sm underline underline-offset-4">{copy.back}</Link>
+      <nav className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+        <Link to={`/${locale}/problems`} className="underline underline-offset-4">{copy.back}</Link>
+        {parent && (
+          <>
+            <span aria-hidden>/</span>
+            <Link to={`/${locale}/problems/${parent.id}`} className="underline underline-offset-4">{parent.title}</Link>
+          </>
+        )}
+      </nav>
 
       {banner}
 
@@ -60,9 +80,38 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <StatusBadge status={problem.status} label={dict.status[problem.status]} />
             <code className="font-mono text-sm text-muted-foreground">{problem.theorem}</code>
+            {problem.pieces.total > 0 && (
+              <a href="#pieces" className="text-sm font-semibold text-litmus underline-offset-4 hover:underline">
+                {say(copy.pieces.progress, problem.pieces)}
+              </a>
+            )}
           </div>
         </div>
       </header>
+
+      {parent && problem.gap && (
+        <div className="mt-8 max-w-prose border-s-4 border-litmus ps-4">
+          <p className="text-sm font-semibold">{say(copy.piece.of, { title: parent.title })}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{copy.piece.fills}</p>
+          <p className="mt-2 font-mono text-sm">sorry("{problem.gap}")</p>
+          <Link to={`/${locale}/problems/${parent.id}#pieces`} className="mt-2 inline-block text-sm text-proved underline underline-offset-4">
+            {copy.piece.parent}
+          </Link>
+        </div>
+      )}
+
+      <nav aria-label={copy.tabs.label} className="sticky top-0 z-10 -mx-4 mt-10 border-b border-line bg-paper/90 px-4 backdrop-blur">
+        <ul className="flex gap-1 overflow-x-auto">
+          {tabs.map(([id, label]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:text-ink">
+                {label}
+                {id === "pieces" && problem.pieces.total > 0 && <span className="ms-1.5 tabular-nums">{problem.pieces.total}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {problem.kind === "pipeline-test" && (
         <Alert role="note" className="mt-8 max-w-prose rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
@@ -70,7 +119,7 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
         </Alert>
       )}
 
-      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
+      <div id="overview" className="mt-10 grid scroll-mt-20 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-12">
           <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <div className="border-s-4 border-proved ps-4">
@@ -83,17 +132,25 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
             </div>
           </dl>
 
-          <Section title={copy.statement.title} body={copy.statement.body}>
-            <CodeBlock source={problem.statement} />
+          <Section id="answers" title={copy.answers.title}>
+            <div className="overflow-x-auto">
+              <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
+            </div>
           </Section>
 
-          <Section title={copy.program.title} body={copy.program.body}>
-            <CodeBlock python source={problem.program} className="max-h-[32rem]" />
+          <Section id="pieces" title={copy.pieces.title}>
+            <ProblemPieces problem={problem} pieces={pieces} dict={dict} locale={locale} />
           </Section>
 
-          <Section title={copy.answers.title}>
-            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
-          </Section>
+          <div id="files" className="scroll-mt-20 space-y-12">
+            <Section title={copy.statement.title} body={copy.statement.body}>
+              <CodeBlock source={problem.statement} />
+            </Section>
+
+            <Section title={copy.program.title} body={copy.program.body}>
+              <CodeBlock python source={problem.program} className="max-h-[32rem]" />
+            </Section>
+          </div>
         </div>
 
         <aside className="lg:sticky lg:top-8 lg:self-start">

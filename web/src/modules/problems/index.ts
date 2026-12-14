@@ -1,36 +1,30 @@
 // Public surface of the problems module. Other code imports from here, never from inside.
-export { ProblemList } from "./components/ProblemList";
-export { ProblemBrowser } from "./components/ProblemBrowser";
-export { UpcomingList } from "./components/UpcomingList";
-export { UpcomingBrowser } from "./components/UpcomingBrowser";
+export { ProblemCatalog, type LiveState } from "./components/ProblemCatalog";
+export { ProblemTable, problemHref, type CatalogCopy } from "./components/ProblemTable";
+export { ProblemShortList } from "./components/ProblemShortList";
+export { StatusMark } from "./components/StatusMark";
 export { UpcomingDetail } from "./components/UpcomingDetail";
-export { WorthSolving } from "./components/WorthSolving";
 export { ProblemDetail } from "./components/ProblemDetail";
-export { answerCommands, getTotumInstall, getProblem, getProblems, getHumanProblems, getUpcomingProblem, getUpcomingProblems, ingestedCredit } from "./lib/get-problems";
 export {
-  blankQuery,
-  facetsFor,
-  isNarrowed,
-  pageSize,
-  parseQuery,
-  selectProblems,
-  sorts,
-  statuses,
-  toSearch,
-  worthShowing,
-  type Query,
-  type Sort,
-} from "./lib/filter-problems";
+  answerCommands,
+  getTotumInstall,
+  getProblem,
+  getProblems,
+  getHumanProblems,
+  getUpcomingProblem,
+  getUpcomingProblems,
+  ingestedCredit,
+  linkPieces,
+} from "./lib/get-problems";
 export {
-  blankUpcomingQuery,
-  isUpcomingNarrowed,
-  parseUpcomingQuery,
-  selectUpcoming,
-  toUpcomingSearch,
-  upcomingFacetsFor,
-  upcomingFields,
-  upcomingSorts,
-  type UpcomingQuery,
-  type UpcomingSort,
-} from "./lib/filter-upcoming";
-export { kinds, topics, type Kind, type Problem, type Topic, type UpcomingProblem } from "./types";
+  blankCatalogQuery,
+  buildCatalog,
+  catalogSorts,
+  rowStatuses,
+  selectCatalog,
+  type CatalogRow,
+  type CatalogSort,
+  type LiveStats,
+  type RowStatus,
+} from "./lib/catalog";
+export { kinds, topics, type Kind, type Problem, type Reduction, type Topic, type UpcomingProblem } from "./types";

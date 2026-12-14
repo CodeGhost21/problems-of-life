@@ -1,6 +1,6 @@
 // The repo's content, read in Node at build time by web/vite/repo-data.ts. Shapes are checked where used.
 declare module "virtual:repo-data" {
-  export const problems: { id: string; meta: Record<string, string>; program: string; statement: string }[];
+  export const problems: { id: string; meta: Record<string, unknown>; program: string; statement: string; plan: string | null }[];
   export const intake: unknown;
   export const gaps: { attribution: string; problems: unknown[] };
   export const human: { problems: unknown[] };

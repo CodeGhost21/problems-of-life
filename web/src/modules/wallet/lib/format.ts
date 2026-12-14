@@ -13,22 +13,10 @@ export function formatTokenAmount(decimal: string, locale: string): string {
   return whole + point + fraction;
 }
 
-const explorers: Record<string, string> = {
-  base: "https://basescan.org/tx/",
-  ethereum: "https://etherscan.io/tx/",
-  polygon: "https://polygonscan.com/tx/",
-  solana: "https://solscan.io/tx/",
-};
-
-/** Where anyone can see a payout's transaction, or null for a chain we do not know. */
-export function explorerTxUrl(chain: string, txHash: string): string | null {
-  const base = explorers[chain];
-  return base && /^[0-9A-Za-z]+$/.test(txHash) ? base + txHash : null;
-}
-
 /**
- * A wallet address short enough for a badge: 0x and four characters each side for Ethereum, the first
- * and last four for a Solana base58 key. An address already shortened (it has "…") comes back as is.
+ * A wallet address short enough for a badge: 0x and four characters each side for an Ethereum address
+ * (linked before payouts moved to Stripe), the first and last four for a Solana base58 key. An address
+ * already shortened (it has "…") comes back as is.
  */
 export function shortAddress(address: string): string {
   if (address.includes("…")) return address;

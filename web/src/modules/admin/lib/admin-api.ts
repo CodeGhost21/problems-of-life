@@ -1,7 +1,6 @@
 import type { CommunityProblemSummary } from "@/modules/community";
-import type { Payout } from "@/modules/wallet";
 import { getSession, postSession, type ApiResult } from "@/shared/api";
-import type { NewPayout } from "../types";
+import type { AdminPayout, NewPayout } from "../types";
 
 // The contract names these lists' items but not their wrapper, so take a bare array or { key: [...] }.
 const unwrap = <T,>(result: ApiResult<unknown>, key: string): ApiResult<T[]> => {
@@ -18,14 +17,20 @@ export function reviewProblem(id: string, status: "approved" | "rejected", note:
   return postSession(`/api/admin/community/problems/${encodeURIComponent(id)}`, note ? { status, note } : { status });
 }
 
-export async function fetchQueuedPayouts(): Promise<ApiResult<Payout[]>> {
-  return unwrap<Payout>(await getSession("/api/admin/payouts?status=queued"), "payouts");
+export async function fetchPayouts(): Promise<ApiResult<AdminPayout[]>> {
+  return unwrap<AdminPayout>(await getSession("/api/admin/payouts"), "payouts");
 }
 
-export function createPayout(payout: NewPayout): Promise<ApiResult<Payout>> {
-  return postSession<Payout>("/api/admin/payouts", payout);
+export function createPayout(payout: NewPayout): Promise<ApiResult<AdminPayout>> {
+  return postSession<AdminPayout>("/api/admin/payouts", payout);
 }
 
-export function markPayoutSent(id: string, txHash: string): Promise<ApiResult<Payout>> {
-  return postSession<Payout>(`/api/admin/payouts/${encodeURIComponent(id)}/sent`, { txHash });
+/** Failed payouts only: sends the Stripe Transfer again. */
+export function retryPayout(id: string): Promise<ApiResult<AdminPayout>> {
+  return postSession<AdminPayout>(`/api/admin/payouts/${encodeURIComponent(id)}/retry`, {});
+}
+
+/** Failed payouts only: gives the amount back to the problem's pool. */
+export function cancelPayout(id: string): Promise<ApiResult<AdminPayout>> {
+  return postSession<AdminPayout>(`/api/admin/payouts/${encodeURIComponent(id)}/cancel`, {});
 }

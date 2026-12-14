@@ -97,40 +97,45 @@
     },
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Copy blocked. Select the text instead."
+    "copyFailed": "Copy blocked. Select the text instead.",
+    "live": {
+      "numbers": {
+        "label": "The site in numbers",
+        "problems": "Problems listed",
+        "solvers": "People who proved one",
+        "answers": "Answers checked",
+        "bounty": "In bounties"
+      },
+      "attention": {
+        "title": "Most attention",
+        "body": "The problems with the most votes right now.",
+        "all": "All problems by votes"
+      },
+      "prizes": {
+        "title": "Biggest bounties",
+        "body": "Money waits for the first proof the verifier passes.",
+        "all": "All problems by bounty",
+        "empty": "No bounties yet. Back a problem from its page.",
+        "prizesLink": "How prizes are paid"
+      },
+      "leaders": {
+        "title": "Leaderboard",
+        "body": "Points for every proof the verifier passed, ten for a first proof. Your profile shows your trophies and badges, and you can share them on X.",
+        "all": "Full leaderboard",
+        "points": "{points} points",
+        "proved": "{proved} proved",
+        "github": "{handle} on GitHub",
+        "empty": "No one is on the board yet. The first proof takes the top spot."
+      },
+      "votes": "{votes} votes",
+      "answers": "{answers} answers",
+      "offline": "Live numbers are not available just now."
+    }
   },
   "problems": {
     "title": "Problems",
-    "lede": "Each problem is a claim about nature with its proof left out. Send the proof as a pull request. The verifier decides, not a reviewer.",
+    "lede": "Each problem is a claim about nature with its proof left out. Pick one, check your proof with totum, and send it. The verifier decides, not a reviewer.",
     "empty": "No problems are listed yet.",
-    "noMatch": "No problem matches these filters.",
-    "count": {
-      "one": "{count} problem",
-      "other": "{count} problems"
-    },
-    "showing": "showing {shown}",
-    "more": {
-      "other": "Show {count} more"
-    },
-    "filters": {
-      "legend": "Filter the problems",
-      "search": "Search",
-      "searchPlaceholder": "escape speed, three bodies, a theorem name",
-      "topic": "Topic",
-      "status": "Status",
-      "kind": "Kind",
-      "sort": "Sort",
-      "any": "All",
-      "apply": "Apply",
-      "clear": "Clear filters",
-      "sorts": {
-        "default": "Problems first",
-        "open-first": "Open first",
-        "title": "Title A to Z",
-        "topic": "By topic"
-      },
-      "closeSearch": "Close search"
-    },
     "kind": {
       "problem": "Problem",
       "pipeline-test": "Pipeline test"
@@ -141,42 +146,67 @@
       "astronomy": "Astronomy",
       "quantum": "Quantum"
     },
-    "upcoming": {
-      "title": "Being stated",
-      "lede": "Problems we want to list. Each is waiting for a statement the verifier can check, so none of them can be answered yet.",
-      "waitingOn": "Waiting for",
-      "follow": "Follow the work",
-      "count": {
-        "one": "{count} problem being stated",
-        "other": "{count} problems being stated"
+    "catalog": {
+      "legend": "Filter the problems",
+      "search": "Search the problems",
+      "searchPlaceholder": "Search titles, ids and summaries",
+      "apply": "Search",
+      "clear": "Clear filters",
+      "any": "All",
+      "status": "Status",
+      "topic": "Topic",
+      "source": "Source",
+      "shape": "Pieces",
+      "sort": "Sort",
+      "statuses": {
+        "open": "Open",
+        "proved": "Proved",
+        "refuted": "Refuted",
+        "stated": "Being stated"
       },
-      "readSource": "Read it there",
-      "fetched": "Read on {date}.",
-      "filters": {
-        "legend": "Filter the problems being stated",
-        "search": "Search",
-        "searchPlaceholder": "dark matter, catalysis, turbulence",
-        "topic": "Topic",
-        "field": "Field",
-        "sort": "Sort",
-        "any": "All",
-        "apply": "Apply",
-        "clear": "Clear filters",
-        "sorts": {
-          "default": "Ours first",
-          "title": "Title A to Z",
-          "topic": "By topic"
-        },
-        "closeSearch": "Close search"
+      "sources": {
+        "listed": "Listed",
+        "stated": "Being stated",
+        "community": "Community"
       },
-      "badge": "Being stated"
-    },
-    "worth": {
-      "title": "Worth solving",
-      "lede": "Problems people actually have, shown as the chemistry or physics claim underneath. Each is narrow enough to state in totum; none of them is stated yet.",
-      "badge": "Worth solving",
-      "claim": "The claim to check",
-      "all": "See all problems being stated"
+      "shapes": {
+        "all": "Whole problems and pieces",
+        "whole": "Whole problems",
+        "pieces": "Pieces only"
+      },
+      "sorts": {
+        "hot": "Hot",
+        "top": "Most votes",
+        "bounty": "Largest bounty",
+        "answers": "Most answers",
+        "new": "Newest",
+        "title": "Title A to Z"
+      },
+      "columns": {
+        "status": "Status",
+        "problem": "Problem",
+        "answers": "Answers",
+        "votes": "Votes",
+        "bounty": "Bounty"
+      },
+      "range": "{from} to {to} of {total}",
+      "noMatch": "No problem matches these filters.",
+      "empty": "No problems are listed yet.",
+      "pieces": "{proved} of {total} pieces proved",
+      "pieceOf": "Piece of {title}",
+      "test": "Pipeline test",
+      "community": "Community",
+      "submit": "Submit a problem",
+      "liveLoading": "Loading votes, answers and bounties…",
+      "liveOff": "Votes, answers and bounties could not be loaded just now. The list still works.",
+      "pager": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page}",
+        "current": "Page {page}, current page"
+      },
+      "fetched": "Read on {date}."
     }
   },
   "problem": {
@@ -210,9 +240,36 @@
         "when": "Sent",
         "verdict": "Verdict"
       },
-      "openPulls": "See pull requests on GitHub"
+      "openPulls": "See pull requests on GitHub",
+      "older": "Show older answers",
+      "profile": "Profile of {handle}"
     },
-    "onGitHub": "Open this problem on GitHub"
+    "onGitHub": "Open this problem on GitHub",
+    "tabs": {
+      "label": "Sections of this problem",
+      "overview": "Overview",
+      "answers": "Answers",
+      "pieces": "Pieces",
+      "files": "Files"
+    },
+    "piece": {
+      "of": "A piece of {title}",
+      "fills": "This piece fills one gap in the plan of its parent problem:",
+      "parent": "Open the parent problem"
+    },
+    "pieces": {
+      "title": "Pieces",
+      "lede": "This problem is broken into smaller problems. Each piece is a problem of its own: anyone can answer it, and the verifier checks it like any other.",
+      "progress": "{proved} of {total} pieces proved",
+      "by": "Broken down by {handle}",
+      "pr": "in pull request #{pr}",
+      "plan": "The plan",
+      "planBody": "The parent's theorem written as smaller theorems. Each sorry is a gap, and each gap is one piece.",
+      "honest": "The verifier checks each piece. It does not check that the pieces together prove this problem: a person reads every plan before it is merged. This problem is proved only when an answer to it passes.",
+      "noneTitle": "Not broken down yet",
+      "noneBody": "Too big to answer in one go? Break it into pieces that others can take on: write a plan with one sorry for each missing step, and add each step as its own problem.",
+      "guide": "How to break a problem down"
+    }
   },
   "stated": {
     "back": "All problems being stated",
@@ -535,6 +592,7 @@
     "signIn": "Sign in",
     "signOut": "Sign out",
     "dashboard": "Dashboard",
+    "profile": "Your profile",
     "wallet": "Wallet",
     "menu": "Account: @{login}",
     "login": {
@@ -629,27 +687,6 @@
     "unavailable": "The bounty could not be loaded just now.",
     "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to. Bounties are paid in US dollars through Stripe to your bank account.",
     "thanks": "Thank you. Your bounty shows here once Stripe confirms the payment, usually within a minute."
-  },
-  "ranked": {
-    "title": "Ranked by the community",
-    "lede": "Listed problems and problems people submitted, ranked by votes, bounty and age.",
-    "label": "Sort the ranked problems",
-    "sorts": {
-      "hot": "Hot",
-      "top": "Top",
-      "new": "New",
-      "bounty": "Bounty"
-    },
-    "community": "Community",
-    "answers": {
-      "one": "{count} answer",
-      "other": "{count} answers"
-    },
-    "bounty": "{amount} bounty",
-    "empty": "Nothing is ranked yet.",
-    "loading": "Loading the ranking…",
-    "unavailable": "The ranking could not be loaded just now. The full list is below.",
-    "submit": "Submit a problem"
   },
   "community": {
     "back": "All problems",
@@ -899,6 +936,119 @@
       "failed": "That did not work. Try again in a minute.",
       "countryLocked": "Your payout country is already set and can't change.",
       "unavailable": "Your payouts could not be loaded just now."
+    }
+  },
+  "profile": {
+    "title": "{handle} on Problems of Life",
+    "description": "What {handle} has proved, sent and earned on Problems of Life.",
+    "loading": "Loading the profile…",
+    "notFound": "No one with this handle has sent an answer yet.",
+    "off": "Profiles are not switched on on this server yet.",
+    "error": "The profile could not be loaded just now. Try again in a minute.",
+    "retry": "Try again",
+    "github": "{handle} on GitHub",
+    "joined": "Here since {date}",
+    "rank": "Rank",
+    "unranked": "Not ranked yet",
+    "points": "Points",
+    "share": "Share on X",
+    "shareText": "My record on Problems of Life: {stats}",
+    "shareAchievement": "I earned {name} on Problems of Life.",
+    "stats": {
+      "title": "In numbers",
+      "sent": "Answers sent",
+      "proved": "Problems proved",
+      "firstProofs": "First proofs",
+      "pieces": "Pieces proved",
+      "reductions": "Problems broken down",
+      "topics": "Topics",
+      "activeDays": "Days active",
+      "votesReceived": "Votes received",
+      "proposed": "Problems proposed",
+      "backed": "Bounties backed",
+      "prizes": "Prizes won"
+    },
+    "statsLine": "{proved} proved · {firstProofs} first proofs · {sent} answers",
+    "achievements": {
+      "title": "Trophies and badges",
+      "lede": "Earned by what the verifier passed and what the community did. Each has tiers; the next one is shown under it.",
+      "trophies": "Trophies",
+      "badges": "Badges",
+      "earned": "Earned",
+      "locked": "Not yet earned",
+      "tier": "Tier {tier} of {tiers}",
+      "progress": "{have} of {next}",
+      "maxed": "Every tier reached",
+      "earnedOn": "Earned on {date}",
+      "share": "Share",
+      "count": "{earned} of {total} earned"
+    },
+    "items": {
+      "first-answer": {
+        "name": "First answer",
+        "how": "Send an answer to any problem."
+      },
+      "solver": {
+        "name": "Solver",
+        "how": "Prove problems. Tiers at 1, 5, 25 and 100."
+      },
+      "first-proof": {
+        "name": "First to prove",
+        "how": "Be the first whose proof of a problem passes. Tiers at 1, 3 and 10."
+      },
+      "piece-solver": {
+        "name": "Piece solver",
+        "how": "Prove pieces of bigger problems. Tiers at 1, 5 and 25."
+      },
+      "reducer": {
+        "name": "Reducer",
+        "how": "Break a problem into pieces others can take on. Tiers at 1, 3 and 10."
+      },
+      "polymath": {
+        "name": "Polymath",
+        "how": "Prove problems in more than one topic. Tiers at 2, 3 and 4 topics."
+      },
+      "regular": {
+        "name": "Regular",
+        "how": "Send answers on different days. Tiers at 3, 7 and 30 days."
+      },
+      "well-received": {
+        "name": "Well received",
+        "how": "Get votes on your answers. Tiers at 10, 50 and 250."
+      },
+      "proposer": {
+        "name": "Proposer",
+        "how": "Propose problems the community lists. Tiers at 1, 5 and 20."
+      },
+      "backer": {
+        "name": "Backer",
+        "how": "Put money behind bounties. Tiers at 1, 5 and 20."
+      },
+      "prize-winner": {
+        "name": "Prize winner",
+        "how": "Win a prize for a proof. Tiers at 1, 3 and 10."
+      },
+      "top-ten": {
+        "name": "Top ten",
+        "how": "Be in the top ten of the leaderboard. Drop out and it goes."
+      },
+      "early": {
+        "name": "Early",
+        "how": "Be one of the first 100 people to send an answer."
+      }
+    },
+    "provedTitle": "Proved",
+    "provedEmpty": "Nothing proved yet.",
+    "firstProof": "First proof",
+    "alsoProved": "Also proved",
+    "piece": "Piece",
+    "recentTitle": "Latest answers",
+    "recentEmpty": "No answers yet.",
+    "columns": {
+      "problem": "Problem",
+      "verdict": "Verdict",
+      "when": "When",
+      "votes": "Votes"
     }
   }
 }

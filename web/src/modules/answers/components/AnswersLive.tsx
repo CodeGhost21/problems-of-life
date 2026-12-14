@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -16,19 +17,29 @@ interface AnswersLiveProps {
   locale: string;
   /** The login page, coming back here, for a vote that needs an account. */
   loginHref: string;
+  /** A person's profile page, from their handle. */
+  profileHref: (handle: string) => string;
+  /** "Show older answers". */
+  olderLabel: string;
 }
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: ProblemAnswers };
 
-export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: AnswersLiveProps) {
+const PAGE = 50;
+const answersPath = (problemId: string, before?: number) =>
+  apiUrl(`/api/problems/${encodeURIComponent(problemId)}/answers?limit=${PAGE}${before ? `&before=${before}` : ""}`);
+
+export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, profileHref, olderLabel }: AnswersLiveProps) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  // Older pages, loaded on request and kept below the newest page, which refreshes on its own.
+  const [older, setOlder] = useState<{ rows: ProblemAnswers["answers"]; next: number | null; busy: boolean }>({ rows: [], next: null, busy: false });
   const voted = useMyVotes("answer");
 
   useEffect(() => {
     let live = true;
     const load = async () => {
       try {
-        const response = await fetch(apiUrl(`/api/problems/${encodeURIComponent(problemId)}/answers?limit=50`), { cache: "no-store" });
+        const response = await fetch(answersPath(problemId), { cache: "no-store" });
         if (!response.ok) throw new Error(String(response.status));
         const data = (await response.json()) as ProblemAnswers;
         if (live) setState({ kind: "ready", data });
@@ -63,10 +74,27 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: A
   if (state.kind === "unavailable") return <TableBody>{message(copy.unavailable)}</TableBody>;
   if (!state.data.answers.length) return <TableBody>{message(copy.empty)}</TableBody>;
 
+  // The cursor for the next older page: from the last page loaded, or else from the newest page.
+  const next = older.rows.length ? older.next : (state.data.nextBefore ?? null);
+  const loadOlder = async () => {
+    if (next === null) return;
+    setOlder((o) => ({ ...o, busy: true }));
+    try {
+      const response = await fetch(answersPath(problemId, next), { cache: "no-store" });
+      if (!response.ok) throw new Error(String(response.status));
+      const page = (await response.json()) as ProblemAnswers;
+      setOlder((o) => ({ rows: [...o.rows, ...page.answers], next: page.nextBefore ?? null, busy: false }));
+    } catch {
+      setOlder((o) => ({ ...o, busy: false }));
+    }
+  };
+  const seen = new Set(state.data.answers.map((a) => a.seq));
+  const rows = [...rankAnswers(state.data.answers), ...older.rows.filter((a) => !seen.has(a.seq))];
+
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   return (
     <TableBody>
-      {rankAnswers(state.data.answers).map((a) => {
+      {rows.map((a) => {
         const credit = a.credit ? copy.credit[a.credit] : "";
         const id = String(a.seq); // an answer's vote id is its receipt number
         const isVoted = voted.has(id);
@@ -76,7 +104,9 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: A
               <VoteButton key={`${id}:${isVoted}`} target="answer" id={id} votes={a.votes ?? 0} voted={isVoted} copy={votesCopy} loginHref={loginHref} />
             </TableCell>
             <TableCell className="font-mono text-sm">#{a.seq}</TableCell>
-            <TableCell className="font-mono text-sm">{a.handle}</TableCell>
+            <TableCell className="font-mono text-sm">
+              <Link to={profileHref(a.handle)} className="underline-offset-4 hover:underline">{a.handle}</Link>
+            </TableCell>
             <TableCell className="text-sm text-muted-foreground">{date.format(new Date(a.receivedAt))}</TableCell>
             <TableCell className="text-sm whitespace-normal">
               <Badge variant="outline" className="rounded-sm">{copy.status[a.status]}</Badge>
@@ -90,6 +120,20 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref }: A
           </TableRow>
         );
       })}
+      {next !== null && (
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={5} className="py-4 ps-0">
+            <button
+              type="button"
+              disabled={older.busy}
+              onClick={() => void loadOlder()}
+              className="inline-flex min-h-10 items-center rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-litmus disabled:opacity-60"
+            >
+              {olderLabel}
+            </button>
+          </TableCell>
+        </TableRow>
+      )}
     </TableBody>
   );
 }

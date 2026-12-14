@@ -1,12 +1,10 @@
 import { getPublic, type ApiResult } from "@/shared/api";
-import { rankSorts, type RankedProblem, type RankSort } from "../types";
+import type { RankedProblem, RankSort } from "../types";
 
-/** One order of the ranking, the first 50. Public; the server recomputes it at most once a minute. */
-export function fetchRanked(sort: RankSort): Promise<ApiResult<{ problems: RankedProblem[] }>> {
-  return getPublic<{ problems: RankedProblem[] }>(`/api/problems/ranked?sort=${sort}&limit=50`);
-}
-
-/** ?rank= from the URL; anything unknown is "hot". */
-export function parseRankSort(value: string | null): RankSort {
-  return (rankSorts as readonly string[]).includes(value ?? "") ? (value as RankSort) : "hot";
+/**
+ * One order of the ranking: the first 50, or up to 200 (the server's cap). Public; the server recomputes
+ * it at most once a minute.
+ */
+export function fetchRanked(sort: RankSort, limit = 50): Promise<ApiResult<{ problems: RankedProblem[] }>> {
+  return getPublic<{ problems: RankedProblem[] }>(`/api/problems/ranked?sort=${sort}&limit=${Math.min(Math.max(limit, 1), 200)}`);
 }

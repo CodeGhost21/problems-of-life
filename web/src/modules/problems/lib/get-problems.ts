@@ -1,32 +1,77 @@
 import { gaps, human, ingested, problems as problemFiles, totumSpec, upcoming } from "virtual:repo-data";
-import type { Kind, Problem, Topic, UpcomingProblem } from "../types";
+import type { Kind, Problem, Reduction, Topic, UpcomingProblem } from "../types";
 
 // The repo's files (problems/, data/clean/, the check-answer workflow) arrive as the build-time module
 // virtual:repo-data (web/vite/repo-data.ts). Nothing here reads a file in the browser.
 
-function readProblem({ id, meta, program, statement }: (typeof problemFiles)[number]): Problem {
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+const textOrNull = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value : null);
+
+function readReduction(value: unknown): Reduction | null {
+  if (!value || typeof value !== "object") return null;
+  const { by, pr, at } = value as Record<string, unknown>;
+  if (typeof by !== "string" || !by) return null;
+  return { by, pr: typeof pr === "number" ? pr : null, at: typeof at === "string" ? at : null };
+}
+
+function readProblem({ id, meta, program, statement, plan }: (typeof problemFiles)[number]): Problem {
   return {
     id,
-    title: meta.title,
-    topic: meta.topic as Topic,
-    kind: (meta.kind ?? "problem") as Kind,
+    title: text(meta.title),
+    topic: text(meta.topic) as Topic,
+    kind: (textOrNull(meta.kind) ?? "problem") as Kind,
     // ponytail: open while a sorry(...) is left in the merged file, proved once an answer removes it.
     // Refuted needs the judge's verdicts; read them from GitHub when refutations are supported.
     status: /\bsorry\(/.test(program) ? "open" : "proved",
-    theorem: meta.theorem,
-    proves: meta.proves,
-    doesNotProve: meta.doesNotProve,
-    source: meta.source,
+    theorem: text(meta.theorem),
+    proves: text(meta.proves),
+    doesNotProve: text(meta.doesNotProve),
+    source: text(meta.source),
     statement: statement.trimEnd(),
     program: program.trimEnd(),
+    parent: textOrNull(meta.parent),
+    gap: textOrNull(meta.gap),
+    plan: plan ? plan.trimEnd() : null,
+    reduction: readReduction(meta.reduction),
+    children: [],
+    pieces: { total: 0, proved: 0 },
   };
 }
 
+/** Link each piece to its parent: a parent that is not listed leaves the piece standing on its own. */
+export function linkPieces(problems: Problem[]): Problem[] {
+  const byId = new Map(problems.map((problem) => [problem.id, { ...problem, children: [] as string[] }]));
+  for (const problem of byId.values()) {
+    const parent = problem.parent ? byId.get(problem.parent) : undefined;
+    if (!parent || parent.id === problem.id) {
+      problem.parent = null;
+      continue;
+    }
+    parent.children.push(problem.id);
+  }
+  for (const problem of byId.values()) {
+    // In the order their gaps come in the plan, so the list reads like the plan; ids break ties.
+    const at = (id: string) => {
+      const gap = byId.get(id)!.gap;
+      const found = gap && problem.plan ? problem.plan.indexOf(gap) : -1;
+      return found < 0 ? Number.MAX_SAFE_INTEGER : found;
+    };
+    problem.children.sort((a, b) => at(a) - at(b) || a.localeCompare(b));
+    const pieces = problem.children.map((id) => byId.get(id)!);
+    problem.pieces = { total: pieces.length, proved: pieces.filter((piece) => piece.status === "proved").length };
+  }
+  return [...byId.values()];
+}
+
+let listed: Problem[] | undefined;
+
 /** Every listed problem, real problems before pipeline tests. */
 export function getProblems(): Problem[] {
-  return problemFiles
-    .map(readProblem)
-    .sort((a, b) => Number(a.kind === "pipeline-test") - Number(b.kind === "pipeline-test") || a.title.localeCompare(b.title));
+  listed ??= linkPieces(problemFiles.map(readProblem)).sort(
+    (a, b) => Number(a.kind === "pipeline-test") - Number(b.kind === "pipeline-test") || a.title.localeCompare(b.title),
+  );
+  // A copy, so a caller that sorts its list does not reorder everyone else's.
+  return listed.slice();
 }
 
 export function getProblem(id: string): Problem | undefined {

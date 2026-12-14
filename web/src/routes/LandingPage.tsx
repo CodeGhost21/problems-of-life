@@ -1,4 +1,4 @@
-import { AgentPrompt, SiteIndex, TwoWays } from "@/modules/landing";
+import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, SiteIndex, TwoWays } from "@/modules/landing";
 import { getProblems } from "@/modules/problems";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -22,6 +22,9 @@ export default function LandingPage() {
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
       </div>
+      <HomeNumbers copy={dict.home.live} locale={locale} />
+      <HomeProblems copy={dict.home.live} locale={locale} />
+      <HomeLeaders copy={dict.home.live} locale={locale} />
       <TwoWays copy={dict.home} locale={locale} />
       <SiteIndex dict={dict} locale={locale} openCount={openCount} />
     </>

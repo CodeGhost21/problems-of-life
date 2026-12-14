@@ -1,0 +1,133 @@
+// A small, safe subset of Markdown for what people submit: headings (#, ##, ###), paragraphs, lists,
+// quotes, fenced code, and inline code, bold, italic and http(s) links. It parses to plain data and
+// Markdown.tsx turns that into React elements, so HTML in a submission is only ever text: nothing is
+// set as innerHTML. Anything outside the subset is shown as written.
+
+export type Inline =
+  | { type: "text"; text: string }
+  | { type: "code"; text: string }
+  | { type: "strong"; content: Inline[] }
+  | { type: "em"; content: Inline[] }
+  | { type: "link"; href: string; content: Inline[] };
+
+export type Block =
+  | { type: "heading"; level: 1 | 2 | 3; content: Inline[] }
+  | { type: "paragraph"; content: Inline[] }
+  | { type: "quote"; content: Inline[] }
+  | { type: "list"; ordered: boolean; items: Inline[][] }
+  | { type: "code"; text: string };
+
+const heading = /^(#{1,3})\s+(.*)$/;
+const bullet = /^\s*[-*]\s+(.*)$/;
+const numbered = /^\s*\d+[.)]\s+(.*)$/;
+const quote = /^>\s?(.*)$/;
+const fence = /^\s*```/;
+
+export function parseMarkdown(source: string): Block[] {
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: Block[] = [];
+  let i = 0;
+
+  // Gathers the following lines that match `pattern`, by their first capture.
+  const run = (pattern: RegExp): string[] => {
+    const taken: string[] = [];
+    let match: RegExpExecArray | null;
+    while (i < lines.length && (match = pattern.exec(lines[i]))) {
+      taken.push(match[1]);
+      i++;
+    }
+    return taken;
+  };
+
+  while (i < lines.length) {
+    const line = lines[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    if (fence.test(line)) {
+      i++;
+      const code: string[] = [];
+      while (i < lines.length && !fence.test(lines[i])) code.push(lines[i++]);
+      i++; // the closing fence, if there is one
+      blocks.push({ type: "code", text: code.join("\n") });
+      continue;
+    }
+    const h = heading.exec(line);
+    if (h) {
+      blocks.push({ type: "heading", level: h[1].length as 1 | 2 | 3, content: parseInline(h[2].trim()) });
+      i++;
+      continue;
+    }
+    if (bullet.test(line) || numbered.test(line)) {
+      const ordered = !bullet.test(line);
+      blocks.push({ type: "list", ordered, items: run(ordered ? numbered : bullet).map(parseInline) });
+      continue;
+    }
+    if (quote.test(line)) {
+      blocks.push({ type: "quote", content: parseInline(run(quote).join(" ").trim()) });
+      continue;
+    }
+    const paragraph: string[] = [];
+    while (i < lines.length && lines[i].trim() && !fence.test(lines[i]) && !heading.test(lines[i]) && !bullet.test(lines[i]) && !numbered.test(lines[i]) && !quote.test(lines[i])) {
+      paragraph.push(lines[i++].trim());
+    }
+    blocks.push({ type: "paragraph", content: parseInline(paragraph.join(" ")) });
+  }
+  return blocks;
+}
+
+const isLinkable = (href: string) => /^https?:\/\//i.test(href);
+const wordChar = /[\p{L}\p{N}]/u;
+
+export function parseInline(text: string): Inline[] {
+  const out: Inline[] = [];
+  let buffer = "";
+  const flush = () => {
+    if (buffer) out.push({ type: "text", text: buffer });
+    buffer = "";
+  };
+
+  let i = 0;
+  while (i < text.length) {
+    const rest = text.slice(i);
+    const char = rest[0];
+    let match: RegExpExecArray | null;
+
+    if (char === "\\" && /[\\`*_[\]()#>-]/.test(rest[1] ?? "")) {
+      buffer += rest[1];
+      i += 2;
+      continue;
+    }
+    if (char === "`" && (match = /^`([^`]+)`/.exec(rest))) {
+      flush();
+      out.push({ type: "code", text: match[1] });
+      i += match[0].length;
+      continue;
+    }
+    if (char === "*" && (match = /^\*\*(?=\S)(.+?)\*\*/.exec(rest))) {
+      flush();
+      out.push({ type: "strong", content: parseInline(match[1]) });
+      i += match[0].length;
+      continue;
+    }
+    const before = text[i - 1] ?? "";
+    const italic = char === "*" ? /^\*(?=[^\s*])([^*]+?)\*/ : char === "_" && !wordChar.test(before) ? /^_(?=[^\s_])([^_]+?)_(?![\p{L}\p{N}])/u : null;
+    if (italic && (match = italic.exec(rest))) {
+      flush();
+      out.push({ type: "em", content: parseInline(match[1]) });
+      i += match[0].length;
+      continue;
+    }
+    if (char === "[" && (match = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(rest)) && isLinkable(match[2])) {
+      flush();
+      out.push({ type: "link", href: match[2], content: parseInline(match[1]) });
+      i += match[0].length;
+      continue;
+    }
+    buffer += char;
+    i++;
+  }
+  flush();
+  return out;
+}

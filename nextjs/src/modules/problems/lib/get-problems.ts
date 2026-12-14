@@ -1,13 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import gaps from "@data/clean/totum-world-gaps.json";
-import human from "@data/clean/human-problems.json";
-import ingested from "@data/clean/wikipedia-being-stated.json";
-import upcoming from "@data/clean/upcoming-problems.json";
+import { repoRoot } from "@/shared/repo-root";
 import type { Kind, Problem, Topic, UpcomingProblem } from "../types";
 
 // Synchronous reads of repo files: Next prerenders them into static pages (no request data).
-const root = path.join(process.cwd(), "problems");
+const root = path.join(repoRoot(), "problems");
+// data/clean/ sits at the repo root, outside nextjs/, because the workflows read it too.
+const clean = (name: string) => JSON.parse(readFileSync(path.join(repoRoot(), "data/clean", name), "utf8"));
+const gaps = clean("totum-world-gaps.json");
+const human = clean("human-problems.json");
+const ingested = clean("wikipedia-being-stated.json");
+const upcoming = clean("upcoming-problems.json");
 const read = (id: string, file: string) => readFileSync(path.join(root, id, file), "utf8");
 
 function readProblem(id: string): Problem {
@@ -88,7 +91,7 @@ export const ingestedCredit = {
 
 /** The totum install line, read from the workflow so the guide and the Action never disagree. */
 export function getTotumInstall(): string {
-  const workflow = readFileSync(path.join(process.cwd(), ".github/workflows/check-answer.yml"), "utf8");
+  const workflow = readFileSync(path.join(repoRoot(), ".github/workflows/check-answer.yml"), "utf8");
   const spec = workflow.match(/^\s*TOTUM:\s*(\S+)\s*$/m)?.[1];
   if (!spec) throw new Error("TOTUM not found in .github/workflows/check-answer.yml");
   return `pip install "${spec}"`;

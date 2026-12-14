@@ -1,4 +1,9 @@
-import intake from "@data/clean/answer-intake.json";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { repoRoot } from "@/shared/repo-root";
+
+// data/clean/ sits at the repo root, outside nextjs/, because the workflows read it too.
+const intake = JSON.parse(readFileSync(path.join(repoRoot(), "data/clean/answer-intake.json"), "utf8")) as { via?: string };
 
 /**
  * How answers arrive: as pull requests (today) or with pol (once its server is live). One switch,

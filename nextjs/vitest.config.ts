@@ -6,7 +6,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
-      "@data": path.resolve(import.meta.dirname, "data"),
       // "server-only" throws outside a React Server Component build; tests import server code directly.
       "server-only": path.resolve(import.meta.dirname, "src/shared/server/testing/server-only-stub.ts"),
     },

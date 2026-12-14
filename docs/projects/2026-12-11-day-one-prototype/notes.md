@@ -5,6 +5,19 @@ Kept up to date by whoever works here, agent or person. Newest first.
 litmas, the verifier named below, was renamed totum on 2026-12-14 (github.com/tinyhumansai/totum).
 These dated entries keep the old name.
 
+## 2026-12-14: the site moved to nextjs/, loose docs to docs/
+
+- Every website file (pages, API route handlers, server code, `package.json`, config, tests, `Dockerfile`,
+  `compose.dev.yaml`, `.env.example`, `scripts/check-i18n.ts`) is now under `nextjs/`. Run `npm` and `npx` there.
+- `problems/`, `data/clean/`, `verifier/`, `cli/`, `deploy/` and `.github/` stay at the root: the workflows and
+  checkers read them too. The site finds them one level up (`nextjs/src/shared/repo-root.ts`; `POL_REPO_ROOT`
+  overrides it). `@data` is gone: `data/clean/*.json` are read with `fs` at the root, because Turbopack
+  will not import JSON from outside the app folder.
+- The image builds from the repo root: `docker build -f nextjs/Dockerfile .` (`compose.yaml` says so). It keeps the
+  same layout inside, `/repo/nextjs` plus `/repo/problems` and `/repo/data/clean`. `test.yml` runs the site job in `nextjs/`.
+- `brand/` is now `docs/brand/`, `projects/` is `docs/projects/`. `archive/` (only a README) and the two empty
+  `.gitkeep` files in `drafts/` and `final/` here are gone.
+
 ## 2026-12-11, night: the site reads problems/, and layouts for what's waiting
 
 - The site lists `problems/<id>/` directly (the files the Action checks). Status: open while a

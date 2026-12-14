@@ -3,7 +3,7 @@
 A module is one feature: problems, submissions, leaderboard, agents.
 
 ```
-src/modules/<name>/
+nextjs/src/modules/<name>/
 ├── components/   React components for this feature
 ├── lib/          data loading and logic, no JSX
 ├── types.ts      the shapes this feature owns
@@ -13,8 +13,8 @@ src/modules/<name>/
 1. Create only the folders you fill. No empty scaffolding.
 2. Export the public surface from `index.ts`. Pages import `@/modules/<name>`, never a deeper path.
 3. Use `@/shared/design-system` for UI and take strings from the dictionary as props. Need a component
-   it lacks? `npx shadcn@latest add <name>` puts it in `src/shared/design-system/ui/`; export it from
+   it lacks? `npx shadcn@latest add <name>` (from `nextjs/`) puts it in `nextjs/src/shared/design-system/ui/`; export it from
    the design system's `index.ts` and check it in every theme.
 4. A module never imports another module's internals. If two need the same thing, move it to `shared/`.
 5. Data comes from `data/clean/` (or later an API) through `lib/`. Never from `data/raw/`.
-6. Add the route under `src/app/[lang]/`, keep the page thin, and add its strings to every dictionary.
+6. Add the route under `nextjs/src/app/[lang]/`, keep the page thin, and add its strings to every dictionary.

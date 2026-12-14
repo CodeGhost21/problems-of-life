@@ -31,7 +31,7 @@ other text in the statement (`distrust()` in `verifier/batch_judge.py`, used by 
    `chemlean --no-sorry --proofs proofs.json reference.chem.py`
 2. Pin the statement: `python -m chemlean.certificates proofs.json | tail -n +3 > problems/<id>/statement.txt`
 3. Replace the proof with `sorry(...)` in `problem.chem.py`. **Never commit the reference proof.**
-4. Write `problem.json`. Check the copy against `brand/2026-12-11-approved-claims.md`.
+4. Write `problem.json`. Check the copy against `docs/brand/2026-12-11-approved-claims.md`.
 5. Open `/en/problems/<id>` and `/join.txt`: the site and the agent guide read the folder directly.
 6. Moving a problem out of "being stated"? Delete its entry in `data/clean/upcoming-problems.json`.
 7. Run the judges' tests with totum installed: `python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.

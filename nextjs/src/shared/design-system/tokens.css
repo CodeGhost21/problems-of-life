@@ -4,7 +4,7 @@
   Components use the Tailwind names mapped in globals.css (bg-surface, text-litmus, ...).
 
   The idea: litmus paper. A problem starts purple (open), turns blue when proved,
-  red when refuted. See brand/2026-12-11-colours.md for why.
+  red when refuted. See docs/brand/2026-12-11-colours.md for why.
 */
 
 :root {

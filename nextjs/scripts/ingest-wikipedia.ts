@@ -202,7 +202,7 @@ async function fetchWikitext(title: string): Promise<{ wikitext: string; body: u
 
 async function main(): Promise<number> {
   const dryRun = process.argv.includes("--dry-run");
-  const root = path.join(import.meta.dirname, "..");
+  const root = path.join(import.meta.dirname, "../..");
   const today = new Date().toISOString().slice(0, 10);
   const all: BeingStated[] = [];
 

@@ -223,7 +223,7 @@ function toGap(
 
 async function main(): Promise<number> {
   const dryRun = process.argv.includes("--dry-run");
-  const root = path.join(import.meta.dirname, "..");
+  const root = path.join(import.meta.dirname, "../..");
   const today = new Date().toISOString().slice(0, 10);
 
   const response = await fetch(MAP, { headers: { accept: "text/plain" } });

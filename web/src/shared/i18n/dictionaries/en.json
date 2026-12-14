@@ -606,7 +606,7 @@
       "leaderboard": "Leaderboard",
       "leaderboardNote": "Who proved or refuted what.",
       "wallet": "Connect a wallet",
-      "walletNote": "For bounty payouts in stablecoin, and a points boost if you hold TINY."
+      "walletNote": "Hold TINY for a leaderboard points boost."
     }
   },
   "votes": {
@@ -627,7 +627,7 @@
     "signIn": "Sign in to add a bounty",
     "failed": "Checkout did not open. Try again in a minute.",
     "unavailable": "The bounty could not be loaded just now.",
-    "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to, paid in stablecoin.",
+    "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to. Bounties are paid in US dollars through Stripe to your bank account.",
     "thanks": "Thank you. Your bounty shows here once Stripe confirms the payment, usually within a minute."
   },
   "ranked": {
@@ -762,7 +762,7 @@
   },
   "wallet": {
     "title": "Wallet",
-    "lede": "Connect a Solana wallet to show your TINY and raise your leaderboard points. Bounty payouts in stablecoin go to the wallet you connect.",
+    "lede": "Your wallet is for TINY holdings: connect a Solana wallet to show your TINY and raise your leaderboard points. Bounties are paid in US dollars through Stripe to your bank account, not to a wallet.",
     "checking": "Checking who is signed in.",
     "connect": "Connect a Solana wallet",
     "solanaNote": "Phantom, Solflare, Backpack, or any wallet that supports Sign-In With Solana.",
@@ -798,30 +798,10 @@
       "unavailable": "Your wallet could not be loaded just now.",
       "off": "Wallets are not open on this server yet."
     },
-    "evm": {
-      "title": "Or an Ethereum wallet (payouts only)",
-      "note": "For bounty payouts on Base, Ethereum or Polygon. It gives no TINY boost, and it replaces the wallet linked now.",
-      "connect": "Connect an Ethereum wallet",
-      "noWallet": "No Ethereum wallet was found. Install one, such as MetaMask or Rabby, and reload this page."
-    },
     "tiers": {
       "title": "TINY tiers",
       "lede": "Hold TINY in your linked Solana wallet to multiply your leaderboard points. The balance is read when you link and again every six hours.",
-      "line": "{amount} TINY or more: ×{boost} points",
-      "evm": "An Ethereum wallet gives no boost."
-    },
-    "payouts": {
-      "title": "Your payouts",
-      "empty": "No payouts yet. When an admin awards you a bounty, it shows here.",
-      "problem": "Problem",
-      "amount": "Amount",
-      "status": "Status",
-      "tx": "Transaction",
-      "statuses": {
-        "queued": "Queued",
-        "sent": "Sent",
-        "failed": "Failed"
-      }
+      "line": "{amount} TINY or more: ×{boost} points"
     },
     "injected": "Browser wallet",
     "signIn": "Sign in to connect a wallet"
@@ -842,26 +822,83 @@
       }
     },
     "payouts": {
-      "title": "Payout queue",
-      "empty": "No payouts are queued.",
-      "create": "Queue a payout",
+      "title": "Payouts",
+      "note": "Bounties are paid in US dollars through Stripe to the winner's bank account.",
+      "empty": "No payouts yet.",
+      "create": "Award a payout",
       "problemId": "Problem id",
       "githubId": "Winner's GitHub id",
       "amount": "Amount in US dollars",
-      "chain": "Chain",
-      "submit": "Queue payout",
-      "to": "To",
-      "markSent": "Mark sent",
-      "txHash": "Transaction hash",
-      "sent": "Marked sent.",
-      "queued": "Payout queued."
+      "submit": "Pay through Stripe",
+      "winner": "@{handle}",
+      "winnerId": "GitHub id {id}",
+      "account": "Stripe account: {status}",
+      "accounts": {
+        "none": "not set up",
+        "pending": "setup not finished",
+        "enabled": "payouts on"
+      },
+      "failure": "Stripe said: {code}",
+      "statuses": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed",
+        "canceled": "Canceled",
+        "reversed": "Reversed"
+      },
+      "retry": "Retry",
+      "cancel": "Cancel",
+      "created": "Payout created.",
+      "retried": "Payout retried.",
+      "canceled": "Payout canceled. The pool has it back."
     },
     "errors": {
-      "noWallet": "The winner has no verified wallet.",
+      "noPayoutAccount": "The winner has not finished setting up payouts with Stripe.",
       "overPool": "That is more than is left in the problem's pool.",
       "invalid": "Check the fields and try again.",
       "failed": "That did not work. Try again in a minute.",
       "unavailable": "This could not be loaded just now."
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "note": "Bounties are paid in US dollars through Stripe to your bank account.",
+    "country": "Country of your bank account",
+    "countryNote": "You can't change it once your Stripe account exists.",
+    "setUp": "Set up payouts with Stripe",
+    "pending": "Stripe needs a few more details before it can pay you.",
+    "requirements": {
+      "one": "{count} item left to fill in.",
+      "other": "{count} items left to fill in."
+    },
+    "finish": "Finish setting up",
+    "enabled": "Payouts are on. Stripe pays what you win to your bank account.",
+    "dashboard": "Open Stripe dashboard",
+    "opening": "Opening Stripe…",
+    "banners": {
+      "done": "Thanks. Stripe is checking your details; this page shows when payouts are on.",
+      "refresh": "That Stripe link expired. Start again below."
+    },
+    "list": {
+      "title": "Your payouts",
+      "empty": "No payouts yet. When an admin awards you a bounty, it shows here.",
+      "problem": "Problem",
+      "amount": "Amount",
+      "status": "Status",
+      "created": "Awarded {date}",
+      "sent": "Sent {date}",
+      "statuses": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed",
+        "canceled": "Canceled",
+        "reversed": "Reversed"
+      }
+    },
+    "errors": {
+      "failed": "That did not work. Try again in a minute.",
+      "countryLocked": "Your payout country is already set and can't change.",
+      "unavailable": "Your payouts could not be loaded just now."
     }
   }
 }

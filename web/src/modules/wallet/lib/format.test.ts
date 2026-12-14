@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explorerTxUrl, formatTokenAmount, shortAddress } from "./format";
+import { formatTokenAmount, shortAddress } from "./format";
 
 describe("formatTokenAmount", () => {
   it("groups the whole part and keeps up to two decimals, cut not rounded", () => {
@@ -13,19 +13,6 @@ describe("formatTokenAmount", () => {
   });
   it("returns anything that is not a decimal as it came", () => {
     expect(formatTokenAmount("n/a", "en")).toBe("n/a");
-  });
-});
-
-describe("explorerTxUrl", () => {
-  it("links a transaction on the chain it was sent on", () => {
-    expect(explorerTxUrl("base", "0xabc")).toBe("https://basescan.org/tx/0xabc");
-    expect(explorerTxUrl("ethereum", "0xabc")).toBe("https://etherscan.io/tx/0xabc");
-    expect(explorerTxUrl("polygon", "0xabc")).toBe("https://polygonscan.com/tx/0xabc");
-    expect(explorerTxUrl("solana", "5abc")).toBe("https://solscan.io/tx/5abc");
-  });
-  it("links nothing for an unknown chain or a hash with odd characters", () => {
-    expect(explorerTxUrl("dogechain", "0xabc")).toBeNull();
-    expect(explorerTxUrl("base", "0xabc/../x")).toBeNull();
   });
 });
 

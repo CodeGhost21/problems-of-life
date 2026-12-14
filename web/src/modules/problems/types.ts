@@ -23,6 +23,25 @@ export interface Problem {
   statement: string;
   /** problem.totum.py as it is on the default branch. */
   program: string;
+  /**
+   * Reductions (docs/reductions.md). `parent` is set on a piece: a smaller problem that fills one gap,
+   * `gap`, of its parent's plan. `plan` is the parent's reduction.totum.py, `reduction` who wrote it,
+   * and `children` the pieces, worked out from their `parent` fields. `pieces` counts them and how
+   * many are proved. A problem with no plan has `plan: null` and no children.
+   */
+  parent: string | null;
+  gap: string | null;
+  plan: string | null;
+  reduction: Reduction | null;
+  children: string[];
+  pieces: { total: number; proved: number };
+}
+
+/** Who broke a problem down, in which pull request, and when. From the parent's problem.json. */
+export interface Reduction {
+  by: string;
+  pr: number | null;
+  at: string | null;
 }
 
 /** A problem waiting for a statement the verifier can check. Shown, never answerable. */

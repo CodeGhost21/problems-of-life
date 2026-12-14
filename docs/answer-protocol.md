@@ -327,3 +327,20 @@ the site treats each as optional so an older server still works.
 - `GET /api/leaderboard`: each row gains `points`, `boost`, `wallet` (a short address or null) and
   `tiny` (the TINY tier reached, or null). `?sort=points` orders by points; the default order is
   unchanged.
+- `GET /api/problems/:id/answers?before=<seq>`: the answers older than `seq`, newest first, at most 100.
+  The response gains `nextBefore`: the `seq` to pass for the next older page, or null when there is none.
+  Without `before` nothing changes. The site loads older pages on request.
+- `GET /api/problems` and `GET /api/problems/:id`: each problem gains `topic`, `parent`, `gap`,
+  `children` and `reduction` (`docs/reductions.md`). Each is null or empty when it does not apply.
+
+## 8. Profiles
+
+Read-only, public, for the site. `pol` and the runners do not use them. The full contract is
+`docs/api.md` in `tinyhumansai/pol-golang-backend`.
+
+- `GET /api/users/:handle`: one person's rank, points, counts, the thirteen achievements (`{id, kind,
+  tier, tiers, have, next, earnedAt}`), what they proved and their latest answers. 404 for a handle that
+  never sent an answer. The site's types are `web/src/modules/profile/types.ts`.
+- `GET /api/users/:handle/card.png[?a=<achievement>]`: the 1200×630 share picture.
+- `GET /share/u/:handle[?a=<achievement>]`: a page with the share tags X reads. It sends people on to
+  `/en/u/:handle`. nginx passes `/share/` to the API (`deploy/problemsoflife.xyz.conf` in the backend).

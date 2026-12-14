@@ -1,0 +1,7 @@
+// Public surface of the profile module: a person's page, trophies and badges, and sharing them on X.
+export { ProfileView } from "./components/ProfileView";
+export { fetchProfile, orderAchievements, roman, shareUrl, xIntent } from "./lib/profile";
+export { achievementIds, type Achievement, type AchievementId, type Profile } from "./types";
+
+/** A person's profile page on the site. */
+export const profileHref = (locale: string, handle: string): string => `/${locale}/u/${encodeURIComponent(handle)}`;

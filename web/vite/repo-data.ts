@@ -8,16 +8,22 @@ const RESOLVED = "\0" + VIRTUAL;
 
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
-/** Every problems/<id>/ folder that has a problem.json, as raw files. */
+/**
+ * Every problems/<id>/ folder that has a problem.json, as raw files. `plan` is reduction.totum.py, the
+ * plan that breaks the problem into pieces (docs/reductions.md), or null when it has none.
+ */
 function readProblemFiles(root: string) {
   const dir = path.join(root, "problems");
   return readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(path.join(dir, entry.name, "problem.json")))
     .map((entry) => ({
       id: entry.name,
-      meta: readJson(path.join(dir, entry.name, "problem.json")) as Record<string, string>,
+      meta: readJson(path.join(dir, entry.name, "problem.json")) as Record<string, unknown>,
       program: readFileSync(path.join(dir, entry.name, "problem.totum.py"), "utf8"),
       statement: readFileSync(path.join(dir, entry.name, "statement.txt"), "utf8"),
+      plan: existsSync(path.join(dir, entry.name, "reduction.totum.py"))
+        ? readFileSync(path.join(dir, entry.name, "reduction.totum.py"), "utf8")
+        : null,
     }));
 }
 

@@ -11,5 +11,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 }
 
-// Built once at build time: the site is a static export.
+// Built once at build time.
 export const dynamic = "force-static";

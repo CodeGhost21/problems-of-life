@@ -33,15 +33,9 @@ npm run build      # must pass before you push
 
 ## Deploying
 
-The site is moving from GitHub Pages to its own server at `problemsoflife.xyz`. Until that server is
-live, both deploys run on every push to `main`:
-
-- **Server** (`.github/workflows/deploy-server.yml`): `npm run build` makes a Next.js server, run in
-  Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. Setup and the nginx file are in
-  `deploy/`. The workflow skips itself until its secrets are set.
-- **GitHub Pages** (`.github/workflows/deploy-site.yml`): builds with `STATIC_EXPORT=1` into `out/`,
-  with `BASE_PATH` (`/problems-of-life`) and `SITE_URL` from the Pages settings. On Pages no server
-  picks a language, so `public/index.html` sends `/` to `/en/`. This goes once the server is verified.
+The site runs at `problemsoflife.xyz` on its own server. `npm run build` makes a Next.js server, run in
+Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. On every push to `main`,
+`.github/workflows/deploy-server.yml` sends it to the server. Setup and the nginx file are in `deploy/`.
 
 ## How an answer is checked
 
@@ -51,7 +45,7 @@ live, both deploys run on every push to `main`:
    code. It checks `proofs.json` with litmas' standalone certificate checker and compares the proved
    statement with `problems/<id>/statement.txt`. Then it sets the `litmas / answer` status and comments.
 3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
-   deploys. The first proved answer merged solves the problem; later answers to it are refused. A pull
+   deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
    request answers one problem and changes one file. Answers to a pipeline test are never merged.
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the

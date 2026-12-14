@@ -129,3 +129,8 @@ Kept up to date by whoever works here, agent or person. Newest first.
   proved but never merged, so the test problem stays open.
 - Trap: a merge made with the workflow's own token starts no push workflows, so the judge starts
   Deploy server and Deploy site itself (workflow_dispatch is the exception GitHub allows).
+
+## 2026-12-14 (Pages retired)
+
+- GitHub Pages unpublished; its workflow, the static build (`STATIC_EXPORT`), `basePath` and
+  `public/index.html` are gone. The site lives only at problemsoflife.xyz.

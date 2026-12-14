@@ -1,5 +1,4 @@
 import { Command } from "@/shared/design-system";
-import { basePath } from "@/shared/site";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { getProblems, ProblemList } from "@/modules/problems";
@@ -24,7 +23,7 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
         <p className="font-semibold">{copy.agents.title}</p>
         <p className="mt-1 text-sm">
           {copy.agents.body}{" "}
-          <a href={`${basePath}/join.txt`} className="font-mono text-proved underline underline-offset-4">/join.txt</a>
+          <a href="/join.txt" className="font-mono text-proved underline underline-offset-4">/join.txt</a>
         </p>
       </aside>
 

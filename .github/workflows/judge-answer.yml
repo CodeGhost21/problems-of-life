@@ -100,6 +100,5 @@ jobs:
             exit 1
           fi
           echo "Merged #$PR."
-          # A merge with this job's token starts no push workflows, so start the deploys by hand.
+          # A merge with this job's token starts no push workflows, so start the deploy by hand.
           gh workflow run deploy-server.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"
-          gh workflow run deploy-site.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"

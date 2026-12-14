@@ -27,17 +27,46 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
+      # What happened to "Check answer". It catches litmas' own refusals, so a failed run is our fault
+      # (a runner, a download): run it again, twice at most, then say so on the commit.
+      # Cancelled (a newer push) or skipped (an "[infra]" title): nothing to judge.
+      - name: Gate
+        id: gate
+        env:
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          case "$CONCLUSION" in
+            success) echo "go=true" >> "$GITHUB_OUTPUT" ;;
+            failure|timed_out|startup_failure)
+              if [ "$ATTEMPT" -lt 3 ]; then
+                echo "Check answer failed on our side (attempt $ATTEMPT): running it again."
+                gh run rerun "$RUN_ID" --failed --repo "$REPO"
+              else
+                gh api "repos/$REPO/statuses/$HEAD_SHA" -f state=error -f context="litmas / answer" \
+                  -f description="Could not be checked (our side failed 3 times). A maintainer will re-run it." \
+                  -f target_url="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID" > /dev/null
+              fi ;;
+            *) echo "Check answer ended $CONCLUSION: nothing to judge." ;;
+          esac
+
       # The default branch: its problems/ hold the pinned statements, and verifier/ the judge.
       - uses: actions/checkout@v7
+        if: steps.gate.outputs.go == 'true'
         with:
           persist-credentials: false
 
       - name: Install litmas
-        run: python3 -m venv /tmp/litmas && /tmp/litmas/bin/pip install --quiet "$LITMAS"
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          python3 -m venv /tmp/litmas
+          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
 
       - uses: actions/download-artifact@v8
+        if: steps.gate.outputs.go == 'true'
         continue-on-error: true
         with:
           name: answer
@@ -46,18 +75,21 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Find the pull request
+        if: steps.gate.outputs.go == 'true'
         id: pr
         run: |
           # pr.txt comes from the untrusted job: accept a number only, and only if that pull request
           # targets the default branch and its head is the commit that was run.
           pr=$(head -c 12 answer/pr.txt 2>/dev/null | tr -cd '0-9')
-          if [ -z "$pr" ]; then echo "No pull request number in the artifact." >&2; exit 1; fi
+          # No artifact: the check was skipped ("[infra]" title), so there is nothing to judge.
+          if [ -z "$pr" ]; then echo "::notice::No answer artifact: nothing to judge."; exit 0; fi
           read -r head base < <(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha + " " + .base.ref')
           if [ "$head" != "$HEAD_SHA" ]; then echo "Pull request #$pr has moved on from $HEAD_SHA." >&2; exit 1; fi
           if [ "$base" != "$DEFAULT_BRANCH" ]; then echo "Pull request #$pr is not into $DEFAULT_BRANCH." >&2; exit 1; fi
           echo "number=$pr" >> "$GITHUB_OUTPUT"
 
       - name: Judge
+        if: steps.pr.outputs.number != ''
         id: judge
         run: |
           gh api --paginate "repos/$REPO/pulls/${{ steps.pr.outputs.number }}/files" --jq '.[].filename' > changed.txt
@@ -65,6 +97,8 @@ jobs:
           /tmp/litmas/bin/python verifier/judge.py --files changed.txt --answer answer --out verdict.json --comment comment.md
           echo "code=$?" >> "$GITHUB_OUTPUT"
           echo "merge=$(jq -r '.merge // false' verdict.json)" >> "$GITHUB_OUTPUT"
+          echo "close=$(jq -r '.close // false' verdict.json)" >> "$GITHUB_OUTPUT"
+          echo "problem=$(jq -r '.results[0].problem // empty' verdict.json)" >> "$GITHUB_OUTPUT"
           cat comment.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report on the pull request
@@ -102,3 +136,23 @@ jobs:
           echo "Merged #$PR."
           # A merge with this job's token starts no push workflows, so start the deploy by hand.
           gh workflow run deploy-server.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"
+
+      - name: Close other answers to the solved problem
+        if: steps.judge.outputs.code == '0' && steps.judge.outputs.merge == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          FILE: problems/${{ steps.judge.outputs.problem }}/problem.chem.py
+        run: |
+          # They can never be merged now. Only pull requests that change exactly this one file.
+          gh pr list --repo "$REPO" --state open --limit 200 --json number,files \
+            --jq ".[] | select(.number != $PR and ([.files[].path] == [env.FILE])) | .number" |
+          while read -r n; do
+            gh pr close "$n" --repo "$REPO" --comment "Closed: #$PR solved this problem first, so this answer can no longer be merged. Thanks for trying; pick another problem." \
+              || echo "::warning::could not close #$n"
+          done
+
+      - name: Close an answer to a solved problem
+        if: steps.judge.outputs.close == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: gh pr close "$PR" --repo "$REPO"

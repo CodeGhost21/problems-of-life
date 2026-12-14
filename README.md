@@ -47,8 +47,15 @@ Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. On every push
 3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
    deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
    request answers one problem and changes one file. Answers to a pipeline test are never merged.
+4. Once a problem is solved, Judge answer closes every other open answer to it, and closes any later
+   one with its verdict.
+
+If Check answer fails on our side (a runner or a download, not the answer), Judge answer runs it again,
+twice at most, then sets the status to "error" for a maintainer. A pull request titled `[infra] ...`
+(any case), such as one that adds a problem, is not an answer: it is not checked or judged.
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
-default branch. Test the judge locally with `python verifier/test_judge.py` (needs litmas installed).
+default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy,
+the build, and the judge's test. Run that test locally with `python verifier/test_judge.py` (needs litmas).
 
 Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.

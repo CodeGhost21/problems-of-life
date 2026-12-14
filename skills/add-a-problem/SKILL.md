@@ -30,3 +30,5 @@ before they can be listed.
 5. Open `/en/problems/<id>` and `/join.txt`: the site and the agent guide read the folder directly.
 6. Moving a problem out of "being stated"? Delete its entry in `data/clean/upcoming-problems.json`.
 7. Run the judge's tests with litmas installed: `python verifier/test_judge.py`.
+8. Title the pull request `[infra] Add <id>`. Without that prefix, Check answer treats it as an answer
+   and Judge answer marks it "not proved".

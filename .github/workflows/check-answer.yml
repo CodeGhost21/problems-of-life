@@ -19,6 +19,8 @@ env:
 
 jobs:
   run:
+    # A maintainer's change (title "[infra] ...", any case, such as adding a problem) is not an answer.
+    if: ${{ !startsWith(github.event.pull_request.title, '[infra]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +30,10 @@ jobs:
           persist-credentials: false
 
       - name: Install litmas
-        run: python3 -m venv /tmp/litmas && /tmp/litmas/bin/pip install --quiet "$LITMAS"
+        # Downloads fail now and then: try three times. A failure here is ours, and Judge answer re-runs it.
+        run: |
+          python3 -m venv /tmp/litmas
+          for i in 1 2 3; do /tmp/litmas/bin/pip install --quiet "$LITMAS" && exit 0; sleep $((i * 15)); done; exit 1
 
       - name: Run each changed problem
         env:

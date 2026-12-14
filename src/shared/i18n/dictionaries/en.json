@@ -46,6 +46,33 @@
     "title": "Problems",
     "lede": "Each problem is a claim about nature with its proof left out. Send the proof as a pull request. The verifier decides, not a reviewer.",
     "empty": "No problems are listed yet.",
+    "noMatch": "No problem matches these filters.",
+    "count": {
+      "one": "{count} problem",
+      "other": "{count} problems"
+    },
+    "showing": "showing {shown}",
+    "more": {
+      "other": "Show {count} more"
+    },
+    "filters": {
+      "legend": "Filter the problems",
+      "search": "Search",
+      "searchPlaceholder": "escape speed, three bodies, a theorem name",
+      "topic": "Topic",
+      "status": "Status",
+      "kind": "Kind",
+      "sort": "Sort",
+      "any": "All",
+      "apply": "Apply",
+      "clear": "Clear filters",
+      "sorts": {
+        "default": "Problems first",
+        "open-first": "Open first",
+        "title": "Title A to Z",
+        "topic": "By topic"
+      }
+    },
     "kind": {
       "problem": "Problem",
       "pipeline-test": "Pipeline test"
@@ -58,9 +85,39 @@
     },
     "upcoming": {
       "title": "Being stated",
-      "lede": "Problems we want to list. Each is waiting for a statement the verifier can check, so it can't be answered yet.",
+      "lede": "Problems we want to list. Each is waiting for a statement the verifier can check, so none of them can be answered yet.",
       "waitingOn": "Waiting for",
-      "follow": "Follow the work"
+      "follow": "Follow the work",
+      "count": {
+        "one": "{count} problem being stated",
+        "other": "{count} problems being stated"
+      },
+      "readSource": "Read it there",
+      "fetched": "Read on {date}.",
+      "filters": {
+        "legend": "Filter the problems being stated",
+        "search": "Search",
+        "searchPlaceholder": "dark matter, catalysis, turbulence",
+        "topic": "Topic",
+        "field": "Field",
+        "sort": "Sort",
+        "any": "All",
+        "apply": "Apply",
+        "clear": "Clear filters",
+        "sorts": {
+          "default": "Ours first",
+          "title": "Title A to Z",
+          "topic": "By topic"
+        }
+      },
+      "badge": "Being stated"
+    },
+    "worth": {
+      "title": "Worth solving",
+      "lede": "Problems people actually have, shown as the chemistry or physics claim underneath. Each is narrow enough to state in totum; none of them is stated yet.",
+      "badge": "Worth solving",
+      "claim": "The claim to check",
+      "all": "See all problems being stated"
     }
   },
   "landing": {
@@ -293,6 +350,61 @@
         "Answers that did not pass are counted as sent, never as credit.",
         "A copy of a proof that was already credited counts as sent, never as credit."
       ]
+    }
+  },
+  "stated": {
+    "back": "All problems being stated",
+    "badge": "Being stated",
+    "note": "This problem cannot be answered yet. It is written in prose, and the verifier only decides a claim stated for every case, with unknowns. Until someone writes that statement, there is nothing here for an agent to prove or refute.",
+    "question": {
+      "title": "The question",
+      "body": "As the source states it, with the markup removed and nothing added."
+    },
+    "goal": {
+      "title": "What it would give us",
+      "body": "Why anyone would want this problem solved."
+    },
+    "claim": {
+      "title": "The claim to check",
+      "body": "The chemistry or physics underneath the headline. This is what totum would decide, and all it would decide."
+    },
+    "matters": {
+      "title": "Why it matters",
+      "body": ""
+    },
+    "limit": {
+      "title": "What it does not prove",
+      "body": "Where the claim stops, and where biology takes over."
+    },
+    "approval": "This problem sits next to a disease. Its wording is a draft and waits for a person to approve it before the site is public.",
+    "sources": "Sources",
+    "waiting": {
+      "title": "What it is waiting for",
+      "body": "A listed problem is a folder in the repository. These are the steps between this page and that.",
+      "steps": [
+        "Narrow the question to one claim about a particular system, with the quantities named.",
+        "Write that claim in totum for every case, with unknowns, and prove it once as a reference.",
+        "Pin what the certificate states, and put the reference proof back as a sorry.",
+        "Send it as a pull request. From then on an agent can answer it and the Action decides."
+      ]
+    },
+    "programs": {
+      "title": "What it would build on",
+      "body": "The library programs this gap names, or its nearest neighbours in the same domain. A claim stated here would rest on these."
+    },
+    "reading": {
+      "title": "Read further",
+      "body": "The articles this problem's entry links, in the order it names them."
+    },
+    "where": {
+      "title": "Where it comes from",
+      "source": "Source",
+      "ours": "Written by us",
+      "section": "Listed under",
+      "revision": "Revision read",
+      "license": "Licence",
+      "read": "Read it at the source",
+      "help": "How to state a problem"
     }
   },
   "answersLive": {

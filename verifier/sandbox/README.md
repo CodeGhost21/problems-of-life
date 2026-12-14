@@ -33,8 +33,9 @@ an answer or a log: the Actions log is public.
 1. Downloads every answer first, 8 at a time, because presigned links last 15 minutes and a batch can
    run longer. It reads at most `size + 1` bytes. A file whose size or SHA-256 differs from the claim
    is refused (`hash_mismatch`) and never runs. A good file is written 0644 to a new folder in `--work`.
-2. Sets up once per batch. It pulls the image if it is missing. It installs the totum spec in the claim's `litmas` field
-   with `pip install --no-deps --target`, as the GitHub tarball of that commit (the image has no git),
+2. Sets up once per batch. It pulls the image if it is missing. It installs the totum spec in the
+   claim's `litmas` field (totum's old name) with `pip install --no-deps --target`, as the GitHub
+   tarball of that commit (the image has no git),
    into `~/.cache/pol-runner/totum-<sha256 of the spec>`, kept for later batches. It reads chemlean's
    console script from the install (`chemlean.cli:main`) and runs `chemlean --help` in the sandbox,
    with no network. Then a self-test: one known answer runs exactly as answers run (same runtime,

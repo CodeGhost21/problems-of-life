@@ -16,17 +16,3 @@ export const directionOf = (locale: Locale) => (rtl.has(locale) ? "rtl" : "ltr")
 
 export const hasLocale = (value: string): value is Locale =>
   (locales as readonly string[]).includes(value);
-
-// Picks the best supported locale from an Accept-Language header.
-// ponytail: no q-value ties or script subtags; swap for @formatjs/intl-localematcher if that matters.
-export function negotiate(header: string | null): Locale {
-  const wanted = (header ?? "")
-    .split(",")
-    .map((part) => {
-      const [tag, q] = part.trim().split(";q=");
-      return { base: tag.toLowerCase().split("-")[0], q: q ? Number(q) : 1 };
-    })
-    .filter((entry) => entry.base && entry.q > 0)
-    .sort((a, b) => b.q - a.q);
-  return wanted.map((entry) => entry.base).find(hasLocale) ?? defaultLocale;
-}

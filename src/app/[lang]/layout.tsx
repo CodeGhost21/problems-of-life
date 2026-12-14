@@ -25,8 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `/${locale}`,
       languages: Object.fromEntries(locales.map((l) => [l, `/${l}`])),
     },
-    openGraph: { type: "website", siteName: title, title, description, locale, url: `/${locale}` },
-    twitter: { card: "summary_large_image", title, description },
+    // public/share.png, relative so it gets SITE_URL's path once (a file-convention image gets it twice).
+    openGraph: {
+      type: "website",
+      siteName: title,
+      title,
+      description,
+      locale,
+      url: `/${locale}`,
+      images: [{ url: "/share.png", width: 1200, height: 630, alt: dict.meta.shareAlt }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: ["/share.png"] },
   };
 }
 

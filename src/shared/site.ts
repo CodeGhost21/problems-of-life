@@ -3,6 +3,9 @@ import type { Metadata, ResolvingMetadata } from "next";
 /** Where the site lives. Set SITE_URL when deploying; links in shares, robots and the sitemap use it. */
 export const siteUrl = process.env.SITE_URL ?? "http://localhost:3000";
 
+/** The path the site is served under (/problems-of-life on GitHub Pages), for links Next.js does not prefix itself. */
+export const basePath = process.env.BASE_PATH ?? "";
+
 /** The site's own repository, where problems live and answers are sent. */
 export const repoUrl = "https://github.com/tinyhumansai/problems-of-life";
 
@@ -19,6 +22,6 @@ export async function pageMetadata(
     description,
     alternates: { canonical: path },
     openGraph: { ...(await parent).openGraph, title, description, url: path },
-    twitter: { title, description },
+    twitter: { ...(await parent).twitter, title, description },
   };
 }

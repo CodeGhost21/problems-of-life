@@ -28,6 +28,25 @@ export interface SolanaWindow {
   solana?: unknown;
 }
 
+/** The SIWS input the server sends for solana:signIn (docs/plans/siws.md in pol-golang-backend). */
+export interface SiwsInput {
+  domain: string;
+  address: string;
+  statement?: string;
+  uri?: string;
+  version?: string;
+  chainId?: string;
+  nonce?: string;
+  issuedAt?: string;
+  expirationTime?: string;
+}
+
+/** What a wallet hands back after signing: the exact bytes it signed and the ed25519 signature. */
+export interface SignedProof {
+  signedMessage: Uint8Array;
+  signature: Uint8Array;
+}
+
 /** One Solana wallet the page can use, whichever way it was found. */
 export interface SolanaWallet {
   /** The wallet's name for a standard wallet; "injected" for the window fallback. */
@@ -38,7 +57,21 @@ export interface SolanaWallet {
   icon: string;
   /** True when the wallet has solana:signIn and signs the server's SIWS input itself. */
   canSignIn: boolean;
+  /** Asks the wallet for an account and returns its base58 address. */
+  connect(): Promise<string>;
+  /** solana:signIn with the server's input; the wallet writes the SIWS text. Only when canSignIn. */
+  signIn(input: SiwsInput): Promise<SignedProof>;
+  /** Signs these exact bytes with the connected account. */
+  signMessage(address: string, message: Uint8Array): Promise<SignedProof>;
 }
+
+interface StandardAccount {
+  readonly address: string;
+  readonly chains: readonly string[];
+}
+type ConnectFeature = { connect(): Promise<{ accounts: readonly StandardAccount[] }> };
+type SignInFeature = { signIn(...inputs: SiwsInput[]): Promise<readonly SignedProof[]> };
+type SignMessageFeature = { signMessage(...inputs: { account: StandardAccount; message: Uint8Array }[]): Promise<readonly SignedProof[]> };
 
 const MAINNET = "solana:mainnet";
 
@@ -52,12 +85,46 @@ const isInjected = (value: unknown): value is InjectedSolana => {
   return typeof v?.connect === "function" && typeof v.signMessage === "function";
 };
 
+const noSignIn = () => Promise.reject(new Error("this wallet has no solana:signIn"));
+
 function fromStandard(wallet: StandardWallet): SolanaWallet {
-  return { id: wallet.name, name: wallet.name, icon: wallet.icon, canSignIn: "solana:signIn" in wallet.features };
+  const feature = <T>(name: string) => wallet.features[name] as T;
+  const accounts = new Map<string, StandardAccount>();
+  return {
+    id: wallet.name,
+    name: wallet.name,
+    icon: wallet.icon,
+    canSignIn: "solana:signIn" in wallet.features,
+    async connect() {
+      const { accounts: shared } = await feature<ConnectFeature>("standard:connect").connect();
+      const account = shared.find((a) => a.chains.includes(MAINNET)) ?? shared[0];
+      if (!account) throw new Error("the wallet shared no account");
+      accounts.set(account.address, account);
+      return account.address;
+    },
+    async signIn(input) {
+      const [proof] = await feature<SignInFeature>("solana:signIn").signIn(input);
+      return proof;
+    },
+    async signMessage(address, message) {
+      const account = accounts.get(address);
+      if (!account) throw new Error("connect before signing");
+      const [proof] = await feature<SignMessageFeature>("solana:signMessage").signMessage({ account, message });
+      return proof;
+    },
+  };
 }
 
-function fromInjected(): SolanaWallet {
-  return { id: "injected", name: "", icon: "", canSignIn: false };
+function fromInjected(provider: InjectedSolana): SolanaWallet {
+  return {
+    id: "injected",
+    name: "",
+    icon: "",
+    canSignIn: false,
+    connect: async () => (await provider.connect()).publicKey.toString(),
+    signIn: noSignIn,
+    signMessage: async (_address, message) => ({ signedMessage: message, signature: (await provider.signMessage(message, "utf8")).signature }),
+  };
 }
 
 /**
@@ -76,7 +143,8 @@ export function discoverSolanaWallets(registry: WalletRegistry, win: SolanaWindo
     setTimeout(() => {
       stop();
       const wallets = [...found.values()];
-      if (!wallets.length && isInjected(win.phantom?.solana ?? win.solana)) wallets.push(fromInjected());
+      const injected = win.phantom?.solana ?? win.solana;
+      if (!wallets.length && isInjected(injected)) wallets.push(fromInjected(injected));
       resolve(wallets);
     }, waitMs);
   });

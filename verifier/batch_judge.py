@@ -58,7 +58,7 @@ RETRY_SECONDS = 1.0  # doubles after each retry
 CHECK_CPU_SECONDS = 20
 CHECK_MEMORY_BYTES = 2 << 30
 CHECK_WALL_SECONDS = 60
-# What the API takes (nextjs/src/modules/answers/lib/batches.ts), counted as JavaScript does: in UTF-16
+# What the API takes (the batch routes of the Go backend, tinyhumansai/pol-golang-backend), counted as JavaScript does: in UTF-16
 # code units. One verdict over a limit would make it refuse the whole batch.
 MAX_REASON = 2_000
 MAX_PROVED_INSTEAD = 20_000

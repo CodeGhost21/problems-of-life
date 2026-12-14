@@ -183,3 +183,25 @@ A fresh review of the go-live steps (11 findings) added: Docker Compose v2.24.0+
 first deploy, a Cloudflare rule so programs reach `/api/`, the API rule above, a User-Agent for the
 ledger job, safer key and secret handling on the server, and backups that keep the root password out of
 `ps`. All in `deploy/README.md`.
+
+## 2026-12-14: the site is a Vite app; the API moved to Go
+
+- `nextjs/` is now `web/`: a Vite + React 19 + Tailwind 4 single-page app with `react-router` (library mode,
+  `createBrowserRouter`). Same URLs: `/:lang`, `/:lang/problems`, `/:lang/problems/:id`, `/:lang/join`,
+  `/:lang/leaderboard`, `/:lang/design-system`; `/` goes to the best language from `navigator.languages`.
+- The server half is gone from this repo: `src/app/api/`, `src/shared/server/`, `instrumentation.ts`, the
+  server libs of `src/modules/answers/`, their tests, the Dockerfile, both compose files, `deploy/` and
+  `deploy-server.yml`. The API (same `/api/*` endpoints and JSON shapes, `docs/answer-protocol.md`) is
+  `tinyhumansai/pol-golang-backend` (Gin, MongoDB), which includes this repo as a git submodule, serves
+  `web/dist` and owns the image, the compose file and the deploy.
+- Repo content (`problems/`, `data/clean/`, the `check-answer.yml` pin) is still read at build time, now by a
+  Vite plugin (`web/vite/repo-data.ts`, the module `virtual:repo-data`). `robots.txt`, `sitemap.xml`,
+  `manifest.webmanifest` and `join.txt` are written into `dist/` at build (`web/vite/site-files.ts`).
+- Dev: `cd web && npm install && npm run dev` (port 5173), `/api` proxied to `http://127.0.0.1:8080`
+  (`POL_API_URL`). Fonts come from `@fontsource` packages; the theme cookie is applied by an inline script
+  in `web/index.html`.
+- The search box of both filter bars on `/:lang/problems` is now a magnifier button
+  (`web/src/modules/problems/components/SearchToggle.tsx`). It opens to a 16 rem field and stays open while
+  the URL holds a search. The old field took most of the row and showed two focus marks at once: its own
+  border and the site-wide `:focus-visible` outline in `globals.css`, which sits outside Tailwind's layers
+  and so beat `focus:outline-none`. The field now shows only its border (`outline-none!`).

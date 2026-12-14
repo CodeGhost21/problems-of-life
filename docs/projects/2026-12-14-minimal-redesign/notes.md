@@ -17,7 +17,7 @@ What changed:
 - New pages: `/prizes` (nothing is promised; credit on the leaderboard is what an answer earns
   today) and `/research` (how an answer is checked and what a pass proves, moved from the old home
   page, plus further reading).
-- `/llms.txt` (llmstxt.org), built by `nextjs/src/modules/join/lib/llms-text.ts`, with a test.
+- `/llms.txt` (llmstxt.org), written into `dist/` by `web/vite/site-files.ts` from `web/src/modules/join/lib/llms-text.ts`, with a test.
 - Discord link: `https://discord.tinyhumans.ai/`, which redirects to the community invite.
 - `next.config.ts` allows `**.ts.net` as a dev origin, so `next dev` works behind `tailscale serve`.
 
@@ -54,3 +54,21 @@ Asked for on review, in this order:
   from `design-system/lib/totum-vocabulary.json`, read from the pinned commit 3ae335d. Regenerate it
   when `verifier/totum.txt` moves.
 - The home page shows burn.totum.py, the first program in the totum README at 3ae335d.
+
+## 2026-12-14, later: sign in, and the move to Vite
+
+- Sign in with GitHub: `/en/login` and `/en/dashboard`, the `account` and `dashboard` modules, and
+  an account menu at the end of the header. The browser reads who is signed in from
+  `GET /api/auth/session`; signing in and out are `/api/auth/github` and `POST /api/auth/logout`.
+  These endpoints are in the Go backend (`tinyhumansai/pol-golang-backend`), not here.
+- The dashboard shows the same problems as the public pages (counts by status, open problems,
+  problems being stated by topic, worth solving), plus the person's own answers: their leaderboard
+  row when answers come by pol, a link to their pull requests while they come as pull requests.
+- Search in the header is an icon. The search window's input has no outline of its own; the line
+  under it turns purple instead. The global focus outline moved into the base layer so a component
+  can turn it off.
+- Merged main, which replaced Next.js with a Vite single-page app in `web/`. The redesign came across
+  as it was. Changes: fonts come from `@fontsource-variable/archivo` (with the width axis) and
+  `@fontsource-variable/jetbrains-mono`; `llms.txt` is written by `web/vite/site-files.ts`; the
+  search index is built in the browser on first use, in its own chunk; Python is coloured in the
+  browser.

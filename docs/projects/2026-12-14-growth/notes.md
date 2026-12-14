@@ -57,3 +57,25 @@ The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (br
   `TINY_TIERS`); the page lists them. Balances show at most two decimals (TINY has 6).
 - The admin payout form offers USDC on Solana first, by default. The leaderboard's wallet badge
   shortens a full address (first four and last four for Solana) if the server sends one.
+
+## 2026-12-14: payouts through Stripe
+
+The site's half of `docs/plans/stripe-payouts.md` in `tinyhumansai/pol-golang-backend` (branch
+`stripe-payouts`). No crypto payouts: a winner is paid in US dollars through Stripe Connect Express.
+
+- New module `payouts`: the dashboard's Payouts card. `GET /api/payouts/account`; `none` shows a country
+  select (`lib/countries.ts`: the United States first, then Stripe's Express countries by their name in
+  the reader's language, `Intl.DisplayNames`) and "Set up payouts with Stripe", which posts
+  `POST /api/payouts/account {country}` and follows the https `url`. `pending` posts the stored country
+  again ("Finish setting up") and says how many items are left. `enabled` posts
+  `POST /api/payouts/account/dashboard {}` and opens the url in a new tab. `?payouts=done|refresh`
+  show a banner. The list is `GET /api/payouts/mine`. 503 `not_configured` hides the card.
+- Wallet page: TINY only. The Ethereum connect, `eip6963.ts`, `link-wallet.ts` and the payouts list are
+  gone. A wallet linked on Ethereum before still shows its chain.
+- Admin: the form sends `{problemId, githubId, amountCents}`, nothing else. The list is
+  `GET /api/admin/payouts` (no status filter); each row shows the winner (`handle`, else the GitHub id),
+  the amount, the status and the winner's `payoutAccountStatus`. A failed row shows `failure` (Stripe's
+  code) and has Retry and Cancel (`POST /api/admin/payouts/:id/retry|cancel`, body `{}`).
+  `409 no_payout_account` has its own line.
+- Field names the plan does not fix, so the site guesses: `handle`, `payoutAccountStatus` and `failure`
+  on admin list items.

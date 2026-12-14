@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "node scripts/check-i18n.ts",
+    "check": "node scripts/check-i18n.ts && node scripts/check-problems.ts",
     "test": "vitest run",
     "test:integration": "TEST_MONGODB_URI='mongodb://127.0.0.1:27027/?replicaSet=rs0&directConnection=true' TEST_S3_ENDPOINT=http://127.0.0.1:4566 vitest run"
   },

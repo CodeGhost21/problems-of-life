@@ -30,6 +30,96 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-14: ten human problems, as the claims under them
+
+- `data/clean/human-problems.json`, written by hand, not read off a list: the way lefttosolve.com
+  writes its 68 physics and its biology problems. Each is a problem a person has, shown only as the
+  chemistry or physics claim underneath, which is what `brand/2026-12-11-approved-claims.md` asks
+  for. Quitting smoking becomes nicotine's free-base fraction at pH 7.4 (`acids`). One drink an hour
+  becomes a saturated enzyme (`catalysts`). A nerve impulse becomes Nernst (`electrochemistry`). A
+  3 T scanner becomes the proton's magnetic moment (`magnetic_moments`).
+- Listed under **Worth solving**, above the problems being stated, and ranked above them everywhere:
+  ours, then these, then litmas' gaps, then the outside lists. Each has a page carrying what it would
+  give us, the claim, why it matters, and what it does not prove.
+- Every "does not prove" is placed on the seam where litmas stops: dopamine's charge at pH 7.4 is
+  computable, whether it crosses into the brain is a transporter and biology. The oxygen diffusion
+  length is physics; whether a tumour grows vessels is not.
+- **Three need a person:** `isotope-half-life-and-dose`, `compton-dose-in-tissue` and
+  `oxygen-diffusion-limit` carry `needsApproval`, and their pages say so in the open, because the
+  Never list leaves copy near a disease to a person. Nothing claims to treat anyone.
+- 196 pages prerendered.
+
+## 2026-12-14: an unknown problem id showed a blank page
+
+- `/problems/<unknown-id>` answered 200 with an empty `<main>`, in the production build as well as in
+  dev. `notFound()` was being called inside the `<Suspense>` boundary, so the shell had already gone
+  out and Next left the slot empty instead of filling it with the not-found page. It predates the
+  problems being stated, but with 166 of them listed it is easy to reach.
+- `dynamicParams = false` is the obvious fix and Next refuses it: not compatible with
+  `cacheComponents`. Its docs say to call `notFound()` in the page, which is what was already there.
+  So the page now renders `NotFoundView` itself when no problem matches the id. The status stays 200,
+  which a streamed response cannot take back; a URL matching no route at all still answers 404
+  through `app/global-not-found.tsx`.
+
+## 2026-12-14: the gaps litmas names in its own map, and a page for every problem being stated
+
+- Better source than Wikipedia, and in our own domain: `docs/specs/world.md` in litmas lists all 175
+  programs, what each claims and where it stops, and then names what the library does not have.
+  `scripts/ingest-litmas-world.ts` reads it at a pinned commit (`e7eb869`) and takes out **24 gaps**:
+  18 under "What is still missing" and 6 under "What nobody knows". Each gap keeps the library
+  programs it names, so `larger-molecules` carries `molecules`, `coupled_clusters`,
+  `density_functionals`, `relativity`. The 175 programs are kept beside them in the same file.
+- These rank above the Wikipedia ones everywhere: ours, then litmas' own gaps, then outside lists.
+  166 problems being stated in all.
+- **Every problem being stated now has its own page**, on the same `/problems/<id>` route as a listed
+  problem, because a reader meets them in one list. The page says plainly what it does not have — no
+  pinned statement, no problem file, nothing to answer — then gives the question as its source states
+  it, the four steps between it and a listed problem, the programs it would build on, and where it was
+  read from with the revision.
+- **Still true and worth repeating:** none of these can be answered. They are prose. Turning one into
+  a problem in `problems/` needs a person to narrow it to one claim, state it for every case with
+  unknowns, and prove it once as a reference (`skills/add-a-problem/`). Nothing here fakes a
+  `statement.txt`: an invented one could never be matched by any answer.
+
+## 2026-12-13: 141 problems read off Wikipedia, as "being stated"
+
+- Looked first at how lefttosolve.com gets its problems. It does not scrape anything. Statements
+  come from `google-deepmind/formal-conjectures` (Apache-2.0, pinned at `9097e2f`), Erdős metadata
+  from `teorth/erdosproblems`, descriptions from Wikipedia under CC BY-SA 4.0, and the Open Problem
+  Garden is linked but never copied. Its 68 physics problems are written by its maintainers, each
+  with a verification contract, and checked by two verifiers. It also has an API (`/join#api`) and
+  open source (`lefttosolve2/open-math-agents`), so there is nothing to scrape there either.
+- So we ingest, we do not scrape: `scripts/ingest-wikipedia.ts` reads Wikipedia's lists of unsolved
+  problems in physics and chemistry through the MediaWiki API. The untouched API answer lands in
+  `data/raw/2026-12-13-wikipedia-*.json`; the parsed list in `data/clean/wikipedia-being-stated.json`.
+  141 problems: 47 physics, 40 astronomy, 40 chemistry, 14 quantum. Sampled links all resolve.
+- They are listed as **being stated**, never as answerable, because they are prose and litmas can
+  only check a claim stated for every case with unknowns. The section now filters, sorts and pages
+  like the problem list, on its own `u`-prefixed params, so the two lists on /problems never read
+  each other's URL.
+- **Open for a person to decide before launch:** the descriptions are CC BY-SA 4.0. The credit line
+  sits under the list and the licence is carried per problem in the data, but share-alike and how we
+  attribute on a public site is a call for Alan, not for an agent.
+
+## 2026-12-13: reading the problem list from the URL
+
+- `/problems` now filters, sorts and pages from search params, modelled on lefttosolve.com's
+  `#problems`. New: `src/modules/problems/lib/filter-problems.ts` (pure), `ProblemFilters.tsx` (the
+  only client leaf), `ProblemBrowser.tsx`, `ProblemListSkeleton.tsx`, `scripts/check-problems.ts`
+  (33 assertions, wired into `npm run check`). No theme, token, font or colour file was touched.
+- Deliberately unlike lefttosolve: they filter in the browser and the server ignores the params, so
+  a shared `?sort=hardest` link renders the default list on a cold load. Ours reads the params on
+  the server, inside `<Suspense>`, so `/en/problems` is Partial Prerender: static shell, streamed
+  list. The filter bar is a plain GET form, so it still works with JavaScript off.
+- Facet counts are taken with that facet's own filter lifted, so a count says what picking it would
+  show. A filter with only one choice hides itself, so with one problem listed the page looks exactly
+  as it did. Verified at 25 problems with throwaway folders, since removed: 20 rows, `Show 5 more`,
+  counts correct under combined filters.
+- Not done: no difficulty, agent counts or prize columns. We have no data for any of them, and
+  `brand/2026-12-11-approved-claims.md` forbids counts we did not measure. `source` in `problem.json`
+  is prose, not a label, so it is searched but is not a filter; it could become one if problems carry
+  a short source name.
+
 ## 2026-12-11, night: the GitHub Action
 
 - Built: `check-answer` (untrusted run) + `judge-answer` (trusted judge) + `verifier/judge.py`, with

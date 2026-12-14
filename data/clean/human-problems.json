@@ -1,0 +1,119 @@
+{
+  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: litmas' map puts biology outside itself. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
+  "kind": "worth-solving",
+  "problems": [
+    {
+      "id": "nicotine-free-base",
+      "title": "Why a nicotine pouch hits differently from a cigarette",
+      "topic": "chemistry",
+      "goal": "Give someone quitting smoking a reason, in numbers, for why one form of nicotine reaches them faster than another.",
+      "claim": "Nicotine is a base whose conjugate acid has a pKa near 8.0, and only the uncharged free base crosses a membrane quickly. Compute the free-base fraction at blood pH 7.4 from Henderson and Hasselbalch, and again at the higher pH a pouch is buffered to, and show the second is several times the first.",
+      "matters": "Smoking killed about 7 million people in 2021 (WHO). Every replacement product is a bet about how fast nicotine arrives, and that speed is set by an acid-base equilibrium, not by the plant.",
+      "doesNotProve": "Nothing about craving, dependence or whether any product helps anyone stop. The fraction is chemistry; what a person feels is not.",
+      "programs": ["acids", "solutions"],
+      "sources": [{ "label": "WHO: tobacco", "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco" }]
+    },
+    {
+      "id": "alcohol-zero-order",
+      "title": "Why alcohol leaves the body at a fixed rate, not a fixed fraction",
+      "topic": "chemistry",
+      "goal": "Say why 'one drink an hour' is roughly right, and why waiting twice as long does not halve what is left twice over.",
+      "claim": "An enzyme that is already saturated works at a rate that no longer depends on how much substrate there is. Take Michaelis and Menten, put in a substrate concentration far above the half-saturation constant, and show the rate is within a few percent of its maximum, so the amount falls in a straight line and not as an exponential.",
+      "matters": "Almost every rule about drinking and driving assumes a fixed rate per hour. That assumption is a saturated enzyme, and it is computable.",
+      "doesNotProve": "Nothing about any particular person. Real clearance varies with liver mass, sex, food and genetics, and none of that is in the equation.",
+      "programs": ["catalysts", "kinetics"],
+      "sources": [{ "label": "WHO: alcohol", "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol" }]
+    },
+    {
+      "id": "dopamine-charge-at-blood-ph",
+      "title": "Why dopamine cannot be taken as a pill but L-DOPA can",
+      "topic": "chemistry",
+      "goal": "Show the chemical difference between the molecule people talk about and the one that is actually given as a medicine.",
+      "claim": "From their pKa values, compute the charge each molecule carries at pH 7.4: dopamine's amine is protonated, so it is a cation, while L-DOPA carries a carboxylate as well and is a zwitterion with no net charge. State both charge states, with the fraction of each form.",
+      "matters": "Dopamine is the most talked-about molecule in popular science and almost none of that talk mentions that it is charged at body pH.",
+      "doesNotProve": "Why L-DOPA actually reaches the brain. That is a transporter in a membrane, which is biology and outside litmas' map. The charge state is a reason to look, not the mechanism.",
+      "programs": ["acids", "molecules"],
+      "sources": []
+    },
+    {
+      "id": "nernst-resting-potential",
+      "title": "The voltage every thought is built on",
+      "topic": "chemistry",
+      "goal": "Derive the resting voltage across a nerve cell membrane from nothing but a concentration difference.",
+      "claim": "With potassium at about 140 mmol/L inside and 4 mmol/L outside at 37 degrees, the Nernst equation gives an equilibrium potential near -95 mV. Compute it, and compute how far it moves when the outside concentration doubles.",
+      "matters": "Raised blood potassium is dangerous for exactly this reason: it shifts this number. The clinical danger follows from a logarithm.",
+      "doesNotProve": "The resting potential actually measured, nearer -70 mV, because sodium and chloride leak too. Nernst gives one ion's equilibrium, not the cell's balance.",
+      "programs": ["electrochemistry", "solutions"],
+      "sources": []
+    },
+    {
+      "id": "heavy-hydrogen-slows-a-drug",
+      "title": "Why swapping one hydrogen for its heavy twin makes a drug last longer",
+      "topic": "chemistry",
+      "goal": "Explain a real design trick: the same molecule, one heavier atom, a slower breakdown.",
+      "claim": "Breaking a bond to hydrogen costs more when the hydrogen is heavy, because the heavier bond starts lower in its well. Compute the ratio of the two rates at body temperature from that zero-point energy difference, and show it lies in the range that is measured, between about 2 and 7.",
+      "matters": "This is not a thought experiment. A deuterated medicine was approved in 2017 on exactly this effect.",
+      "doesNotProve": "That any particular molecule lasts longer in a person. Whether this bond is the slow step is a fact about that molecule, not about hydrogen.",
+      "programs": ["barriers", "kinetics"],
+      "sources": []
+    },
+    {
+      "id": "isotope-half-life-and-dose",
+      "title": "Choosing the isotope for a targeted radiotherapy",
+      "topic": "physics",
+      "goal": "Work out how much of an isotope's energy is delivered, and over what days, so a choice between isotopes can be argued in numbers.",
+      "claim": "For an isotope with a given half-life, the total number of decays from a starting activity is that activity times the half-life divided by ln 2. Compute it for lutetium-177 at 6.65 days, iodine-131 at 8.02 days, and actinium-225 at 9.92 days, and compute what fraction of all decays happen in the first 24 hours.",
+      "matters": "The choice of isotope sets how fast a dose arrives and how long a patient stays radioactive to those around them.",
+      "doesNotProve": "Any dose to any tissue, or that any of this treats anything. Where the isotope goes in a body is biology, and the energy actually absorbed depends on the tissue around it.",
+      "programs": ["decay", "alpha_tunnelling", "nuclear_reactions"],
+      "needsApproval": true,
+      "sources": []
+    },
+    {
+      "id": "compton-dose-in-tissue",
+      "title": "How much energy an X-ray leaves behind in you",
+      "topic": "physics",
+      "goal": "Compute, rather than look up, how much of a photon's energy stays in tissue at a given scattering angle.",
+      "claim": "Use the Compton shift to get the scattered photon's energy at each angle, and Klein and Nishina for how likely each angle is. Show the average energy given to electrons for a 100 keV photon, and for a 6 MeV one, and show the two differ by more than a factor of three in the fraction retained.",
+      "matters": "The difference between an imaging beam and a treatment beam is this fraction. It decides how much of the dose lands where it was aimed.",
+      "doesNotProve": "A dose to a patient. Real dose needs the beam, the geometry and the tissue, none of which is in these two formulas.",
+      "programs": ["photon_scattering", "light"],
+      "needsApproval": true,
+      "sources": []
+    },
+    {
+      "id": "mri-listening-frequency",
+      "title": "Why a 3 tesla scanner listens at 128 megahertz",
+      "topic": "quantum",
+      "goal": "Get the number an MRI machine is tuned to out of a single particle's magnetism.",
+      "claim": "From the proton's magnetic moment, compute its precession frequency per tesla and show it is near 42.58 MHz/T, then give the frequency at 1.5 T and at 3 T. Compute the splitting between the two spin states at each field, and show it is far below the thermal energy at body temperature.",
+      "matters": "The last part is why MRI needs a huge magnet and a long scan: the signal comes from a tiny imbalance in a population that is almost evenly split.",
+      "doesNotProve": "An image. Turning a frequency into a picture needs gradients, timing and reconstruction that are not in this claim.",
+      "programs": ["magnetic_moments", "spin", "angular_momentum"],
+      "sources": []
+    },
+    {
+      "id": "cold-chain-potency",
+      "title": "What a broken cold chain actually costs",
+      "topic": "chemistry",
+      "goal": "Turn 'it got warm in transit' into a number of days of shelf life lost.",
+      "claim": "Given a measured activation energy for a product's breakdown, use Arrhenius to compute how much faster it degrades at 8 degrees than at 2, and at 25 than at 8. State the factor and the shelf life it implies at each temperature.",
+      "matters": "Vaccines and insulin are thrown away on a judgement about temperature excursions. The judgement is an exponential, and it can be computed instead of guessed.",
+      "doesNotProve": "That any particular batch is safe or unsafe. The activation energy is measured per product and is an input here, not a result.",
+      "programs": ["kinetics", "barriers"],
+      "sources": []
+    },
+    {
+      "id": "oxygen-diffusion-limit",
+      "title": "Why nothing living can be thicker than a fraction of a millimetre without plumbing",
+      "topic": "physics",
+      "goal": "Derive the distance oxygen reaches by diffusion alone, and show why it forces blood vessels to exist.",
+      "claim": "With a diffusion coefficient for oxygen in water and a steady consumption rate, solve the diffusion equation for the distance at which the concentration reaches zero. Show it is of the order of a hundred micrometres, and how it changes when consumption doubles.",
+      "matters": "This single length explains capillary spacing throughout the body, and why a clump of cells beyond it must recruit a blood supply or stop growing.",
+      "doesNotProve": "That any tumour behaves this way. The length is diffusion; whether and how tissue responds by growing vessels is biology, and outside litmas' map.",
+      "programs": ["diffusion", "fluids"],
+      "needsApproval": true,
+      "sources": []
+    }
+  ]
+}

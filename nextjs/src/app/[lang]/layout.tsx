@@ -4,6 +4,7 @@ import { getDictionary, getLocale } from "@/shared/i18n/dictionaries";
 import { themeScript } from "@/shared/theme";
 import { fontVariables } from "@/shared/design-system/fonts";
 import { SiteHeader } from "@/shared/layout/SiteHeader";
+import { AccountMenu } from "@/modules/account";
 import { SiteSearch } from "@/modules/search";
 import { SiteFooter } from "@/shared/layout/SiteFooter";
 import { siteUrl } from "@/shared/site";
@@ -60,7 +61,10 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteHeader search={<SiteSearch copy={dict.search} indexUrl={`/${locale}/search.json`} />} />
+        <SiteHeader
+          search={<SiteSearch copy={dict.search} indexUrl={`/${locale}/search.json`} />}
+          account={<AccountMenu copy={dict.account} locale={locale} />}
+        />
         <main className="mx-auto w-full max-w-site flex-1 px-5 sm:px-8">{children}</main>
         <SiteFooter />
       </body>

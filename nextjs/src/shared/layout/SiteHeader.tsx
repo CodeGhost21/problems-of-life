@@ -8,10 +8,15 @@ import { SocialLinks } from "./SocialLinks";
 
 import type { ReactNode } from "react";
 
-/** `search` is the search box, passed in by the layout (shared/ never imports a module). */
-export async function SiteHeader({ search }: { search?: ReactNode }) {
+interface Slots {
+  /** The search box and the account menu, passed in by the layout (shared/ never imports a module). */
+  search?: ReactNode;
+  account?: ReactNode;
+}
+
+export async function SiteHeader({ search, account }: Slots) {
   const [dict, locale] = await Promise.all([getDictionary(), getLocale()]);
-  return <SiteHeaderView dict={dict} locale={locale} search={search} />;
+  return <SiteHeaderView dict={dict} locale={locale} search={search} account={account} />;
 }
 
 /**
@@ -19,7 +24,7 @@ export async function SiteHeader({ search }: { search?: ReactNode }) {
  * Desktop: one row, name, links, controls. Phone: name and controls, then the links in a row that
  * scrolls sideways.
  */
-export function SiteHeaderView({ dict, locale, search }: { dict: Dictionary; locale: Locale; search?: ReactNode }) {
+export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict: Dictionary; locale: Locale }) {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
@@ -38,6 +43,7 @@ export function SiteHeaderView({ dict, locale, search }: { dict: Dictionary; loc
           <LanguageSwitcher current={locale} label={dict.nav.languages} />
           <SocialLinks labels={dict.nav.links} className="hidden sm:flex" />
           <ThemeSwitcher labels={dict.theme} />
+          {account}
         </div>
       </div>
       <nav aria-label={dict.nav.label} className="mx-auto flex w-full max-w-site gap-1 overflow-x-auto px-3 pb-2 text-sm whitespace-nowrap sm:px-6 md:hidden">

@@ -136,7 +136,15 @@ CHECK_BACKEND=github
 # Answers waiting site-wide before intake says "busy" (new accounts may fill half). About three hours of
 # checking at MAX_BATCHES_IN_FLIGHT (10) × RUNNER_PARALLEL (4) slots; raise it with them.
 MAX_PENDING=3000
+# Sign in with GitHub (login and dashboard): an OAuth App with callback
+# https://problemsoflife.xyz/api/auth/github/callback and no scopes.
+GITHUB_OAUTH_CLIENT_ID=<client id>
+GITHUB_OAUTH_CLIENT_SECRET=<client secret>
+SESSION_SECRET=<openssl rand -base64 48>
 ```
+
+Without the two `GITHUB_OAUTH_*` values the login page says sign-in is off; the rest of the site works.
+Signing in with them set but no `SESSION_SECRET` fails, so set all three together.
 
 In production the server refuses to start (and logs which variables) without `RECEIPT_SIGNING_KEY`,
 `READ_TOKEN_SECRET` and `GITHUB_REPOSITORY_ID`, and, with `CHECK_BACKEND=github`, the four `GITHUB_APP_*`

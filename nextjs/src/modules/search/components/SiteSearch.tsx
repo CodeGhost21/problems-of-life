@@ -62,11 +62,10 @@ export function SiteSearch({ copy, indexUrl }: SiteSearchProps) {
     >
       <DialogTrigger
         aria-label={copy.open}
-        className="flex h-9 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-ink max-md:w-9 max-md:justify-center max-md:hover:bg-band md:w-56 md:border md:border-line md:bg-surface md:px-3 md:hover:border-litmus"
+        title={`${copy.label} (${copy.shortcut})`}
+        className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-band hover:text-ink"
       >
-        <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
-        <span className="max-md:sr-only">{copy.label}</span>
-        <kbd className="ms-auto hidden rounded border border-line px-1.5 font-sans text-[0.7rem] md:inline">{copy.shortcut}</kbd>
+        <SearchIcon aria-hidden="true" className="size-4" />
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
@@ -74,7 +73,7 @@ export function SiteSearch({ copy, indexUrl }: SiteSearchProps) {
       >
         <DialogTitle className="sr-only">{copy.label}</DialogTitle>
         <DialogDescription className="sr-only">{copy.placeholder}</DialogDescription>
-        <div className="flex items-center gap-3 border-b border-line px-4">
+        <div className="flex items-center gap-3 border-b border-line px-4 focus-within:border-litmus">
           <SearchIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <input
             autoFocus
@@ -96,7 +95,7 @@ export function SiteSearch({ copy, indexUrl }: SiteSearchProps) {
             aria-activedescendant={found.length ? `found-${at}` : undefined}
             aria-label={copy.label}
             placeholder={copy.placeholder}
-            className="w-full bg-transparent py-4 text-base outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+            className="w-full bg-transparent py-4 text-base outline-none placeholder:text-muted-foreground focus-visible:outline-none focus:outline-none"
           />
         </div>
         <div id="found" role="listbox" aria-label={copy.label} className="overflow-auto p-2">

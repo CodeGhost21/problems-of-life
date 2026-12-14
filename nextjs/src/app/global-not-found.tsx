@@ -5,6 +5,7 @@ import en from "@/shared/i18n/dictionaries/en.json";
 import { themeScript } from "@/shared/theme";
 import { fontVariables } from "@/shared/design-system/fonts";
 import { SiteHeaderView } from "@/shared/layout/SiteHeader";
+import { AccountMenu } from "@/modules/account";
 import { SiteSearch } from "@/modules/search";
 import { SiteFooterView } from "@/shared/layout/SiteFooter";
 import { NotFoundView } from "@/shared/layout/NotFoundView";
@@ -25,7 +26,9 @@ export default function GlobalNotFound() {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
-        <SiteHeaderView dict={dict} locale="en" search={<SiteSearch copy={dict.search} indexUrl="/en/search.json" />} />
+        <SiteHeaderView dict={dict} locale="en" search={<SiteSearch copy={dict.search} indexUrl="/en/search.json" />}
+          account={<AccountMenu copy={dict.account} locale="en" />}
+        />
         <main className="mx-auto w-full max-w-site flex-1 px-5 sm:px-8">
           <NotFoundView copy={dict.notFound} locale="en" />
         </main>

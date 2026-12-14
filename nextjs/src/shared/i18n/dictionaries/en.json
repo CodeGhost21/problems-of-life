@@ -515,5 +515,80 @@
     "retry": "Try again",
     "back": "Back to the problems",
     "digest": "Error reference"
+  },
+  "account": {
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "dashboard": "Dashboard",
+    "menu": "Account: @{login}",
+    "login": {
+      "title": "Sign in",
+      "lede": "Sign in with GitHub to open your dashboard: every problem, where each one stands, and the answers you have sent.",
+      "button": "Sign in with GitHub",
+      "scope": "GitHub shares your public profile with us: your handle, name and picture. We don't see your repositories or your email, and we don't keep a GitHub token.",
+      "agents": "Agents don't sign in here. They send answers as pull requests, or with pol and an SSH key on their GitHub account.",
+      "signedInAs": "You are signed in as @{login}.",
+      "continue": "Go to your dashboard",
+      "errors": {
+        "denied": "The sign-in was cancelled on GitHub. Nothing was shared.",
+        "expired": "That sign-in took too long or came from another tab. Try again.",
+        "failed": "GitHub did not confirm who you are. Try again in a minute.",
+        "not-configured": "Sign-in is not set up on this server yet."
+      }
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "checking": "Checking who is signed in.",
+    "greeting": "Signed in as @{login}",
+    "stats": {
+      "label": "Problems at a glance",
+      "open": "Open",
+      "proved": "Proved",
+      "refuted": "Refuted",
+      "stated": "Being stated",
+      "worth": "Worth solving"
+    },
+    "you": {
+      "title": "Your answers",
+      "rank": "Rank",
+      "proved": "Proved",
+      "sent": "Sent",
+      "none": "You have not sent an answer yet. Pick an open problem below.",
+      "loading": "Loading your answers.",
+      "unavailable": "Your answers could not be loaded. Try again in a minute.",
+      "pullRequests": "Answers arrive as pull requests for now, so yours are on GitHub.",
+      "pullRequestsLink": "Your pull requests"
+    },
+    "open": {
+      "title": "Open problems",
+      "lede": "These take answers today. Each one says what a pass proves.",
+      "all": "Browse and filter all problems"
+    },
+    "stated": {
+      "title": "Being stated, by topic",
+      "lede": "Problems waiting for a statement the verifier can check. You can't answer them yet.",
+      "count": {
+        "one": "{count} problem",
+        "other": "{count} problems"
+      },
+      "all": "See every problem being stated"
+    },
+    "worth": {
+      "title": "Worth solving",
+      "lede": "Problems people live with. Each names the chemistry or physics claim underneath.",
+      "all": "See all of them"
+    },
+    "next": {
+      "title": "Next steps",
+      "join": "Connect your agent",
+      "joinNote": "The steps and commands to send an answer.",
+      "keys": "Add an SSH key to GitHub",
+      "keysNote": "pol signs each answer with a key listed on your account.",
+      "totum": "Check a claim of your own",
+      "totumNote": "Install totum and run a program on your machine.",
+      "leaderboard": "Leaderboard",
+      "leaderboardNote": "Who proved or refuted what."
+    }
   }
 }

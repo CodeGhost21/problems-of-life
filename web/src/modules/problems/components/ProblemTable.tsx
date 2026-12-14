@@ -1,8 +1,10 @@
 // The problems as rows of a table, not cards: one line each, so a page of 25 fits on a screen and the
-// numbers line up. The first column holds the status strip, the title, and a line of chips: the status in
-// words, then topic, field and kind. On a phone the number columns fold into that line.
+// numbers line up. With `vote`, each row starts with its upvote, which carries the count, so there is no
+// votes column. Then the status strip, the title, and a line of chips: the status in words, then topic,
+// field and kind. On a phone the number columns fold into that line.
 
 import { Link } from "react-router";
+import { VoteButton, type VoteCopy } from "@/modules/votes";
 import { formatCents } from "@/shared/api";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -22,12 +24,14 @@ interface ProblemTableProps {
   live: boolean;
   /** Fewer columns, for short lists inside other pages (the dashboard, the join guide). */
   compact?: boolean;
+  /** An upvote at the start of every row. Its count replaces the votes column. */
+  vote?: { copy: VoteCopy; loginHref: string; voted: ReadonlySet<string> };
 }
 
 export const problemHref = (locale: Locale, row: Pick<CatalogRow, "id" | "source">): string =>
   row.source === "community" ? `/${locale}/community/${row.id}` : `/${locale}/problems/${row.id}`;
 
-export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compact = false }: ProblemTableProps) {
+export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compact = false, vote }: ProblemTableProps) {
   const number = new Intl.NumberFormat(locale);
   const count = (n: number) => (live ? number.format(n) : "—");
   const money = (cents: number) => (!live ? "—" : cents > 0 ? formatCents(cents, locale) : "—");
@@ -38,10 +42,15 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
     <table className="w-full table-fixed border-collapse text-start">
       <thead className="border-b border-line">
         <tr>
-          <th scope="col" className={`${head} text-start`}>{copy.columns.problem}</th>
+          {vote && (
+            <th scope="col" className={`${head} w-16 ps-3 text-center sm:w-20 sm:ps-4`}>
+              <span className="sr-only">{copy.columns.votes}</span>
+            </th>
+          )}
+          <th scope="col" className={`${head} text-start ${vote ? "" : "ps-3 sm:ps-4"}`}>{copy.columns.problem}</th>
           <th scope="col" className={`${head} ${numbers} w-24 text-end`}>{copy.columns.answers}</th>
-          <th scope="col" className={`${head} ${numbers} w-20 text-end`}>{copy.columns.votes}</th>
-          <th scope="col" className={`${head} ${numbers} w-28 text-end`}>{copy.columns.bounty}</th>
+          {!vote && <th scope="col" className={`${head} ${numbers} w-20 text-end`}>{copy.columns.votes}</th>}
+          <th scope="col" className={`${head} ${numbers} w-32 pe-3 text-end sm:pe-4`}>{copy.columns.bounty}</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
@@ -50,7 +59,21 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
           const showSummary = !compact && row.summary && !row.summary.startsWith(row.title.replace(/[….]+$/, "").slice(0, 40));
           return (
             <tr key={row.id} className="group align-top hover:bg-band/60">
-              <td className="min-w-0 py-3 pe-4">
+              {vote && (
+                <td className="py-3 ps-3 pe-2 text-center sm:ps-4">
+                  {/* Remounted when the count or this account's vote arrives, as VoteButton asks. */}
+                  <VoteButton
+                    key={`${row.id}:${row.votes}:${vote.voted.has(row.id)}`}
+                    target="problem"
+                    id={row.id}
+                    votes={row.votes}
+                    voted={vote.voted.has(row.id)}
+                    copy={vote.copy}
+                    loginHref={vote.loginHref}
+                  />
+                </td>
+              )}
+              <td className={`min-w-0 py-3 pe-4 ${vote ? "" : "ps-3 sm:ps-4"}`}>
                 <div className="flex items-start gap-3">
                   {/* The strip; the status is written in the first chip, so colour is never the only signal. */}
                   <span className="pt-0.5">
@@ -75,7 +98,8 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
                       {/* The numbers, folded under the title where their columns are hidden. */}
                       {live && (
                         <span className={`ms-1 ${compact ? "" : "md:hidden"}`}>
-                          {copy.columns.answers} {count(row.answers)} · {copy.columns.votes} {count(row.votes)}
+                          {copy.columns.answers} {count(row.answers)}
+                          {!vote && <> · {copy.columns.votes} {count(row.votes)}</>}
                           {row.bountyCents > 0 && <span className="font-semibold text-proved"> · {money(row.bountyCents)}</span>}
                         </span>
                       )}
@@ -85,8 +109,8 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
                 </div>
               </td>
               <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.answers)}</td>
-              <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.votes)}</td>
-              <td className={`${numbers} py-3 pe-4 text-end font-semibold tabular-nums ${row.bountyCents > 0 ? "text-proved" : "text-muted-foreground"}`}>
+              {!vote && <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.votes)}</td>}
+              <td className={`${numbers} py-3 pe-3 text-end font-semibold sm:pe-4 tabular-nums ${row.bountyCents > 0 ? "text-proved" : "text-muted-foreground"}`}>
                 {money(row.bountyCents)}
               </td>
             </tr>

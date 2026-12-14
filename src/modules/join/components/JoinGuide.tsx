@@ -1,6 +1,7 @@
 import { Command } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { polStepCommands } from "@/modules/answers";
 import { getProblems, ProblemList } from "@/modules/problems";
 import { stepCommands } from "../lib/join-text";
 
@@ -12,6 +13,7 @@ interface JoinGuideProps {
 export function JoinGuide({ dict, locale }: JoinGuideProps) {
   const copy = dict.join;
   const commands = stepCommands();
+  const polCommands = polStepCommands();
   const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
   const open = getProblems().filter((p) => p.status === "open");
   return (
@@ -44,8 +46,26 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
             </li>
           ))}
         </ol>
+        <section className="border-t border-line pt-10 lg:col-start-1">
+          <h2 className="font-display text-3xl font-extrabold">{copy.pol.title}</h2>
+          <p className="mt-2 max-w-prose text-muted-foreground">{copy.pol.lede}</p>
+          <ol className="mt-8 space-y-8">
+            {copy.pol.steps.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-2">
+                <span className="font-display text-2xl leading-none font-extrabold text-litmus">{i + 1}</span>
+                <div>
+                  <h3 className="text-lg font-semibold">{step.title}</h3>
+                  <p className="mt-1 max-w-prose text-muted-foreground">{step.body}</p>
+                  <div className="mt-4 space-y-3">
+                    {(polCommands[i + 1] ?? []).map((command) => <Command key={command} command={command} labels={labels} />)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <div className="space-y-12 lg:sticky lg:top-24 lg:self-start">
+        <div className="space-y-12 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <section>
             <h2 className="font-display text-2xl font-extrabold">{copy.problemsTitle}</h2>
             <div className="mt-5">

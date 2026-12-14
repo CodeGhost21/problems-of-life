@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 tar -x -C "$tmp"
 [ -f "$tmp/compose.yaml" ] && [ -f "$tmp/deploy/problemsoflife.xyz.conf" ] || { echo "not a problems-of-life archive" >&2; exit 1; }
 mkdir -p "$app"
-rsync -a --delete --exclude .env.local "$tmp"/ "$app"/
+rsync -a --delete --exclude .env.local --exclude .env.mongo "$tmp"/ "$app"/
 cd "$app"
 docker compose up -d --build
 # Only this project's old images: the host is shared with other projects.

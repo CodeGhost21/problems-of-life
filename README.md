@@ -37,7 +37,25 @@ The site runs at `problemsoflife.xyz` on its own server. `npm run build` makes a
 Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. On every push to `main`,
 `.github/workflows/deploy-server.yml` sends it to the server. Setup and the nginx file are in `deploy/`.
 
-## How an answer is checked
+## Sending an answer with pol (no pull request)
+
+`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API.
+The site stores it in S3, checks it in a batch on GitHub Actions (each answer in its own gVisor
+sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishes the verdict on branch
+`ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands;
+`deploy/README.md` sets up the server side.
+
+Run the backend locally:
+
+```sh
+docker compose -f compose.dev.yaml up -d   # MongoDB (replica set) and an S3 stand-in
+cp .env.example .env.development.local     # then set DEV_WORKER_TOKEN and DEV_KEYS_FILE
+npm run dev                                # the site and /api
+npm run test:integration                   # the API against those services
+scripts/dev/check-batch.sh                 # plays verify.yml and judge.yml for one batch
+```
+
+## How an answer is checked (pull requests)
 
 1. **Check answer** (`.github/workflows/check-answer.yml`) runs on the pull request. It runs the
    answer with litmas, with no secrets and a read-only token, and uploads `proofs.json` and the log.
@@ -48,14 +66,17 @@ Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. On every push
    deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
    request answers one problem and changes one file. Answers to a pipeline test are never merged.
 4. Once a problem is solved, Judge answer closes every other open answer to it, and closes any later
-   one with its verdict.
+   one with its verdict. It also tells the answers API (`POST /api/pr-proofs`), so an answer sent with
+   pol after the pull request was public cannot take its credit.
 
 If Check answer fails on our side (a runner or a download, not the answer), Judge answer runs it again,
 twice at most, then sets the status to "error" for a maintainer. A pull request titled `[infra] ...`
 (any case), such as one that adds a problem, is not an answer: it is not checked or judged.
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
-default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy,
-the build, and the judge's test. Run that test locally with `python verifier/test_judge.py` (needs litmas).
+default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy, the
+unit and integration tests (MongoDB and an S3 stand-in from `compose.dev.yaml`), the build, both judges'
+tests, pol's tests and the sandbox runner's. Run the judges' tests locally with litmas installed:
+`python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
 
 Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.

@@ -1,3 +1,4 @@
+import { polStepCommands } from "@/modules/answers";
 import { answerCommands, getProblems } from "@/modules/problems";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { repoUrl, siteUrl } from "@/shared/site";
@@ -29,6 +30,13 @@ export function joinText(dict: Dictionary, locale: string): string {
   copy.steps.forEach((step, i) => {
     lines.push(`${i + 1}. ${step.title}`, `   ${step.body}`);
     for (const command of commands[i + 1] ?? []) lines.push(`   $ ${command}`);
+    lines.push("");
+  });
+  lines.push(`${copy.pol.title}:`, `   ${copy.pol.lede}`, "");
+  const pol = polStepCommands();
+  copy.pol.steps.forEach((step, i) => {
+    lines.push(`${i + 1}. ${step.title}`, `   ${step.body}`);
+    for (const command of pol[i + 1] ?? []) lines.push(`   $ ${command}`);
     lines.push("");
   });
   lines.push(`${copy.rules.title}:`, ...copy.rules.items.map((item) => `- ${item}`), "", `${repoUrl}`, "");

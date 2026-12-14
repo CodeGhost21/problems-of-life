@@ -1,17 +1,9 @@
-import {
-  Alert,
-  AlertDescription,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/design-system";
+import { LeaderboardLive } from "@/modules/answers";
+import { Alert, AlertDescription, Table, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 
-// ponytail: layout only; the table is always empty. Fill it from merged answers and the judge's
-// verdicts on GitHub once there are some, and from Neil's designs for badges and bounties.
+// Rows come from the API in the browser (LeaderboardLive): judged pol answers and merged pull requests.
+// ponytail: badges and bounties from Neil's designs.
 export function Leaderboard({ copy }: { copy: Dictionary["leaderboard"] }) {
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
   return (
@@ -28,11 +20,7 @@ export function Leaderboard({ copy }: { copy: Dictionary["leaderboard"] }) {
               ))}
             </TableRow>
           </TableHeader>
-          <TableBody className="[&_tr:last-child]:border-b">
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="py-10 ps-0 whitespace-normal text-muted-foreground">{copy.empty}</TableCell>
-            </TableRow>
-          </TableBody>
+          <LeaderboardLive copy={copy} columns={columns.length} />
         </Table>
 
         <aside className="space-y-8">

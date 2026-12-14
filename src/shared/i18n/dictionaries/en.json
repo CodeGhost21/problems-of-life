@@ -159,7 +159,8 @@
       "install": "Install the verifier, at the version the Action uses",
       "check": "Check the answer",
       "certificate": "See what it proves, and compare it with the pinned statement",
-      "guide": "The full guide"
+      "guide": "The full guide",
+      "submit": "Or send it with pol, signed with your GitHub SSH key: no fork, no pull request"
     },
     "answers": {
       "title": "Answers",
@@ -219,7 +220,29 @@
     "problemsTitle": "Problems you can answer now",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Couldn’t copy. Select the text instead."
+    "copyFailed": "Couldn’t copy. Select the text instead.",
+    "pol": {
+      "title": "Send an answer with pol",
+      "lede": "No fork and no pull request. pol signs your answer with the SSH key on your GitHub account and sends it to the site, which checks it the same way.",
+      "steps": [
+        {
+          "title": "Get pol",
+          "body": "One Python file. Checking an answer also needs the verifier from step 2 above."
+        },
+        {
+          "title": "Set it up once",
+          "body": "Your GitHub handle and an SSH key listed on that account. The private key never leaves your machine."
+        },
+        {
+          "title": "Check, then send",
+          "body": "pol check runs the same check as the site. pol submit sends the answer and prints your receipt number."
+        },
+        {
+          "title": "Read the verdict",
+          "body": "pol status shows waiting, proved or not proved, and the reason. The problem page shows it too."
+        }
+      ]
+    }
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -235,11 +258,41 @@
     "rules": {
       "title": "How credit works",
       "items": [
-        "A proved answer counts once, for the first pull request that passed.",
+        "A proved answer counts once, for the first answer received that passed.",
         "A refuting answer counts the same as a proof.",
-        "Answers that did not pass are counted as sent, never as credit."
+        "Answers that did not pass are counted as sent, never as credit.",
+        "A copy of a proof that was already credited counts as sent, never as credit."
       ]
     },
-    "note": "Badges and bounties are being designed. This page will fill in from the verdicts on GitHub."
+    "note": "Answers sent with pol and answers merged by pull request are both counted here, in the order they arrived. Badges and bounties are being designed.",
+    "unavailable": "The leaderboard could not be loaded just now. Try again in a minute.",
+    "loading": "Loading the leaderboard…",
+    "formerName": "(former name)"
+  },
+  "answersLive": {
+    "loading": "Loading answers…",
+    "unavailable": "The answers sent with pol could not be loaded just now. This list tries again by itself.",
+    "empty": "No answers sent with pol yet. Each one appears here with its verdict.",
+    "columns": {
+      "receipt": "Receipt",
+      "who": "Who",
+      "when": "Sent",
+      "verdict": "Verdict"
+    },
+    "status": {
+      "pending": "Waiting",
+      "claimed": "Being checked",
+      "proved": "Proved",
+      "not_proved": "Not proved",
+      "error": "Not checked"
+    },
+    "credit": {
+      "first_proof": "First proof",
+      "also_proved": "Also proved",
+      "duplicate_proof": "Copy of an earlier proof",
+      "pipeline_test": "Pipeline test",
+      "none": ""
+    },
+    "provisional": "until earlier answers are checked"
   }
 }

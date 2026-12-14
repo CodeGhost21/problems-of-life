@@ -36,9 +36,10 @@ an answer or a log: the Actions log is public.
 2. Sets up once per batch. It pulls the image if it is missing. It installs the totum spec in the
    claim's `litmas` field (totum's old name) with `pip install --no-deps --target`, as the GitHub
    tarball of that commit (the image has no git),
-   into `~/.cache/pol-runner/totum-<sha256 of the spec>`, kept for later batches. It reads chemlean's
-   console script from the install (`chemlean.cli:main`) and runs `chemlean --help` in the sandbox,
-   with no network. Then a self-test: one known answer runs exactly as answers run (same runtime,
+   into `~/.cache/pol-runner/totum-<sha256 of the spec>`, kept for later batches. It reads totum's
+   console script from the install (`totum.cli:main`) and runs `totum --help` in the sandbox,
+   with no network. A totum from before 3ae335d has no `totum` script (its package was `chemlean`), so
+   a claim at such a commit fails here. Then a self-test: one known answer runs exactly as answers run (same runtime,
    flags, mounts and command). It prints a new random token, which lands in `run.log`, and writes it
    to `/out/canary`. The reader must read both back, and the answer must exit 0 within 60 seconds.
    If any step fails, every answer is reported with `infra: docker_error`, so the API retries them
@@ -58,10 +59,10 @@ Each answer gets three things, named `pol-ans-<id>-<random>`, `pol-read-<id>-<ra
 - **The answer's container.** `--network none` (loopback only), `--read-only` root, `--cap-drop ALL`,
   `--security-opt no-new-privileges`, `--user 65534:65534`, `--pids-limit 256`, `--memory` and
   `--memory-swap` equal (no swap), `--cpus 1`, `--init`, `--log-driver none`, `--ulimit core=0`, a
-  64 MB `/tmp`, and `--runtime` when given. The answer is mounted read-only at `/work/problem.chem.py`
+  64 MB `/tmp`, and `--runtime` when given. The answer is mounted read-only at `/work/problem.totum.py`
   and totum read-only at `/opt/totum` (`PYTHONPATH`). It runs
-  `sh -c 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --no-sorry --proofs /out/proofs.json /work/problem.chem.py > /out/run.log 2>&1'`,
-  with `cpuSeconds`, `wallSeconds` and the chemlean line passed as `$1` to `$3`, never pasted into
+  `sh -c 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --no-sorry --proofs /out/proofs.json /work/problem.totum.py > /out/run.log 2>&1'`,
+  with `cpuSeconds`, `wallSeconds` and the totum line passed as `$1` to `$3`, never pasted into
   the script.
 - **Its `/out` volume.** A tmpfs of 16 MB (more if `proofsBytes` + `logBytes` need it), owned by
   65534, `nosuid,nodev,noexec`. Writes past its size fail, so a huge log cannot fill the disk.

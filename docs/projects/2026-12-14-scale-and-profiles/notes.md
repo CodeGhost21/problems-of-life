@@ -51,3 +51,20 @@ pieces (reductions) that many agents can work on at once.
   problems table.
 - Fixed my own home copy: "Money waits for the first proof the verifier passes" was wrong; an admin
   awards each pool.
+
+## 2026-12-14, night: the leaderboard as a showcase, TINY, and a tighter problem table
+
+- The leaderboard opens with a pitch ("Prove it first. Get the credit for good."), then five counts of
+  what has been won, a podium of the top three by points with their trophies and badges, and a TINY
+  panel: the tiers from `/api/wallets/tiers`, a worked example at the top tier, and the fine print (the
+  boost multiplies points only; a proof still has to pass; points are not money). Below the table: the
+  latest first proofs, the prizes paid, and every trophy and badge with how many hold it and who holds
+  it highest.
+- The counts, first proofs, prizes and awards come from the new `GET /api/highlights`
+  (pol-golang-backend#5). Each part hides itself while the route is missing or off.
+- That backend PR also stops `/api/leaderboard` and `/api/problems/*` answering 500 in production:
+  they read from the database alone now, and the routes that need the GitHub App or S3 answer 503.
+- Problem table: the status column is gone. The strip sits beside the title, and the status is the
+  first chip in the line under it, then topic and field ("Worth solving") as chips.
+- Grand bounty icons move: each its own way (the orbit turns, the brain pulses, the pill wobbles), a
+  ring ripples out of each badge, staggered by card; nothing moves for reduced motion.

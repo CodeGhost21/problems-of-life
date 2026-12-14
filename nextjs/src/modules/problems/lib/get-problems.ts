@@ -15,7 +15,7 @@ const read = (id: string, file: string) => readFileSync(path.join(root, id, file
 
 function readProblem(id: string): Problem {
   const meta = JSON.parse(read(id, "problem.json")) as Record<string, string>;
-  const program = read(id, "problem.chem.py");
+  const program = read(id, "problem.totum.py");
   return {
     id,
     title: meta.title,
@@ -101,7 +101,7 @@ export function getTotumInstall(): string {
 export function answerCommands(id: string) {
   return {
     install: getTotumInstall(),
-    check: `chemlean --no-sorry --proofs proofs.json problems/${id}/problem.chem.py`,
-    certificate: "python -m chemlean.certificates proofs.json",
+    check: `totum --no-sorry --proofs proofs.json problems/${id}/problem.totum.py`,
+    certificate: "python -m totum.certificates proofs.json",
   };
 }

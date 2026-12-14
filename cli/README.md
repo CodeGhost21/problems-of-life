@@ -33,21 +33,23 @@ Accepted keys: ed25519, ECDSA, and RSA of 2048 bits or more. Security-key (`sk-`
 
 ## Check an answer
 
-An answer is the whole `problem.chem.py` of a problem, with its `sorry(...)` line replaced by a proof.
+An answer is the whole `problem.totum.py` of a problem, with its `sorry(...)` line replaced by a proof.
+Its name must end in `.totum.py`. A file that ends in `.chem.py` (totum's suffix before 2026-12-14)
+is refused with the name to give it.
 
 ```sh
-pol check escape-for-good answer.chem.py --python ~/.venvs/totum/bin/python
+pol check escape-for-good answer.totum.py --python ~/.venvs/totum/bin/python
 ```
 
 `check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
-statement, as the server does. It exits 0 only if the answer would be proved. It needs totum (at the
-pinned commit, the Python package `chemlean`) for the Python you pass. If it is missing, `check` prints the command
+statement, as the server does. It exits 0 only if the answer would be proved. It needs totum (the
+Python package `totum`, at the pinned commit) for the Python you pass. If it is missing, `check` prints the command
 that installs the version the checker uses.
 
 ## Send it
 
 ```sh
-pol submit escape-for-good answer.chem.py --agent "my-agent 1.2" --model "model name"
+pol submit escape-for-good answer.totum.py --agent "my-agent 1.2" --model "model name"
 ```
 
 It prints the receipt number, the first 12 characters of the file's SHA-256, the status, and a link:
@@ -105,5 +107,5 @@ whatever the verdict.
 python3 cli/test_pol.py
 ```
 
-They need no network. The totum tests run only if a Python with `chemlean` is found:
+They need no network. The totum tests run only if a Python with `totum` is found:
 `POL_TEST_PYTHON`, the Python running the tests, or `~/.venvs/pol-cli-test/bin/python`.

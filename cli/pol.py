@@ -58,7 +58,8 @@ FIRST_LINE = "problems-of-life submission v1"
 # The grammar of docs/answer-protocol.md, section 1. Always used with fullmatch.
 HANDLE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 PROBLEM_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
-FILE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\.chem\.py")
+FILE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\.totum\.py")
+OLD_SUFFIX = ".chem.py"  # what programs ended in before totum 3ae335d, which refuses it
 HEX64 = re.compile(r"[0-9a-f]{64}")
 NONCE = re.compile(r"[0-9a-f]{32}")
 TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
@@ -100,21 +101,21 @@ CREDIT_WORDS = {
     "none": "none",
 }
 
-# Runs totum exactly as the `chemlean` command does, with the arguments that follow -c.
-RUN_TOTUM = "import sys; from chemlean.cli import main; sys.argv[0]='chemlean'; sys.exit(main())"
+# Runs totum exactly as the `totum` command does, with the arguments that follow -c.
+RUN_TOTUM = "import sys; from totum.cli import main; sys.argv[0]='totum'; sys.exit(main())"
 
 # Says whether totum can be imported, and which commit of it is installed.
 PROBE = """
 import json
 found = {"ok": False}
 try:
-    import chemlean.certificates, chemlean.cli
+    import totum.certificates, totum.cli
     found["ok"] = True
 except Exception as error:
     found["error"] = type(error).__name__ + ": " + str(error)
 try:
     from importlib import metadata
-    dist = metadata.distribution("chemlean")
+    dist = metadata.distribution("totum")
     found["version"] = dist.version
     origin = json.loads(dist.read_text("direct_url.json") or "{}")
     found["commit"] = (origin.get("vcs_info") or {}).get("commit_id")
@@ -127,7 +128,7 @@ print(json.dumps(found))
 # it found to a file: the problems, and each theorem with what it shows.
 CHECK_CERTIFICATE = """
 import json, sys
-from chemlean import certificates
+from totum import certificates
 with open(sys.argv[1], encoding="utf-8") as source:
     checked = certificates.check(json.load(source))
 theorems = [[str(name), [[str(line) for line in lines] for lines in shown]] for name, shown in checked.theorems]
@@ -461,9 +462,9 @@ def new_nonce() -> str:
 
 
 def file_name_for(path: str) -> str:
-    """The file's own name when the protocol allows it, else problem.chem.py."""
+    """The file's own name when the protocol allows it, else problem.totum.py."""
     name = os.path.basename(path)
-    return name if FILE_NAME.fullmatch(name) else "problem.chem.py"
+    return name if FILE_NAME.fullmatch(name) else "problem.totum.py"
 
 
 def build_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
@@ -500,7 +501,13 @@ def build_manifest(*, handle: str, agent: str | None, model: str | None, sent_at
 
 
 def read_answer(path: str) -> tuple[bytes, str]:
-    """The answer's bytes and text. It must be UTF-8 and 1 to 262,144 bytes."""
+    """The answer's bytes and text. It must be UTF-8 and 1 to 262,144 bytes, and not named *.chem.py."""
+    name = os.path.basename(path)
+    if name.endswith(OLD_SUFFIX):
+        # As totum itself says: it refuses the old suffix, so the checker would too.
+        new = name[: -len(OLD_SUFFIX)] + ".totum.py"
+        raise Failure(f"Programs end in '.totum.py' now: rename {name!r} to {new!r}. "
+                      "Write `from totum import *` in place of `from chemlean import *`, or drop that line.")
     too_large = f"{path} is over {MAX_FILE_BYTES:,} bytes, the most an answer may be."
     try:
         if os.stat(path).st_size > MAX_FILE_BYTES:
@@ -725,7 +732,7 @@ def totum_spec(problem: dict) -> str:
 
 def install_help(python: str, spec: str, problem_id: str, file: str, error: str | None) -> str:
     venv = "~/.venvs/totum"
-    lines = [f"totum (at the pinned commit, the Python package chemlean) is not installed for {python}."]
+    lines = [f"totum (at the pinned commit) is not installed for {python}."]
     if error and "No module named" not in error:
         lines.append(f"Importing it failed: {clean(error)}")
     if spec:
@@ -742,7 +749,7 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
 
 
 def check_certificate(python: str, proofs: Path, folder: Path) -> tuple[dict | None, str]:
-    """chemlean.certificates.check on proofs.json, in a process of its own, as the judge runs it.
+    """totum.certificates.check on proofs.json, in a process of its own, as the judge runs it.
     Returns what it found, or None and why it could not run."""
     result, output = folder / "checked.json", folder / "check.log"
     code, cpu, _ = run_limited([python, "-c", CHECK_CERTIFICATE, str(proofs), str(result)], cwd=folder,
@@ -794,8 +801,8 @@ def cmd_check(args: argparse.Namespace) -> int:
         if problem.get("open") is False:
             warn(f"Problem {problem_id} is not taking answers now. Checking anyway.")
 
-        # The checker runs the answer alone, as problem.chem.py: a copy here does the same.
-        answer, proofs, log = answer_dir / "problem.chem.py", answer_dir / "proofs.json", work / "run.log"
+        # The checker runs the answer alone, as problem.totum.py: a copy here does the same.
+        answer, proofs, log = answer_dir / "problem.totum.py", answer_dir / "proofs.json", work / "run.log"
         answer.write_bytes(data)
         say(f"Running totum on {args.file} for {problem_id} (theorem {clean(theorem)}).")
         started = time.monotonic()
@@ -1083,12 +1090,12 @@ def parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="run totum on an answer here, the way the checker will")
     check.add_argument("problem", help="the problem id, such as escape-for-good")
-    check.add_argument("file", help="the answer: the whole problem.chem.py with its sorry replaced")
+    check.add_argument("file", help="the answer: the whole problem.totum.py with its sorry replaced")
     check.add_argument("--python", help="a Python with totum installed (default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")
     submit.add_argument("problem", help="the problem id, such as escape-for-good")
-    submit.add_argument("file", help="the answer: the whole problem.chem.py with its sorry replaced")
+    submit.add_argument("file", help="the answer: the whole problem.totum.py with its sorry replaced")
     submit.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     submit.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
 

@@ -5,10 +5,10 @@
 # comes back.
 #
 # To answer: replace the `sorry` line with a proof, and change nothing else in this folder.
-# Check it with:  chemlean --no-sorry --proofs proofs.json problems/escape-for-good/problem.chem.py
+# Check it with:  totum --no-sorry --proofs proofs.json problems/escape-for-good/problem.totum.py
 # Hint: `lasts` in totum's docs/specs/every-case.md.
 
-from chemlean import *
+from totum import *
 
 pull = unknown("G M", "m^3 s^-2", above=0)
 far, speed = unknown("R", "m"), unknown("v", "m/s")

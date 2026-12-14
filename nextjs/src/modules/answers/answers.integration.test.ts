@@ -31,7 +31,7 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
   let keys: Record<string, string>;
   let statementOf: (problem: string) => string;
   const dbName = `pol_test_${randomBytes(4).toString("hex")}`;
-  const correct = readFileSync(path.join(repo, "verifier/fixtures/escape-for-good/correct.chem.py"), "utf8");
+  const correct = readFileSync(path.join(repo, "verifier/fixtures/escape-for-good/correct.totum.py"), "utf8");
   const variant = (n: number) => `${correct}\n# variant ${n}\n`;
 
   function sign(user: string, text: string, namespace = "problems-of-life-submit"): string {
@@ -52,7 +52,7 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
       `time ${time}`,
       `nonce ${o.nonce ?? randomBytes(16).toString("hex")}`,
       `problem ${problem} ${o.statement ?? statementOf(problem)}`,
-      `file problem.chem.py ${o.size ?? Buffer.byteLength(fileText)} ${sha}`,
+      `file problem.totum.py ${o.size ?? Buffer.byteLength(fileText)} ${sha}`,
     ].join("\n") + "\n";
     return { manifest, signature: sign(user, manifest, o.namespace), file: fileText };
   }
@@ -73,7 +73,7 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
     // A small repo: the real pipeline test, and a copy of it as a real problem that can be solved.
     for (const [id, kind] of [["escape-for-good", "pipeline-test"], ["real-escape", "problem"]] as const) {
       mkdirSync(path.join(tmp, "problems", id), { recursive: true });
-      for (const f of ["problem.chem.py", "statement.txt"]) copyFileSync(path.join(repo, "problems/escape-for-good", f), path.join(tmp, "problems", id, f));
+      for (const f of ["problem.totum.py", "statement.txt"]) copyFileSync(path.join(repo, "problems/escape-for-good", f), path.join(tmp, "problems", id, f));
       const meta = JSON.parse(readFileSync(path.join(repo, "problems/escape-for-good/problem.json"), "utf8"));
       writeFileSync(path.join(tmp, "problems", id, "problem.json"), JSON.stringify({ ...meta, kind }));
     }

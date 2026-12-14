@@ -5,10 +5,10 @@
 # comes back.
 #
 # To answer: replace the `sorry` line with a proof, and change nothing else in this folder.
-# Check it with:  chemlean --no-sorry --proofs proofs.json problems/escape-for-good/problem.chem.py
+# Check it with:  totum --no-sorry --proofs proofs.json problems/escape-for-good/problem.totum.py
 # Hint: `lasts` in totum's docs/specs/every-case.md.
 
-from chemlean import *
+from totum import *
 
 pull = unknown("G M", "m^3 s^-2", above=0)
 far, speed = unknown("R", "m"), unknown("v", "m/s")
@@ -18,4 +18,9 @@ spare = unknown("c", "m^2 s^-2")
 
 @theorem
 def it_never_comes_back():
-    return True
+    with given(spare > slowest**2, far > 0):
+        return lasts(
+            [(far, speed), (speed, -pull / far**2)],
+            always=[speed > slowest, far > start / 2],
+            never_falls=[far >= start, speed**2 - 2 * pull / far >= spare],
+        )

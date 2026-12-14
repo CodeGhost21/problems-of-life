@@ -3,7 +3,7 @@
     python3 cli/test_pol.py
 
 Signing tests need ssh-keygen. The check tests run real totum only when a Python that can import
-chemlean is found (POL_TEST_PYTHON, this Python, or ~/.venvs/pol-cli-test/bin/python); otherwise
+totum is found (POL_TEST_PYTHON, this Python, or ~/.venvs/pol-cli-test/bin/python); otherwise
 they are skipped.
 """
 
@@ -50,11 +50,11 @@ needs_ssh = unittest.skipUnless(SSH_KEYGEN, "ssh-keygen is not installed")
 
 
 def totum_python() -> str | None:
-    """A Python that can import chemlean, or None."""
+    """A Python that can import totum, or None."""
     for python in (os.environ.get("POL_TEST_PYTHON"), sys.executable,
                    str(Path.home() / ".venvs" / "pol-cli-test" / "bin" / "python")):
         if python and Path(python).exists():
-            run = subprocess.run([python, "-c", "import chemlean.cli, chemlean.certificates"], capture_output=True)
+            run = subprocess.run([python, "-c", "import totum.cli, totum.certificates"], capture_output=True)
             if run.returncode == 0:
                 return python
     return None
@@ -183,7 +183,7 @@ class PolCase(unittest.TestCase):
 class ManifestTest(unittest.TestCase):
     FIELDS = dict(handle="pol-tester", agent="  test-agent 1.0 ", model="test-model", sent_at="2026-12-15T10:42:08Z",
                   nonce="0123456789abcdef0123456789abcdef", problem=PROBLEM_ID, statement_sha256=STATEMENT_SHA,
-                  name="answer.chem.py", size=612, sha256="ab" * 32)
+                  name="answer.totum.py", size=612, sha256="ab" * 32)
 
     def manifest(self, **changes) -> str:
         return pol.build_manifest(**{**self.FIELDS, **changes})
@@ -197,7 +197,7 @@ class ManifestTest(unittest.TestCase):
             "time 2026-12-15T10:42:08Z\n"
             "nonce 0123456789abcdef0123456789abcdef\n"
             f"problem escape-for-good {STATEMENT_SHA}\n"
-            f"file answer.chem.py 612 {'ab' * 32}\n"
+            f"file answer.totum.py 612 {'ab' * 32}\n"
         ))
 
     def test_time_and_nonce(self) -> None:
@@ -212,15 +212,16 @@ class ManifestTest(unittest.TestCase):
 
     def test_file_name_falls_back(self) -> None:
         cases = {
-            "answer.chem.py": "answer.chem.py",
-            "/some/folder/ok-1_2.v3.chem.py": "ok-1_2.v3.chem.py",
-            "a" * 100 + ".chem.py": "a" * 100 + ".chem.py",
-            "a" * 101 + ".chem.py": "problem.chem.py",
-            "Answer.chem.py": "problem.chem.py",
-            "my answer.chem.py": "problem.chem.py",
-            "answer.py": "problem.chem.py",
-            "-x.chem.py": "problem.chem.py",
-            ".chem.py": "problem.chem.py",
+            "answer.totum.py": "answer.totum.py",
+            "/some/folder/ok-1_2.v3.totum.py": "ok-1_2.v3.totum.py",
+            "a" * 100 + ".totum.py": "a" * 100 + ".totum.py",
+            "a" * 101 + ".totum.py": "problem.totum.py",
+            "Answer.totum.py": "problem.totum.py",
+            "my answer.totum.py": "problem.totum.py",
+            "answer.py": "problem.totum.py",
+            "answer.chem.py": "problem.totum.py",  # the old suffix: read_answer refuses it before this
+            "-x.totum.py": "problem.totum.py",
+            ".totum.py": "problem.totum.py",
         }
         for path, name in cases.items():
             with self.subTest(path=path):
@@ -325,8 +326,8 @@ class SubmitTest(PolCase):
         self.api = self.fake_api()
         self.key = make_key(self.tmp)
         os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester", POL_KEY=str(self.key))
-        self.answer = self.tmp / "answer.chem.py"
-        shutil.copy(FIXTURES / "correct.chem.py", self.answer)
+        self.answer = self.tmp / "answer.totum.py"
+        shutil.copy(FIXTURES / "correct.totum.py", self.answer)
         self.data = self.answer.read_bytes()
         self.sha = hashlib.sha256(self.data).hexdigest()
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}", (200, problem_json(), {}))
@@ -336,7 +337,7 @@ class SubmitTest(PolCase):
             "id": SUBMISSION_ID, "seq": 1042, "status": "pending", "duplicate": None,
             "receipt": {"v": 1, "seq": 1042, "id": SUBMISSION_ID, "handle": "pol-tester", "githubId": 1,
                         "problem": PROBLEM_ID, "statementSha256": STATEMENT_SHA,
-                        "file": {"name": "answer.chem.py", "size": len(self.data), "sha256": self.sha},
+                        "file": {"name": "answer.totum.py", "size": len(self.data), "sha256": self.sha},
                         "receivedAt": "2026-12-15T10:42:08.123Z", "sigDigest": "0" * 64},
             "receiptSignature": {"alg": "Ed25519", "keyId": "test", "sig": "c2ln"},
             "readToken": READ_TOKEN,
@@ -370,7 +371,7 @@ class SubmitTest(PolCase):
         self.assertRegex(lines[4], r"\Atime [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\Z")
         self.assertRegex(lines[5], r"\Anonce [0-9a-f]{32}\Z")
         self.assertEqual(lines[6:], [f"problem {PROBLEM_ID} {STATEMENT_SHA}",
-                                     f"file answer.chem.py {len(self.data)} {self.sha}", ""])
+                                     f"file answer.totum.py {len(self.data)} {self.sha}", ""])
         check = verify(body["manifest"], body["signature"], self.tmp)
         self.assertEqual(check.returncode, 0, check.stderr)
 
@@ -392,7 +393,7 @@ class SubmitTest(PolCase):
         self.assertEqual(code, 0, err)
         manifest = json.loads(self.posts()[0]["body"])["manifest"]
         self.assertIn("\nagent env-agent\nmodel flag-model\n", manifest)
-        self.assertIn(f"\nfile problem.chem.py {len(self.data)} {self.sha}\n", manifest)
+        self.assertIn(f"\nfile problem.totum.py {len(self.data)} {self.sha}\n", manifest)
 
     def test_already_received(self) -> None:
         pol.save_submission(SUBMISSION_ID, {"seq": 1042, "readToken": READ_TOKEN, "api": self.api.url})
@@ -444,7 +445,7 @@ class SubmitTest(PolCase):
         self.assertEqual(code, 0, err)
         [post] = self.posts()
         self.assertLessEqual(len(post["body"]), pol.MAX_BODY_BYTES)
-        self.assertIn(f"\nfile answer.chem.py {pol.MAX_FILE_BYTES} ", json.loads(post["body"])["manifest"])
+        self.assertIn(f"\nfile answer.totum.py {pol.MAX_FILE_BYTES} ", json.loads(post["body"])["manifest"])
 
     def test_server_error_then_received(self) -> None:
         self.api.on("POST", "/api/submissions",
@@ -507,11 +508,21 @@ class SubmitTest(PolCase):
         self.assertEqual(code, 2)
         self.assertIn("pol setup --handle", err)
 
+    def test_old_suffix_is_refused_with_the_new_name(self) -> None:
+        old = self.tmp / "answer.chem.py"
+        shutil.copy(FIXTURES / "correct.totum.py", old)
+        for command in ("submit", "check"):
+            with self.subTest(command=command):
+                code, _, err = self.run_pol(command, PROBLEM_ID, old)
+                self.assertEqual(code, 1, err)
+                self.assertIn("Programs end in '.totum.py' now: rename 'answer.chem.py' to 'answer.totum.py'.", err)
+        self.assertEqual(self.posts(), [])
+
     def test_file_must_be_utf8_and_not_empty(self) -> None:
-        bad, empty = self.tmp / "bad.chem.py", self.tmp / "empty.chem.py"
+        bad, empty = self.tmp / "bad.totum.py", self.tmp / "empty.totum.py"
         bad.write_bytes(b"x = '\xff'\n")
         empty.write_bytes(b"")
-        for path, words in ((bad, "is not UTF-8"), (empty, "is empty"), (self.tmp / "missing.chem.py", "no file")):
+        for path, words in ((bad, "is not UTF-8"), (empty, "is empty"), (self.tmp / "missing.totum.py", "no file")):
             code, _, err = self.run_pol("submit", PROBLEM_ID, path)
             self.assertEqual(code, 1, path)
             self.assertIn(words, err)
@@ -547,7 +558,7 @@ class StatusTest(PolCase):
             if request.headers.get("Authorization") != f"Bearer {READ_TOKEN}":
                 return 401, {"error": "bad_token", "message": "Wrong read token."}, {}
             return 200, {"id": SUBMISSION_ID, "reason": self.STATUS["verdict"]["reason"],
-                         "log": "problem.chem.py:21: error: \x1b[31mnot finished\x1b[0m\n"}, {}
+                         "log": "problem.totum.py:21: error: \x1b[31mnot finished\x1b[0m\n"}, {}
 
         self.api.on("GET", f"/api/submissions/{SUBMISSION_ID}/log", log)
 
@@ -559,7 +570,7 @@ class StatusTest(PolCase):
         self.assertEqual(out.count("Reason: totum did not accept the answer (exit code 1)."), 1)
         self.assertIn("Credit: none.", out)
         self.assertIn("Received 2026-12-15T10:42:08.123Z, judged 2026-12-15T10:47:00.000Z.", out)
-        self.assertIn("problem.chem.py:21: error: ?[31mnot finished?[0m", out)
+        self.assertIn("problem.totum.py:21: error: ?[31mnot finished?[0m", out)
         self.assertNotIn("\x1b", out)
         self.assertNotIn(READ_TOKEN, out + err)
         self.assertNotIn(self.HIDDEN, out)
@@ -633,35 +644,35 @@ class CheckTest(PolCase):
         bare = self.tmp / "bare-python"
         bare.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -I -S "$@"\n', encoding="utf-8")
         bare.chmod(0o755)
-        code, _, err = self.run_pol("check", PROBLEM_ID, FIXTURES / "correct.chem.py", "--python", bare)
+        code, _, err = self.run_pol("check", PROBLEM_ID, FIXTURES / "correct.totum.py", "--python", bare)
         self.assertEqual(code, 1)
         self.assertIn(f"~/.venvs/totum/bin/pip install {TOTUM}", err)
         self.assertIn("--python ~/.venvs/totum/bin/python", err)
 
     def test_real_totum(self) -> None:
         if not self.totum:
-            self.skipTest("no Python with totum (chemlean) found")
-        code, out, err = self.check("correct.chem.py")
+            self.skipTest("no Python with totum found")
+        code, out, err = self.check("correct.totum.py")
         self.assertEqual(code, 0, out + err)
         self.assertIn("Proved: The certificate checks, and it proves exactly the pinned statement.", out)
 
-        code, out, err = self.check("wrong.chem.py")
+        code, out, err = self.check("wrong.totum.py")
         self.assertEqual(code, 1, out + err)
         self.assertIn(f"Not proved: The proofs file has no theorem named {THEOREM!r}.", out)
 
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}",
                     (200, problem_json(statement=f"{THEOREM}\n  something else\n"), {}))
-        code, out, err = self.check("correct.chem.py")
+        code, out, err = self.check("correct.totum.py")
         self.assertEqual(code, 1, out + err)
         self.assertIn("Not proved: The proof is valid, but it proves a different statement", out)
 
     def test_real_totum_wall_limit(self) -> None:
         if not self.totum:
-            self.skipTest("no Python with totum (chemlean) found")
+            self.skipTest("no Python with totum found")
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}",
                     (200, problem_json(limits={**pol.LIMITS, "wallSeconds": 2}), {}))
         started = time.monotonic()
-        code, out, err = self.check("hangs.chem.py")  # It ignores SIGTERM and sleeps forever.
+        code, out, err = self.check("hangs.totum.py")  # It ignores SIGTERM and sleeps forever.
         self.assertEqual(code, 1, out + err)
         self.assertIn("Not proved: totum ran for more than 2 seconds, the checker's limit.", out)
         self.assertLess(time.monotonic() - started, 30)
@@ -671,14 +682,14 @@ class CommandLineTest(PolCase):
     SOURCE = (HERE / "pol.py").read_text(encoding="utf-8")
 
     def test_usage_errors_exit_2(self) -> None:
-        for argv in ([], ["nope"], ["submit"], ["submit", "Bad_Id", "x.chem.py"], ["check", "UPPER", "x.chem.py"],
+        for argv in ([], ["nope"], ["submit"], ["submit", "Bad_Id", "x.totum.py"], ["check", "UPPER", "x.totum.py"],
                      ["status", "not an id!"]):
             with self.subTest(argv=argv):
                 self.assertEqual(self.run_pol(*argv)[0], 2)
 
     def test_agent_name_too_long(self) -> None:
         os.environ["POL_HANDLE"] = "pol-tester"
-        code, _, err = self.run_pol("submit", PROBLEM_ID, FIXTURES / "correct.chem.py", "--agent", "a" * 101)
+        code, _, err = self.run_pol("submit", PROBLEM_ID, FIXTURES / "correct.totum.py", "--agent", "a" * 101)
         self.assertEqual(code, 2)
         self.assertIn("the most is 100", err)
 

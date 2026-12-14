@@ -52,7 +52,8 @@ CACHE = Path.home() / ".cache" / "pol-runner"  # under $HOME: Colima shares only
 DOCKER = shutil.which("docker") or "docker"
 NOBODY = "65534:65534"
 TOTUM_MOUNT = "/opt/totum"
-ANSWER_MOUNT = "/work/problem.chem.py"
+ANSWER_NAME = "problem.totum.py"  # totum refuses any other suffix, *.chem.py included
+ANSWER_MOUNT = f"/work/{ANSWER_NAME}"
 READY = ".pol-ready"  # written into a totum install once it is complete
 PIDS_LIMIT = 256
 WATCHDOG_GRACE = 15  # seconds past wallSeconds before the host runs `docker kill`
@@ -418,7 +419,7 @@ class Sandbox:
     image: str
     runtime: str | None
     totum: Path
-    code: str  # the `python -c` line that starts chemlean's command, e.g. from chemlean.cli import main
+    code: str  # the `python -c` line that starts totum's command, e.g. from totum.cli import main
 
 
 def totum_tarball(spec: object) -> str:
@@ -470,24 +471,25 @@ def ensure_totum(docker: Docker, image: str, spec: object) -> tuple[Path, bool]:
 
 
 def entry_point(totum: Path) -> tuple[str, str]:
-    """chemlean's console script as pip recorded it, e.g. ("chemlean.cli", "main")."""
-    found = sorted(totum.glob("chemlean-*.dist-info/entry_points.txt"))
+    """totum's console script as pip recorded it, e.g. ("totum.cli", "main"). A totum from before 3ae335d
+    (2026-12-14) is the package `chemlean`, with no such script, and is refused here."""
+    found = sorted(totum.glob("totum-*.dist-info/entry_points.txt"))
     if len(found) != 1:
-        raise SetupError("the totum install has no single chemlean entry_points.txt")
+        raise SetupError("the totum install has no single totum entry_points.txt")
     parser = configparser.ConfigParser(interpolation=None, delimiters=("=",))
     parser.optionxform = str  # type: ignore[assignment,method-assign]
     try:
         parser.read_string(found[0].read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, configparser.Error) as error:
-        raise SetupError(f"cannot read chemlean's entry points: {type(error).__name__}") from None
-    match = ENTRY_POINT.match(parser.get("console_scripts", "chemlean", fallback="").strip())
+        raise SetupError(f"cannot read totum's entry points: {type(error).__name__}") from None
+    match = ENTRY_POINT.match(parser.get("console_scripts", "totum", fallback="").strip())
     if not match:
-        raise SetupError("chemlean has no console script of the form module:function")
+        raise SetupError("totum has no console script of the form module:function")
     return match[1], match[2]
 
 
 def check_sandbox(docker: Docker, image: str, runtime: str | None, totum: Path, code: str) -> None:
-    """Run `chemlean --help` the way every answer will run, with no network, before any answer runs."""
+    """Run `totum --help` the way every answer will run, with no network, before any answer runs."""
     checked = docker.call(
         ["run", "--rm", "--name", f"pol-check-{secrets.token_hex(4)}", *docker.labels,
          *sandbox_flags(256, runtime, totum), image, "sh", "-c", CHECK_SCRIPT, "sh", "60", "120", code],
@@ -497,7 +499,7 @@ def check_sandbox(docker: Docker, image: str, runtime: str | None, totum: Path, 
         raise SetupError(checked.why("sandbox check", last=True))
     text = checked.out.decode("utf-8", "replace")
     if "--no-sorry" not in text or "--proofs" not in text:
-        raise SetupError("this chemlean has no --no-sorry or --proofs option")
+        raise SetupError("this totum has no --no-sorry or --proofs option")
 
 
 def prepare(docker: Docker, image: str, runtime: str | None, spec: object, work: Path) -> Sandbox:
@@ -544,7 +546,7 @@ class Item:
     attempt: int = 0
     forms: dict[str, Form] | None = None
     limits: Limits | None = None
-    folder: Path | None = None  # holds the checked problem.chem.py
+    folder: Path | None = None  # holds the checked problem.totum.py
     infra: Infra | None = None  # set when the answer cannot be run
     unreportable: str = ""  # set when there is no way to upload its meta.json
     started: bool = False  # its own container was started (or may have been): from then a failure counts
@@ -607,11 +609,11 @@ def fetch(entry: dict, work: Path, item: Item, docker: Docker) -> Path:
 
 
 def store_answer(work: Path, name: str, data: bytes, docker: Docker) -> Path:
-    """Write an answer 0644 as problem.chem.py in a new folder under work, and return the folder."""
+    """Write an answer 0644 as problem.totum.py in a new folder under work, and return the folder."""
     folder = work / f"{name}-{secrets.token_hex(4)}"
     docker.track(folder)
     folder.mkdir(mode=0o755)
-    fd = os.open(folder / "problem.chem.py", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    fd = os.open(folder / ANSWER_NAME, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     with os.fdopen(fd, "wb") as out:
         os.fchmod(out.fileno(), 0o644)
         out.write(data)
@@ -721,7 +723,7 @@ def run_sandboxed(docker: Docker, box: Sandbox, item: Item, extra: str | None = 
         made = docker.create(
             "container", name,
             ["run", "-d", "--name", name, *docker.labels, *sandbox_flags(limits.memory, box.runtime, box.totum),
-             "--mount", mount_spec("bind", item.folder / "problem.chem.py", ANSWER_MOUNT, readonly=True),
+             "--mount", mount_spec("bind", item.folder / ANSWER_NAME, ANSWER_MOUNT, readonly=True),
              "--mount", mount_spec("volume", volume, "/out"),
              box.image, "sh", "-c", RUN_SCRIPT, "sh", str(limits.cpu), str(limits.wall), box.code],
         )  # fmt: skip

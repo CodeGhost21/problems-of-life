@@ -14,9 +14,10 @@ Usage:
 Exit code 0 once verdicts.json is written, whatever the verdicts are. 2 when the inputs cannot be
 read or the certificate checker does not run at all. 3 when the totum installed here is not the one
 the answers ran with (the inputs name it): a newer or older checker could refuse a good proof. On 2
-and 3 nothing is judged and no verdicts file is written. It prints counts and one short line per
-answer, never a URL, a log or a proof: Actions logs are public.
-Needs only the standard library and `chemlean.certificates` from a totum installed from git.
+and 3 nothing is judged and no verdicts file is written. 3 also when the installed totum is older
+than the rename of its package (3ae335d, 2026-12-14): its package is `chemlean`, which this does not
+read. It prints counts and one short line per answer, never a URL, a log or a proof: Actions logs are
+public. Needs only the standard library and `totum.certificates` from a totum installed from git.
 """
 
 import argparse
@@ -36,7 +37,17 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from chemlean import certificates
+try:
+    from totum import certificates
+except ModuleNotFoundError as missing:
+    if missing.name != "totum":
+        raise
+    # judge.yml installs the totum a batch was claimed with. Before 3ae335d its package was `chemlean`,
+    # with another certificate format and checks: this judge does not read it, so it judges nothing.
+    print("The totum installed here has no package `totum`: it is not installed, or it is older than "
+          "3ae335d (2026-12-14), when the package was `chemlean`. This judge reads only `totum`. "
+          "Nothing was judged.", file=sys.stderr)
+    sys.exit(3)
 from judge import MAX_LOG_CHARS, MAX_PROOFS_BYTES, normal, render
 
 META_BYTES = 65_536
@@ -64,13 +75,14 @@ MAX_NAME_CHARS = 40
 # which, into, given, bounds] and ["kept", statement, which, at, names, given, each]. A link of
 # `joined`, {"statement": statement, ...}, names one too.
 NAMING_STEPS = {"use": 6, "kept": 7}
-# Every step of the totum versions this file was checked against (e39362c and 50ac9f0).
+# Every step of the totum versions this file was checked against (e39362c, 50ac9f0 and 3ae335d).
+# 3ae335d added `window`, which compares two integrals (atoms) and names no statement.
 # test_batch_judge.py fails if the installed totum has another: it might name a statement.
 KNOWN_STEPS = {
     "above", "absurd", "equal", "exists", "exp", "exp_add", "exp_bound", "exp_log", "exp_mono",
     "exp_zero", "factors", "floor", "given", "import", "increases", "integral", "kept", "least",
     "log_bound", "log_exp", "log_mono", "lower", "moving", "multiple", "nonzero", "square", "sum",
-    "use", "whole",
+    "use", "whole", "window",
 }
 
 RESULTS = ("proved", "not_proved", "infra_error")
@@ -133,7 +145,7 @@ def read_inputs(path: Path) -> tuple[list[dict], object]:
 def installed_totum() -> str | None:
     """The totum commit installed here, as pip recorded it when it installed from git. None if it did not."""
     try:
-        record = json.loads(importlib.metadata.distribution("chemlean").read_text("direct_url.json") or "{}")
+        record = json.loads(importlib.metadata.distribution("totum").read_text("direct_url.json") or "{}")
         commit = record.get("vcs_info", {}).get("commit_id")
     except (importlib.metadata.PackageNotFoundError, ValueError, AttributeError):
         return None

@@ -30,6 +30,18 @@ Kept up to date by whoever works here, agent or person. Newest first.
 - Known: when a page fails on the server, the error page renders in the browser and the saved
   theme is not applied until reload (the inline theme script only runs from server HTML).
 
+## 2026-12-14: an unknown problem id showed a blank page
+
+- `/problems/<unknown-id>` answered 200 with an empty `<main>`, in the production build as well as in
+  dev. `notFound()` was being called inside the `<Suspense>` boundary, so the shell had already gone
+  out and Next left the slot empty instead of filling it with the not-found page. It predates the
+  problems being stated, but with 166 of them listed it is easy to reach.
+- `dynamicParams = false` is the obvious fix and Next refuses it: not compatible with
+  `cacheComponents`. Its docs say to call `notFound()` in the page, which is what was already there.
+  So the page now renders `NotFoundView` itself when no problem matches the id. The status stays 200,
+  which a streamed response cannot take back; a URL matching no route at all still answers 404
+  through `app/global-not-found.tsx`.
+
 ## 2026-12-14: the gaps litmas names in its own map, and a page for every problem being stated
 
 - Better source than Wikipedia, and in our own domain: `docs/specs/world.md` in litmas lists all 175

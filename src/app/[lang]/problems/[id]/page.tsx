@@ -1,5 +1,4 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import {
   getProblem,
@@ -11,6 +10,7 @@ import {
   UpcomingDetail,
 } from "@/modules/problems";
 import { getDictionary, getLocale } from "@/shared/i18n/dictionaries";
+import { NotFoundView } from "@/shared/layout/NotFoundView";
 import { pageMetadata } from "@/shared/site";
 
 // Both kinds of problem live on this route: the ones that can be answered, and the ones still being
@@ -19,6 +19,7 @@ import { pageMetadata } from "@/shared/site";
 export function generateStaticParams(): { id: string }[] {
   return [...getProblems(), ...getUpcomingProblems()].map(({ id }) => ({ id }));
 }
+
 
 export async function generateMetadata(
   { params }: PageProps<"/[lang]/problems/[id]">,
@@ -49,6 +50,11 @@ async function Problem({ params }: { params: PageProps<"/[lang]/problems/[id]">[
   if (problem) return <ProblemDetail problem={problem} dict={dict} locale={locale} />;
 
   const stated = getUpcomingProblem(id);
-  if (!stated) notFound();
+  // Not notFound(). This component is inside the <Suspense> boundary, so by the time an id turns out
+  // to be unknown the shell has been sent, and Next leaves the slot empty instead of filling it with
+  // the not-found page. Rendering that page here puts it where the reader can see it. The status is
+  // still 200: a streamed response cannot take it back, which the Next docs say outright. A URL that
+  // matches no route at all is a different matter, and app/global-not-found.tsx answers 404 for it.
+  if (!stated) return <NotFoundView copy={dict.notFound} locale={locale} />;
   return <UpcomingDetail problem={stated} dict={dict} locale={locale} />;
 }

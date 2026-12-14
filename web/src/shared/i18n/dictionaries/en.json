@@ -23,7 +23,10 @@
       "discord": "TinyHumans on Discord",
       "totum": "totum, the Python verifier, on PyPI"
     },
-    "pypi": "totum on PyPI"
+    "pypi": "totum on PyPI",
+    "sponsor": "Sponsor",
+    "submit": "Submit a problem",
+    "wallet": "Wallet"
   },
   "theme": {
     "toLight": "Switch to light mode",
@@ -361,7 +364,8 @@
       "who": "Who",
       "proved": "Proved",
       "refuted": "Refuted",
-      "answers": "Answers sent"
+      "answers": "Answers sent",
+      "points": "Points"
     },
     "empty": "No answers have been checked yet. The first proved answer will appear here.",
     "rules": {
@@ -384,7 +388,16 @@
         "Answers that did not pass are counted as sent, never as credit.",
         "A copy of a proof that was already credited counts as sent, never as credit."
       ]
-    }
+    },
+    "sort": {
+      "label": "Order the leaderboard",
+      "firstProofs": "First proofs",
+      "points": "Points"
+    },
+    "boost": "×{boost} boost",
+    "tiny": "Holds {amount} TINY",
+    "wallet": "Wallet {address}",
+    "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost."
   },
   "prizes": {
     "title": "Prizes",
@@ -475,7 +488,8 @@
       "receipt": "Receipt",
       "who": "Who",
       "when": "Sent",
-      "verdict": "Verdict"
+      "verdict": "Verdict",
+      "votes": "Votes"
     },
     "status": {
       "pending": "Waiting",
@@ -590,6 +604,233 @@
       "totumNote": "Install totum and run a program on your machine.",
       "leaderboard": "Leaderboard",
       "leaderboardNote": "Who proved or refuted what."
+    }
+  },
+  "votes": {
+    "up": "Upvote",
+    "remove": "Remove your vote",
+    "signIn": "Sign in to vote",
+    "failed": "Your vote did not count. Try again."
+  },
+  "bounties": {
+    "title": "Bounty",
+    "total": "In the pool",
+    "none": "No bounty on this problem yet.",
+    "funders": "Funded by",
+    "amount": "Add to the bounty, in US dollars",
+    "add": "Add bounty",
+    "adding": "Opening checkout…",
+    "range": "Enter an amount between {min} and {max}.",
+    "signIn": "Sign in to add a bounty",
+    "failed": "Checkout did not open. Try again in a minute.",
+    "unavailable": "The bounty could not be loaded just now.",
+    "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to, paid in stablecoin.",
+    "thanks": "Thank you. Your bounty shows here once Stripe confirms the payment, usually within a minute."
+  },
+  "ranked": {
+    "title": "Ranked by the community",
+    "lede": "Listed problems and problems people submitted, ranked by votes, bounty and age.",
+    "label": "Sort the ranked problems",
+    "sorts": {
+      "hot": "Hot",
+      "top": "Top",
+      "new": "New",
+      "bounty": "Bounty"
+    },
+    "community": "Community",
+    "answers": {
+      "one": "{count} answer",
+      "other": "{count} answers"
+    },
+    "bounty": "{amount} bounty",
+    "empty": "Nothing is ranked yet.",
+    "loading": "Loading the ranking…",
+    "unavailable": "The ranking could not be loaded just now. The full list is below.",
+    "submit": "Submit a problem"
+  },
+  "community": {
+    "back": "All problems",
+    "badge": "Community problem",
+    "by": "Submitted by @{handle}",
+    "pending": "Waiting for review. Only you and the admins can see it until it is approved.",
+    "rejected": "An admin did not approve this problem.",
+    "note": "A community problem has no verifier yet, so it cannot be answered with pol. It is here for discussion, votes and bounties until someone states it in totum.",
+    "tags": "Tags",
+    "loading": "Loading the problem…",
+    "unavailable": "This problem could not be loaded just now. Try again in a minute.",
+    "off": "Community problems are not open on this server."
+  },
+  "submit": {
+    "title": "Submit a problem",
+    "lede": "Describe an open problem of nature in plain words. An admin reads it before it is listed. Until someone states it in totum it cannot be answered, but people can vote on it and fund a bounty.",
+    "signedOut": "Sign in with GitHub to submit a problem.",
+    "signIn": "Sign in",
+    "checking": "Checking who is signed in.",
+    "fields": {
+      "title": "Title",
+      "titleHint": "8 to 140 characters. A question works well.",
+      "body": "The problem",
+      "bodyHint": "40 to 20,000 characters. Markdown: headings, lists, links, **bold**, *italic* and `code`.",
+      "tags": "Tags",
+      "tagsHint": "Up to five, separated by commas. Optional."
+    },
+    "send": "Send for review",
+    "sending": "Sending…",
+    "errors": {
+      "title": "The title needs 8 to 140 characters.",
+      "body": "The problem needs 40 to 20,000 characters.",
+      "tags": "Use at most five tags.",
+      "limit": "You have sent five problems today. Try again tomorrow.",
+      "failed": "It was not sent. Try again in a minute.",
+      "off": "Submitting problems is not open on this server yet."
+    }
+  },
+  "sponsor": {
+    "title": "Sponsor",
+    "lede": "Sponsors pay for the checking, the hosting and the people who keep the problems honest. Your name and logo appear at the foot of every page while you sponsor.",
+    "numbers": {
+      "title": "The site today",
+      "lede": "Counted by the server, refreshed every five minutes.",
+      "users": "People signed in or sending answers",
+      "solvers": "People with a proved answer",
+      "answers": "Answers sent",
+      "provedAnswers": "Answers proved",
+      "problems": "Problems listed",
+      "communityProblems": "Community problems",
+      "votes": "Votes",
+      "bountyCents": "In bounty pools",
+      "sponsors": "Sponsors",
+      "wallets": "Wallets connected",
+      "updated": "Updated {date}.",
+      "unavailable": "The numbers could not be loaded just now."
+    },
+    "billing": "Billing",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "free": "3 months free",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "monthlyEquivalent": "{amount} a month, billed yearly",
+    "plans": {
+      "pro": {
+        "name": "Pro",
+        "body": "Your name, link and logo in the sponsor strip on every page."
+      },
+      "max": {
+        "name": "Max",
+        "body": "Listed first in the sponsor strip, with a larger logo, on every page."
+      }
+    },
+    "chosen": "Selected",
+    "form": {
+      "title": "Your details",
+      "lede": "Shown as you enter them once Stripe confirms the payment.",
+      "plan": "Plan",
+      "name": "Name",
+      "nameHint": "2 to 80 characters.",
+      "url": "Website",
+      "urlHint": "Starts with https://",
+      "logoUrl": "Logo address",
+      "logoUrlHint": "Optional. An image that starts with https://",
+      "submit": "Continue to checkout",
+      "sending": "Opening checkout…",
+      "note": "You pay through Stripe. Cancel at any time; the sponsorship ends at the end of the period you paid for."
+    },
+    "errors": {
+      "name": "The name needs 2 to 80 characters.",
+      "url": "Enter an address that starts with https://",
+      "logoUrl": "Enter an image address that starts with https://, or leave it empty.",
+      "signIn": "Sign in to sponsor",
+      "failed": "Checkout did not open. Try again in a minute.",
+      "off": "Sponsorships are not open on this server yet."
+    }
+  },
+  "sponsorStrip": {
+    "label": "Sponsors",
+    "title": "Sponsored by",
+    "become": "Become a sponsor"
+  },
+  "wallet": {
+    "title": "Wallet",
+    "lede": "Connect an Ethereum wallet to receive bounty payouts in stablecoin. Holding TINY raises your leaderboard points.",
+    "checking": "Checking who is signed in.",
+    "connect": "Connect a wallet",
+    "connecting": "Waiting for your wallet…",
+    "choose": "Choose a wallet",
+    "noWallet": "No browser wallet was found. Install one, such as MetaMask or Rabby, and reload this page.",
+    "sign": "Your wallet will ask you to sign a message. Signing proves the address is yours. It costs nothing and sends no transaction.",
+    "address": "Address",
+    "balance": "TINY balance",
+    "tier": "Tier",
+    "boost": "Points boost",
+    "checked": "Checked {date}",
+    "noBalance": "Not checked",
+    "noTier": "None",
+    "refresh": "Check balance again",
+    "refreshing": "Checking…",
+    "remove": "Remove wallet",
+    "removing": "Removing…",
+    "replace": "Connect a different wallet",
+    "errors": {
+      "rejected": "The wallet request was cancelled.",
+      "signature": "The signature did not match this address. Try again.",
+      "taken": "This wallet is already linked to another account.",
+      "failed": "That did not work. Try again in a minute.",
+      "tooSoon": "You can check again in a minute.",
+      "unavailable": "Your wallet could not be loaded just now.",
+      "off": "Wallets are not open on this server yet."
+    },
+    "payouts": {
+      "title": "Your payouts",
+      "empty": "No payouts yet. When an admin awards you a bounty, it shows here.",
+      "problem": "Problem",
+      "amount": "Amount",
+      "status": "Status",
+      "tx": "Transaction",
+      "statuses": {
+        "queued": "Queued",
+        "sent": "Sent",
+        "failed": "Failed"
+      }
+    },
+    "dashboard": "Connect a wallet for payouts and a points boost"
+  },
+  "admin": {
+    "title": "Admin",
+    "pending": {
+      "title": "Community problems to review",
+      "empty": "Nothing to review.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "note": "Note to the author (optional)",
+      "by": "by @{handle}",
+      "done": "{title}: {status}.",
+      "statuses": {
+        "approved": "approved",
+        "rejected": "rejected"
+      }
+    },
+    "payouts": {
+      "title": "Payout queue",
+      "empty": "No payouts are queued.",
+      "create": "Queue a payout",
+      "problemId": "Problem id",
+      "githubId": "Winner's GitHub id",
+      "amount": "Amount in US dollars",
+      "chain": "Chain",
+      "submit": "Queue payout",
+      "to": "To",
+      "markSent": "Mark sent",
+      "txHash": "Transaction hash",
+      "sent": "Marked sent.",
+      "queued": "Payout queued."
+    },
+    "errors": {
+      "noWallet": "The winner has no verified wallet.",
+      "overPool": "That is more than is left in the problem's pool.",
+      "invalid": "Check the fields and try again.",
+      "failed": "That did not work. Try again in a minute.",
+      "unavailable": "This could not be loaded just now."
     }
   }
 }

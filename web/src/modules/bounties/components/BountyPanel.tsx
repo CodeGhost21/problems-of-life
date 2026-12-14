@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/shared/design-system";
-import { checkoutTarget, dollarsToCents, formatCents, useApiData } from "@/shared/api";
+import { httpsUrl, dollarsToCents, formatCents, useApiData } from "@/shared/api";
 import { fetchBounty, startBountyCheckout } from "../lib/bounties-api";
 import { maxBountyCents, minBountyCents, type BountyCopy } from "../types";
 
@@ -46,7 +46,7 @@ export function BountyPanel({ problemId, locale, copy, loginHref, redirect = goT
     setSending(true);
     setNote({ kind: "none" });
     const result = await startBountyCheckout(problemId, cents);
-    const target = result.ok ? checkoutTarget(result.data.url) : null;
+    const target = result.ok ? httpsUrl(result.data.url) : null;
     if (target) {
       redirect(target);
       return;

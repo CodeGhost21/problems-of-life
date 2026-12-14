@@ -36,7 +36,8 @@ ANSWERS = {
 }
 
 
-def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, proofs: str | None = None) -> dict:
+def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, proofs: str | None = None,
+         kind: str | None = "keep", solved: bool = False) -> dict:
     """Run one case end to end and return the verdict."""
     case = tmp / "case"
     shutil.rmtree(case, ignore_errors=True)
@@ -44,6 +45,15 @@ def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, pr
     shutil.copytree(REPO / "problems", problems)
     if pinned is not None:
         (problems / PROBLEM / "statement.txt").write_text(pinned)
+    if kind != "keep":  # the default branch's problem.json, with another kind (None: no kind at all)
+        meta_file = problems / PROBLEM / "problem.json"
+        meta = json.loads(meta_file.read_text())
+        meta.pop("kind", None)
+        if kind is not None:
+            meta["kind"] = kind
+        meta_file.write_text(json.dumps(meta))
+    if solved:  # the default branch already holds a merged answer
+        (problems / PROBLEM / "problem.chem.py").write_text(ANSWERS["proof"])
     # The untrusted job.
     out = case / "answer" / PROBLEM
     out.mkdir(parents=True)
@@ -80,7 +90,20 @@ def main() -> None:
     answer_file = f"problems/{PROBLEM}/problem.chem.py"
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        expect("a real proof", play("proof", tmp, [answer_file]), "proved", "exactly the pinned statement")
+        test_proof = play("proof", tmp, [answer_file])
+        expect("a real proof", test_proof, "proved", "exactly the pinned statement")
+        assert test_proof["merge"] is False and "not merged" in test_proof["comment"], "a pipeline test was set to merge"
+        print("ok  a pipeline test is proved but not merged")
+        real = play("proof", tmp, [answer_file], kind=None)
+        assert real["verdict"] == "proved" and real["merge"] is True, f"a real problem's proof was not set to merge: {real}"
+        assert "merged automatically" in real["comment"]
+        print("ok  a proof of a real problem is set to merge")
+        failed = play("returns_true", tmp, [answer_file], kind=None)
+        assert failed["merge"] is False, "a failed answer was set to merge"
+        print("ok  a failed answer is never set to merge")
+        expect("already solved", play("proof", tmp, [answer_file], kind=None, solved=True), "failed", "already solved")
+        expect("two answers in one pull request",
+               play("proof", tmp, [answer_file, "problems/other-problem/problem.chem.py"]), "failed", "exactly one file")
         expect("return True", play("returns_true", tmp, [answer_file]), "failed", "no theorem named")
         expect("sorry left in", play("still_open", tmp, [answer_file]), "failed", "exit code 1")
         expect("a false claim", play("false_claim", tmp, [answer_file]), "failed", "exit code 1")

@@ -203,7 +203,7 @@
       },
       {
         "title": "Read the verdict",
-        "body": "The Action posts a comment and sets the status litmas / answer: proved, or not proved yet with the reason. A person merges a proved answer."
+        "body": "The Action posts a comment and sets the status litmas / answer: proved, or not proved yet with the reason. A proved answer is merged automatically, and the first one merged solves the problem."
       }
     ],
     "rules": {
@@ -212,7 +212,8 @@
         "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
         "A proof of a different statement, even a true one.",
         "A change to any other file, including statement.txt.",
-        "Leaving any sorry(...) in place."
+        "Leaving any sorry(...) in place.",
+        "An answer to a problem that is already solved. The first proved answer merged wins."
       ]
     },
     "problemsTitle": "Problems you can answer now",

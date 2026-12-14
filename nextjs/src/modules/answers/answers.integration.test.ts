@@ -19,7 +19,7 @@ const MONGO = process.env.TEST_MONGODB_URI;
 const S3 = process.env.TEST_S3_ENDPOINT;
 const run = Boolean(MONGO && S3);
 
-const repo = path.resolve(import.meta.dirname, "../../..");
+const repo = path.resolve(import.meta.dirname, "../../../..");
 const dev: WorkflowIdentity = { runId: "dev", runAttempt: 1, workflowRef: "verify.yml", jobWorkflowRef: "judge.yml", eventName: "dev", dev: true };
 
 type Server = typeof import("./server");
@@ -77,6 +77,8 @@ describe.skipIf(!run)("answers backend (MongoDB + S3)", () => {
       const meta = JSON.parse(readFileSync(path.join(repo, "problems/escape-for-good/problem.json"), "utf8"));
       writeFileSync(path.join(tmp, "problems", id, "problem.json"), JSON.stringify({ ...meta, kind }));
     }
+    mkdirSync(path.join(tmp, "data/clean"), { recursive: true });
+    copyFileSync(path.join(repo, "data/clean/answer-intake.json"), path.join(tmp, "data/clean/answer-intake.json"));
     mkdirSync(path.join(tmp, "verifier"));
     copyFileSync(path.join(repo, "verifier/litmas.txt"), path.join(tmp, "verifier/litmas.txt"));
 

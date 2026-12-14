@@ -2,6 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { repoRoot } from "@/shared/repo-root";
 import type { Limits, ProblemKind } from "@/shared/server/db/collections";
 import { log } from "@/shared/server/log";
 
@@ -24,8 +25,6 @@ export interface CatalogProblem {
 export const DEFAULT_LIMITS: Limits = { cpuSeconds: 300, wallSeconds: 900, memoryMb: 2048, proofsBytes: 5_000_000, logBytes: 1_000_000 };
 const MAX = { cpuSeconds: 1500, memoryMb: 4096 };
 
-// POL_REPO_ROOT lets tests point at a temporary tree; the server always runs from the repo root.
-const repoRoot = () => process.env.POL_REPO_ROOT ?? process.cwd();
 const root = () => path.join(repoRoot(), "problems");
 const ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
 

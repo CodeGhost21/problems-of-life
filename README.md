@@ -13,11 +13,18 @@ as a one-day experiment ([team#77](https://github.com/tinyhumansai/team/issues/7
 ## Run it
 
 ```sh
+cd nextjs
 npm install
 npm run dev        # http://localhost:3000, redirects to your language
 npm run check      # language negotiation and plural tests
 npm run build      # must pass before you push
 ```
+
+## Layout
+
+- `nextjs/` is the site, front and back (pages, the answers API, tests, Dockerfile). Run `npm` there.
+- `problems/`, `data/`, `verifier/`, `cli/`, `deploy/` and `.github/` are shared with the checkers and stay at the root.
+- `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
 
 ## What is in place
 
@@ -26,15 +33,15 @@ npm run build      # must pass before you push
   dictionary file and one line (`skills/add-a-language/`).
 - **Designs:** match my device, Paper, Ink, High contrast. Each has its own colours **and its own
   fonts**. Saved in a cookie and applied before first paint, so every page stays static.
-- **Design system:** tokens in `src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
+- **Design system:** tokens in `nextjs/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
   status badge, command) in `components/`; a live reference at `/en/design-system`.
-- **Modules:** features live in `src/modules/<name>/`: `landing` (the home page) and `problems`.
+- **Modules:** features live in `nextjs/src/modules/<name>/`: `landing` (the home page) and `problems`.
 
 ## Deploying
 
 The site runs at `problemsoflife.xyz` on its own server. `npm run build` makes a Next.js server, run in
-Docker (`Dockerfile`, `compose.yaml`) behind nginx and Cloudflare. On every push to `main`,
+Docker (`nextjs/Dockerfile`, built from the repo root; `compose.yaml`) behind nginx and Cloudflare. On every push to `main`,
 `.github/workflows/deploy-server.yml` sends it to the server. Setup and the nginx file are in `deploy/`.
 
 ## Sending an answer with pol (no pull request)
@@ -48,11 +55,12 @@ sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishe
 Run the backend locally:
 
 ```sh
+cd nextjs
 docker compose -f compose.dev.yaml up -d   # MongoDB (replica set) and an S3 stand-in
 cp .env.example .env.development.local     # then set DEV_WORKER_TOKEN and DEV_KEYS_FILE
 npm run dev                                # the site and /api
 npm run test:integration                   # the API against those services
-scripts/dev/check-batch.sh                 # plays verify.yml and judge.yml for one batch
+../scripts/dev/check-batch.sh              # plays verify.yml and judge.yml for one batch
 ```
 
 ## How an answer is checked (pull requests)
@@ -78,7 +86,7 @@ twice at most, then sets the status to "error" for a maintainer. A pull request 
 
 `judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
 default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy, the
-unit and integration tests (MongoDB and an S3 stand-in from `compose.dev.yaml`), the build, both judges'
+unit and integration tests (MongoDB and an S3 stand-in from `nextjs/compose.dev.yaml`), the build, both judges'
 tests, pol's tests and the sandbox runner's. Run the judges' tests locally with litmas installed:
 `python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
 

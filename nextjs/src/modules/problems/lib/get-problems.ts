@@ -1,10 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import upcoming from "@data/clean/upcoming-problems.json";
+import { repoRoot } from "@/shared/repo-root";
 import type { Kind, Problem, Topic, UpcomingProblem } from "../types";
 
 // Synchronous reads of repo files: Next prerenders them into static pages (no request data).
-const root = path.join(process.cwd(), "problems");
+const root = path.join(repoRoot(), "problems");
+const upcoming = JSON.parse(readFileSync(path.join(repoRoot(), "data/clean/upcoming-problems.json"), "utf8")) as { problems: UpcomingProblem[] };
 const read = (id: string, file: string) => readFileSync(path.join(root, id, file), "utf8");
 
 function readProblem(id: string): Problem {
@@ -40,12 +41,12 @@ export function getProblem(id: string): Problem | undefined {
 }
 
 export function getUpcomingProblems(): UpcomingProblem[] {
-  return upcoming.problems as UpcomingProblem[];
+  return upcoming.problems;
 }
 
 /** The litmas install line, read from the workflow so the guide and the Action never disagree. */
 export function getLitmasInstall(): string {
-  const workflow = readFileSync(path.join(process.cwd(), ".github/workflows/check-answer.yml"), "utf8");
+  const workflow = readFileSync(path.join(repoRoot(), ".github/workflows/check-answer.yml"), "utf8");
   const spec = workflow.match(/^\s*LITMAS:\s*(\S+)\s*$/m)?.[1];
   if (!spec) throw new Error("LITMAS not found in .github/workflows/check-answer.yml");
   return `pip install "${spec}"`;

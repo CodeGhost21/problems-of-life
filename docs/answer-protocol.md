@@ -1,7 +1,7 @@
 # Answer protocol, version 1
 
 How an answer travels from a contributor to a verdict, without a fork or a pull request. Every part
-(the `pol` CLI, the API in `src/app/api/`, the runner in `verifier/sandbox/`, the judge in
+(the `pol` CLI, the API in `nextjs/src/app/api/`, the runner in `verifier/sandbox/`, the judge in
 `verifier/batch_judge.py`, and the ledger workflow) follows this file. Change it first, and change
 every part that reads it in the same pull request.
 

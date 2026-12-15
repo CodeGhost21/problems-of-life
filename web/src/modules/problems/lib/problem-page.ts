@@ -21,7 +21,6 @@ import { detailFromGraph, problemFromSummary, summaryFromGraph, type CatalogDeta
 
 export interface ProblemPageData {
   detail: CatalogDetail;
-  totumVersion: string;
   /** Every listed problem's title, state and pieces: the parent and the pieces are named with them. */
   others: Problem[];
 }
@@ -48,7 +47,6 @@ export function useProblemPage(id: string | null): [Loaded<ProblemPageData>, () 
       kind: "ready",
       data: {
         detail: detailFromGraph(item.data),
-        totumVersion: data.catalogSite?.totumVersion ?? "",
         others: (data.catalog?.items ?? []).filter((s) => s.kind !== "stated").map((s) => problemFromSummary(summaryFromGraph(s))),
       },
     };

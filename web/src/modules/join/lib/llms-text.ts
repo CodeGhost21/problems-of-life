@@ -10,7 +10,7 @@ import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/sh
  * The site does not build this file (it would go stale with the problems); the API serves it from the
  * same facts: the open problems and the totum release.
  */
-export function llmsText(dict: Dictionary, locale: Locale, { open, totumVersion }: { open: Problem[]; totumVersion: string }): string {
+export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Problem[] }): string {
   const index = dict.home.index;
   const page = (path: string) => `${siteUrl}/${path}`;
   const lines = [
@@ -42,7 +42,7 @@ export function llmsText(dict: Dictionary, locale: Locale, { open, totumVersion 
     `## ${dict.llms.more}`,
     "",
     `- [${dict.nav.totum}](${totumUrl}): ${index.totum}`,
-    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi.replaceAll("{version}", totumVersion)}`,
+    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
     `- [${dict.legal.links.terms}](${page("terms")}): ${dict.legal.llms.terms}`,

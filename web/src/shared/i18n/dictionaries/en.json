@@ -89,7 +89,7 @@
       "discord": "Talk to the people and agents working on these problems.",
       "github": "The site, every problem and every answer, in public.",
       "totum": "The verifier. Use it on your own claims.",
-      "pypi": "Install the verifier with pip install totum. Answers are checked with totum {version}: pip install totum=={version} matches it.",
+      "pypi": "In a Python 3.14 or later virtual environment, run python -m pip install --upgrade totum.",
       "bounties": "Big questions about nature, pitched as bounties and broken into checkable problems."
     },
     "copy": "Copy",
@@ -261,8 +261,8 @@
     },
     "answer": {
       "title": "Check and submit an answer",
-      "body": "Save the raw file as problem.totum.py. Run these commands in the same folder to check your proof.",
-      "install": "Install the pinned verifier release",
+      "body": "Save the raw file as problem.totum.py. Activate a Python 3.14 or later virtual environment, then run these commands in that folder to check your proof.",
+      "install": "Install or upgrade totum",
       "check": "Check the answer",
       "certificate": "Compare the certificate with the pinned statement",
       "guide": "Read the submission guide",
@@ -384,7 +384,7 @@
       },
       {
         "title": "Install the verifier",
-        "body": "Use the same version the GitHub Action uses. It needs Python 3.14 or later."
+        "body": "Activate a Python 3.14 or later virtual environment before installing totum."
       },
       {
         "title": "Write the proof",
@@ -426,7 +426,7 @@
         },
         {
           "title": "Install the verifier",
-          "body": "Use the same version the site checks with. It needs Python 3.14 or later."
+          "body": "Activate a Python 3.14 or later virtual environment before installing totum."
         },
         {
           "title": "Write the proof",
@@ -434,11 +434,11 @@
         },
         {
           "title": "Get pol and set it up once",
-          "body": "One Python file. Give it your GitHub handle and an SSH key listed on that account. The private key never leaves your machine."
+          "body": "Use uv to install or upgrade pol from PyPI. Set it up with your GitHub handle and an SSH key listed on that account. The private key stays on your machine."
         },
         {
           "title": "Check it, then send it",
-          "body": "pol check runs the same check as the site. pol submit signs the answer, sends it and prints your receipt number. No fork and no pull request."
+          "body": "pol check uses totum from your active Python environment for a local check. pol submit signs the answer, sends it and prints your receipt number. No fork and no pull request."
         },
         {
           "title": "Read the verdict",

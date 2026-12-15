@@ -22,13 +22,13 @@ export function useCatalog(): [Loaded<CatalogData>, () => void] {
   return [useMemo(() => mapLoaded(state, (c) => splitCatalog((c.items ?? []).map(summaryFromGraph))), [state]), query.reload];
 }
 
-/** Every problem, with the totum release and how answers arrive, which come in the same request. */
-export function useCatalogWithIntake(): [Loaded<{ catalog: CatalogData; totumVersion: string; intake: AnswerIntake }>, () => void] {
+/** Every problem, with how answers arrive, in the same request. */
+export function useCatalogWithIntake(): [Loaded<{ catalog: CatalogData; intake: AnswerIntake }>, () => void] {
   const [catalog, reload] = useCatalog();
   const { state } = useQuery(CatalogListDocument, {}, { ttl: CATALOG_TTL });
   const site = state.kind === "ready" ? state.data.catalogSite : null;
   const out = useMemo(
-    () => mapLoaded(catalog, (data) => ({ catalog: data, totumVersion: site?.totumVersion ?? "", intake: (site?.intake ?? "pull-requests") as AnswerIntake })),
+    () => mapLoaded(catalog, (data) => ({ catalog: data, intake: (site?.intake ?? "pull-requests") as AnswerIntake })),
     [catalog, site],
   );
   return [out, reload];

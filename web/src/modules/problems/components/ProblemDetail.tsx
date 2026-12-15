@@ -19,7 +19,6 @@ interface ProblemDetailProps {
   problem: Problem;
   /** Catalog summaries name the parent and pieces. */
   others: Problem[];
-  totumVersion: string;
   dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes" | "proofs" | "codeViewer">;
   locale: Locale;
   loginHref: string;
@@ -39,7 +38,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 const textLink = "underline decoration-line underline-offset-4 hover:decoration-current";
 
-export function ProblemDetail({ problem, others, totumVersion, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
+export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
   const { hash, pathname, search } = useLocation();
   useEffect(() => {
     // The catalog can load after the router first tries to reach the section.
@@ -47,7 +46,7 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
   }, [hash]);
 
   const copy = dict.problem;
-  const commands = answerCommands("problem.totum.py", totumVersion);
+  const commands = answerCommands("problem.totum.py");
   const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const proofs = useProofs(problem.id);

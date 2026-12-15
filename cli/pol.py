@@ -1127,8 +1127,7 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
             f"  {venv}/bin/pip install {shlex.quote(spec)}",
             "Then check again with:",
             f"  pol check {problem_id} {shlex.quote(file)} --python {venv}/bin/python",
-            "The checker's commit is always a PyPI release, and the join page names it:",
-            "pip install totum==<that version> gets the same code.",
+            "The install command above gets the same verifier as the judge.",
         ]
     else:
         lines.append("The server did not say which totum to install. See https://github.com/tinyhumansai/totum.")

@@ -13,19 +13,18 @@ export function guideCopy(copy: Dictionary["join"], intake: AnswerIntake) {
 }
 
 /** Commands shown under a step, by step number (1-based). `<id>` stands for the problem's folder. */
-export function stepCommands(intake: AnswerIntake, totumVersion: string): Record<number, string[]> {
-  const commands = answerCommands("problems/<id>/problem.totum.py", totumVersion);
+export function stepCommands(intake: AnswerIntake): Record<number, string[]> {
+  const commands = answerCommands("problems/<id>/problem.totum.py");
   if (intake === "pol") {
     const pol = polCommands();
-    return { 2: [commands.install], 4: [pol.download, pol.setup], 5: [pol.check, pol.submit], 6: [pol.status] };
+    return { 2: [commands.install], 4: [pol.install, pol.setup], 5: [pol.check, pol.submit], 6: [pol.status] };
   }
   return { 2: [commands.install], 4: [commands.check, commands.certificate] };
 }
 
-/** What join.txt needs beside the words: how answers arrive, the totum release, and the open problems. */
+/** What join.txt needs beside the words: how answers arrive and the open problems. */
 export interface JoinFacts {
   intake: AnswerIntake;
-  totumVersion: string;
   open: Problem[];
 }
 
@@ -34,10 +33,10 @@ export interface JoinFacts {
  * The site does not build this file (it would go stale with the problems); the API serves it from the
  * same facts.
  */
-export function joinText(dict: Dictionary, locale: string, { intake, totumVersion, open }: JoinFacts): string {
+export function joinText(dict: Dictionary, locale: string, { intake, open }: JoinFacts): string {
   const copy = dict.join;
   const guide = guideCopy(copy, intake);
-  const commands = stepCommands(intake, totumVersion);
+  const commands = stepCommands(intake);
   const lines = [`${dict.meta.title}: ${copy.title}`, "", guide.lede, "", `${copy.problemsTitle}:`];
   for (const p of open) {
     const tag = p.kind === "pipeline-test" ? ` (${dict.problems.kind["pipeline-test"]})` : "";

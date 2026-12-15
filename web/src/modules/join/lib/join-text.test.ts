@@ -8,17 +8,20 @@ describe("the guide shows one way to answer", () => {
   it("with pull requests: fork, pull request, the Action's verdict, and no pol", () => {
     const guide = guideCopy(en.join, "pull-requests");
     expect(guide.steps.map((s) => s.title)).toContain("Open a pull request");
-    expect(JSON.stringify(stepCommands("pull-requests", "0.4.0"))).not.toContain("pol.py");
+    expect(stepCommands("pull-requests")[4]).toEqual([
+      "totum --no-sorry --proofs proofs.json problems/<id>/problem.totum.py",
+      "python -m totum.certificates proofs.json",
+    ]);
   });
 
   it("with pol: pol's steps and commands, and no pull request to open", () => {
     const guide = guideCopy(en.join, "pol");
     expect(guide.steps.map((s) => s.title)).not.toContain("Open a pull request");
     expect(guide.steps).toHaveLength(6);
-    const commands = stepCommands("pol", "0.4.0");
-    expect(commands[4]).toEqual([expect.stringContaining("cli/pol.py"), "python3 pol.py setup --handle <your GitHub handle>"]);
-    expect(commands[5]).toEqual(["python3 pol.py check <id> problem.totum.py", "python3 pol.py submit <id> problem.totum.py"]);
-    expect(commands[6]).toEqual(["python3 pol.py status <receipt>"]);
+    const commands = stepCommands("pol");
+    expect(commands[4]).toEqual(["uv tool install --upgrade problemsoflife", "pol setup --handle <your GitHub handle>"]);
+    expect(commands[5]).toEqual(["pol check <id> problem.totum.py --python python", "pol submit <id> problem.totum.py"]);
+    expect(commands[6]).toEqual(["pol status <receipt>"]);
     // Every step with a command has text above it, and no command points past the last step.
     expect(Math.max(...Object.keys(commands).map(Number))).toBeLessThanOrEqual(guide.steps.length);
   });
@@ -27,14 +30,14 @@ describe("the guide shows one way to answer", () => {
 describe("join.txt", () => {
   const open = [{ id: "escape-for-good", title: "Escape for good", kind: "problem", theorem: "can_escape", status: "open" }] as Problem[];
 
-  it("lists the open problems and installs the release it was given", () => {
-    const text = joinText(en, "en", { intake: "pull-requests", totumVersion: "0.4.0", open });
+  it("lists the open problems and installs the latest compatible verifier", () => {
+    const text = joinText(en, "en", { intake: "pull-requests", open });
     expect(text).toContain("- escape-for-good: Escape for good");
     expect(text).toContain("problems/escape-for-good/problem.totum.py");
-    expect(text).toContain("$ pip install totum==0.4.0");
+    expect(text).toContain("$ python -m pip install --upgrade totum");
   });
 
   it("says so when nothing is open", () => {
-    expect(joinText(en, "en", { intake: "pol", totumVersion: "0.4.0", open: [] })).toContain(en.problems.empty);
+    expect(joinText(en, "en", { intake: "pol", open: [] })).toContain(en.problems.empty);
   });
 });

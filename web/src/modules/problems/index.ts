@@ -7,7 +7,7 @@ export { ProblemShortList } from "./components/ProblemShortList";
 export { StatusMark } from "./components/StatusMark";
 export { UpcomingDetail } from "./components/UpcomingDetail";
 export { ProblemDetail } from "./components/ProblemDetail";
-export { answerCommands, getTotumInstall } from "./lib/answer-commands";
+export { answerCommands } from "./lib/answer-commands";
 export {
   CATALOG_TTL,
   creditOf,

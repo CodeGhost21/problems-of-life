@@ -40,7 +40,7 @@ it("opens each tab at its own URL and shows only the selected panel", async () =
   })));
   const piece: Problem = { ...root, id: "piece", title: "First piece", parent: root.id, status: "proved" };
   const { container, unmount } = await render(
-    <ProblemDetail problem={root} others={[piece]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" bounty={<div>Funding form</div>} />,
+    <ProblemDetail problem={root} others={[piece]} dict={en} locale="en" loginHref="/login" bounty={<div>Funding form</div>} />,
   );
 
   const panelIds = () => [...container.querySelectorAll("article section")].map((section) => section.id);
@@ -80,7 +80,7 @@ it("opens a linked tab directly and preserves the bounty return marker", async (
     "GET /api/catalog/site": () => json(200, catalogSite),
     "GET /api/points/problems/parent": () => json(200, { budget: 100, reviewed: true }),
   })));
-  const detail = <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />;
+  const detail = <ProblemDetail problem={root} others={[]} dict={en} locale="en" loginHref="/login" />;
   const linked = await render(detail, "/problems/parent?tab=reduction");
   expect(linked.container.querySelector("#pieces")).not.toBeNull();
   expect(linked.container.querySelector("#files")).toBeNull();
@@ -98,7 +98,7 @@ it("shows an unpublished program message when S3 has no object", async () => {
     "GET /api/catalog/parent/problem.totum.py": () => json(404, { error: "program_not_found" }),
   })));
   const { container, unmount } = await render(
-    <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
+    <ProblemDetail problem={root} others={[]} dict={en} locale="en" loginHref="/login" />,
   );
   expect(container.querySelector("#files [role=alert]")?.textContent).toContain(en.problem.program.missing);
   expect(container.querySelector("#files > pre")).toBeNull();
@@ -114,7 +114,7 @@ it("shows a reduction's source in the code viewer: the plan starred, the parent'
   }));
   vi.stubGlobal("fetch", fetch);
   const { container, unmount } = await render(
-    <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
+    <ProblemDetail problem={root} others={[]} dict={en} locale="en" loginHref="/login" />,
     "/problems/parent?tab=reduction",
   );
   const items = [...container.querySelectorAll<HTMLElement>('#pieces [role="treeitem"]')];

@@ -8,7 +8,7 @@ const problem = (id: string, status: Problem["status"]) => ({ id, title: id, sta
 const problems = [problem("escape-for-good", "open"), problem("burn-methane", "proved")];
 
 describe("llms.txt", () => {
-  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open"), totumVersion: "0.4.0" });
+  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open") });
 
   it("follows llmstxt.org: a title, a quoted summary, then sections of links", () => {
     const lines = text.split("\n");
@@ -32,7 +32,7 @@ describe("llms.txt", () => {
     }
   });
 
-  it("names the totum release it was given", () => {
-    expect(text).toContain("0.4.0");
+  it("points to the latest verifier", () => {
+    expect(text).toContain("python -m pip install --upgrade totum");
   });
 });

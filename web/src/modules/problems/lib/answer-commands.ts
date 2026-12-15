@@ -1,12 +1,7 @@
-/** The totum install line: the PyPI release the judges run (`totumVersion` from GET /api/catalog/site). */
-export function getTotumInstall(totumVersion: string): string {
-  return `pip install totum==${totumVersion}`;
-}
-
-/** The commands that check an answer locally, the same ones the Action runs. */
-export function answerCommands(file: string, totumVersion: string) {
+/** The commands to install the latest verifier and check an answer locally. */
+export function answerCommands(file: string) {
   return {
-    install: getTotumInstall(totumVersion),
+    install: "python -m pip install --upgrade totum",
     check: `totum --no-sorry --proofs proofs.json ${file}`,
     certificate: "python -m totum.certificates proofs.json",
   };

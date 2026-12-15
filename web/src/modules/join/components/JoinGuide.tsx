@@ -18,17 +18,17 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
     <div className="pt-12">
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
       <Fetched state={state} reload={reload} copy={dict.problems.load} rows={4}>
-        {({ intake, totumVersion, catalog: { listed } }) => <Guide dict={dict} locale={locale} intake={intake} totumVersion={totumVersion} open={listed.filter((p) => p.status === "open")} />}
+        {({ intake, catalog: { listed } }) => <Guide dict={dict} locale={locale} intake={intake} open={listed.filter((p) => p.status === "open")} />}
       </Fetched>
     </div>
   );
 }
 
-function Guide({ dict, locale, intake, totumVersion, open }: JoinGuideProps & { intake: AnswerIntake; totumVersion: string; open: Problem[] }) {
+function Guide({ dict, locale, intake, open }: JoinGuideProps & { intake: AnswerIntake; open: Problem[] }) {
   const copy = dict.join;
   // Pull requests or pol, as answer-intake.json says (the API sends it): the guide shows one way in.
   const guide = guideCopy(copy, intake);
-  const commands = stepCommands(intake, totumVersion);
+  const commands = stepCommands(intake);
   const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
   return (
     <div className="mt-4">

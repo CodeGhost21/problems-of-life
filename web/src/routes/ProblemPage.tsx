@@ -39,7 +39,7 @@ export default function ProblemPage() {
   const loginHref = loginPath(locale, pathname + search);
   return (
     <Fetched state={state} reload={reload} copy={dict.problems.load} rows={6} className="pt-8">
-        {({ detail: d, totumVersion, others }) => {
+        {({ detail: d, others }) => {
           if (d.kind === "stated") return <UpcomingDetail problem={upcomingFromDetail(d)} dict={dict} locale={locale} />;
           const problem = problemFromDetail(d);
           return (
@@ -49,7 +49,6 @@ export default function ProblemPage() {
                 key={problem.id}
                 problem={problem}
                 others={others}
-                totumVersion={totumVersion}
                 dict={dict}
                 locale={locale}
                 loginHref={loginHref}

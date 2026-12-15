@@ -4,5 +4,5 @@ export { AnswersLive } from "./components/AnswersLive";
 export { LeaderboardLive, leaderboardFromGraph, useLeaderboard, type LeaderboardSort, type LeaderboardState } from "./components/LeaderboardLive";
 export { ProofsSection, ProvedByBadge } from "./components/ProofsSection";
 export { useProofs, type Proofs, type ProvedBy } from "./lib/use-proofs";
-export { POL_URL, polCommands } from "./lib/pol-commands";
+export { polInstall, polCommands } from "./lib/pol-commands";
 export type { AnswerRow, AnswerStatus, LeaderboardRow, LeaderboardWindow, ProblemAnswers, ProblemProofs, ProblemView, ProofRow, SearchResponse, SubmissionStatusView, SubmitResponse } from "./types";

@@ -174,3 +174,9 @@ The web form, signed CLI and toolkit accept opt-in for automatic statement revie
 page shows statement quality and gives the author review feedback. Approved statements and published
 Totum formalizations receive separate leaderboard credit. The Formalizer badge counts credited
 publications.
+
+## 2026-12-15 — Latest releases in the web guides
+
+The site and agent guides install or upgrade totum and pol from PyPI. For local proof checks, pol
+uses totum from the active Python environment. Hosted judges use the verifier commit recorded with
+the check.

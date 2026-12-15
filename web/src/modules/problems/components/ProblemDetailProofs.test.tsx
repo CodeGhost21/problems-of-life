@@ -57,7 +57,7 @@ it("shows who proved it at the top and the first proof's code below the statemen
     [`GET /api/submissions/${row(9, "", false).id}/files/problem.totum.py`]: () => new Response("def mug():\n    return 'second proof'"),
   }));
   vi.stubGlobal("fetch", fetch);
-  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
+  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" loginHref="/login" />);
   await settle();
 
   const badge = container.querySelector("header [data-proved-by]");
@@ -87,7 +87,7 @@ it("shows a long proof in full, numbered, with download links for the file and t
     "GET /api/problems/mug/proofs": () => json(200, { problem: "mug", proofs: [row(5, "senamakel", true)] }),
     [`GET /api/submissions/${row(5, "", true).id}/files/problem.totum.py`]: () => new Response(long),
   })));
-  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
+  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" loginHref="/login" />);
   await settle();
   const pre = container.querySelector("#proof pre")!;
   expect(pre.textContent).toContain("x0 = 0");
@@ -118,7 +118,7 @@ it("shows a proof's files in a tree, the entry file starred and open, the others
     [`GET /api/submissions/${id}/files/lib%2Flemma.totum.py`]: () => new Response("lemma = 2"),
   }));
   vi.stubGlobal("fetch", fetch);
-  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
+  const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" loginHref="/login" />);
   await settle();
   const items = [...container.querySelectorAll<HTMLElement>('#proof [role="treeitem"]')];
   expect(items.map((t) => t.dataset.path)).toEqual(["lib", "lib/lemma.totum.py", "problem.totum.py"]);
@@ -135,7 +135,7 @@ it("shows a proof's files in a tree, the entry file starred and open, the others
 
 it("says quietly when nothing is proved yet, and nothing when the API is unreachable", async () => {
   vi.stubGlobal("fetch", fakeApi(withGraph({ ...base, "GET /api/problems/mug/proofs": () => json(200, { problem: "mug", proofs: [] }) })));
-  let r = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
+  let r = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" loginHref="/login" />);
   await settle();
   expect(r.container.querySelector("header [data-proved-by]")).toBeNull();
   expect(r.container.querySelector('[data-testid="not-proved"]')?.textContent).toBe(en.proofs.notYet);
@@ -143,7 +143,7 @@ it("says quietly when nothing is proved yet, and nothing when the API is unreach
 
   resetCatalogCache();
   vi.stubGlobal("fetch", fakeApi(base));
-  r = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
+  r = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" loginHref="/login" />);
   await settle();
   expect(r.container.querySelector("#proof")).toBeNull();
   expect(r.container.querySelector('[data-testid="not-proved"]')).toBeNull();

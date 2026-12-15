@@ -262,6 +262,11 @@ Besides the cases above, the judge refuses a certificate (`not_proved`) whose na
 whose distinct unknowns share a name, or that shows a statement concluding nothing: an answer writes its
 own proofs.json, so nothing in it may be able to imitate the pinned text.
 
+Verdicts may be sent in several requests, each for some of the batch's answers: the batch is done when
+none of its answers is `claimed` any more. An answer whose `meta.json` is uploaded can be judged and its
+verdict sent at once, without waiting for the rest of the batch (4.5). A runner that sends one request
+for the whole batch after the last answer, as `judge.yml` does, stays valid.
+
 The API applies a verdict only to an answer still `claimed` by that batch at that attempt; anything
 else is ignored, so sending twice is safe. `infra_error` sends the answer back to the queue. A check that
 ran counts as a try: the third runs alone, and after it the answer is `error`. A check that never started
@@ -293,6 +298,16 @@ with the same bodies (4.1 to 4.4, section 6). Only three things differ:
 - **Judge.** `judge-inputs` and `verdicts` take the same token and need no run: any holder of the token
   may judge any claimed `local` batch. A worker that never gets as far as sending verdicts is handled
   as in 4.4: the batch's deadline passes and its answers go back in the queue.
+
+- **Verdicts as answers finish.** A worker that runs a batch's answers side by side need not hold the
+  verdicts of the quick ones until the slowest ends. When an answer's `meta.json` is uploaded it may fetch
+  `judge-inputs` (which lists every answer of the batch still `claimed`), judge just the answers it has
+  finished (an answer's outputs exist once its `meta.json` does), and send those verdicts alone (4.4); at
+  the end it judges whatever is still claimed. The server needs no change for this: it has always applied
+  the verdicts it is given and closed the batch once none is left `claimed`. Judging an answer whose
+  `meta.json` is not uploaded yet would give it an `infra_error` and send it back to the queue, so a worker
+  that does this names the answers it judges. A worker may also keep several batches at once.
+  `BATCH_SIZE` (the server's, default 20) bounds how many answers share one batch.
 
 The split of trust is the one in the workflows. The run step (4.2) is untrusted and holds no secret:
 the worker starts it with the token removed from its environment, every answer runs in its own sandbox

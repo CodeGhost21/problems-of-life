@@ -39,6 +39,7 @@ export const router = createBrowserRouter([
           { path: "join", ...page(() => import("./routes/JoinPage")) },
           { path: "leaderboard", ...page(() => import("./routes/LeaderboardPage")) },
           { path: "u/:handle", ...page(() => import("./routes/ProfilePage")) },
+          { path: "queue", ...page(() => import("./routes/QueuePage")) },
           { path: "prizes", ...page(() => import("./routes/PrizesPage")) },
           { path: "research", ...page(() => import("./routes/ResearchPage")) },
           { path: "login", ...page(() => import("./routes/LoginPage")) },

@@ -1565,7 +1565,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     remember_proposal(problem_id, {"api": api, "title": args.title.strip(), "status": status, "sentAt": utc_now()})
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
-        say("Until review approves it, only you (signed in on the site) and the admins can see its page.")
+        say("It is public while it waits for review, and listed in the queue at /queue.")
     say(f"Page: {site_of(api)}/community/{problem_id}")
     return 0
 

@@ -585,8 +585,11 @@ problem's fields and the daily limit (50 a day per account, shared with the site
 `201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem, a
 maintainer's too. `200` with
 `"duplicate": "already_received"`, the same id and its status now when the same account sends the same
-manifest again (a retry). The problem is at `GET /api/community/problems/{id}` for its author's site session and the
-admins until it is approved, then for everyone.
+manifest again (a retry). The problem is at `GET /api/community/problems/{id}`, for everyone, while it is pending and after it is
+approved, and it is listed in the public queue (`GET /api/queue`, no sign-in; not part of this protocol). Two
+cases stay private to its author and the admins: a rejected problem, and a pending one that screening blocked
+or found personal data in (the queue only counts those). The screening and the formalization status are the
+author's alone.
 
 The detail response adds nullable `qualityScore` (0 to 100). The author and admins can also see
 `review` with the rubric and reason codes. Admin overrides and requeues use the

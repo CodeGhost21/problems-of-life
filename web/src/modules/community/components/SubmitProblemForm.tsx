@@ -23,6 +23,7 @@ export function SubmitProblemForm({ copy, loginHref, onSent }: SubmitProblemForm
   const [errors, setErrors] = useState<ProblemFieldErrors>({});
   const [note, setNote] = useState<Note>("none");
   const [sending, setSending] = useState(false);
+  const [modelReview, setModelReview] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -34,7 +35,7 @@ export function SubmitProblemForm({ copy, loginHref, onSent }: SubmitProblemForm
     setErrors({});
     setNote("none");
     setSending(true);
-    const result = await submitCommunityProblem(form.problem);
+    const result = await submitCommunityProblem(modelReview ? { ...form.problem, modelReview: true } : form.problem);
     setSending(false);
     if (result.ok) return onSent(result.data.id);
     const { error } = result;
@@ -75,6 +76,15 @@ export function SubmitProblemForm({ copy, loginHref, onSent }: SubmitProblemForm
         <input {...props("tags")} className={`${field} h-11`} />
         {hint("tags", copy.fields.tagsHint)}
       </div>
+      <label className="flex max-w-prose items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={modelReview}
+          onChange={(event) => setModelReview(event.target.checked)}
+          className="mt-1"
+        />
+        <span>{copy.modelReview}</span>
+      </label>
       <Button type="submit" disabled={sending}>{sending ? copy.sending : copy.send}</Button>
       <div aria-live="polite">
         {note === "signIn" && <Link to={loginHref} className="underline underline-offset-4">{copy.signedOut}</Link>}

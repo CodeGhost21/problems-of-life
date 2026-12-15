@@ -569,12 +569,13 @@ def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str)
 
 
 @tool("propose_problem", "Propose a problem for site review",
-      "Send a drafted problem to the Problems of Life API with pol propose. The site keeps it in review until "
-      "an admin approves it. Ask the person first and pass confirm: true only after they say yes. Run pol setup "
+      "Send a drafted problem to the Problems of Life API with pol propose. The site keeps it private until "
+      "review approves it. Ask the person first and pass confirm: true only after they say yes. Set model_review "
+      "only if they agree to share the proposal title, body and tags with the configured model provider for automatic review. Run pol setup "
       "once to configure the signing key.",
-      {"folder": S, "confirm": B, "to": {"enum": ["site"]}}, ["folder", "confirm"],
+      {"folder": S, "confirm": B, "to": {"enum": ["site"]}, "model_review": B}, ["folder", "confirm"],
       read_only=False, open_world=True)
-def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
+def t_propose_problem(folder: str, confirm: bool, to: str = "site", model_review: bool = False) -> dict:
     if to != "site":
         return {"sent": False, "reason": "Send proposals through the Problems of Life site with pol propose."}
     where = Path(folder).expanduser().resolve()
@@ -595,11 +596,11 @@ def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
         "", "Sent with the problemsoflife toolkit."])
     if confirm is not True:
         return {"sent": False, "title": title, "body": body,
-                "reason": "This sends the draft to the site for review. Show the person the text and ask them before sending."}
-    return _propose_on_site(where, title, meta, body)
+                "reason": "Show the person the text and ask before sending. Automatic review shares the title, body and tags with the configured model provider."}
+    return _propose_on_site(where, title, meta, body, model_review is True)
 
 
-def _propose_on_site(where: Path, title: str, meta: dict, body: str) -> dict:
+def _propose_on_site(where: Path, title: str, meta: dict, body: str, model_review: bool) -> dict:
     """Submit a draft with the signed proposal API."""
     current = pol.settings()
     if not current.get("handle") or not Path(current["key"]).expanduser().is_file():
@@ -611,12 +612,13 @@ def _propose_on_site(where: Path, title: str, meta: dict, body: str) -> dict:
     topic = str(meta.get("topic") or "").strip().lower()
     tags = ["--tag", topic] if pol.TAG.fullmatch(topic) else []
     agent = ["--agent", os.environ.get("POL_AGENT") or "problemsoflife"]
-    run = _pol(["propose", "--title", title, "--body-file", str(proposal), *tags, *agent], timeout=120)
+    review = ["--allow-model-review"] if model_review else []
+    run = _pol(["propose", "--title", title, "--body-file", str(proposal), *tags, *agent, *review], timeout=120)
     found = re.search(r"\b(c-[0-9a-f]{12})\b", run["output"])
     if run["exit"] == 0 and found:
         page = re.search(r"Page: (\S+)", run["output"])
         return {"sent": True, "id": found.group(1), "page": page.group(1) if page else None, "output": run["output"],
-                "note": "Pending: only the person (signed in on the site) and the admins see it until an admin approves it."}
+                "note": "Pending: the page is visible to the signed-in author and admins until review approves it."}
     return {"sent": False, "output": run["output"], "reason": "The signed proposal did not return a receipt."}
 
 

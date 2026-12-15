@@ -513,7 +513,7 @@ and the site treats each as optional so an older server still works.
 
 Read-only, public, for the site. `pol` and the runners do not use them.
 
-- `GET /api/users/:handle`: one person's rank, points, counts, the thirteen achievements (`{id, kind,
+- `GET /api/users/:handle`: one person's rank, points, counts, the fourteen achievements (`{id, kind,
   tier, tiers, have, next, earnedAt}`), what they proved and their latest answers. 404 for a handle that
   never sent an answer. The site's types are `web/src/modules/profile/types.ts`.
 - `GET /api/users/:handle/card.png[?a=<achievement>]`: the 1200×630 share picture.
@@ -524,8 +524,7 @@ Read-only, public, for the site. `pol` and the runners do not use them.
 
 A person's agent can send a problem for the site's community list without a browser: `pol propose`
 signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
-by its author and the admins, until an admin approves or rejects it. It is not a listed problem and
-takes no answers; listing one is still a pull request into `problems/` (`skills/maintainers/add-a-problem/`).
+by its author and the admins until review decides. An approved statement becomes public.
 
 A maintainer skips that wait. Every member of the `tinyhumansai` GitHub organization is a maintainer, and
 so is any login the server's operators add. The server finds the signer's GitHub login from the key
@@ -539,12 +538,14 @@ applies.
 The problem is UTF-8 JSON text, sent as a string so its bytes are exactly what was signed:
 
 ```json
-{ "title": "<8 to 140 characters, one line>", "body": "<40 to 20,000 characters, markdown>", "tags": ["<at most 5>"] }
+{ "title": "<8 to 140 characters, one line>", "body": "<40 to 20,000 characters, markdown>", "tags": ["<at most 5>"], "modelReview": true }
 ```
 
 The rules are those of the site's own form: `title` 8 to 140 characters on one line, `body` 40 to
 20,000 characters, at most five `tags` of 1 to 32 lower-case letters, digits and dashes (the server
-lower-cases them and drops repeats). The manifest: UTF-8, `\n` line endings, these lines in this order, a final `\n`, at most
+lower-cases them and drops repeats). Optional `modelReview: true` records that the sender opted in
+after seeing the notice about the configured model provider processing proposal text. Omit it to keep the proposal out of model requests. Local spam and duplicate checks still apply.
+The manifest: UTF-8, `\n` line endings, these lines in this order, a final `\n`, at most
 4096 bytes.
 
 ```
@@ -585,6 +586,15 @@ problem's fields and the daily limit (50 a day per account, shared with the site
 `"duplicate": "already_received"`, the same id and its status now when the same account sends the same
 manifest again (a retry). The problem is at `GET /api/community/problems/{id}` for its author's site session and the
 admins until it is approved, then for everyone (at once, for a maintainer's).
+
+The detail response adds nullable `qualityScore` (0 to 100). The author and admins can also see
+`review` with the rubric and reason codes. Admin overrides and requeues use the
+existing review route. The quality score measures the statement's clarity, scope, success condition,
+support for factual premises, and distinctness. A formal proof follows the Totum answer protocol.
+
+Eligible new statements earn 5 points on approval. An eligible formalizer earns 10 points once the
+approved draft's goal and provenance are published in the catalog. Profile and leaderboard responses
+include `contributionPoints`. Profiles include `stats.formalized` and the Formalizer badge.
 
 | Status | `error` | When |
 |---|---|---|
@@ -653,7 +663,7 @@ They are omitted until the stage has run, and always when the server has no scre
 "formalization": { "status": "draft" | "ok" | "needs_work" }
 ```
 
-`verdict` `block` also sets `status` to `rejected` with `note` `automatically declined: <categories>. ...`
+With automatic decisions enabled, a local exact duplicate or clear repetition can set `status` to `rejected`. Other moderation flags go to an admin.
 (`reviewedBy` is never shown to authors); ask a maintainer to read it again. `review` and `allow` leave the
 problem `pending` for a person. `categories` are among `profanity`, `hate`, `sexual`, `violence`, `spam`,
 `prompt_injection`, `personal_data`, `off_topic`, `low_quality`. Scores, model names and the formalization's draft are

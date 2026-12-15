@@ -33,6 +33,7 @@ const statOrder: (keyof Dictionary["profile"]["stats"] & keyof ProfileStats)[] =
   "activeDays",
   "votesReceived",
   "proposed",
+  "formalized",
   "backed",
   "prizes",
 ];
@@ -77,6 +78,7 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
               <dd className="mt-1 text-xs text-muted-foreground">
                 {say(copy.pointsBreakdown, {
                   proof: n.format(p.proofPoints ?? 0), reduction: n.format(p.reductionPoints ?? 0),
+                  contribution: n.format(p.contributionPoints ?? 0),
                   deductions: n.format(p.pointDeductions ?? 0), tiny: n.format(p.boost), stars: n.format(p.starMultiplier ?? 1),
                 })}
               </dd>
@@ -97,12 +99,12 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
         <h2 className="sr-only">{copy.stats.title}</h2>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {statOrder
-            .filter((key) => key === "proved" || key === "sent" || key === "firstProofs" || p.stats[key] > 0)
+            .filter((key) => key === "proved" || key === "sent" || key === "firstProofs" || (p.stats[key] ?? 0) > 0)
             .map((key) => (
               <div key={key} className="rounded-lg border border-line bg-surface p-4">
                 <dt className="text-xs text-muted-foreground">{copy.stats[key]}</dt>
                 <dd className="mt-1 font-display text-2xl font-bold tabular-nums">
-                  {key === "prizes" && p.stats.prizeCents > 0 ? formatCents(p.stats.prizeCents, locale) : n.format(p.stats[key])}
+                  {key === "prizes" && p.stats.prizeCents > 0 ? formatCents(p.stats.prizeCents, locale) : n.format(p.stats[key] ?? 0)}
                 </dd>
               </div>
             ))}

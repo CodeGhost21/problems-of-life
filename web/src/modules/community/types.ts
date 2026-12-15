@@ -1,5 +1,4 @@
-// Community problems. People submit them and
-// an admin approves them. A published formalization links to the proof catalog.
+// Community statements go through review. A published formalization links to the proof catalog.
 
 export type CommunityStatus = "pending" | "approved" | "rejected";
 
@@ -13,6 +12,11 @@ export interface CommunityProblemSummary {
   bountyCents: number;
   createdAt: string;
   status: CommunityStatus;
+  qualityScore?: number | null;
+  review?: {
+    rubric?: Record<"clarity" | "scope" | "success" | "evidence" | "distinctness", number> | null;
+    reasons?: string[];
+  };
 }
 
 /** GET /api/community/problems/:id adds the Markdown body. */
@@ -26,6 +30,7 @@ export interface NewCommunityProblem {
   title: string;
   body: string;
   tags: string[];
+  modelReview?: boolean;
 }
 
 /** Community ids keep this form after publication in the proof catalog. */

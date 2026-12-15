@@ -155,6 +155,7 @@ export interface LeaderboardRow {
   scoringVersion?: number;
   proofPoints?: number;
   reductionPoints?: number;
+  contributionPoints?: number;
   pointDeductions?: number;
   starMultiplier?: number;
   /** The TINY boost, 1 without an eligible wallet. */

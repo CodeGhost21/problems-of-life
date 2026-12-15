@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSession } from "@/modules/account";
 import type { Loaded } from "@/shared/api";
 import { BountyDocument, CommunityPageDocument, errorsUnder, fieldState, graphql, useQuery, type CommunityPageQuery } from "@/shared/graphql";
 import type { CommunityProblem, CommunityStatus } from "../types";
@@ -15,6 +16,7 @@ export function communityFromGraph(problem: NonNullable<CommunityPageQuery["comm
  * author may be looking at their pending problem: that one is asked over REST with the cookie.
  */
 export function useCommunityProblem(id: string): Loaded<CommunityProblem> {
+  const session = useSession();
   const query = useQuery(CommunityPageDocument, { id });
   const data = query.state.kind === "ready" ? query.state.data : null;
 
@@ -27,10 +29,12 @@ export function useCommunityProblem(id: string): Loaded<CommunityProblem> {
   // Old servers may not have the new persisted query until the backend deploy lands.
   const notFound = item.kind === "error" && item.error.kind === "http" &&
     (item.error.status === 404 || item.error.code === "persisted_query_not_found");
+  const isAuthor = item.kind === "ready" && session.kind === "signed-in" &&
+    session.user.login.toLowerCase() === item.data.author.handle.toLowerCase();
   const [own, setOwn] = useState<{ id: string; state: Loaded<CommunityProblem> } | null>(null);
 
   useEffect(() => {
-    if (!notFound) return;
+    if (!notFound && !isAuthor) return;
     let live = true;
     fetchOwnCommunityProblem(id).then((result) => {
       if (!live) return;
@@ -40,8 +44,9 @@ export function useCommunityProblem(id: string): Loaded<CommunityProblem> {
       setOwn({ id, state });
     });
     return () => void (live = false);
-  }, [notFound, id]);
+  }, [notFound, isAuthor, id]);
 
   if (notFound) return own?.id === id ? own.state : { kind: "loading" };
+  if (isAuthor && own?.id === id && own.state.kind === "ready") return own.state;
   return item.kind === "ready" ? { kind: "ready", data: communityFromGraph(item.data) } : item;
 }

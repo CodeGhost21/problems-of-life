@@ -10,6 +10,7 @@ export const achievementIds = [
   "regular",
   "well-received",
   "proposer",
+  "formalizer",
   "backer",
   "prize-winner",
   "top-ten",
@@ -41,6 +42,7 @@ export interface ProfileStats {
   activeDays: number;
   votesReceived: number;
   proposed: number;
+  formalized?: number;
   backed: number;
   backedCents: number;
   prizes: number;
@@ -59,6 +61,7 @@ export interface Profile {
   scoringVersion?: number;
   proofPoints?: number;
   reductionPoints?: number;
+  contributionPoints?: number;
   pointDeductions?: number;
   starMultiplier?: number;
   boost: number;

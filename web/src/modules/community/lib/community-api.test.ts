@@ -21,7 +21,7 @@ describe("submitCommunityProblem", () => {
   it("posts the problem with the cookie", async () => {
     const fetch = fakeApi({ "POST /api/community/problems": () => json(200, { id: "c-0123456789ab" }) });
     vi.stubGlobal("fetch", fetch);
-    const body = { title: "A real title", body: "x".repeat(40), tags: ["physics"] };
+    const body = { title: "A real title", body: "x".repeat(40), tags: ["physics"], modelReview: true };
     expect(await submitCommunityProblem(body)).toEqual({ ok: true, data: { id: "c-0123456789ab" } });
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual(body);
   });

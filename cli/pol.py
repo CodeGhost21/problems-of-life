@@ -1415,7 +1415,7 @@ def receipt_digest(receipt: dict) -> str | None:
     return file.get("sha256") if isinstance(file.get("sha256"), str) else None
 
 
-def problem_content(title: str, body: str, tags: list[str]) -> str:
+def problem_content(title: str, body: str, tags: list[str], *, model_review: bool = False) -> str:
     """The problem's JSON text (docs/answer-protocol.md 9.1), checked by the server's rules. Raises ValueError."""
     title, body = (title or "").strip(), (body or "").strip()
     if not 8 <= len(title) <= 140 or any(ord(c) < 32 or 127 <= ord(c) < 160 for c in title):
@@ -1431,7 +1431,10 @@ def problem_content(title: str, body: str, tags: list[str]) -> str:
             clean_tags.append(tag)
     if len(clean_tags) > 5:
         raise ValueError("Give at most five tags.")
-    text = json.dumps({"title": title, "body": body, "tags": clean_tags}, ensure_ascii=False)
+    proposal = {"title": title, "body": body, "tags": clean_tags}
+    if model_review:
+        proposal["modelReview"] = True
+    text = json.dumps(proposal, ensure_ascii=False)
     if len(text.encode("utf-8")) > MAX_PROBLEM_BYTES:
         raise ValueError(f"As JSON the problem is over {MAX_PROBLEM_BYTES:,} bytes.")
     return text
@@ -1529,7 +1532,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     except (OSError, UnicodeDecodeError) as error:
         raise Failure(f"Could not read {args.body_file}: {error}")
     try:
-        content = problem_content(args.title, text, args.tag or [])
+        content = problem_content(args.title, text, args.tag or [], model_review=args.allow_model_review)
     except ValueError as error:
         raise usage(str(error))
     api = api_base(current["api"])
@@ -1563,7 +1566,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     remember_proposal(problem_id, {"api": api, "title": args.title.strip(), "status": status, "sentAt": utc_now()})
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
-        say("Until an admin approves it, only you (signed in on the site) and the admins can see it.")
+        say("Until review approves it, only you (signed in on the site) and the admins can see its page.")
     say(f"Page: {site_of(api)}/community/{problem_id}")
     return 0
 
@@ -1905,6 +1908,8 @@ def parser() -> argparse.ArgumentParser:
     propose.add_argument("--tag", action="append", help="a tag, up to five (repeat the flag)")
     propose.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     propose.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
+    propose.add_argument("--allow-model-review", action="store_true",
+                         help="allow the configured model provider to review the proposal title, text and tags")
 
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")

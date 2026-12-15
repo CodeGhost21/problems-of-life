@@ -26,6 +26,8 @@ type RankedProblem {
 
 "One row of GET /api/community/problems (community.ProblemSummary)."
 type CommunityProblem {
+  qualityScore: Int
+  review: StatementReview
   id: ID!
   title: String!
   tags: [String!]
@@ -40,6 +42,8 @@ type CommunityProblem {
 
 "GET /api/community/problems/{id} (community.ProblemDetail)."
 type CommunityProblemDetail {
+  qualityScore: Int
+  review: StatementReview
   id: ID!
   title: String!
   tags: [String!]
@@ -69,4 +73,18 @@ type Screening {
 
 type Formalization {
   status: String!
+}
+
+"Feedback is visible to the statement's author."
+type StatementReview {
+  rubric: StatementRubric
+  reasons: [String!]!
+}
+
+type StatementRubric {
+  clarity: Int!
+  scope: Int!
+  success: Int!
+  evidence: Int!
+  distinctness: Int!
 }

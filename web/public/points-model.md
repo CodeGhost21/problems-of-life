@@ -1,6 +1,6 @@
 # How Problems of Life points work
 
-Points recognize verified proofs and approved reductions. A reduction breaks a problem into
+Points recognize verified proofs, approved reductions, and community problem contributions. A reduction breaks a problem into
 smaller claims that can be proved separately. All pieces of a problem share one budget.
 
 ## How we set a problem's budget
@@ -61,7 +61,17 @@ TINY holdings can multiply verified proof points by 1.5×, 3×, or 6× at 100,00
 or 10,000,000 tokens. The ranking uses your lowest eligible tier across seven days of
 scheduled balance checks. Starring Problems of Life with the same GitHub account adds a
 separate 1.5× proof multiplier. Together the highest boosts reach 9×.
-Reduction shares have face value.
+Reduction shares and contribution points have face value.
+
+## How problem contributors earn points
+
+A community statement earns its author 5 points once approved. Its quality score checks
+clarity, scope, the success condition, evidence for premises, and how it differs from existing
+problems. It says how well the problem is stated. Proofs follow the Totum verification process.
+
+A published Totum formalization earns its author 10 points. One contributor can earn both awards
+for the same problem. The Proposer badge counts approved statements. The Formalizer badge has
+tiers at 1, 5, and 20 credited publications.
 
 Confirmed abuse reverses affected awards. A deliberate or repeated violation can also
 deduct 10% of legitimate base points at the time of the decision, up to 100,000 points.

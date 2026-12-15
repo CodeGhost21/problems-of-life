@@ -38,7 +38,6 @@ export function GrandBounties({ pools, dict, locale, featured }: GrandBountiesPr
             <GrandBountyCard key={b.id} bounty={b} index={i} copy={dict.grand} statuses={statuses} locale={locale} compact />
           ))}
         </ul>
-        <p className="mt-4 max-w-prose text-xs text-muted-foreground">{dict.grand.honest}</p>
       </section>
     );
   }

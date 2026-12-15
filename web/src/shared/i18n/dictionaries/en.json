@@ -1499,7 +1499,6 @@
   "grand": {
     "title": "Grand bounties",
     "lede": "Big questions about nature, pitched as bounties. None of them is one proof. Each is a set of problems a verifier can check, and every proof that passes counts: on the leaderboard, on your profile, and toward the money backers put on it.",
-    "honest": "Each grand bounty is a goal, worked on through the problems under it. A proof shows what its claim implies, nothing more. Nothing here is cured or solved until the verifier checks a proof of it.",
     "piecesTitle": "Proofs that count toward it",
     "progress": "{proved} of {total} proved",
     "doesNotShow": "A pass would not show",

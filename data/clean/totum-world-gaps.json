@@ -1759,7 +1759,7 @@
   ],
   "problems": [
     {
-      "id": "litmas-quantum-fields-in-general",
+      "id": "totum-quantum-fields-in-general",
       "title": "Quantum fields in general",
       "topic": "quantum",
       "summary": "Electrodynamics has two processes at the lowest order and the magnetism of the electron, whose higher terms are quoted and not derived. The masses of hadrons are quoted too, as computing them takes a supercomputer.",
@@ -1787,7 +1787,7 @@
       ]
     },
     {
-      "id": "litmas-larger-molecules",
+      "id": "totum-larger-molecules",
       "title": "Larger molecules",
       "topic": "chemistry",
       "summary": "Coupled clusters reach about 30 outer electrons, as in benzene. Density functionals reached 48, as in naphthalene, in a minute and a half. Most of that went into how each two pairs of orbitals push each other. Going further takes a short cut there, or using that far electrons hardly notice each other, and both are missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.",
@@ -1825,7 +1825,7 @@
       ]
     },
     {
-      "id": "litmas-many-atoms-that-sway-together",
+      "id": "totum-many-atoms-that-sway-together",
       "title": "Many atoms that sway together",
       "topic": "chemistry",
       "summary": "The weak attraction is added up over pairs of atoms, and over three. In a large molecule or a crystal all sway at once, and that is not worked out here.",
@@ -1873,7 +1873,7 @@
       ]
     },
     {
-      "id": "litmas-nuclear-forces",
+      "id": "totum-nuclear-forces",
       "title": "Nuclear forces",
       "topic": "physics",
       "summary": "The shell model, the mass formula, and a formula for even matter that was fitted to nuclei stand in for them.",
@@ -1901,7 +1901,7 @@
       ]
     },
     {
-      "id": "litmas-magnets",
+      "id": "totum-magnets",
       "title": "Magnets",
       "topic": "physics",
       "summary": "Magnets that remember, domains, and neighbours that point in opposite ways are missing. Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs a field that carries momentum, and no field is followed in time.",
@@ -1949,7 +1949,7 @@
       ]
     },
     {
-      "id": "litmas-everyday-mechanics",
+      "id": "totum-everyday-mechanics",
       "title": "Everyday mechanics",
       "topic": "physics",
       "summary": "Rubbing friction, and swings that are driven or damped, are missing.",
@@ -1997,7 +1997,7 @@
       ]
     },
     {
-      "id": "litmas-heat-that-flows",
+      "id": "totum-heat-that-flows",
       "title": "Heat that flows",
       "topic": "physics",
       "summary": "Heat carried away by a moving fluid is missing, and so is boiling. When a warmed layer starts to churn is a published number here, and not worked out.",
@@ -2045,7 +2045,7 @@
       ]
     },
     {
-      "id": "litmas-chemistry-in-water-and-on-surfaces",
+      "id": "totum-chemistry-in-water-and-on-surfaces",
       "title": "Chemistry in water and on surfaces",
       "topic": "chemistry",
       "summary": "Strong solutions, several balances at once, reactions on metals, soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than two atoms.",
@@ -2078,7 +2078,7 @@
       ]
     },
     {
-      "id": "litmas-organic-reactions",
+      "id": "totum-organic-reactions",
       "title": "Organic reactions",
       "topic": "chemistry",
       "summary": "Named kinds of reactions are covered, and which product wins where that was measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side that a group adds from, metals that join carbon atoms, and the planning of a synthesis.",
@@ -2126,7 +2126,7 @@
       ]
     },
     {
-      "id": "litmas-quantum-computers-that-make-mistakes",
+      "id": "totum-quantum-computers-that-make-mistakes",
       "title": "Quantum computers that make mistakes",
       "topic": "quantum",
       "summary": "Codes are shown to mend errors on the qubits, but not errors of the gates and measurements that do the mending. How large a code must grow for a given machine is missing, and so are programs sent to real hardware.",
@@ -2154,7 +2154,7 @@
       ]
     },
     {
-      "id": "litmas-matter-in-bulk",
+      "id": "totum-matter-in-bulk",
       "title": "Matter in bulk",
       "topic": "physics",
       "summary": "Bands in three dimensions, transistors, glasses, and polymers are missing. No plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only, and not in three dimensions.",
@@ -2182,7 +2182,7 @@
       ]
     },
     {
-      "id": "litmas-fluids-with-depth",
+      "id": "totum-fluids-with-depth",
       "title": "Fluids with depth",
       "topic": "physics",
       "summary": "Fluid is followed as a flat sheet, so there is no turbulence, and nothing that floats pushes back on it.",
@@ -2230,7 +2230,7 @@
       ]
     },
     {
-      "id": "litmas-slow-noise",
+      "id": "totum-slow-noise",
       "title": "Slow noise",
       "topic": "physics",
       "summary": "Flicker noise, which grows towards low frequencies (1/f), has no program, and a world follows no random kicks. Nor can a Quantity know that two errors have the same cause; errors takes that from the program.",
@@ -2258,7 +2258,7 @@
       ]
     },
     {
-      "id": "litmas-the-early-universe",
+      "id": "totum-the-early-universe",
       "title": "The early universe",
       "topic": "astronomy",
       "summary": "Inflation and the heights of the peaks in the oldest light are missing. Light nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.",
@@ -2296,7 +2296,7 @@
       ]
     },
     {
-      "id": "litmas-giants-and-how-stars-die",
+      "id": "totum-giants-and-how-stars-die",
       "title": "Giants, and how stars die",
       "topic": "astronomy",
       "summary": "Stars age until the hydrogen in their middle runs out. What comes after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between the stars and the shape of the dark matter around a galaxy are missing too.",
@@ -2329,7 +2329,7 @@
       ]
     },
     {
-      "id": "litmas-how-planets-form-and-change",
+      "id": "totum-how-planets-form-and-change",
       "title": "How planets form and change",
       "topic": "astronomy",
       "summary": "They are given as they are today. Friction in moons, rings, and seas is missing, so tides say where things end and not how long it takes. So are air and weather.",
@@ -2352,7 +2352,7 @@
       ]
     },
     {
-      "id": "litmas-matter-of-neutron-stars",
+      "id": "totum-matter-of-neutron-stars",
       "title": "Matter of neutron stars",
       "topic": "astronomy",
       "summary": "The force between neutrons is taken from nuclei and carried on to matter ten times denser, so the heaviest star is only known to lie between 1.5 and 2.1 suns. The crust, muons, and particles with strange quarks that may appear in the middle are missing.",
@@ -2380,7 +2380,7 @@
       ]
     },
     {
-      "id": "litmas-strong-gravity-in-motion",
+      "id": "totum-strong-gravity-in-motion",
       "title": "Strong gravity in motion",
       "topic": "astronomy",
       "summary": "Merging black holes and the collapse of a star need a supercomputer. So do the jets of black holes, which need magnetic fields in moving gas.",
@@ -2403,7 +2403,7 @@
       ]
     },
     {
-      "id": "litmas-dark-matter",
+      "id": "totum-dark-matter",
       "title": "Dark matter",
       "topic": "astronomy",
       "summary": "what makes up most of the mass in galaxies.",
@@ -2426,7 +2426,7 @@
       ]
     },
     {
-      "id": "litmas-dark-energy",
+      "id": "totum-dark-energy",
       "title": "Dark energy",
       "topic": "astronomy",
       "summary": "why the expansion of the universe is speeding up.",
@@ -2449,7 +2449,7 @@
       ]
     },
     {
-      "id": "litmas-quantum-gravity",
+      "id": "totum-quantum-gravity",
       "title": "Quantum gravity",
       "topic": "quantum",
       "summary": "how gravity works where quantum effects matter, as inside black holes and at the very start of the universe.",
@@ -2472,7 +2472,7 @@
       ]
     },
     {
-      "id": "litmas-measurement",
+      "id": "totum-measurement",
       "title": "Measurement",
       "topic": "quantum",
       "summary": "why a quantum measurement has one outcome. The library uses the Born rule, which predicts the chances without explaining them.",
@@ -2495,7 +2495,7 @@
       ]
     },
     {
-      "id": "litmas-more-matter-than-antimatter",
+      "id": "totum-more-matter-than-antimatter",
       "title": "More matter than antimatter",
       "topic": "astronomy",
       "summary": "how the early universe came to be lopsided.",
@@ -2543,7 +2543,7 @@
       ]
     },
     {
-      "id": "litmas-neutrino-masses",
+      "id": "totum-neutrino-masses",
       "title": "Neutrino masses",
       "topic": "physics",
       "summary": "their values. Only the differences between their squares are measured.",

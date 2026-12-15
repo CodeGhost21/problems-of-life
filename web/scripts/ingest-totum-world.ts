@@ -3,7 +3,7 @@
 //   node scripts/ingest-totum-world.ts            # writes data/raw/ and data/clean/
 //   node scripts/ingest-totum-world.ts --dry-run  # prints the counts and writes nothing
 //
-// docs/specs/world.md in totum (called litmas until 2026-12-14) lists every program in the library,
+// docs/specs/world.md in totum lists every program in the library,
 // what it claims, and where it stops working. It then names, in plain words, what the library does
 // NOT have: "What is still missing" (known to science, not here yet) and "What nobody knows" (not
 // even defined). Those are open problems in exactly the domain the verifier covers, which the
@@ -197,8 +197,8 @@ function toGap(
 
   const field = kind === "missing" ? "What is still missing" : "What nobody knows";
   return {
-    // Ids keep totum's old name, litmas: each is a page URL, live since 2026-12-14.
-    id: slug(`litmas ${entry.title}`),
+    // Each id is a page URL: keep it stable.
+    id: slug(`totum ${entry.title}`),
     title: entry.title,
     topic,
     summary: entry.body,

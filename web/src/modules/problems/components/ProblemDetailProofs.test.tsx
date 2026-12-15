@@ -105,7 +105,7 @@ it("shows a long proof in full, numbered, with download links for the file and t
 });
 
 it("shows a proof's files in a tree, the entry file starred and open, the others fetched when opened", async () => {
-  const multi = { ...row(5, "senamakel", true), files: [
+  const multi = { ...row(5, "senamakel", true), entry: "problem.totum.py", files: [
     { name: "problem.totum.py", size: 10, sha256: "a".repeat(64) },
     { name: "lib/lemma.totum.py", size: 10, sha256: "b".repeat(64) },
   ] };

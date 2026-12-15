@@ -58,13 +58,18 @@ export function ProvedByBadge({ proof, copy, locale, profileHref, size = "large"
   );
 }
 
-/** The files of a proof for the code viewer. The first is the entry file, fetched only when opened. */
+/**
+ * The files of a proof for the code viewer, each fetched only when opened. The main file is the entry
+ * the checker runs (`entry`, protocol 12), or the first file on servers that do not name it.
+ */
 function viewerFiles(row: ProofRow): CodeFile[] {
-  return filesOf(row).map((f, i) => ({
+  const files = filesOf(row);
+  const entry = files.some((f) => f.name === row.entry) ? row.entry : files[0]?.name;
+  return files.map((f) => ({
     path: f.name,
     size: f.size,
     sha256: f.sha256,
-    main: i === 0,
+    main: f.name === entry,
     loader: () => loadProofFile(row.id, f.name),
     rawHref: apiUrl(proofFilePath(row.id, f.name)),
   }));

@@ -110,7 +110,7 @@ Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiatio
 
 ## `list_problems`
 
-Problems you or your agent can solve on problemsoflife.xyz, ranked as the site ranks them (hot, top), with votes, answers and prize money. Falls back to the problems this package knows when the site cannot be reached.
+Problems you or your agent can solve on problemsoflife.xyz, ranked as the site ranks them (hot, top), with votes, answers and prize money. Needs the site: the problems live in its database.
 
 | Argument | Type | Required |
 |---|---|---|
@@ -197,7 +197,7 @@ What became of a sent answer, by receipt number or submission id.
 
 ## `draft_problem`
 
-Write a new problem in the repository's format (problems/<id>/problem.totum.py with its proof left as sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back unfinished, resting on the sorry).
+Write a new problem as a folder (<id>/problem.totum.py with its proof left as sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back unfinished, resting on the sorry).
 
 | Argument | Type | Required |
 |---|---|---|

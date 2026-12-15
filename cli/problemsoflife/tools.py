@@ -224,7 +224,7 @@ def t_life_templates(query: str = "") -> dict:
 
 @tool("list_problems", "List open problems",
       "Problems you or your agent can solve on problemsoflife.xyz, ranked as the site ranks them (hot, top), with "
-      "votes, answers and prize money. Falls back to the problems this package knows when the site cannot be reached.",
+      "votes, answers and prize money. Needs the site: the problems live in its database.",
       {"sort": {"enum": ["hot", "top"]}, "most": N}, network=True)
 def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
     try:
@@ -232,17 +232,27 @@ def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
         rows = data.get("problems", [])
         source = net.api()
     except net.Offline as error:
-        rows = [{"id": p["id"], "title": p.get("title"), "kind": p.get("kind")} for p in catalog.listed().values()]
-        source = f"this package's copy ({error})"
+        # Listed problems live in the site's database, so there is no copy to fall back on.
+        return {"error": f"The problem list needs the site: {error}", "being_stated": len(catalog.being_stated())}
     for row in rows:
-        local = catalog.listed().get(row.get("id", ""))
-        if local:
-            row.setdefault("proves", local.get("proves"))
-            row.setdefault("topic", local.get("topic"))
-            if local.get("kind") == "pipeline-test":
-                row["note"] = "A pipeline test: answers are checked but never merged and earn no credit."
+        if row.get("kind") == "pipeline-test":
+            row["note"] = "A pipeline test: answers are checked but never merged and earn no credit."
     return {"source": source, "problems": rows, "being_stated": len(catalog.being_stated()),
             "hint": "get_problem gives the program to complete; check_answer checks it as the judges will."}
+
+
+def listed_problem(problem_id: str) -> dict | None:
+    """A listed problem from the site's database (GET /api/catalog/{id}), or None if it is not listed or
+    the site cannot be reached. Listed problems are no longer files in the repo."""
+    if not pol.PROBLEM_ID.fullmatch(problem_id):
+        return None
+    try:
+        detail = net.api_get(f"/api/catalog/{urllib.parse.quote(problem_id, safe='')}")
+    except net.Offline:
+        return None
+    if not isinstance(detail, dict) or not detail.get("program") or not detail.get("statement"):
+        return None  # being stated, or not a problem at all
+    return {**detail, "status": "listed", "url": f"{catalog.SITE}/problems/{problem_id}"}
 
 
 @tool("get_problem", "Read a problem",
@@ -251,7 +261,7 @@ def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
       "it is waiting for.",
       {"id": S}, ["id"], network=True)
 def t_get_problem(id: str) -> dict:
-    problem = catalog.any_problem(id)
+    problem = listed_problem(id) or catalog.any_problem(id)
     result: dict = {"id": id}
     if problem:
         result.update(problem)
@@ -439,7 +449,7 @@ def t_answer_status(ref: str, log: bool = False) -> dict:
 # --- New problems. ---
 
 @tool("draft_problem", "Draft a new problem",
-      "Write a new problem in the repository's format (problems/<id>/problem.totum.py with its proof left as "
+      "Write a new problem as a folder (<id>/problem.totum.py with its proof left as "
       "sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every "
       "case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back "
       "unfinished, resting on the sorry).",

@@ -121,9 +121,10 @@ check a body, a diagnosis, a treatment or a lab result. See
 ## Also in the box
 
 - **[problemsoflife.xyz](https://problemsoflife.xyz).** The open problems, the bounties, the answers
-  and the leaderboard. This repository is the site's source, its problems and its judges.
-- **The problems.** `problems/<id>/`: a claim with its proof left open, and the statement a proof must
-  prove. 166 more are being stated, from our list, totum's map of what is missing, and Wikipedia.
+  and the leaderboard. This repository is the site's source and its judges.
+- **The problems.** They live in the site's database: each is a claim with its proof left open, and the
+  statement a proof must prove (`/api/catalog`). More are being stated, from our list (`data/clean/`),
+  totum's map of what is missing, and Wikipedia.
 - **`pol` without an agent.** `pol check`, `pol submit` and `pol status` check an answer as the judges
   do, send it signed with your GitHub SSH key, and follow it. See [`cli/README.md`](cli/README.md).
 

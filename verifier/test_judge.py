@@ -18,7 +18,9 @@ REPO = HERE.parent
 PROBLEM = "escape-for-good"
 TOTUM_COMMAND = Path(sys.executable).with_name("totum")
 
-ORIGINAL = (REPO / "problems" / PROBLEM / "problem.totum.py").read_text()
+# Problems live in the database now; the judge still reads a problems/ tree, so the test brings its own.
+PROBLEMS = HERE / "fixtures" / "problems"
+ORIGINAL = (PROBLEMS / PROBLEM / "problem.totum.py").read_text()
 OPEN_LINE = '    return sorry("show that a body above escape speed never comes back")'
 PROOF = """    with given(spare > slowest**2, far > 0):
         return lasts(
@@ -42,7 +44,7 @@ def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, pr
     case = tmp / "case"
     shutil.rmtree(case, ignore_errors=True)
     problems = case / "problems"
-    shutil.copytree(REPO / "problems", problems)
+    shutil.copytree(PROBLEMS, problems)
     if pinned is not None:
         (problems / PROBLEM / "statement.txt").write_text(pinned)
     if kind != "keep":  # the default branch's problem.json, with another kind (None: no kind at all)
@@ -137,7 +139,7 @@ def main() -> None:
         print("ok  totum refuses a program named *.chem.py, and names the new name")
         expect("broken proofs file", play("proof", tmp, [answer_file], proofs="{not json"), "failed", "could not be read")
         # A certificate the checker takes, but whose one statement concludes nothing: its text is not trusted.
-        theorem = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
+        theorem = json.loads((PROBLEMS / PROBLEM / "problem.json").read_text())["theorem"]
         nothing = json.dumps({
             "format": 1,
             "theorems": [{"name": theorem, "file": "answer.totum.py", "shows": [0]}],

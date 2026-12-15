@@ -38,8 +38,8 @@ REPO = HERE.parent
 PROBLEM = "escape-for-good"
 FIXTURES = HERE / "fixtures" / PROBLEM
 TOTUM_COMMAND = Path(sys.executable).with_name("totum")
-THEOREM = json.loads((REPO / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
-STATEMENT = (REPO / "problems" / PROBLEM / "statement.txt").read_text()
+THEOREM = json.loads((REPO / "verifier" / "fixtures" / "problems" / PROBLEM / "problem.json").read_text())["theorem"]
+STATEMENT = (REPO / "verifier" / "fixtures" / "problems" / PROBLEM / "statement.txt").read_text()
 PIN = (HERE / "totum.txt").read_text().strip().rsplit("@", 1)[-1]
 # The pin before 3ae335d, when totum's package and command were still `chemlean`.
 OLD_PIN = "50ac9f027c666b5514ba87e1a7adbeb086b1dd38"
@@ -381,7 +381,7 @@ def run_checks(tmp: Path, base: str) -> None:
     proof = run_totum((FIXTURES / "correct.totum.py").read_text(), tmp / "proof")
     again = run_totum((FIXTURES / "correct.totum.py").read_text(), tmp / "again" / "deeper", "answer.totum.py")
     returns_true = run_totum((FIXTURES / "wrong.totum.py").read_text(), tmp / "returns-true")
-    still_open = run_totum((REPO / "problems" / PROBLEM / "problem.totum.py").read_text(), tmp / "still-open")
+    still_open = run_totum((REPO / "verifier" / "fixtures" / "problems" / PROBLEM / "problem.totum.py").read_text(), tmp / "still-open")
     joined = run_totum(JOINED.format(extra=""), tmp / "joined")
     shifted = run_totum(JOINED.format(extra=SOMETHING_ELSE), tmp / "shifted")
     grows = run_totum(GROWS, tmp / "grows")

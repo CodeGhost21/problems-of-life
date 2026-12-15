@@ -93,12 +93,42 @@ class SearchTest(unittest.TestCase):
         self.assertEqual(search.loose(catalog.entries(), "the of and", 5), [])
 
 
-class CatalogTest(unittest.TestCase):
-    def test_reads_the_listed_problem_with_its_pinned_statement(self):
-        problem = catalog.listed()["escape-for-good"]
-        self.assertEqual(problem["theorem"], "it_never_comes_back")
+class ListedProblemTest(unittest.TestCase):
+    """Listed problems live in the site's database: get_problem reads them from /api/catalog/{id}."""
+
+    DETAIL = {"id": "mug-slosh-frequency", "state": "open", "theorem": "a_mug_sloshes_faster_than_a_walk",
+              "program": "from totum import *\n...sorry(...)", "statement": "a_mug_sloshes_faster_than_a_walk\n  so: x > 0",
+              "doesNotProve": "Whether anyone spills."}
+
+    def answer(self, path: str, **query):
+        if path == "/api/catalog/mug-slosh-frequency":
+            return self.DETAIL
+        if path == "/api/problems/mug-slosh-frequency/answers":
+            return {"counts": {"proved": 0}}
+        raise net.Offline("HTTP 404")
+
+    def test_reads_a_listed_problem_from_the_api_with_its_pinned_statement(self):
+        with mock.patch.object(net, "api_get", side_effect=self.answer):
+            problem = tools.t_get_problem("mug-slosh-frequency")
+        self.assertEqual(problem["status"], "listed")
+        self.assertEqual(problem["theorem"], "a_mug_sloshes_faster_than_a_walk")
         self.assertIn("sorry(", problem["program"])
-        self.assertTrue(problem["statement"].startswith("it_never_comes_back"))
+        self.assertTrue(problem["statement"].startswith("a_mug_sloshes_faster_than_a_walk"))
+        self.assertEqual(problem["answers"], {"proved": 0})
+
+    def test_a_problem_being_stated_still_comes_from_the_files(self):
+        stated = next(iter(catalog.life_templates()))
+        with mock.patch.object(net, "api_get", side_effect=net.Offline("HTTP 404")):
+            problem = tools.t_get_problem(stated)
+        self.assertEqual(problem["status"], "worth solving")
+
+    def test_the_list_says_it_needs_the_site_when_offline(self):
+        with mock.patch.object(net, "api_get", side_effect=net.Offline("could not reach the site")):
+            listing = tools.t_list_problems()
+        self.assertIn("needs the site", listing["error"])
+
+
+class CatalogTest(unittest.TestCase):
 
     def test_every_bounty_piece_resolves(self):
         for bounty in catalog.bounties().values():

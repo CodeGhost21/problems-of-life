@@ -113,6 +113,9 @@ export interface ProofRow {
   files?: ProofFileRef[];
   /** The first file. */
   file: ProofFileRef;
+  /** The file the checker runs: always files[0].name. Names may hold folders (`lib/x.totum.py`).
+   * Absent from servers older than protocol 1.1. */
+  entry?: string;
 }
 
 export interface ProofFileRef {

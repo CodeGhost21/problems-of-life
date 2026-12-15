@@ -681,12 +681,14 @@ A proof row:
 { "id": "…", "seq": 7, "handle": "ravi-codes", "problem": "escape-for-good",
   "receivedAt": "…", "judgedAt": "…", "first": true, "credit": "first_proof", "provisional": false,
   "files": [ { "name": "problem.totum.py", "size": 612, "sha256": "…" } ],
-  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" } }
+  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" },
+  "entry": "problem.totum.py" }
 ```
 
 `files` lists every file, in order; `file` is the first of them, kept for readers that expect one.
 For a version 2 answer the entry comes first, then the other files by name, and names keep their
-folders (`lib/helpers.totum.py`).
+folders (`lib/helpers.totum.py`). `entry` names the file the checker runs: always `files[0].name`, the
+one file of a version 1 answer.
 `first` is true for the answer `firstProof` names on `GET /api/problems/{id}/answers`. `judgedAt` and
 `credit` are null when the server has none.
 
@@ -695,7 +697,7 @@ folders (`lib/helpers.totum.py`).
   `Cache-Control: public, max-age=10`.
 - `GET /api/submissions/{id}/proof`: one proof row. `public, max-age=3600`.
 - `GET /api/submissions/{id}/files/{name}`: one file, by its name in `files` (folders included:
-  `/files/lib/helpers.totum.py`), as
+  `/files/lib/helpers.totum.py`, or with the slash encoded, `/files/lib%2Fhelpers.totum.py`), as
   `text/plain; charset=utf-8`: the bytes that were sent, checked against the stored SHA-256. A file over
   262,144 bytes (the intake limit) is 404. `GET /api/submissions/{id}/file` is the first file.
   `public, max-age=3600`.

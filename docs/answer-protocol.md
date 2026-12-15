@@ -325,9 +325,13 @@ and the site treats each as optional so an older server still works.
 - `GET /api/problems/:id/answers`: each row gains `votes` (a number). An answer's vote id is its
   `seq` as a decimal string (`POST /api/votes` `{target: "answer", id: "7", up: true}`). The list stays
   newest first; the site shows proved answers first, then by votes, then the earliest.
-- `GET /api/leaderboard`: each row gains `points`, `boost`, `wallet` (a short address or null) and
-  `tiny` (the TINY tier reached, or null). `?sort=points` orders by points; the default order is
-  unchanged.
+- `GET /api/leaderboard`: once points scoring launches, the default orders by boosted points.
+  `?sort=firstProofs` orders by first proofs. Rows carry `points`, `boost` (TINY), `starMultiplier`,
+  `proofPoints`, `reductionPoints`, `pointDeductions`, `wallet`, and `tiny`. The response includes
+  `scoringVersion` and may include `starMultiplier` (the available GitHub-star boost).
+  Points start at launch. Proof and reduction awards share one reviewed budget per root problem.
+  TINY and GitHub stars multiply proof points after deductions. Reduction points have face value.
+  Votes and repeat proofs carry no points. Profiles show the same score and breakdown.
 - `GET /api/problems/:id/answers?before=<seq>`: the answers older than `seq`, newest first, at most 100.
   The response gains `nextBefore`: the `seq` to pass for the next older page, or null when there is none.
   Without `before` nothing changes. The site loads older pages on request.

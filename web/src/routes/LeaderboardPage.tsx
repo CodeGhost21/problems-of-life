@@ -14,5 +14,5 @@ export default function LeaderboardPage() {
     path: localePath(locale, "/leaderboard"),
     siteName: dict.meta.title,
   });
-  return <Leaderboard copy={dict.leaderboard} items={dict.profile.items} locale={locale} sort={params.get("sort") === "points" ? "points" : "firstProofs"} />;
+  return <Leaderboard copy={dict.leaderboard} items={dict.profile.items} locale={locale} sort={params.get("sort") === "firstProofs" ? "firstProofs" : "points"} />;
 }

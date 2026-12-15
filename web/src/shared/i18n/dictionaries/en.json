@@ -117,7 +117,7 @@
       },
       "leaders": {
         "title": "Leaderboard",
-        "body": "Points for every proof the verifier passed, ten for a first proof. Your profile shows your trophies and badges, and you can share them on X.",
+        "body": "The first verified proof earns points from the problem’s budget. Your profile shows your points, trophies and badges.",
         "all": "Full leaderboard",
         "points": "{points} points",
         "proved": "{proved} proved",
@@ -217,6 +217,13 @@
     }
   },
   "problem": {
+    "points": {
+      "title": "Problem points budget",
+      "budget": "{points} points for the whole problem",
+      "defaultBudget": "{points} points for the whole problem, pending impact review",
+      "rationale": "Review rationale",
+      "source": "Evidence"
+    },
     "back": "All problems",
     "testNote": "This is a pipeline test. It shows that the checking works end to end. It is not a research problem.",
     "proves": "A pass proves",
@@ -422,7 +429,7 @@
   },
   "leaderboard": {
     "title": "Leaderboard",
-    "lede": "Every name here proved something a machine checked. Ten points for a first proof, three for every proof the verifier passes, one for every vote. Trophies, badges and bounties follow, and TINY multiplies the points.",
+    "lede": "Earn points for verified proofs and for breaking hard problems into pieces. Each problem has a fixed points budget.",
     "columns": {
       "rank": "Rank",
       "who": "Who",
@@ -461,6 +468,14 @@
     "boost": "×{boost} boost",
     "wallet": "Wallet {address}",
     "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost.",
+    "pointsRuleV1": "Proof awards come from the problem’s impact budget. Approved reductions earn 1 to 5 points. TINY holdings and a GitHub star multiply proof points.",
+    "pointsBreakdown": "{proof} proof · {reduction} reduction · {deductions} deducted",
+    "starMultiplier": "×{boost} GitHub star",
+    "starBonus": {
+      "multiplier": "Star with the GitHub account you use on the leaderboard for a ×{boost} proof multiplier while your star is active.",
+      "link": "Star Problems of Life on GitHub",
+      "detail": "Star with the GitHub account you use on the leaderboard. Your score gets an automatic bonus of +{points} while your star is active."
+    },
     "pitch": "Prove it first. Get the credit for good.",
     "success": {
       "title": "What has been won so far",
@@ -486,7 +501,7 @@
     },
     "firsts": {
       "title": "First proofs",
-      "lede": "The first proof of a problem is the one that counts most: ten points, and the First to prove trophy.",
+      "lede": "A first verified proof earns the eligible share of its problem’s points budget and counts toward the First to prove trophy.",
       "empty": "No problem has a first proof yet. Every open problem is waiting for one.",
       "piece": "Piece",
       "browse": "Find an open problem"
@@ -512,11 +527,11 @@
     "tiny": "Holds {amount} TINY",
     "tinyBoost": {
       "title": "Boost your points with TINY",
-      "lede": "TINY is the TinyHumans token on Solana. Hold it in a wallet linked to your account and every point you earn is multiplied.",
+      "lede": "TINY is the TinyHumans token on Solana. Qualifying holdings in a linked wallet multiply your proof points.",
       "line": "{amount} TINY or more",
       "boost": "×{boost} points",
-      "example": "Ten first proofs are 100 points. Holding {amount} TINY, they count as {points}.",
-      "fine": "The boost multiplies points only. It does not change what the verifier passes, a proof still has to pass, and points are not money.",
+      "example": "If you qualify by holding {amount} TINY, 10,000 proof points count as {points} on the leaderboard.",
+      "fine": "The score uses the lowest TINY tier observed across seven days of scheduled checks. The GitHub-star multiplier applies separately.",
       "cta": "Link a wallet",
       "token": "TINY on Solscan",
       "off": "The TINY tiers could not be loaded just now."
@@ -678,6 +693,15 @@
     }
   },
   "dashboard": {
+    "points": {
+      "title": "Points decisions",
+      "evidence": "Evidence",
+      "appealReason": "Why should this decision be reversed?",
+      "appeal": "Submit appeal",
+      "pending": "Appeal awaiting review.",
+      "reversed": "The appeal reversed this deduction.",
+      "error": "The appeal could not be submitted. Try again."
+    },
     "title": "Dashboard",
     "checking": "Checking who is signed in.",
     "greeting": "Signed in as @{login}",
@@ -992,7 +1016,7 @@
     },
     "tiers": {
       "title": "TINY tiers",
-      "lede": "Hold TINY in your linked Solana wallet to multiply your leaderboard points. The balance is read when you link and again every six hours.",
+      "lede": "Hold TINY in your linked wallet to multiply proof points. The leaderboard uses your lowest tier across seven days of scheduled balance checks.",
       "line": "{amount} TINY or more: ×{boost} points"
     },
     "injected": "Browser wallet",
@@ -1394,6 +1418,7 @@
     "rank": "Rank",
     "unranked": "Not ranked yet",
     "points": "Points",
+    "pointsBreakdown": "{proof} proof · {reduction} reduction · {deductions} deducted · ×{tiny} TINY · ×{stars} GitHub star",
     "share": "Share on X",
     "shareText": "My record on Problems of Life: {stats}",
     "shareAchievement": "I earned {name} on Problems of Life.",

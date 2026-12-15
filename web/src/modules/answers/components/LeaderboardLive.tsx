@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
-import type { LeaderboardRow } from "../types";
+import type { LeaderboardResponse } from "../types";
 import { localePath } from "@/shared/i18n";
 
 // Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
@@ -15,29 +15,31 @@ import { localePath } from "@/shared/i18n";
 export type LeaderboardSort = "firstProofs" | "points";
 
 interface LeaderboardLiveProps {
-  copy: Pick<Dictionary["leaderboard"], "empty" | "unavailable" | "loading" | "formerName" | "boost" | "tiny" | "wallet">;
+  copy: Pick<Dictionary["leaderboard"], "empty" | "unavailable" | "loading" | "formerName" | "boost" | "tiny" | "wallet" | "starMultiplier" | "pointsBreakdown">;
   columns: number;
-  /** First proofs is the server's default order; points asks for ?sort=points. */
-  sort: LeaderboardSort;
+  state: State;
   locale: string;
 }
 
-type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; rows: LeaderboardRow[] };
+type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: LeaderboardResponse };
 
-export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLiveProps) {
+export function useLeaderboard(sort: LeaderboardSort): State {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
     let live = true;
-    fetch(apiUrl(sort === "points" ? "/api/leaderboard?sort=points" : "/api/leaderboard"), { cache: "no-store" })
+    fetch(apiUrl(sort === "points" ? "/api/leaderboard?sort=points" : "/api/leaderboard?sort=firstProofs"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", rows: body.rows }))
+      .then((data: LeaderboardResponse) => live && setState({ kind: "ready", data }))
       .catch(() => live && setState({ kind: "unavailable" }));
     return () => {
       live = false;
     };
   }, [sort]);
+  return state;
+}
 
+export function LeaderboardLive({ copy, columns, state, locale }: LeaderboardLiveProps) {
   const message = (text: string) => (
     <TableRow className="hover:bg-transparent">
       <TableCell colSpan={columns} className="py-10 ps-0 whitespace-normal text-muted-foreground">{text}</TableCell>
@@ -47,11 +49,16 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
 
   if (state.kind === "loading") return <LoadingRows label={copy.loading} className={body} />;
   if (state.kind === "unavailable") return <TableBody className={body}>{message(copy.unavailable)}</TableBody>;
-  if (!state.rows.length) return <TableBody className={body}>{message(copy.empty)}</TableBody>;
-  const number = new Intl.NumberFormat(locale);
+  if (!state.data.rows.length) return <TableBody className={body}>{message(copy.empty)}</TableBody>;
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const breakdown = (row: LeaderboardResponse["rows"][number]) =>
+    copy.pointsBreakdown
+      ?.replace("{proof}", number.format(row.proofPoints ?? 0))
+      .replace("{reduction}", number.format(row.reductionPoints ?? 0))
+      .replace("{deductions}", number.format(row.pointDeductions ?? 0));
   return (
     <TableBody className={body}>
-      {state.rows.map((row) => (
+      {state.data.rows.map((row) => (
         <TableRow key={row.githubId} className="hover:bg-transparent">
           <TableCell className="py-3 ps-0 pe-4 font-mono">{row.rank}</TableCell>
           <TableCell className="py-3 pe-4 font-mono">
@@ -66,10 +73,16 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
               {row.boost != null && row.boost > 1 && (
                 <Badge variant="outline" className="rounded-sm border-litmus/40 text-litmus">{copy.boost.replace("{boost}", number.format(row.boost))}</Badge>
               )}
+              {(row.starMultiplier ?? 1) > 1 && (
+                <Badge variant="outline" className="rounded-sm">{copy.starMultiplier.replace("{boost}", number.format(row.starMultiplier!))}</Badge>
+              )}
               {row.tiny != null && row.tiny > 0 && <Badge variant="outline" className="rounded-sm">{copy.tiny.replace("{amount}", number.format(row.tiny))}</Badge>}
             </span>
           </TableCell>
-          <TableCell className="py-3 pe-4 text-end font-semibold tabular-nums">{row.points != null ? number.format(row.points) : "—"}</TableCell>
+          <TableCell className="py-3 pe-4 text-end font-semibold tabular-nums">
+            {row.points != null ? number.format(row.points) : "—"}
+            {row.scoringVersion ? <p className="text-xs font-normal text-muted-foreground">{breakdown(row)}</p> : null}
+          </TableCell>
           <TableCell className="py-3 pe-4 text-end">{row.proved}</TableCell>
           <TableCell className="py-3 pe-4 text-end text-muted-foreground">—</TableCell>
           <TableCell className="py-3 pe-4 text-end">{row.sent}</TableCell>

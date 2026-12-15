@@ -32,7 +32,7 @@ PLAN = "reduction.totum.py"
 
 def load_problems(problems: Path) -> dict[str, dict]:
     found = {}
-    for folder in sorted(problems.iterdir()):
+    for folder in sorted(problems.iterdir()) if problems.is_dir() else []:
         meta = folder / "problem.json"
         if folder.is_dir() and meta.is_file():
             found[folder.name] = json.loads(meta.read_text(encoding="utf-8"))

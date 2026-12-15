@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def repo_root() -> Path:
-    """The folder holding problems/, data/clean/ and verifier/.
+    """The folder holding data/clean/ and verifier/ (listed problems live in the site's database).
 
     POL_REPO_ROOT wins. Run from a checkout, it is the checkout. Installed from a wheel, it is the
     snapshot the wheel carries in problemsoflife/data/repo/.
@@ -18,7 +18,7 @@ def repo_root() -> Path:
     if given:
         return Path(given).expanduser().resolve()
     checkout = HERE.parents[1]
-    if (checkout / "problems").is_dir() and (checkout / "data" / "clean").is_dir():
+    if (checkout / "data" / "clean").is_dir() and (checkout / "verifier" / "totum.txt").is_file():
         return checkout
     return HERE / "data" / "repo"
 

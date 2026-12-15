@@ -1,5 +1,5 @@
 {
-  "note": "Problems we want to list, waiting for a statement the verifier can check. The site shows them as 'being stated', never as open. Listed problems live in problems/<id>/.",
+  "note": "Problems we want to list, waiting for a statement the verifier can check. The site shows them as 'being stated', never as open. Listed problems live in the site's database.",
   "problems": [
     {
       "id": "three-bodies-fate",

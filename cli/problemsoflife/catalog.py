@@ -1,7 +1,8 @@
-"""The problems, bounties and life templates the site lists, read from the repo's own files.
+"""The bounties, life templates and problems being stated, read from the repo's own files.
 
-The files are the ones the site builds from: problems/<id>/, and data/clean/*.json. From a checkout
-they are read in place; a wheel carries a copy (paths.repo_root()).
+The files are data/clean/*.json. From a checkout they are read in place; a wheel carries a copy
+(paths.repo_root()). Listed problems are not here: they live in the site's database, and tools read
+them from the API (/api/catalog/{id}).
 """
 
 from __future__ import annotations
@@ -45,27 +46,6 @@ def example(problem_id: str) -> str | None:
 
 def clean_dir() -> Path:
     return repo_root() / "data" / "clean"
-
-
-@functools.lru_cache(maxsize=1)
-def listed() -> dict[str, dict]:
-    """Listed problems: problems/<id>/ with its program and pinned statement."""
-    found = {}
-    folder = repo_root() / "problems"
-    for problem in sorted(folder.glob("*/problem.json")) if folder.is_dir() else []:
-        data = _json(problem)
-        if not data:
-            continue
-        pid = problem.parent.name
-        found[pid] = {
-            "id": pid,
-            "status": "listed",
-            **data,
-            "program": _text(problem.parent / "problem.totum.py"),
-            "statement": _text(problem.parent / "statement.txt").strip(),
-            "url": f"{SITE}/problems/{pid}",
-        }
-    return found
 
 
 @functools.lru_cache(maxsize=1)
@@ -117,7 +97,7 @@ def totum_commit() -> str:
 
 def any_problem(problem_id: str) -> dict | None:
     """A problem of any status by its id."""
-    for group in (listed(), life_templates(), being_stated()):
+    for group in (life_templates(), being_stated()):
         if problem_id in group:
             return group[problem_id]
     return None
@@ -129,12 +109,8 @@ def piece_status(piece: str) -> str:
 
 
 def entries() -> list[dict]:
-    """Search entries for the repo's own problems, bounties, life templates and library programs."""
+    """Search entries for the repo's own bounties, life templates and library programs."""
     out = []
-    for p in listed().values():
-        out.append({"kind": "problem", "id": p["id"], "title": p.get("title", p["id"]), "weight": 3,
-                    "place": f"Problem · {p.get('topic', '')} · listed · {p.get('proves', '')}",
-                    "status": "listed", "next": "get_problem"})
     for b in bounties().values():
         out.append({"kind": "bounty", "id": b["id"], "title": b.get("title", b["id"]), "weight": 3,
                     "place": f"Bounty · {b.get('topic', '')} · {b.get('tagline', '')} {b.get('pitch', '')}", "status": "open", "next": "get_bounty"})

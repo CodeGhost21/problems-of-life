@@ -37,7 +37,7 @@ sys.path.insert(0, str(HERE))
 import pol  # noqa: E402
 
 PROBLEM_ID = "escape-for-good"
-PROBLEM_DIR = REPO / "problems" / PROBLEM_ID
+PROBLEM_DIR = REPO / "verifier" / "fixtures" / "problems" / PROBLEM_ID
 FIXTURES = REPO / "verifier" / "fixtures" / PROBLEM_ID
 TOTUM = (REPO / "verifier" / "totum.txt").read_text(encoding="utf-8").strip()
 STATEMENT = (PROBLEM_DIR / "statement.txt").read_text(encoding="utf-8")

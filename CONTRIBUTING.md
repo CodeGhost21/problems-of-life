@@ -54,7 +54,7 @@ Name the version: on a Python older than 3.14, a plain `pip install totum` or `u
 0.3.0, which wants `.chem.py` and refuses our files. The judges pin the git commit of that release
 (`verifier/totum.txt`, tag `v0.4.0`); `verifier/totum-version.txt` names the release, and `test.yml`
 checks the two agree. Programs end in `.totum.py`. An answer is the whole
-`problems/<id>/problem.totum.py` with its `sorry(...)` replaced.
+`problem.totum.py` of a problem (`/api/catalog/<id>/problem.totum.py`) with its `sorry(...)` replaced.
 
 ### Run it
 
@@ -76,8 +76,8 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 ### Layout
 
 - `web/` is the site: a Vite single-page app (React 19, Tailwind 4, `react-router`). Run `npm` there.
-- `problems/`, `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
-  The site reads `problems/`, `data/clean/` and `verifier/totum-version.txt` when it is built (`web/vite/`).
+- `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
+  Listed problems are not files here: they live in the API's database (`skills/add-a-problem/`).
 - `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
 - The API is not here: it is a separate service that serves the same `/api/*` JSON as
   `docs/answer-protocol.md`.
@@ -119,13 +119,16 @@ sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishe
 To play one batch against a local API server: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
 judges it, sends the verdicts).
 
-### How an answer is checked (pull requests)
+### How an answer was checked (pull requests, retired)
+
+Listed problems have left this repo, so this path no longer has anything to judge. It is kept for the
+record and for the judges' tests (`verifier/fixtures/problems/`).
 
 1. **Check answer** (`.github/workflows/check-answer.yml`) runs on the pull request. It runs the
    answer with totum, with no secrets and a read-only token, and uploads `proofs.json` and the log.
 2. **Judge answer** (`judge-answer.yml`) runs from `main` afterwards. It never runs the answer's
    code. It checks `proofs.json` with totum's standalone certificate checker and compares the proved
-   statement with `problems/<id>/statement.txt`. Then it sets the `totum / answer` status and comments.
+   statement with the problem's `statement.txt` on `main`. Then it sets the `totum / answer` status and comments.
 3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
    deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
    request answers one problem and changes one file. Answers to a pipeline test are never merged.

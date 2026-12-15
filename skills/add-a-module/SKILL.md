@@ -16,5 +16,5 @@ web/src/modules/<name>/
    it lacks? `npx shadcn@latest add <name>` (from `web/`) puts it in `web/src/shared/design-system/ui/`; export it from
    the design system's `index.ts` and check it in every theme.
 4. A module never imports another module's internals. If two need the same thing, move it to `shared/`.
-5. Problems and the other repo data (`problems/`, `data/clean/`) come from the API at runtime (`/api/catalog`, `modules/problems/lib/use-catalog.ts`); nothing is read at build time. Live data comes from `/api/...` too. Both go through `lib/`. Never from `data/raw/`.
+5. Problems and the other data (`data/clean/`, and the database) come from the API at runtime (`/api/catalog`, `modules/problems/lib/use-catalog.ts`); nothing is read at build time. Live data comes from `/api/...` too. Both go through `lib/`. Never from `data/raw/`.
 6. Add the page under `web/src/routes/`, register it in `web/src/router.tsx`, keep the page thin, and add its strings to every dictionary.

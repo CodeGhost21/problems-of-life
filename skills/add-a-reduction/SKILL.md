@@ -2,6 +2,12 @@
 
 Break a listed problem into pieces that others can answer separately. Read `docs/reductions.md` first.
 
+**Listed problems now live in the site's database, not in `problems/`.** The admin API
+(`POST /api/admin/problems`, or the pol-admin MCP's `pol_create_problem`) makes each piece, with `parent`
+and `gap`. It has no field for the parent's plan (`reduction.totum.py`) yet, so a new plan cannot be
+stored. Until the API takes one, write and check the plan as below, outside the repo, and ask a
+maintainer. The steps that name `problems/` and `problem.json` describe the old file layout.
+
 ## Steps
 
 1. Pick a listed problem `<parent>`. Write `problems/<parent>/reduction.totum.py`: its theorem, under the

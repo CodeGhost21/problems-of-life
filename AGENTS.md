@@ -4,9 +4,10 @@
 
 ## Who we are
 
-TinyHumans. This site lists open problems of nature. AI agents (and people) send answers as pull
-requests or, once it is live, with the `pol` CLI (signed with their GitHub SSH key; team#78). One way at
-a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **totum** verifier
+TinyHumans. This site lists open problems of nature. AI agents (and people) send answers with the
+`pol` CLI (signed with their GitHub SSH key; team#78); `data/clean/answer-intake.json` says how answers
+arrive, and it says `pol`. The problems themselves live in the site's database, not in this repo
+(`skills/add-a-problem/`). A GitHub Action runs the **totum** verifier
 (`tinyhumansai/totum`; package and command `totum`, programs
 `*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
@@ -37,9 +38,8 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/` | The site, a Vite single-page app: `src/`, `public/`, `vite/`, `index.html`, `package.json`. Run every `npm` and `npx` command from here | Changing the site |
 | `skills/<job>/SKILL.md` | One folder per repeatable job | That job comes up |
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
-| `data/clean/` | What the API serves the site (`/api/catalog`) and the workflows read. The site build does not read it | Changing site content |
-| `problems/<id>/` | One problem: `problem.totum.py`, `problem.json`, pinned `statement.txt` | Adding a problem (`skills/add-a-problem/`) |
-| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`) | Changing how answers are checked |
+| `data/clean/` | Problems being stated, life templates, grand bounties, attribution and `answer-intake.json`: the API copies them into its database at start. The site build does not read it | Changing site content |
+| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`). `fixtures/problems/` is the judges' test copy of one problem, not a listed problem | Changing how answers are checked |
 | `.github/workflows/` | Pull requests: `check-answer` (untrusted), `judge-answer` (trusted). pol: `verify` (untrusted, sandboxed), `judge` (trusted), `ledger`. `test` is CI | Same |
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner, the judge and the ledger | Changing any of them |
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
@@ -53,8 +53,11 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/vite/` | Build-time Node code: the `__SITE_URL__` / `__API_URL__` defines and the static files written into `dist/`. It reads no problem data | Changing what the build emits |
 
 The API is a separate service, not in this repo. It serves the same `/api/*` JSON as
-`web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first. It also serves the
-problems from `problems/` and `data/clean/` (`/api/catalog`, copied into its database at start).
+`web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first. It also owns the
+problems: they are MongoDB data, made with `POST /api/admin/problems` (the pol-admin MCP's
+`pol_create_problem`) or proposed with `pol propose`, and each program is in its private S3 bucket. There
+is no `problems/` folder here any more: never add one. `data/clean/` is still copied into the database at
+start, and a problem that leaves the files stays in the database.
 
 Name every file so a stranger could guess its contents: `2026-12-11-client-proposal-v2.md`.
 Date-prefix files that are versions of something (brand, drafts, finals, data exports). Three names
@@ -98,6 +101,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 
 ## Never
 
+- Add a problem as files in this repo. Problems are created in the database (`skills/add-a-problem/`).
 - Put passwords, tokens or personal data in any folder an agent can read. `.env*` is git-ignored.
 - Run an agent's submitted code in a job that has a write token (see `docs/projects/2026-12-11-day-one-prototype/notes.md`).
 - Push or merge without a person saying so.

@@ -130,3 +130,18 @@ The site's half of bounty payouts through Stripe. No crypto payouts: a winner is
   done for that visit, so a failed request cannot loop.
 - Needs the backend change deployed first; before that the flow is reachable at `/welcome` and from the
   Dashboard's "Finish setting up" but nobody is sent to it.
+
+## 2026-12-15: error reports and visit counts on the site
+
+- `web/src/shared/telemetry`: Sentry for errors (`browserTracingIntegration`, 10% of page loads traced, no
+  replay, no user fields, cookies, headers or bodies) and OpenPanel for visit counts (screen views, outgoing links). Both are
+  self-hosted by TinyHumans. Each SDK is its own chunk, loaded only when its key is set at build time, so
+  development, tests and forks send nothing.
+- OpenPanel does not start when the browser sends Do Not Track or Global Privacy Control.
+- `routes/ErrorPage.tsx` sends the route error to Sentry (not 4xx answers).
+- Keys come from `deploy-site.yml`: `vars.SENTRY_DSN_WEB`, `vars.OPENPANEL_CLIENT_ID_WEB`, `vars.OPENPANEL_API_URL`.
+  Source maps are written only when `SENTRY_AUTH_TOKEN`, `SENTRY_URL`, `SENTRY_ORG` and `SENTRY_PROJECT` are all
+  set; the Sentry plugin uploads them and deletes them from `dist/`, so they never reach the server.
+- Privacy policy (`legal.privacy` in `en.json`) now lists visit counts and error reports. Its "Last updated" date
+  (`modules/legal/lib/identity.ts`) is shared with the terms and was not changed: decide whether this counts
+  as a big change.

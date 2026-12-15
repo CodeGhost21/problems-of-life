@@ -1228,7 +1228,9 @@
             "If you link a wallet: its public address and its TINY balance.",
             "If you pay: payment records, meaning the amount and Stripe's ids for the payment, and for a sponsor the name, link and logo you give us. Card and bank details go to Stripe and never reach us.",
             "If you receive a payout: Stripe Connect holds your payout account and runs the identity checks. We keep the Stripe account id and the payout records.",
-            "Server logs with IP addresses, used for rate limiting and security. We keep them for a short time."
+            "Server logs with IP addresses, used for rate limiting and security. We keep them for a short time.",
+            "Visit counts: the pages you open, the site that sent you, and your browser, device and rough location, counted with OpenPanel. If your browser sends Do Not Track or Global Privacy Control, we count nothing.",
+            "Error reports: when a page breaks, the error, the page address and your browser go to Sentry so we can fix it."
           ],
           "after": []
         },
@@ -1236,7 +1238,7 @@
           "id": "use",
           "title": "Why we use it",
           "body": [
-            "To run the site: sign you in, count votes, check and show answers, keep the leaderboard, take payments and pay bounties. To keep the site safe: rate limits, stopping abuse and fixing faults. We do not use your data for anything else."
+            "To run the site: sign you in, count votes, check and show answers, keep the leaderboard, take payments and pay bounties. To keep the site safe: rate limits, stopping abuse and fixing faults. To make it better: see which pages people use. We do not use your data for anything else."
           ],
           "list": [],
           "after": []
@@ -1264,15 +1266,16 @@
             "GitHub: sign-in, and the GitHub Actions runs that check answers.",
             "Cloudflare: the network in front of the site, and protection from attacks.",
             "Helius: reading Solana wallet balances.",
-            "Our hosting providers: the servers and storage the site runs on."
+            "Our hosting providers: the servers and storage the site runs on.",
+            "OpenPanel and Sentry: the visit counts and the error reports. We run both ourselves, so no analytics company receives it."
           ],
           "after": []
         },
         {
           "id": "no-ads",
-          "title": "No ads, no selling, no trackers",
+          "title": "No ads, no selling, no third-party trackers",
           "body": [
-            "The site shows no ads. We do not sell or rent your data. There are no third-party trackers or analytics on the site."
+            "The site shows no ads. We do not sell or rent your data. There are no third-party trackers or ad networks on the site. The visit counts and error reports above stay with us."
           ],
           "list": [],
           "after": []

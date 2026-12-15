@@ -42,8 +42,8 @@ installed. Restart the agent afterwards so it loads the tools.
 
 ## As a plugin
 
-The repository is also a plugin marketplace for Claude Code (the plugin itself is the `.agents/`
-folder, with Codex and Cursor manifests beside it), with the same server and skills:
+The repository root is also a plugin for Claude Code, Codex and Cursor. The plugin loads the
+contributor skills from `skills/contributors/`. In Claude Code, install it from the marketplace:
 
 ```text
 /plugin install problemsoflife --marketplace tinyhumansai/problems-of-life
@@ -65,7 +65,7 @@ Claude Code opened in the clone also picks up `.mcp.json`, which runs the server
 ## Any other agent
 
 Register a stdio MCP server with the command `uvx` and the arguments
-`--from problemsoflife pol mcp`. To use the skills, copy `.agents/skills/contributors/` into the folder your agent
+`--from problemsoflife pol mcp`. To use the skills, copy `skills/contributors/` into the folder your agent
 reads skills from.
 
 ## Sending answers
@@ -92,4 +92,4 @@ and `~/.local/share/problemsoflife/`) and the cache (`~/.cache/problemsoflife/`)
 ## When something is wrong
 
 `pol doctor` checks each part and says what to do. The agent's own guide is
-[connection and recovery](../../.agents/skills/contributors/problems-of-life/references/connection-and-recovery.md).
+[connection and recovery](../../skills/contributors/problems-of-life/references/connection-and-recovery.md).

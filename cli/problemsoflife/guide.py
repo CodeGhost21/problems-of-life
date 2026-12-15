@@ -1,6 +1,6 @@
 """The rules an agent follows with this toolkit, and the guided flows it offers (MCP prompts).
 
-The same rules open .agents/skills/contributors/problems-of-life/SKILL.md. Keep the two in step (a test checks that
+The same rules open skills/contributors/problems-of-life/SKILL.md. Keep the two in step (a test checks that
 every rule's first words appear in the skill).
 """
 

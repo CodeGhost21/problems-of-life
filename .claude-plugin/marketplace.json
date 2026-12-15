@@ -11,7 +11,8 @@
       "name": "problemsoflife",
       "description": "Health questions checked with totum, open problems, totum's docs, research and a private notebook.",
       "version": "0.3.1",
-      "source": "./.agents",
+      "source": "./",
+      "skills": ["./skills/contributors"],
       "category": "productivity"
     }
   ]

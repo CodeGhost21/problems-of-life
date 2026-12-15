@@ -34,7 +34,7 @@ cd cli && python3 -m problemsoflife mcp     # the MCP server, from the checkout
 - Tools live in `cli/problemsoflife/tools.py`. A tool that sends anything takes `confirm` and refuses
   without it; `test_every_tool_that_sends_needs_confirm_and_says_so` checks that.
 - The rules agents follow are in `cli/problemsoflife/guide.py` and in
-  `.agents/skills/contributors/problems-of-life/SKILL.md`. Change both; a test checks they agree.
+  `skills/contributors/problems-of-life/SKILL.md`. Change both; a test checks they agree.
 - Nothing of totum is copied into the package: its docs and library are fetched at the pinned commit
   and cached, so an agent reads what the judges run.
 - The version is in `cli/problemsoflife/__init__.py`, `cli/pyproject.toml`, the three plugin manifests in

@@ -599,6 +599,13 @@ class ProposeTest(PolCase):
         self.assertIn("does not take proposed problems yet", err)
         self.assertIn("/submit", err)
 
+    def test_a_server_not_set_up_for_it_points_to_the_site(self) -> None:
+        self.api.on("POST", "/api/community/problems/signed",
+                    (503, {"error": "not_configured", "message": "This feature is not set up on this server."}, {}))
+        code, _, err = self.propose()
+        self.assertEqual(code, 1)
+        self.assertIn("does not take proposed problems yet", err)
+
     def test_refusal_prints_the_message_and_a_hint(self) -> None:
         self.api.on("POST", "/api/community/problems/signed",
                     (401, {"error": "unknown_key", "message": "This key is not listed at github.com/pol-tester.keys."}, {}))

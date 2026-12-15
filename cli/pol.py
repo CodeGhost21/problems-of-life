@@ -1068,7 +1068,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     except NetworkError as error:
         raise Failure(f"Could not send the problem to {api} ({error}). It may not have arrived; run pol propose again "
                       "to send it once more (a new copy, if the first one did arrive).")
-    if reply.status == 404:
+    if reply.status == 404 or reply.code() == "not_configured":
         raise Failure(f"{api} does not take proposed problems yet. Send it from the site instead: {site_of(api)}/submit")
     if reply.status == 429:
         raise Failure(f"Not sent: {api_error(reply)}\nTry again {wait_words(retry_after(reply.headers.get('Retry-After')))}.")

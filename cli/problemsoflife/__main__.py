@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 
-from . import VERSION, agents, catalog, net, sandbox, totum_docs
+from . import VERSION, agents, catalog, net, sandbox, telemetry, totum_docs
 from ._pol import pol
 
 # Every command of the one-file client goes to it unchanged, so a command added there works here too.
@@ -106,6 +106,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         line(None, "public mode not set up (pol setup, when you want to send answers)")
     for agent, ok in agents.registered().items():
         line(ok if agents.found()[agent] else None, f"{agent}: {'registered' if ok else 'not registered'}")
+    line(None, telemetry.status())
     print(f"\n{'All good.' if not problems else f'{problems} problem(s) above.'}")
     return 1 if problems else 0
 
@@ -141,12 +142,33 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-def main(argv: list[str] | None = None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
+def run(argv: list[str]) -> int:
     if argv and argv[0] in POL_COMMANDS:
         return pol.main(argv)
     args = parser().parse_args(argv)
     return {"install": cmd_install, "doctor": cmd_doctor, "update": cmd_update, "mcp": cmd_mcp}[args.command](args)
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    known = POL_COMMANDS | {"install", "doctor", "update", "mcp"}
+    # Only the command's name is counted, never its arguments (telemetry.py says what is sent).
+    command = argv[0] if argv and argv[0] in known else "other"
+    try:
+        code = run(argv)
+    except SystemExit as stop:
+        code = stop.code if isinstance(stop.code, int) else (0 if stop.code is None else 1)
+        if command != "mcp":
+            telemetry.event("cli.command", command=command, outcome="ok" if code == 0 else "error")
+        raise
+    except BaseException as error:
+        telemetry.capture_exception(error)
+        if command != "mcp":
+            telemetry.event("cli.command", command=command, outcome="error")
+        raise
+    if command != "mcp":
+        telemetry.event("cli.command", command=command, outcome="ok" if code == 0 else "error")
+    return code
 
 
 if __name__ == "__main__":

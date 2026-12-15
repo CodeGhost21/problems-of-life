@@ -103,3 +103,16 @@ Open, for an owner:
 - 0.2.1: the package's `pol` passed only the commands it listed to `pol.py`, so `pol propose` was missing
   from 0.2.0 (the `propose_problem` tool was fine: it runs `pol.py` itself). It now passes every command
   `pol.py` has, and a test checks each one.
+
+## 2026-12-15: usage counts and crash reports
+
+- `cli/problemsoflife/telemetry.py`, standard library only. `pol` counts each command (`cli.command`:
+  the command's name and ok or error) and the MCP server each tool call (`mcp.tool`: the tool's name
+  and ok or error), with the toolkit version, Python version and operating system. Never arguments,
+  results, questions or files.
+- A crash sends a Sentry envelope built by hand: the error's type and stack lines (file relative to the
+  package, or its base name), no message, no locals, no source lines.
+- Both go to the API (`POST /api/telemetry/event`, `POST /api/telemetry/error`), which holds the keys
+  and forwards them. Until the API has those routes and keys, they are dropped there.
+- Off with `POL_TELEMETRY=0` or `DO_NOT_TRACK=1`, and when `CI` is set; `pol doctor` says which.
+  `docs/reference/private-and-public.md` no longer says "no telemetry"; it lists what is sent and what never is.

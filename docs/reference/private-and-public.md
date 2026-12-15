@@ -11,7 +11,8 @@ Everything, unless you say otherwise.
 - **Notebooks.** `start_goal` writes `./problemsoflife/<goal>/` in the folder you work in (with a
   `.gitignore`, so it stays out of git), or `~/.local/share/problemsoflife/goals/<goal>/` with `home`.
   A notebook holds `goal.md`, `claims/`, `ledger.jsonl` and `sources.md`.
-- **Your words.** Your question stays between you and your agent. The toolkit has no telemetry.
+- **Your words.** Your question stays between you and your agent. Usage counts and crash reports
+  (below) never carry it.
 
 ## What reaches the network
 
@@ -26,6 +27,21 @@ Reading, never your notes:
 
 Search words go to the literature sources. Do not put names or personal details in them; the agent
 is told the same.
+
+## Usage counts and crash reports
+
+The toolkit tells us which commands and tools run, and when it crashes, so we can see what breaks. It
+goes to `api.problemsoflife.xyz`, which passes it on to our own analytics and error tracking (we run
+both; no third party gets it).
+
+| Sent | Never sent |
+|---|---|
+| The command (`doctor`, `submit`) or MCP tool name (`check_claim`), and ok or error | Your questions, or anything your agent says |
+| The toolkit version, the Python version (`3.12`), the operating system (`darwin`) | A command's or tool's arguments, or what it returned |
+| On a crash: the error's type (`KeyError`) and its stack lines (file in the package, function, line number) | The error's message, local values, files, notebooks, keys, your handle |
+
+Turn it off with `POL_TELEMETRY=0` or `DO_NOT_TRACK=1`. It is off when `CI` is set. `pol doctor` says
+whether it is on. The code is `cli/problemsoflife/telemetry.py`.
 
 ## What is sent in public, and only with your yes
 

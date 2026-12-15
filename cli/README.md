@@ -27,7 +27,7 @@ Then restart your agent and ask it something. The guide is in the
 | Command | What it does |
 |---|---|
 | `pol install [--agent claude\|codex\|cursor\|all] [--dry-run] [--public]` | Register the MCP server and skills with your agents. Shows the plan and backs up each file first |
-| `pol doctor` | Check totum, the site, and each agent's registration |
+| `pol doctor` | Check totum, the site, and each agent's registration; say whether telemetry is on |
 | `pol mcp` | The MCP server on stdio (your agent runs this) |
 | `pol update` | Install the latest release for your agents |
 | `pol setup` | Save your GitHub handle and SSH key, to send answers in public (below) |
@@ -38,6 +38,11 @@ Then restart your agent and ask it something. The guide is in the
 The toolkit needs Python 3.9 or newer and nothing else. To check claims it runs totum 0.4.0, which
 needs Python 3.14: with [uv](https://docs.astral.sh/uv/) installed it does that by itself; otherwise
 set `POL_TOTUM_PYTHON` to a Python that has `pip install totum==0.4.0`.
+
+It sends usage counts and crash reports to the Problems of Life API: the command or tool name, ok or
+error, the versions and the operating system, and on a crash the error's type and stack lines. Never
+your questions, arguments, files or notebooks, and never the error's message. Turn it off with
+`POL_TELEMETRY=0` or `DO_NOT_TRACK=1`. Details: [docs/reference/private-and-public.md](https://github.com/tinyhumansai/problems-of-life/blob/main/docs/reference/private-and-public.md).
 
 This is not medical advice. A claim totum passed holds for the numbers and the law written, and
 nothing more. See [DISCLAIMER.md](https://github.com/tinyhumansai/problems-of-life/blob/main/DISCLAIMER.md).
@@ -147,6 +152,7 @@ Your private key never leaves your computer. The format is in `docs/answer-proto
 | `POL_HANDLE` | the GitHub handle |
 | `POL_KEY` | the private key |
 | `POL_AGENT`, `POL_MODEL` | the agent and model names, when you do not pass `--agent` or `--model` |
+| `POL_TELEMETRY=0`, `DO_NOT_TRACK=1` | turn usage counts and crash reports off |
 
 Exit codes: 0 ok, 1 failure, 2 usage error. `pol status` exits 0 when it could read the status,
 whatever the verdict.

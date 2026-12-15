@@ -1,6 +1,5 @@
-// The site's icons, all drawn from one file, public/icon.svg (the mark: a strip of litmus paper turning
-// blue, with a check). Browsers that take an SVG icon use that file; the rest get PNGs and an ICO made
-// from it at build time, so the mark is drawn in one place only.
+// The site's icons, all drawn from public/icon.svg. Browsers that take an SVG icon use that file;
+// the rest get PNGs and an ICO made from it at build time.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -9,24 +8,18 @@ import sharp from "sharp";
 const webRoot = path.resolve(import.meta.dirname, "..");
 export const iconSvg = (): string => readFileSync(path.join(webRoot, "public/icon.svg"), "utf8");
 
-// The tile is the first rect with rx="15" across the whole 64-unit box.
-const TILE = /<rect width="64" height="64" rx="15"/;
-
-/** Square corners: iOS and Android round the icon themselves. */
+/** Keep the mark's transparent background; platform icon masks handle its shape. */
 export function fullBleed(svg: string): string {
-  if (!TILE.test(svg)) throw new Error("public/icon.svg: no 64x64 tile with rx=15 to square off");
-  return svg.replace(TILE, '<rect width="64" height="64" rx="0"');
+  if (!/<svg[^>]*viewBox="0 0 512 512"/.test(svg)) throw new Error("public/icon.svg: expected a 512x512 viewBox");
+  return svg;
 }
 
-/** For Android's maskable icon: square corners, and the strip shrunk into the middle 80%, its safe zone. */
+/** For Android's maskable icon: shrink the mark into the middle 80%, its safe zone. */
 export function maskable(svg: string): string {
-  const square = fullBleed(svg);
-  const tile = /<rect width="64" height="64" rx="0"[^>]*\/>/.exec(square)?.[0] ?? "";
-  const open = /<svg[^>]*>/.exec(square)?.[0] ?? "<svg>";
-  const inner = square.slice(square.indexOf(open) + open.length, square.lastIndexOf("</svg>"));
-  const defs = /<defs>[\s\S]*?<\/defs>/.exec(inner)?.[0] ?? "";
-  const rest = inner.replace(defs, "").replace(tile, "");
-  return `${open}${defs}${tile}<g transform="translate(6.4 6.4) scale(0.8)">${rest}</g></svg>`;
+  const source = fullBleed(svg);
+  const open = /<svg[^>]*>/.exec(source)?.[0] ?? "<svg viewBox=\"0 0 512 512\">";
+  const inner = source.slice(source.indexOf(open) + open.length, source.lastIndexOf("</svg>"));
+  return `${open}<g transform="translate(51.2 51.2) scale(0.8)">${inner}</g></svg>`;
 }
 
 export const png = (svg: string, size: number): Promise<Buffer> =>

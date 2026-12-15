@@ -1,5 +1,13 @@
 @import "tailwindcss";
 @import "./shared/design-system/tokens.css";
+
+.brand-mark {
+  filter: invert(1);
+}
+
+[data-theme="light"] .brand-mark {
+  filter: none;
+}
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

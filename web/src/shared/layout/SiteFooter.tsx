@@ -24,7 +24,7 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
       <div className="mx-auto grid w-full max-w-site grid-cols-2 gap-10 px-5 py-12 text-sm sm:px-8 md:grid-cols-4">
         <div className="col-span-2">
           <p className="flex items-center gap-2 font-display font-bold" lang="en">
-            <img src="/icon.svg" alt="" width={24} height={24} className="size-6" />
+            <img src="/icon.svg" alt="" width={24} height={24} className="brand-mark size-6" />
             {dict.meta.title}
           </p>
           <p className="mt-2 max-w-sm text-muted-foreground">{dict.footer.note}</p>

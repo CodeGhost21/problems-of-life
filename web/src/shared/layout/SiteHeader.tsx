@@ -34,7 +34,7 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
       <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
         <Link to={localePath(locale, "/")} onMouseEnter={prefetchHome} onFocus={prefetchHome} className="flex shrink-0 items-center gap-2.5 font-display font-bold tracking-tight" lang="en">
           {/* The mark (public/icon.svg); decorative, since the name is written beside it. */}
-          <img src="/icon.svg" alt="" width={28} height={28} className="size-7" />
+          <img src="/icon.svg" alt="" width={28} height={28} className="brand-mark size-7" />
           {dict.meta.title}
         </Link>
         <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">

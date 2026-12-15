@@ -218,6 +218,7 @@ traffic (`source: "openpanel"`) counts: no CPM for sample data or zero views. Th
 With fewer than 7 (or 30) days since the first page view, the card projects the daily average over the
 window and says it is an estimate, with the number of days measured (today counts as a whole day).
 
+
 ## 2026-12-15: header is Submit, Formalize, Solve, Leaderboard, Sponsor
 
 - Header: Prizes left it (route and footer link stay). Problems is now labelled Solve, still at `/problems`.

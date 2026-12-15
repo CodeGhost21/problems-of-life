@@ -1,6 +1,5 @@
 import { Link } from "react-router";
-import { SessionGreeting, SignedInOnly, useSession } from "@/modules/account";
-import { AdminPanel } from "@/modules/admin";
+import { SessionGreeting, SignedInOnly } from "@/modules/account";
 import { PayoutsSection } from "@/modules/payouts";
 import { ProblemShortList, type Problem, type UpcomingProblem } from "@/modules/problems";
 import { answerIntake } from "@/shared/answer-intake";
@@ -30,8 +29,6 @@ const stepLink = "font-medium underline underline-offset-4 hover:text-litmus";
  */
 export function Dashboard({ dict, locale, problems, upcoming, worth }: DashboardProps) {
   const copy = dict.dashboard;
-  const session = useSession();
-  const isAdmin = session.kind === "signed-in" && session.user.admin === true;
   const summary = summarize(problems, upcoming, worth);
   const most = Math.max(1, ...summary.statedByTopic.map((t) => t.count));
   const tiles = [
@@ -68,12 +65,6 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
             ))}
           </dl>
         </section>
-
-        {isAdmin && (
-          <div className="mt-10">
-            <AdminPanel copy={dict.admin} locale={locale} />
-          </div>
-        )}
 
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)] lg:gap-10">
           <div className="space-y-14">

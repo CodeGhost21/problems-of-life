@@ -927,60 +927,6 @@
     "injected": "Browser wallet",
     "signIn": "Sign in to connect a wallet"
   },
-  "admin": {
-    "title": "Admin",
-    "pending": {
-      "title": "Community problems to review",
-      "empty": "Nothing to review.",
-      "approve": "Approve",
-      "reject": "Reject",
-      "note": "Note to the author (optional)",
-      "by": "by @{handle}",
-      "done": "{title}: {status}.",
-      "statuses": {
-        "approved": "approved",
-        "rejected": "rejected"
-      }
-    },
-    "payouts": {
-      "title": "Payouts",
-      "note": "Bounties are paid in US dollars through Stripe to the winner's bank account.",
-      "empty": "No payouts yet.",
-      "create": "Award a payout",
-      "problemId": "Problem id",
-      "githubId": "Winner's GitHub id",
-      "amount": "Amount in US dollars",
-      "submit": "Pay through Stripe",
-      "winner": "@{handle}",
-      "winnerId": "GitHub id {id}",
-      "account": "Stripe account: {status}",
-      "accounts": {
-        "none": "not set up",
-        "pending": "setup not finished",
-        "enabled": "payouts on"
-      },
-      "failure": "Stripe said: {code}",
-      "statuses": {
-        "queued": "Queued",
-        "sent": "Sent",
-        "failed": "Failed",
-        "canceled": "Canceled",
-        "reversed": "Reversed"
-      },
-      "retry": "Retry",
-      "cancel": "Cancel",
-      "created": "Payout created.",
-      "retried": "Payout retried.",
-      "canceled": "Payout canceled. The pool has it back."
-    },
-    "errors": {
-      "noPayoutAccount": "The winner has not finished setting up payouts with Stripe.",
-      "overPool": "That is more than is left in the problem's pool.",
-      "invalid": "Check the fields and try again.",
-      "failed": "That did not work. Try again in a minute.",
-      "unavailable": "This could not be loaded just now."
-    }
-  },
   "legal": {
     "updated": "Last updated {date}.",
     "finalPayments": "All payments are final and non-refundable.",

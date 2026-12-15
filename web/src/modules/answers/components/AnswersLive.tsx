@@ -100,22 +100,22 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, pro
         const isVoted = voted.has(id);
         return (
           <TableRow key={a.seq} className="hover:bg-transparent">
-            <TableCell className="py-2 ps-0">
-              <VoteButton key={`${id}:${isVoted}`} target="answer" id={id} votes={a.votes ?? 0} voted={isVoted} copy={votesCopy} loginHref={loginHref} />
+            <TableCell className="py-3 ps-0 font-mono text-sm">
+              <Link to={profileHref(a.handle)} className="font-semibold underline-offset-4 hover:underline">{a.handle}</Link>
             </TableCell>
-            <TableCell className="font-mono text-sm">#{a.seq}</TableCell>
-            <TableCell className="font-mono text-sm">
-              <Link to={profileHref(a.handle)} className="underline-offset-4 hover:underline">{a.handle}</Link>
-            </TableCell>
-            <TableCell className="text-sm text-muted-foreground">{date.format(new Date(a.receivedAt))}</TableCell>
             <TableCell className="text-sm whitespace-normal">
               <Badge variant="outline" className="rounded-sm">{copy.status[a.status]}</Badge>
               {credit && (
-                <span className="ms-2">
+                <span className="mt-1 block">
                   {credit}
                   {a.provisional && <span className="text-muted-foreground"> ({copy.provisional})</span>}
                 </span>
               )}
+            </TableCell>
+            <TableCell className="text-sm text-muted-foreground">{date.format(new Date(a.receivedAt))}</TableCell>
+            <TableCell className="font-mono text-sm">#{a.seq}</TableCell>
+            <TableCell className="py-2">
+              <VoteButton key={`${id}:${isVoted}`} target="answer" id={id} votes={a.votes ?? 0} voted={isVoted} copy={votesCopy} loginHref={loginHref} />
             </TableCell>
           </TableRow>
         );
@@ -148,14 +148,14 @@ function LoadingRows({ label }: { label: string }) {
     <TableBody aria-busy>
       {handles.map((width, i) => (
         <TableRow key={width} className="hover:bg-transparent">
-          <TableCell className="py-2 ps-0">
+          <TableCell className="py-2 ps-0 text-sm">
             {i === 0 && <span role="status" className="sr-only">{label}</span>}
-            <Skeleton className="size-11" />
+            <Skeleton inline className={`h-3.5 ${width}`} />
           </TableCell>
-          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-8" /></TableCell>
-          <TableCell className="text-sm"><Skeleton inline className={`h-3.5 ${width}`} /></TableCell>
-          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-32" /></TableCell>
           <TableCell className="text-sm"><Skeleton inline className="h-5 w-20" /></TableCell>
+          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-32" /></TableCell>
+          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-8" /></TableCell>
+          <TableCell className="py-2"><Skeleton className="size-11" /></TableCell>
         </TableRow>
       ))}
     </TableBody>

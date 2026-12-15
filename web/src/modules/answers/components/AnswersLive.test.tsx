@@ -77,7 +77,7 @@ describe("AnswersLive", () => {
 });
 
 describe("AnswersLive while it loads", () => {
-  it("shows skeleton rows of five cells, an upvote-sized block first, and no visible loading text", async () => {
+  it("shows skeleton rows of five cells, an upvote-sized block last, and no visible loading text", async () => {
     vi.stubGlobal("fetch", neverAnswers());
     const { container } = await render(
       <table>
@@ -88,7 +88,7 @@ describe("AnswersLive while it loads", () => {
     const rows = [...container.querySelectorAll("tbody tr")];
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.querySelectorAll("td")).toHaveLength(5);
-    expect(rows[0].querySelector("td [data-slot=skeleton]")?.className).toContain("size-11");
+    expect(rows[0].querySelector("td:last-child [data-slot=skeleton]")?.className).toContain("size-11");
     expect(view.status).toBe(en.answersLive.loading);
     expect(view.statusHidden).toBe(true);
     expect(view.visibleText.trim()).toBe("");

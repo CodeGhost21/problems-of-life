@@ -15,7 +15,7 @@ export function ProblemPoints({ id, copy, locale }: { id: string; copy: Dictiona
   const { budget, reviewed, reason, source } = state.data;
   const label = reviewed ? copy.budget : copy.defaultBudget;
   return (
-    <dl className="mb-8 rounded-lg border border-line bg-surface p-4">
+    <dl className="self-start rounded-lg border border-line bg-surface p-4">
       <div>
         <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{copy.title}</dt>
         <dd className="mt-1 font-semibold">{label.replace("{points}", new Intl.NumberFormat(locale).format(budget))}</dd>

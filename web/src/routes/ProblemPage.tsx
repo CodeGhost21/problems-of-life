@@ -59,6 +59,7 @@ export default function ProblemPage() {
           const problem = problemFromDetail(d);
           return (
             <ProblemDetail
+              key={problem.id}
               problem={problem}
               others={catalog.kind === "ready" ? catalog.data.listed : []}
               totumVersion={totumVersion}

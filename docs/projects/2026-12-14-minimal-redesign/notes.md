@@ -102,3 +102,10 @@ Asked for on review, in this order:
   not-found page, where the API server answered 404.
 - Later the same day: the deploy runs only for changes under `web/` (and the workflow itself). A change
   to `problems/` or `data/clean/` alone waits for the next site change or a manual run.
+
+## 2026-12-15: problem pages
+
+- Put the Totum program first, with the pinned certificate text below it. Give the reduction and its
+  smaller problems the full content width.
+- Credit the reduction author next to the submitted answers. Put checking commands, bounties, points
+  and voting below the work.

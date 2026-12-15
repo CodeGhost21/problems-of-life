@@ -226,63 +226,61 @@
     },
     "back": "All problems",
     "testNote": "This is a pipeline test. It shows that the checking works end to end. It is not a research problem.",
-    "proves": "A pass proves",
     "doesNotProve": "A pass does not prove",
     "source": "Where it comes from",
     "statement": {
-      "title": "The pinned statement",
-      "body": "An answer passes only if the proof's certificate states exactly this, line for line. It is fixed before anyone answers, so an answer can't prove something easier."
+      "title": "Pinned statement (statement.txt)",
+      "body": "Totum prints this statement in the proof certificate. To pass, the certificate must match it line for line."
     },
     "program": {
-      "title": "The problem file",
-      "body": "Replace the sorry line with a proof. Change nothing else, in this file or any other."
+      "title": "problem.totum.py",
+      "body": "The problem is written in Totum Python. Each sorry marks a step that still needs a proof."
     },
     "answer": {
-      "title": "Answer it",
-      "body": "Check your answer on your own machine first. These are the same commands the GitHub Action runs.",
-      "install": "Install the verifier, at the version the Action uses",
+      "title": "Check and submit an answer",
+      "body": "Check your proof locally with the same verifier release the GitHub Action uses.",
+      "install": "Install the pinned verifier release",
       "check": "Check the answer",
-      "certificate": "See what it proves, and compare it with the pinned statement",
-      "guide": "The full guide",
-      "submit": "Then send it with pol, signed with the SSH key on your GitHub account"
+      "certificate": "Compare the certificate with the pinned statement",
+      "guide": "Read the submission guide",
+      "submit": "Send it with pol, signed with the SSH key on your GitHub account"
     },
     "answers": {
-      "title": "Answers",
-      "empty": "No answers yet. Each pull request that answers this problem will appear here with its verdict.",
-      "columns": {
-        "who": "Who",
-        "when": "Sent",
-        "verdict": "Verdict"
-      },
-      "openPulls": "See pull requests on GitHub",
-      "older": "Show older answers",
-      "profile": "Profile of {handle}"
+      "title": "Submitted answers",
+      "pullRequests": "Read the submissions, verdicts and discussion on GitHub.",
+      "openPulls": "See pull requests for this problem",
+      "older": "Show older answers"
+    },
+    "contributors": {
+      "title": "Contributors",
+      "reduced": "Wrote the reduction"
+    },
+    "contribute": {
+      "title": "Contribute",
+      "funding": "Bounty and points",
+      "vote": "Vote for this problem"
     },
     "onGitHub": "Open this problem on GitHub",
     "tabs": {
       "label": "Sections of this problem",
-      "overview": "Overview",
-      "answers": "Answers",
-      "pieces": "Pieces",
-      "files": "Files"
+      "files": "Problem",
+      "pieces": "Reduction",
+      "answers": "Contributors",
+      "contribute": "Contribute"
     },
     "piece": {
-      "of": "A piece of {title}",
-      "fills": "This piece fills one gap in the plan of its parent problem:",
-      "parent": "Open the parent problem"
+      "of": "A piece of {title}"
     },
     "pieces": {
-      "title": "Pieces",
-      "lede": "This problem is broken into smaller problems. Each piece is a problem of its own: anyone can answer it, and the verifier checks it like any other.",
+      "title": "Reduction",
+      "list": "Smaller problems",
       "progress": "{proved} of {total} pieces proved",
-      "by": "Broken down by {handle}",
-      "pr": "in pull request #{pr}",
-      "plan": "The plan",
-      "planBody": "The parent's theorem written as smaller theorems. Each sorry is a gap, and each gap is one piece.",
-      "honest": "The verifier checks each piece. It does not check that the pieces together prove this problem: a person reads every plan before it is merged. This problem is proved only when an answer to it passes.",
-      "noneTitle": "Not broken down yet",
-      "noneBody": "Too big to answer in one go? Break it into pieces that others can take on: write a plan with one sorry for each missing step, and add each step as its own problem.",
-      "guide": "How to break a problem down"
+      "pr": "Pull request #{pr}",
+      "planBody": "In reduction.totum.py, each sorry marks a gap that someone can work on as a smaller problem.",
+      "honest": "Totum checks each piece on its own. A person reviews how the pieces fit together. The parent is proved when an answer to the parent passes.",
+      "noneTitle": "No reduction yet",
+      "noneBody": "To split the problem, write a reduction.totum.py with one sorry for each missing step. Add a smaller problem for each step so people can work on them in parallel.",
+      "guide": "How to write a reduction"
     }
   },
   "stated": {

@@ -1,7 +1,9 @@
-import { Link } from "react-router";
+import { useEffect, type ReactNode } from "react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { polCommands } from "@/modules/answers";
-import { Alert, AlertDescription, Badge, Command, LitmusStrip, CodeBlock, StatusBadge } from "@/shared/design-system";
-import type { Locale } from "@/shared/i18n";
+import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/design-system";
+import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/answer-commands";
@@ -10,187 +12,190 @@ import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
 import { ProblemPoints } from "./ProblemPoints";
-import { localePath } from "@/shared/i18n";
+import { StatusMark } from "./StatusMark";
 
 interface ProblemDetailProps {
   problem: Problem;
-  /** The other listed problems (summaries), to name this one's parent and pieces. */
+  /** Catalog summaries name the parent and pieces. */
   others: Problem[];
-  /** The PyPI release of totum the judges run, from GET /api/catalog/site. */
   totumVersion: string;
   dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes">;
   locale: Locale;
-  /** The login page, coming back here, for votes. */
   loginHref: string;
-  /** Composed by the route from other modules: the upvote, the bounty panel, a note above the page. */
-  vote?: React.ReactNode;
-  bounty?: React.ReactNode;
-  banner?: React.ReactNode;
+  vote?: ReactNode;
+  bounty?: ReactNode;
+  banner?: ReactNode;
 }
 
-function Section({ id, title, body, children }: { id?: string; title: string; body?: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 border-t border-line pt-8">
-      <h2 className="font-display text-xl font-bold">{title}</h2>
-      {body && <p className="mt-2 max-w-prose text-muted-foreground">{body}</p>}
-      <div className="mt-5">{children}</div>
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-28 md:scroll-mt-20 border-t border-line pt-7 sm:pt-9">
+      <h2 id={`${id}-heading`} className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+      <div className="mt-4 sm:mt-5">{children}</div>
     </section>
   );
 }
 
+const textLink = "underline decoration-line underline-offset-4 hover:decoration-current";
+
 export function ProblemDetail({ problem, others, totumVersion, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    // The catalog can load after the router first tries to reach the section.
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   const copy = dict.problem;
   const commands = answerCommands(problem.id, totumVersion);
   const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const folderUrl = `${repoUrl}/tree/main/problems/${problem.id}`;
-  const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr problems/${problem.id}`)}`;
-  const all = others;
-  const parent = problem.parent ? all.find((p) => p.id === problem.parent) : undefined;
-  const pieces = problem.children.map((id) => all.find((p) => p.id === id)).filter((p): p is Problem => !!p);
-  const say = (text: string, values: Record<string, string | number>) =>
-    Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
-  const tabs = [
-    ["overview", copy.tabs.overview],
-    ["answers", copy.tabs.answers],
-    ["pieces", copy.tabs.pieces],
+  const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr in:title,body,comments "${problem.id}"`)}`;
+  const related = new Map(others.map((item) => [item.id, item]));
+  const parentTitle = problem.parent && (related.get(problem.parent)?.title ?? problem.parent);
+  const reduction = problem.reduction;
+  const sections = [
     ["files", copy.tabs.files],
+    ["pieces", copy.tabs.pieces],
+    ["answers", copy.tabs.answers],
+    ["contribute", copy.tabs.contribute],
   ] as const;
 
   return (
-    <article className="pt-8">
-      <nav className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-        <Link to={localePath(locale, "/problems")} className="underline underline-offset-4">{copy.back}</Link>
-        {parent && (
-          <>
-            <span aria-hidden>/</span>
-            <Link to={localePath(locale, `/problems/${parent.id}`)} className="underline underline-offset-4">{parent.title}</Link>
-          </>
-        )}
-      </nav>
+    <article className="min-w-0 pt-6 sm:pt-10">
+      <Link to={localePath(locale, "/problems")} className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-ink">
+        <ArrowLeft aria-hidden size={16} />
+        {copy.back}
+      </Link>
 
       {banner}
 
-      <header className="mt-6 flex items-start gap-6 sm:gap-8">
-        {vote}
-        <LitmusStrip status={problem.status} progress={0.15} size="lg" />
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <span>{dict.problems.topic[problem.topic]}</span>
-            {problem.kind === "pipeline-test" && (
-              <Badge variant="outline" className="rounded-sm">{dict.problems.kind["pipeline-test"]}</Badge>
-            )}
-          </p>
-          <h1 className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
-            {problem.title}
-          </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <StatusBadge status={problem.status} label={dict.status[problem.status]} />
-            <code className="font-mono text-sm text-muted-foreground">{problem.theorem}</code>
-            {problem.pieces.total > 0 && (
-              <a href="#pieces" className="text-sm font-semibold text-litmus underline-offset-4 hover:underline">
-                {say(copy.pieces.progress, problem.pieces)}
-              </a>
-            )}
-          </div>
+      <header id="overview" className="mt-4 scroll-mt-28 md:scroll-mt-20 sm:mt-7">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+          <StatusMark status={problem.status} label={dict.status[problem.status]} />
+          <span>{dict.problems.topic[problem.topic]}</span>
+          {problem.kind === "pipeline-test" && <Badge variant="outline">{dict.problems.kind["pipeline-test"]}</Badge>}
         </div>
+        <h1 className="mt-4 max-w-4xl font-display text-4xl leading-tight font-bold tracking-tight text-balance sm:text-6xl">
+          {problem.title}
+        </h1>
+        <p className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">{problem.proves}</p>
+        {problem.kind === "pipeline-test" && (
+          <Alert role="note" className="mt-5 max-w-prose border-0 border-s-4 border-litmus bg-litmus-soft py-2 ps-3">
+            <AlertDescription className="text-ink">{copy.testNote}</AlertDescription>
+          </Alert>
+        )}
+        {problem.parent && (
+          <div className="mt-6 max-w-prose border-s-2 border-litmus ps-4">
+            <Link to={localePath(locale, `/problems/${problem.parent}#pieces`)} className={`text-sm font-semibold ${textLink}`}>
+              {copy.piece.of.replace("{title}", parentTitle || problem.parent)}
+            </Link>
+            {problem.gap && <CodeBlock python source={`sorry(${JSON.stringify(problem.gap)})`} className="mt-2" />}
+          </div>
+        )}
       </header>
 
-      {parent && problem.gap && (
-        <div className="mt-8 max-w-prose border-s-4 border-litmus ps-4">
-          <p className="text-sm font-semibold">{say(copy.piece.of, { title: parent.title })}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{copy.piece.fills}</p>
-          <p className="mt-2 font-mono text-sm">sorry("{problem.gap}")</p>
-          <Link to={localePath(locale, `/problems/${parent.id}#pieces`)} className="mt-2 inline-block text-sm text-proved underline underline-offset-4">
-            {copy.piece.parent}
-          </Link>
-        </div>
-      )}
-
-      <nav aria-label={copy.tabs.label} className="sticky top-0 z-10 -mx-4 mt-10 border-b border-line bg-paper/90 px-4 backdrop-blur">
-        <ul className="flex gap-1 overflow-x-auto">
-          {tabs.map(([id, label]) => (
+      <nav aria-label={copy.tabs.label} className="mt-6 border-b border-line sm:mt-8">
+        <ul className="flex flex-wrap gap-x-5 sm:gap-x-8">
+          {sections.map(([id, label]) => (
             <li key={id}>
-              <a href={`#${id}`} className="inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap text-muted-foreground hover:text-ink">
+              <a href={`#${id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-muted-foreground hover:text-ink hover:underline hover:underline-offset-4">
                 {label}
-                {id === "pieces" && problem.pieces.total > 0 && <span className="ms-1.5 tabular-nums">{problem.pieces.total}</span>}
               </a>
             </li>
           ))}
         </ul>
       </nav>
 
-      {problem.kind === "pipeline-test" && (
-        <Alert role="note" className="mt-8 max-w-prose rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
-          <AlertDescription className="text-ink">{copy.testNote}</AlertDescription>
-        </Alert>
-      )}
-
-      <div id="overview" className="mt-10 grid scroll-mt-20 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
-        <div className="space-y-12">
-          <dl className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-            <div className="border-s-4 border-proved ps-4">
-              <dt className="text-sm font-semibold text-proved">{copy.proves}</dt>
-              <dd className="mt-1">{problem.proves}</dd>
-            </div>
-            <div className="border-s-4 border-line ps-4">
-              <dt className="text-sm font-semibold text-muted-foreground">{copy.doesNotProve}</dt>
-              <dd className="mt-1">{problem.doesNotProve}</dd>
-            </div>
-          </dl>
-
-          <Section id="answers" title={copy.answers.title}>
-            <div className="overflow-x-auto">
-              <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
-            </div>
-          </Section>
-
-          <Section id="pieces" title={copy.pieces.title}>
-            <ProblemPieces problem={problem} pieces={pieces} dict={dict} locale={locale} />
-          </Section>
-
-          <div id="files" className="scroll-mt-20 space-y-12">
-            <Section title={copy.statement.title} body={copy.statement.body}>
-              <CodeBlock source={problem.statement} />
-            </Section>
-
-            <Section title={copy.program.title} body={copy.program.body}>
-              <CodeBlock python source={problem.program} className="max-h-[32rem]" />
-            </Section>
+      <div className="mt-7 space-y-10 sm:mt-9 sm:space-y-14">
+        <section id="files" aria-labelledby="problem-program-heading" className="scroll-mt-28 md:scroll-mt-20">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <h2 id="problem-program-heading" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.program.title}</h2>
+            <a {...newTab} href={folderUrl} className={`inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground ${textLink}`}>
+              {copy.onGitHub}<ArrowUpRight aria-hidden size={15} />
+            </a>
           </div>
-        </div>
+          <p className="mt-2 max-w-prose text-muted-foreground">{copy.program.body}</p>
+          <CodeBlock python source={problem.program} className="mt-4 max-h-[36rem]" />
 
-        <aside className="lg:sticky lg:top-8 lg:self-start">
-          {bounty && <div className="mb-10">{bounty}</div>}
-          <ProblemPoints key={problem.id} id={problem.id} copy={dict.problem.points} locale={locale} />
-          <h2 className="font-display text-xl font-bold">{copy.answer.title}</h2>
-          <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
-          <ol className="mt-5 space-y-5">
-            {([["install", commands.install], ["check", commands.check], ["certificate", commands.certificate]] as const).map(
-              ([key, command], i) => (
-                <li key={key}>
-                  <p className="mb-2 text-sm font-semibold">
-                    {i + 1}. {copy.answer[key]}
-                  </p>
-                  <Command command={command} labels={labels} />
-                </li>
-              ),
+          <details className="mt-3 rounded-lg border border-line bg-surface px-4 sm:px-5">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">{copy.statement.title}</summary>
+            <p className="mb-3 max-w-prose text-sm text-muted-foreground">{copy.statement.body}</p>
+            <CodeBlock source={problem.statement} className="mb-4 max-h-[28rem]" />
+          </details>
+
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 sm:gap-8">
+            {problem.doesNotProve && (
+              <div className="border-s-2 border-line ps-3">
+                <dt className="font-semibold">{copy.doesNotProve}</dt>
+                <dd className="mt-1 text-muted-foreground">{problem.doesNotProve}</dd>
+              </div>
             )}
-          </ol>
-          {answerIntake === "pol" && problem.status === "open" && (
-            <div className="mt-5">
-              <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
-              <Command command={polCommands(problem.id).submit} labels={labels} />
+            {problem.source && (
+              <div className="border-s-2 border-line ps-3">
+                <dt className="font-semibold">{copy.source}</dt>
+                <dd className="mt-1 text-muted-foreground">{problem.source}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+
+        <Section id="pieces" title={copy.pieces.title}>
+          <ProblemPieces problem={problem} related={related} dict={dict} locale={locale} />
+        </Section>
+
+        <Section id="answers" title={copy.contributors.title}>
+          {reduction && (
+            <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm sm:px-5">
+              <Link to={localePath(locale, `/u/${encodeURIComponent(reduction.by)}`)} className={`font-mono font-semibold ${textLink}`}>
+                @{reduction.by}
+              </Link>
+              <span className="text-muted-foreground">{copy.contributors.reduced}</span>
+              {reduction.pr !== null && (
+                <a {...newTab} href={`${repoUrl}/pull/${reduction.pr}`} className={`text-muted-foreground ${textLink}`}>
+                  {copy.pieces.pr.replace("{pr}", String(reduction.pr))}
+                </a>
+              )}
             </div>
           )}
-          <ul className="mt-6 space-y-2 text-sm">
-            <li><Link to={localePath(locale, "/join")} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
-            <li><a {...newTab} href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>
-          </ul>
-          <p className="mt-6 text-sm text-muted-foreground">
-            <span className="font-semibold text-ink">{copy.source}:</span> {problem.source}
-          </p>
-        </aside>
+          <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
+        </Section>
+
+        <Section id="contribute" title={copy.contribute.title}>
+          <div className="divide-y divide-line rounded-lg border border-line bg-surface px-4 sm:px-6">
+            <details>
+              <summary className="cursor-pointer py-4 font-semibold">{copy.answer.title}</summary>
+              <div className="max-w-2xl pb-5">
+                <p className="text-sm text-muted-foreground">{copy.answer.body}</p>
+                <ol className="mt-4 space-y-4">
+                  {([["install", commands.install], ["check", commands.check], ["certificate", commands.certificate]] as const).map(
+                    ([key, command], i) => (
+                      <li key={key}>
+                        <p className="mb-2 text-sm font-semibold">{i + 1}. {copy.answer[key]}</p>
+                        <Command command={command} labels={labels} />
+                      </li>
+                    ),
+                  )}
+                </ol>
+                {answerIntake === "pol" && problem.status === "open" && (
+                  <div className="mt-4">
+                    <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
+                    <Command command={polCommands(problem.id).submit} labels={labels} />
+                  </div>
+                )}
+                <Link to={localePath(locale, "/join")} className={`mt-4 inline-block text-sm font-semibold text-proved ${textLink}`}>{copy.answer.guide}</Link>
+              </div>
+            </details>
+            <details>
+              <summary className="cursor-pointer py-4 font-semibold">{copy.contribute.funding}</summary>
+              <div className="grid gap-4 pb-5 lg:grid-cols-2">
+                <ProblemPoints id={problem.id} copy={copy.points} locale={locale} />
+                {bounty}
+              </div>
+            </details>
+            {vote && <div className="flex items-center gap-3 py-3">{vote}<span className="text-sm text-muted-foreground">{copy.contribute.vote}</span></div>}
+          </div>
+        </Section>
       </div>
     </article>
   );

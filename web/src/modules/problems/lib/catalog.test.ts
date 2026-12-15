@@ -107,6 +107,25 @@ describe("the problem catalogue", () => {
     expect(pick("explains")).not.toContain("unjudged");
   });
 
+  it("leaves proved problems out by default and shows them when asked", () => {
+    const rows = buildCatalog(listed, [stated("wiki-1")], null);
+    const ids = (status: "unproved" | "all" | "proved") => selectCatalog(rows, { ...blankCatalogQuery, status }).rows.map((row) => row.id);
+    expect(ids("unproved")).not.toContain("proved-one");
+    expect(ids("unproved")).toContain("open-one");
+    expect(ids("all")).toContain("proved-one");
+    expect(ids("proved")).toEqual(["proved-one"]);
+    // The facet counts say what each choice would show.
+    const status = catalogFacets(rows, blankCatalogQuery).status;
+    expect(status.find((c) => c.value === "unproved")?.count).toBe(ids("unproved").length);
+    expect(status.find((c) => c.value === "all")?.count).toBe(ids("all").length);
+  });
+
+  it("keeps the default out of the URL and writes 'all' when proved problems are asked for", () => {
+    expect(toCatalogSearch({ ...blankCatalogQuery, status: "all" })).toBe("?status=all");
+    expect(parseCatalogQuery({ status: "all" }).status).toBe("all");
+    expect(parseCatalogQuery({}).status).toBe("unproved");
+  });
+
   it("carries effort and reach through the URL, and leaves them out at their default", () => {
     expect(toCatalogSearch({ ...blankCatalogQuery, effort: "easy", reach: "10m-1b" })).toBe("?effort=easy&reach=10m-1b");
     expect(toCatalogSearch(blankCatalogQuery)).toBe("");
@@ -153,9 +172,10 @@ describe("the problem catalogue", () => {
 
   it("sorts by the server's numbers when it has them, and keeps the built-in order for ties", () => {
     const rows = buildCatalog(listed, [], [live("proved-one", { votes: 9, score: 5 }), live("test", { bountyCents: 5000, score: 1 })]);
-    expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "top" }).rows[0].id).toBe("proved-one");
+    const all = { ...blankCatalogQuery, status: "all" as const };
+    expect(selectCatalog(rows, { ...all, sort: "top" }).rows[0].id).toBe("proved-one");
     expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "bounty" }).rows[0].id).toBe("test");
-    expect(selectCatalog(rows, blankCatalogQuery).rows.map((row) => row.id)).toEqual(["proved-one", "open-one", "piece-a", "test"]);
+    expect(selectCatalog(rows, all).rows.map((row) => row.id)).toEqual(["proved-one", "open-one", "piece-a", "test"]);
     // With the API off, hot is the built-in order.
     expect(selectCatalog(buildCatalog(listed, [], null), blankCatalogQuery).rows[0].id).toBe("open-one");
   });
@@ -164,7 +184,7 @@ describe("the problem catalogue", () => {
     const rows = buildCatalog([...listed, problem({ id: "erdos", title: "Erdős on bodies" })], [], null);
     expect(selectCatalog(rows, { ...blankCatalogQuery, q: "BODIES erdos" }).rows.map((row) => row.id)).toEqual(["erdos"]);
     expect(selectCatalog(rows, { ...blankCatalogQuery, shape: "pieces" }).rows.map((row) => row.id)).toEqual(["piece-a"]);
-    expect(selectCatalog(rows, { ...blankCatalogQuery, shape: "whole" }).total).toBe(4);
+    expect(selectCatalog(rows, { ...blankCatalogQuery, shape: "whole" }).total).toBe(3);
   });
 
   it("counts what each filter choice would show, and offers only values that exist", () => {
@@ -172,6 +192,7 @@ describe("the problem catalogue", () => {
     const facets = catalogFacets(rows, { ...blankCatalogQuery, status: "open" });
     // The status filter's own counts ignore the status already picked.
     expect(facets.status).toEqual([
+      { value: "unproved", count: 4 },
       { value: "all", count: 5 },
       { value: "open", count: 3 },
       { value: "proved", count: 1 },

@@ -59,7 +59,7 @@ describe("CatalogFilters", () => {
 
   it("names each filter with its choice, and offers Clear filters only when one narrows the list", async () => {
     const plain = await render(<Filters />, "/problems");
-    expect(plain.container.querySelector(`[aria-label="${en.problems.catalog.status}: ${en.problems.catalog.any}"]`)).not.toBeNull();
+    expect(plain.container.querySelector(`[aria-label="${en.problems.catalog.status}: ${en.problems.catalog.statuses.unproved}"]`)).not.toBeNull();
     expect(plain.container.textContent).not.toContain(en.problems.catalog.clear);
     plain.unmount();
     const narrowed = await render(<Filters />, "/problems?status=stated");

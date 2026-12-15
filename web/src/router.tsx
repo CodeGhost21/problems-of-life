@@ -34,6 +34,7 @@ export const router = createBrowserRouter([
           { path: "bounties", ...page(() => import("./routes/GrandBountiesPage")) },
           { path: "community/:id", ...page(() => import("./routes/CommunityPage")) },
           { path: "submit", ...page(() => import("./routes/SubmitPage")) },
+          { path: "formalize", ...page(() => import("./routes/FormalizePage")) },
           { path: "sponsor", ...page(() => import("./routes/SponsorPage")) },
           { path: "wallet", ...page(() => import("./routes/WalletPage")) },
           { path: "join", ...page(() => import("./routes/JoinPage")) },

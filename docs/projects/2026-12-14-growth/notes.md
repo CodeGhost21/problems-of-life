@@ -217,3 +217,16 @@ traffic (`source: "openpanel"`) counts: no CPM for sample data or zero views. Th
 
 With fewer than 7 (or 30) days since the first page view, the card projects the daily average over the
 window and says it is an estimate, with the number of days measured (today counts as a whole day).
+
+
+## 2026-12-15: header is Submit, Formalize, Solve, Leaderboard, Sponsor
+
+- Header: Prizes left it (route and footer link stay). Problems is now labelled Solve, still at `/problems`.
+- New `/formalize` page: reward card (+10 pts), agent prompt, four steps, top formalizers, and a searchable, sortable, paged table of approved statements (search, sort and page in the URL).
+- Top formalizers has no API ranking: it reads leaderboard rows with contribution points, then each profile's `stats.formalized`. Empty until a formalization is published. A ranked endpoint would replace this.
+- The public community list has no "formalized" flag, so formalized statements still appear in the table.
+- `llms.txt` has a "Formalize a problem" section.
+
+## 2026-12-15: Solve hides proved problems by default
+
+- The status filter on `/problems` defaults to "Not proved yet" (everything except proved). "All" or "Proved" brings them back; `?status=all` is the URL for all. Refuted problems stay visible.

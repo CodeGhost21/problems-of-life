@@ -245,6 +245,48 @@ class SendingTest(Isolated):
         self.assertIn("return sorry('x')", result["body"])
         run.assert_not_called()
 
+    def draft(self, title="Is a saturated enzyme's rate fixed?"):
+        draft = self.dir / "draft"
+        draft.mkdir(exist_ok=True)
+        (draft / "problem.json").write_text(json.dumps({"title": title, "topic": "chemistry", "proves": "p", "doesNotProve": "d"}))
+        (draft / "problem.totum.py").write_text("@theorem\ndef t():\n    return sorry('x')\n")
+        return draft
+
+    def test_propose_goes_to_the_site_signed_with_pol_when_it_is_set_up(self):
+        key = self.dir / "id_ed25519"
+        key.write_text("not read: pol is mocked")
+        os.environ.update(POL_HANDLE="pol-tester", POL_KEY=str(key))
+        said = {"exit": 0, "output": "Sent for review: c-0123456789ab, pending.\nPage: https://problemsoflife.xyz/community/c-0123456789ab\n"}
+        with mock.patch.object(tools, "_pol", return_value=said) as pol, mock.patch("subprocess.run") as run:
+            result = tools.call("propose_problem", {"folder": str(self.draft()), "confirm": True})
+        self.assertEqual((result["sent"], result["id"], result["page"]),
+                         (True, "c-0123456789ab", "https://problemsoflife.xyz/community/c-0123456789ab"))
+        args = pol.call_args.args[0]
+        self.assertEqual(args[:3], ["propose", "--title", "Is a saturated enzyme's rate fixed?"])
+        self.assertIn("chemistry", args)
+        self.assertIn("return sorry('x')", (self.dir / "draft" / "proposal.md").read_text())
+        run.assert_not_called()  # no gh issue
+
+    def test_propose_falls_back_to_github_without_pol_setup(self):
+        os.environ.pop("POL_HANDLE", None)
+        with mock.patch.object(tools, "_pol") as pol, mock.patch("shutil.which", return_value=None):
+            result = tools.call("propose_problem", {"folder": str(self.draft()), "confirm": True})
+        pol.assert_not_called()
+        self.assertFalse(result["sent"])
+        self.assertTrue(result["open_this"].startswith("https://github.com/tinyhumansai/problems-of-life/issues/new?"))
+        self.assertIn("pol setup", result["reason"])
+
+    def test_a_refusal_from_the_site_is_not_sent_elsewhere(self):
+        key = self.dir / "id_ed25519"
+        key.write_text("x")
+        os.environ.update(POL_HANDLE="pol-tester", POL_KEY=str(key))
+        refused = {"exit": 1, "output": "The server refused the problem: Over 5 today."}
+        with mock.patch.object(tools, "_pol", return_value=refused), mock.patch("subprocess.run") as run:
+            result = tools.call("propose_problem", {"folder": str(self.draft()), "confirm": True})
+        self.assertFalse(result["sent"])
+        self.assertIn("Over 5 today", result["output"])
+        run.assert_not_called()
+
     def test_publish_refuses_without_confirm(self):
         tools.call("start_goal", {"goal": "g"})
         with mock.patch.object(tools, "_pol") as pol:

@@ -203,12 +203,13 @@ Write a new problem in the repository's format (problems/<id>/problem.totum.py w
 
 ## `propose_problem`
 
-Make a drafted problem public on GitHub, as an issue in tinyhumansai/problems-of-life holding its files, where people review it before it is listed. Uses the GitHub CLI (gh) when it is signed in; otherwise returns a link that opens the issue form filled in. Ask the person first, and pass confirm: true only after they say yes.
+Send a drafted problem for review. to: "site" (the default) signs it with the person's key (pol propose; needs pol setup) and sends it to problemsoflife.xyz, where it waits, seen by them and the admins, until an admin approves it for the community list. to: "github", or the site when pol is not set up, opens an issue in tinyhumansai/problems-of-life with its files, with gh when signed in, else a link that fills in the form. Listing it as a problem that takes answers is still a pull request. Ask the person first, and pass confirm: true only after they say yes.
 
 | Argument | Type | Required |
 |---|---|---|
 | `folder` | string | yes |
 | `confirm` | boolean | yes |
+| `to` | `site` or `github` | no |
 
 ## `start_goal`
 

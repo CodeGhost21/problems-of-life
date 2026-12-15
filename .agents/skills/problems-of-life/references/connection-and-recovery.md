@@ -8,7 +8,7 @@
 | A search says `unavailable` | The site or a source could not be reached. The rest of the results are still good; say which part was missing. |
 | `totum_docs` says pages could not be fetched | Offline. Cached pages still work; try again when online. |
 | `submit_answer` fails with `unknown_key` | The person's SSH key is not on their GitHub account: `pol setup` explains. |
-| `propose_problem` returns a link | `gh` is not signed in. Give the person the link: it opens the issue form, filled in. |
+| `propose_problem` returns a link | The site route was not available (no `pol setup`, or the site refused it: see `reason`) and `gh` is not signed in. Give the person the link: it opens the issue form, filled in. Or have them run `pol setup` and try again. |
 
 Never retry a send blindly: `pol` already retries network errors, and the same answer sent again is
 recognized as the same answer.

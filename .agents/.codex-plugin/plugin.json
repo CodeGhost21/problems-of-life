@@ -1,6 +1,6 @@
 {
   "name": "problemsoflife",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
   "author": {
     "name": "TinyHumans",

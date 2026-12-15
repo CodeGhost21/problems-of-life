@@ -439,11 +439,14 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
 
 
 @tool("propose_problem", "Propose a problem (public)",
-      "Make a drafted problem public on GitHub, as an issue in tinyhumansai/problems-of-life holding its files, where "
-      "people review it before it is listed. Uses the GitHub CLI (gh) when it is signed in; otherwise returns a link "
-      "that opens the issue form filled in. Ask the person first, and pass confirm: true only after they say yes.",
-      {"folder": S, "confirm": B}, ["folder", "confirm"], read_only=False, open_world=True)
-def t_propose_problem(folder: str, confirm: bool) -> dict:
+      "Send a drafted problem for review. to: \"site\" (the default) signs it with the person's key (pol propose; needs "
+      "pol setup) and sends it to problemsoflife.xyz, where it waits, seen by them and the admins, until an admin "
+      "approves it for the community list. to: \"github\", or the site when pol is not set up, opens an issue in "
+      "tinyhumansai/problems-of-life with its files, with gh when signed in, else a link that fills in the form. "
+      "Listing it as a problem that takes answers is still a pull request. Ask the person first, and pass confirm: true "
+      "only after they say yes.",
+      {"folder": S, "confirm": B, "to": {"enum": ["site", "github"]}}, ["folder", "confirm"], read_only=False, open_world=True)
+def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
     where = Path(folder).expanduser().resolve()
     try:
         meta = json.loads((where / "problem.json").read_text(encoding="utf-8"))
@@ -459,15 +462,50 @@ def t_propose_problem(folder: str, confirm: bool) -> dict:
         *(["`statement.txt`", "```text", statement.rstrip(), "```"] if statement else ["No pinned statement yet: it needs a reference proof (skills/add-a-problem)."]),
         "", "Sent with the problemsoflife toolkit."])
     if confirm is not True:
+        where_to = "for review on problemsoflife.xyz, under their GitHub handle" if to == "site" else "public on GitHub"
         return {"sent": False, "title": title, "body": body,
-                "reason": "Not sent: this makes the problem public on GitHub. Show the person the text, ask, then call again with confirm: true."}
+                "reason": f"Not sent: this sends the problem {where_to}. Show the person the text, ask, then call again with confirm: true."}
+    fallback = ""
+    if to == "site":
+        sent = _propose_on_site(where, meta, body)
+        if sent.get("sent") or sent.get("final"):
+            sent.pop("final", None)
+            return sent
+        fallback = sent["reason"]
     if shutil.which("gh"):
         run = subprocess.run(["gh", "issue", "create", "-R", REPO, "--title", title, "--body", body],
                              stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
         if run.returncode == 0:
-            return {"sent": True, "issue": run.stdout.decode().strip()}
+            return {"sent": True, "issue": run.stdout.decode().strip(), **({"note": fallback} if fallback else {})}
     url = f"https://github.com/{REPO}/issues/new?" + urllib.parse.urlencode({"title": title, "body": body[:6000]})
-    return {"sent": False, "open_this": url, "reason": "gh is not signed in here: open the link to file it yourself."}
+    return {"sent": False, "open_this": url,
+            "reason": (fallback + " " if fallback else "") + "gh is not signed in here: open the link to file it yourself."}
+
+
+def _propose_on_site(where: Path, meta: dict, body: str) -> dict:
+    """pol propose with the draft. sent, or final (refused for a reason GitHub would not fix), or a reason to fall back."""
+    current = pol.settings()
+    if not current.get("handle") or not Path(current["key"]).expanduser().is_file():
+        return {"sent": False, "reason": "pol is not set up here (run pol setup), so the site could not be used."}
+    title = str(meta.get("title") or where.name).strip()
+    title = title if len(title) >= 8 else f"Problem: {title}"
+    title = title if len(title) <= 140 else title[:139] + "…"
+    if len(body) > 20_000:
+        return {"sent": False, "reason": "The draft is over the site's 20,000 characters."}
+    proposal = where / "proposal.md"
+    proposal.write_text(body + "\n", encoding="utf-8")
+    topic = str(meta.get("topic") or "").strip().lower()
+    tags = ["--tag", topic] if pol.TAG.fullmatch(topic) else []
+    agent = ["--agent", os.environ.get("POL_AGENT") or "problemsoflife"]
+    run = _pol(["propose", "--title", title, "--body-file", str(proposal), *tags, *agent], timeout=120)
+    found = re.search(r"\b(c-[0-9a-f]{12})\b", run["output"])
+    if run["exit"] == 0 and found:
+        page = re.search(r"Page: (\S+)", run["output"])
+        return {"sent": True, "id": found.group(1), "page": page.group(1) if page else None, "output": run["output"],
+                "note": "Pending: only the person (signed in on the site) and the admins see it until an admin approves it."}
+    if "does not take proposed problems yet" in run["output"]:
+        return {"sent": False, "reason": "The site does not take signed problems yet."}
+    return {"sent": False, "final": True, "output": run["output"], "reason": "pol propose refused it; see output."}
 
 
 # --- The private notebook. ---
@@ -514,7 +552,7 @@ def t_publish(goal: str, kind: str, confirm: bool, problem_id: str = "", file: s
         result = t_propose_problem(folder, confirm)
     if result.get("sent"):
         notebook.log(goal, {"event": "published", "kind": kind, "problem_id": problem_id or folder,
-                            "result": {k: result.get(k) for k in ("issue", "output") if result.get(k)}})
+                            "result": {k: result.get(k) for k in ("issue", "id", "page", "output") if result.get(k)}})
     return result
 
 

@@ -202,24 +202,6 @@
       "lever": "The iodine added at packing, and whether the packaging has to be sealed, for a given climate."
     },
     {
-      "id": "battery-thermal-runaway",
-      "title": "The temperature at which a lithium cell stops cooling down",
-      "topic": "chemistry",
-      "effort": "medium",
-      "reach": "1b-plus",
-      "goal": "Find the point where a warming cell makes heat faster than it can lose it, which is the moment it is no longer recoverable.",
-      "claim": "Take a cell's self-heating as an Arrhenius rate and its cooling as proportional to the gap to its surroundings. Compute both across temperature and find where the curves cross for a stated cell size and cooling. Show how the crossing moves when the surface area is halved.",
-      "matters": "Lithium cells are in phones, bikes, cars and storage rooms, and the difference between a hot cell and a fire is which of two curves is steeper.",
-      "doesNotProve": "That any cell is safe. A real runaway involves several reactions, gas and mechanical failure, and this is two curves.",
-      "programs": [
-        "kinetics",
-        "thermodynamics",
-        "heat flow"
-      ],
-      "sources": [],
-      "lever": "Cell spacing and cooling in a battery room, and the temperature an alarm trips at."
-    },
-    {
       "id": "tumbling-toast",
       "title": "Why toast lands butter-side down, and what that says about the universe",
       "topic": "physics",
@@ -259,26 +241,6 @@
         "turning bodies",
         "mechanics",
         "least action"
-      ],
-      "sources": [],
-      "explanatory": true
-    },
-    {
-      "id": "popcorn-pressure-vessel",
-      "title": "A popcorn kernel is a pressure vessel, and it fails at 180 degrees",
-      "topic": "chemistry",
-      "effort": "easy",
-      "reach": "100k-10m",
-      "playful": true,
-      "goal": "Compute the pressure inside a kernel at the moment it bursts, from the water in it alone.",
-      "claim": "From the heat of vaporisation of water, compute the vapour pressure inside a sealed kernel at 150, 180 and 200 degrees. Show it passes 9 bar near 180, and compute the hull stress that pressure implies for a shell of a stated radius and thickness.",
-      "matters": "It is a boiler calculation on something you can eat, and the same arithmetic says when a pressure cooker, a hot water cylinder or a sealed can lets go.",
-      "doesNotProve": "That a kernel pops at any particular temperature. The hull's strength varies between kernels, which is why some never pop.",
-      "programs": [
-        "phases",
-        "thermodynamics",
-        "solids",
-        "gases"
       ],
       "sources": [],
       "explanatory": true

@@ -7,7 +7,6 @@ import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/answer-commands";
-import { useAnswerIntake } from "../lib/use-catalog";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
@@ -47,12 +46,10 @@ export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, 
 
   const copy = dict.problem;
   const commands = answerCommands("problem.totum.py");
-  const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const proofs = useProofs(problem.id);
   const provedBy = proofs.kind === "ready" ? proofs.data.provedBy : null;
   const profileHref = (handle: string) => localePath(locale, `/u/${encodeURIComponent(handle)}`);
-  const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr in:title,body,comments "${problem.id}"`)}`;
   const related = new Map(others.map((item) => [item.id, item]));
   const parentTitle = problem.parent && (related.get(problem.parent)?.title ?? problem.parent);
   const reduction = problem.reduction;
@@ -182,7 +179,7 @@ export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, 
                 )}
               </div>
             )}
-            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} pullsUrl={pullsUrl} />
+            <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} />
           </Section>
         )}
 
@@ -203,7 +200,7 @@ export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, 
                       ),
                     )}
                   </ol>
-                  {answerIntake === "pol" && problem.status === "open" && (
+                  {problem.status === "open" && (
                     <div className="mt-4">
                       <p className="mb-2 text-sm font-semibold">{copy.answer.submit}</p>
                       <Command command={polCommands(problem.id).submit} labels={labels} />

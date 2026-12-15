@@ -15,6 +15,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from judge import judge_one  # noqa: E402
+
 PROBLEM = "escape-for-good"
 TOTUM_COMMAND = Path(sys.executable).with_name("totum")
 
@@ -38,7 +41,7 @@ ANSWERS = {
 }
 
 
-def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, proofs: str | None = None,
+def play(answer: str, tmp: Path, pinned: str | None = None, proofs: str | None = None,
          kind: str | None = "keep", solved: bool = False) -> dict:
     """Run one case end to end and return the verdict."""
     case = tmp / "case"
@@ -70,15 +73,8 @@ def play(answer: str, tmp: Path, files: list[str], pinned: str | None = None, pr
     if proofs is not None:
         (out / "proofs.json").write_text(proofs)
     # The trusted job.
-    (case / "files.txt").write_text("\n".join(files))
-    subprocess.run(
-        [sys.executable, str(HERE / "judge.py"), "--files", str(case / "files.txt"), "--answer", str(case / "answer"),
-         "--problems", str(problems), "--out", str(case / "verdict.json"), "--comment", str(case / "comment.md")],
-        capture_output=True, text=True,
-    )
-    verdict = json.loads((case / "verdict.json").read_text())
-    verdict["comment"] = (case / "comment.md").read_text()
-    return verdict
+    result = judge_one(PROBLEM, problems, case / "answer")
+    return {"verdict": result["verdict"], "reason": "", "results": [result], "review": result.get("review", False)}
 
 
 def expect(name: str, verdict: dict, wanted: str, reason_has: str) -> None:
@@ -89,49 +85,24 @@ def expect(name: str, verdict: dict, wanted: str, reason_has: str) -> None:
 
 
 def main() -> None:
-    answer_file = f"problems/{PROBLEM}/problem.totum.py"
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
-        test_proof = play("proof", tmp, [answer_file])
+        test_proof = play("proof", tmp)
         expect("a real proof", test_proof, "proved", "exactly the pinned statement")
-        assert test_proof["review"] is False and "not merged" in test_proof["comment"]
-        real = play("proof", tmp, [answer_file], kind=None)
+        assert test_proof["review"] is False
+        real = play("proof", tmp, kind=None)
         assert real["verdict"] == "proved" and real["review"] is True
-        assert "reviews the source before merging" in real["comment"]
-        failed = play("returns_true", tmp, [answer_file], kind=None)
+        failed = play("returns_true", tmp, kind=None)
         assert failed["review"] is False
-        solved = play("proof", tmp, [answer_file], kind=None, solved=True)
+        solved = play("proof", tmp, kind=None, solved=True)
         expect("already solved", solved, "failed", "already solved")
         assert solved["review"] is False
-        expect("two answers in one pull request",
-               play("proof", tmp, [answer_file, "problems/other-problem/problem.totum.py"]), "failed", "exactly one file")
-        expect("return True", play("returns_true", tmp, [answer_file]), "failed", "no theorem named")
-        expect("sorry left in", play("still_open", tmp, [answer_file]), "failed", "exit code 1")
-        expect("a false claim", play("false_claim", tmp, [answer_file]), "failed", "exit code 1")
+        expect("return True", play("returns_true", tmp), "failed", "no theorem named")
+        expect("sorry left in", play("still_open", tmp), "failed", "exit code 1")
+        expect("a false claim", play("false_claim", tmp), "failed", "exit code 1")
         expect("a different statement",
-               play("proof", tmp, [answer_file], pinned="it_never_comes_back\n  something else"),
-               "failed", "different statement")
-        expect("touches another file",
-               play("proof", tmp, [answer_file, f"problems/{PROBLEM}/statement.txt"]), "failed", "statement.txt")
-        expect("unlisted problem", play("proof", tmp, ["problems/not-listed/problem.totum.py"]), "failed", "not listed")
-        # An answer in the file's name from before 2026-12-14, from a branch of an older main. totum refuses
-        # the name, and so does the judge, saying what to do.
-        old_name = play("proof", tmp, [f"problems/{PROBLEM}/problem.chem.py"])
-        expect("the old file name, problem.chem.py", old_name, "failed", "renamed from problem.chem.py to problem.totum.py")
-        assert old_name["results"] == [] and "review" not in old_name, "an answer in the old file was judged"
-        expect("an old file beside the new", play("proof", tmp, [answer_file, f"problems/{PROBLEM}/problem.chem.py"]),
-               "failed", "renamed from problem.chem.py")
-        refused = subprocess.run([str(TOTUM_COMMAND), "--no-sorry", "--proofs", str(tmp / "old.json"),
-                                  str(REPO / "verifier" / "fixtures" / PROBLEM / "correct.totum.py")],
-                                 capture_output=True, text=True, cwd=tmp)
-        assert refused.returncode == 0, "the fixture proof should pass under its own name"
-        old_copy = tmp / "answer.chem.py"
-        old_copy.write_text(ANSWERS["proof"])
-        refused = subprocess.run([str(TOTUM_COMMAND), "--no-sorry", "--proofs", str(tmp / "old.json"), str(old_copy)],
-                                 capture_output=True, text=True, cwd=tmp)
-        assert refused.returncode == 1 and "rename 'answer.chem.py' to 'answer.totum.py'" in refused.stderr, refused.stderr
-        print("ok  totum refuses a program named *.chem.py, and names the new name")
-        expect("broken proofs file", play("proof", tmp, [answer_file], proofs="{not json"), "failed", "could not be read")
+               play("proof", tmp, pinned="it_never_comes_back\n  something else"), "failed", "different statement")
+        expect("broken proofs file", play("proof", tmp, proofs="{not json"), "failed", "could not be read")
         # A certificate the checker takes, but whose one statement concludes nothing: its text is not trusted.
         theorem = json.loads((PROBLEMS / PROBLEM / "problem.json").read_text())["theorem"]
         nothing = json.dumps({
@@ -141,14 +112,8 @@ def main() -> None:
                             "rates": [[0, [["1", [[1, 1]]]]]], "links": [], "proofs": [], "always": [],
                             "goal": [], "given": [], "start": [], "throughout": []}],
         })
-        expect("a statement that concludes nothing", play("returns_true", tmp, [answer_file], proofs=nothing),
+        expect("a statement that concludes nothing", play("returns_true", tmp, proofs=nothing),
                "failed", "concludes nothing")
-        forged = play("returns_true", tmp, [answer_file])
-        forged["results"][0]["log"] = "```\n@everyone"
-        from judge import comment  # noqa: E402  (HERE is on sys.path when run as a script)
-        text = comment(forged)
-        assert "```\n@everyone" not in text and "@everyone" not in text, "untrusted log escaped its fence"
-        print("ok  log cannot break out of its code block or mention anyone")
     print("judge checks: ok")
 
 

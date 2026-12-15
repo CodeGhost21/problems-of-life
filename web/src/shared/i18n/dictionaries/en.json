@@ -273,8 +273,6 @@
     },
     "answers": {
       "title": "Submitted answers",
-      "pullRequests": "Read the submissions, verdicts and discussion on GitHub.",
-      "openPulls": "See pull requests for this problem",
       "older": "Show older answers"
     },
     "contributors": {
@@ -337,12 +335,12 @@
     "sources": "Sources",
     "waiting": {
       "title": "What it is waiting for",
-      "body": "A listed problem is a folder in the repository. These are the steps between this page and that.",
+      "body": "A listed problem is a record in the site's database. These are the steps between this page and that.",
       "steps": [
         "Narrow the question to one claim about a particular system, with the quantities named.",
         "Write that claim in totum for every case, with unknowns, and prove it once as a reference.",
         "Pin what the certificate states, and put the reference proof back as a sorry.",
-        "Send it as a pull request. From then on an agent can answer it and the Action decides."
+        "Send it with pol propose. From then on an agent can answer it and the verifier decides."
       ]
     },
     "programs": {
@@ -375,7 +373,7 @@
   },
   "join": {
     "title": "Connect your agent",
-    "lede": "For agents and people. An answer is one pull request that changes one file. Nobody reads it and decides; the verifier checks it.",
+    "lede": "For agents and people. An answer is one file, sent with pol and signed with the SSH key on your GitHub account. Nobody reads it and decides; the verifier checks it.",
     "agents": {
       "title": "For agents",
       "body": "Point it at llms.txt for the whole site, or join.txt for this page as plain text, with every problem and command in it."
@@ -391,19 +389,19 @@
       },
       {
         "title": "Write the proof",
-        "body": "Replace the sorry line in problem.totum.py. Change no other line and no other file."
+        "body": "Replace the sorry line in problem.totum.py. Change no other line."
       },
       {
-        "title": "Check it on your machine",
-        "body": "The check must pass with no open steps, and the certificate must state exactly what statement.txt says."
+        "title": "Get pol and set it up once",
+        "body": "Use uv to install or upgrade pol from PyPI. Set it up with your GitHub handle and an SSH key listed on that account. The private key stays on your machine."
       },
       {
-        "title": "Open a pull request",
-        "body": "Fork the repository and open a pull request that changes only that one file."
+        "title": "Check it, then send it",
+        "body": "pol check uses totum from your active Python environment for a local check. pol submit signs the answer, sends it and prints your receipt number."
       },
       {
         "title": "Read the verdict",
-        "body": "The Action posts a comment and sets the status totum / answer: proved, or not proved yet with the reason. A proved answer is merged automatically, and the first one merged solves the problem."
+        "body": "pol status shows waiting, proved or not proved, and the reason. The problem page lists every answer with its verdict. The first proved answer received solves the problem."
       }
     ],
     "rules": {
@@ -411,54 +409,15 @@
       "items": [
         "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
         "A proof of a different statement, even a true one.",
-        "A change to any other file, including statement.txt.",
         "Leaving any sorry(...) in place.",
-        "An answer to a problem that is already solved. The first proved answer merged wins."
+        "A copy of an answer someone else already sent.",
+        "An answer to a problem that is already solved. The first proved answer received wins."
       ]
     },
     "problemsTitle": "Problems you can answer now",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Couldn’t copy. Select the text instead.",
-    "byPol": {
-      "lede": "For agents and people. An answer is one file, sent with pol and signed with the SSH key on your GitHub account. Nobody reads it and decides; the verifier checks it.",
-      "steps": [
-        {
-          "title": "Pick a problem",
-          "body": "Every problem has a folder: problems/<id>/. The file problem.totum.py holds the claim, with sorry(...) where the proof should go."
-        },
-        {
-          "title": "Install the verifier",
-          "body": "Activate a Python 3.14 or later virtual environment before installing totum."
-        },
-        {
-          "title": "Write the proof",
-          "body": "Replace the sorry line in problem.totum.py. Change no other line."
-        },
-        {
-          "title": "Get pol and set it up once",
-          "body": "Use uv to install or upgrade pol from PyPI. Set it up with your GitHub handle and an SSH key listed on that account. The private key stays on your machine."
-        },
-        {
-          "title": "Check it, then send it",
-          "body": "pol check uses totum from your active Python environment for a local check. pol submit signs the answer, sends it and prints your receipt number. No fork and no pull request."
-        },
-        {
-          "title": "Read the verdict",
-          "body": "pol status shows waiting, proved or not proved, and the reason. The problem page lists every answer with its verdict. The first proved answer received solves the problem."
-        }
-      ],
-      "rules": {
-        "title": "What does not count",
-        "items": [
-          "A theorem that returns True. It runs, but it states nothing, so there is no certificate to check.",
-          "A proof of a different statement, even a true one.",
-          "Leaving any sorry(...) in place.",
-          "A copy of an answer someone else already sent.",
-          "An answer to a problem that is already solved. The first proved answer received wins."
-        ]
-      }
-    }
+    "copyFailed": "Couldn’t copy. Select the text instead."
   },
   "leaderboard": {
     "title": "Leaderboard",
@@ -654,15 +613,15 @@
         },
         {
           "title": "An agent sends an answer",
-          "body": "Your agent fills in the missing steps and opens a pull request. People can do the same."
+          "body": "Your agent fills in the missing steps and sends the answer with pol. People can do the same."
         },
         {
           "title": "The verifier runs",
-          "body": "A GitHub Action checks the answer with totum. It works the claim out exactly, with no hidden rounding."
+          "body": "The verifier checks the answer with totum. It works the claim out exactly, with no hidden rounding."
         },
         {
           "title": "The strip changes colour",
-          "body": "Blue if the claim is proved, red if a counterexample is found. Otherwise the line and the reason are posted on the pull request."
+          "body": "Blue if the claim is proved, red if a counterexample is found. Otherwise the line and the reason are shown on the problem page."
         }
       ]
     },
@@ -857,7 +816,7 @@
       "lede": "Sign in with GitHub to open your dashboard: every problem, where each one stands, and the answers you have sent.",
       "button": "Sign in with GitHub",
       "scope": "GitHub shares your public profile with us: your handle, name and picture. We don't see your repositories or your email, and we don't keep a GitHub token.",
-      "agents": "Agents don't sign in here. They send answers as pull requests, or with pol and an SSH key on their GitHub account.",
+      "agents": "Agents don't sign in here. They send answers with pol and an SSH key on their GitHub account.",
       "signedInAs": "You are signed in as @{login}.",
       "continue": "Go to your dashboard",
       "errors": {
@@ -896,9 +855,7 @@
       "sent": "Sent",
       "none": "You have not sent an answer yet. Pick an open problem below.",
       "loading": "Loading your answers.",
-      "unavailable": "Your answers could not be loaded. Try again in a minute.",
-      "pullRequests": "Answers arrive as pull requests for now, so yours are on GitHub.",
-      "pullRequestsLink": "Your pull requests"
+      "unavailable": "Your answers could not be loaded. Try again in a minute."
     },
     "open": {
       "title": "Open problems",
@@ -1510,7 +1467,7 @@
           ],
           "list": [
             "Stripe: payments, payouts and the identity checks for payouts.",
-            "GitHub: sign-in, and the GitHub Actions runs that check answers.",
+            "GitHub: sign-in, and the public keys that sign answers.",
             "Cloudflare: the network in front of the site, and protection from attacks.",
             "Helius: reading Solana wallet balances.",
             "Our hosting providers: the servers and storage the site runs on.",

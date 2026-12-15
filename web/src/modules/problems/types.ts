@@ -23,7 +23,7 @@ export type Reach = (typeof reaches)[number];
 export const uses = ["decides", "explains"] as const;
 export type Use = (typeof uses)[number];
 
-/** A listed problem: one folder in problems/<id>/, the same files the GitHub Action checks. */
+/** A listed problem: one folder in problems/<id>/, the files the verifier checks. */
 export interface Problem {
   id: string;
   title: string;

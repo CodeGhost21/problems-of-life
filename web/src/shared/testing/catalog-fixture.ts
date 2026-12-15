@@ -58,7 +58,7 @@ export const grandBounties = [
 
 export const catalogSite = {
   totumVersion: "0.4.0",
-  intake: "pull-requests",
+  intake: "pol",
   grandBounties,
   sources: [
     { id: "totum-world-gaps", file: "totum-world-gaps.json", label: "totum's world map", note: "", attribution: "Gaps read from totum.", license: "MIT", fetched: "2026-12-12", count: 1 },

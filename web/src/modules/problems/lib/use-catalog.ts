@@ -28,7 +28,7 @@ export function useCatalogWithIntake(): [Loaded<{ catalog: CatalogData; intake: 
   const { state } = useQuery(CatalogListDocument, {}, { ttl: CATALOG_TTL });
   const site = state.kind === "ready" ? state.data.catalogSite : null;
   const out = useMemo(
-    () => mapLoaded(catalog, (data) => ({ catalog: data, intake: (site?.intake ?? "pull-requests") as AnswerIntake })),
+    () => mapLoaded(catalog, (data) => ({ catalog: data, intake: (site?.intake ?? "pol") as AnswerIntake })),
     [catalog, site],
   );
   return [out, reload];
@@ -52,13 +52,13 @@ export function useCredit(): ReturnType<typeof creditOf> | null {
 }
 
 /**
- * How answers arrive; null while the API has not said. If it cannot, pull requests, the safe default. A
+ * How answers arrive; null while the API has not said. If it cannot, pol, the only way in. A
  * page whose own query holds it primes AnswerIntakeDocument, so this asks nothing there.
  */
 export function useAnswerIntake(): AnswerIntake | null {
   const { state } = useQuery(AnswerIntakeDocument, {}, { ttl: CATALOG_TTL });
   if (state.kind === "loading") return null;
-  return state.kind === "ready" && state.data.catalogSite ? (state.data.catalogSite.intake as AnswerIntake) : "pull-requests";
+  return state.kind === "ready" && state.data.catalogSite ? (state.data.catalogSite.intake as AnswerIntake) : "pol";
 }
 
 function mapLoaded<A, B>(state: Loaded<A>, map: (data: A) => B): Loaded<B> {

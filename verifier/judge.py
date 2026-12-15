@@ -2,28 +2,19 @@
 
 It reads what the untrusted job left behind (an exit code, a log and proofs.json) as plain data,
 checks proofs.json with totum's standalone certificate checker, and compares the statement that the
-certificate proves with the one pinned in the problem's folder on the default branch.
+certificate proves with the one pinned for the problem.
 
-Usage:
-  python verifier/judge.py --files changed.txt --answer answer/ --out verdict.json --comment comment.md
-
-Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details.
 Needs only the standard library and `totum.certificates` from the pinned totum install.
 """
 
-import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 from goal_statement import GOAL_MARKER
 
 MAX_PROOFS_BYTES = 5_000_000
 MAX_LOG_CHARS = 3_000
-ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.totum\.py$")
-# The name before totum 3ae335d (2026-12-14), which refuses it: an answer from an older main.
-OLD_ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.chem\.py$")
 
 
 def render(name: str, shown: list[list[str]]) -> str:
@@ -113,77 +104,3 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     result["reason"] = "The certificate checks, and it proves exactly the pinned statement."
     result["review"] = meta.get("kind") != "pipeline-test"
     return result
-
-
-MARKER = "<!-- problems-of-life:verdict -->"
-
-
-def fence(text: str) -> str:
-    """Untrusted text, shown as code: no way to close the fence or mention anyone."""
-    return "```text\n" + text.replace("`", "\u02cb").replace("@", "@\u200b") + "\n```"
-
-
-def comment(verdict: dict) -> str:
-    """The pull request comment. Strip colours: blue for proved, red for not."""
-    lines = [MARKER]
-    if verdict["verdict"] == "proved":
-        lines.append("### Proved\n\nThe totum certificate checks, and it proves exactly the pinned statement.")
-    else:
-        lines.append("### Not proved yet")
-    if verdict["reason"]:
-        lines.append(verdict["reason"])
-    for r in verdict["results"]:
-        lines.append(f"**{r['problem']}**: {r['verdict']}. {r['reason']}")
-        if r.get("proved"):
-            lines.append("What the answer proves instead:\n" + fence(r["proved"]))
-        if r["verdict"] != "proved" and r["log"]:
-            lines.append("<details><summary>totum log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
-    if verdict.get("review"):
-        lines.append("_A maintainer reviews the source before merging._")
-    elif verdict["verdict"] == "proved":
-        lines.append("_This problem is a pipeline test, so the answer is not merged: it stays open for the next test._")
-    else:
-        lines.append("_Push a new commit to this pull request to have it checked again._")
-    return "\n\n".join(lines) + "\n"
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--files", type=Path, required=True, help="the PR's changed files, one per line")
-    parser.add_argument("--answer", type=Path, required=True, help="the artifact from the untrusted job")
-    parser.add_argument("--problems", type=Path, default=Path("problems"))
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--comment", type=Path, help="also write the pull request comment here")
-    args = parser.parse_args()
-
-    files = [line.strip() for line in args.files.read_text(encoding="utf-8").splitlines() if line.strip()]
-    outside = [f for f in files if not ANSWER_FILE.match(f)]
-    ids = sorted({m.group(1) for f in files if (m := ANSWER_FILE.match(f))})
-
-    # One answer per pull request, so a merge solves exactly one problem.
-    if outside or len(files) != 1:
-        verdict = {
-            "verdict": "failed",
-            "reason": "A pull request answers one problem: it changes exactly one file, problems/<id>/problem.totum.py."
-            + (f" This pull request also changes: {', '.join(outside[:10])}." if outside else "")
-            + (" Problem files were renamed from problem.chem.py to problem.totum.py on 2026-12-14, as totum now"
-               " refuses *.chem.py: update your branch from main and put the answer in problem.totum.py."
-               if any(OLD_ANSWER_FILE.match(f) for f in outside) else ""),
-            "results": [],
-        }
-    else:
-        result = judge_one(ids[0], args.problems, args.answer)
-        verdict = {
-            "verdict": result["verdict"], "reason": "", "results": [result],
-            "review": result.get("review", False),
-        }
-
-    args.out.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    if args.comment:
-        args.comment.write_text(comment(verdict), encoding="utf-8")
-    print(verdict["verdict"])
-    return 0 if verdict["verdict"] == "proved" else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

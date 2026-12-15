@@ -1,30 +1,22 @@
 import { polCommands } from "@/modules/answers";
 import { answerCommands, type Problem } from "@/modules/problems";
-import type { AnswerIntake } from "@/shared/answer-intake";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { repoUrl, siteUrl } from "@/shared/site";
 
-/**
- * The guide's lede, steps and rules for how answers arrive (answer-intake.json, sent by the API): as pull
- * requests, or with pol once its server is live. Never both: one way in, one pipeline.
- */
-export function guideCopy(copy: Dictionary["join"], intake: AnswerIntake) {
-  return intake === "pol" ? copy.byPol : { lede: copy.lede, steps: copy.steps, rules: copy.rules };
+/** The guide's lede, steps and rules: answers are sent with pol. */
+export function guideCopy(copy: Dictionary["join"]) {
+  return { lede: copy.lede, steps: copy.steps, rules: copy.rules };
 }
 
 /** Commands shown under a step, by step number (1-based). `<id>` stands for the problem's folder. */
-export function stepCommands(intake: AnswerIntake): Record<number, string[]> {
+export function stepCommands(): Record<number, string[]> {
   const commands = answerCommands("problems/<id>/problem.totum.py");
-  if (intake === "pol") {
-    const pol = polCommands();
-    return { 2: [commands.install], 4: [pol.install, pol.setup], 5: [pol.check, pol.submit], 6: [pol.status] };
-  }
-  return { 2: [commands.install], 4: [commands.check, commands.certificate] };
+  const pol = polCommands();
+  return { 2: [commands.install], 4: [pol.install, pol.setup], 5: [pol.check, pol.submit], 6: [pol.status] };
 }
 
-/** What join.txt needs beside the words: how answers arrive and the open problems. */
+/** What join.txt needs beside the words: the open problems. */
 export interface JoinFacts {
-  intake: AnswerIntake;
   open: Problem[];
 }
 
@@ -33,10 +25,10 @@ export interface JoinFacts {
  * The site does not build this file (it would go stale with the problems); the API serves it from the
  * same facts.
  */
-export function joinText(dict: Dictionary, locale: string, { intake, open }: JoinFacts): string {
+export function joinText(dict: Dictionary, locale: string, { open }: JoinFacts): string {
   const copy = dict.join;
-  const guide = guideCopy(copy, intake);
-  const commands = stepCommands(intake);
+  const guide = guideCopy(copy);
+  const commands = stepCommands();
   const lines = [`${dict.meta.title}: ${copy.title}`, "", guide.lede, "", `${copy.problemsTitle}:`];
   for (const p of open) {
     const tag = p.kind === "pipeline-test" ? ` (${dict.problems.kind["pipeline-test"]})` : "";

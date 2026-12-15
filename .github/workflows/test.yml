@@ -6,9 +6,6 @@ name: Test
 
 on:
   pull_request:
-    # An answer changes only problems/<id>/problem.totum.py: Check answer and Judge answer cover it, and the
-    # judge's test expects the test problem unsolved. Any other file in the PR runs this as usual.
-    paths-ignore: ["problems/*/problem.totum.py"]
   push:
     branches: [main]
 
@@ -57,10 +54,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Every flow uses the same totum (verifier/totum.txt)
-        run: |
-          spec=$(cat verifier/totum.txt)
-          grep -qF "TOTUM: $spec" .github/workflows/judge-answer.yml
       - name: The pin is the PyPI release the docs name (verifier/totum-version.txt)
         # The docs and the site say `pip install totum==<version>`. That is the same code as the pin only
         # when the pinned commit is the tag v<version>.
@@ -136,6 +129,5 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: python3 verifier/sandbox/test_check_pr.py
       - name: Sandbox runner (Docker)
         run: python3 verifier/sandbox/test_run_batch.py

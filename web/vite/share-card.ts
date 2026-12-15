@@ -61,11 +61,11 @@ const element = (style: Record<string, unknown>, children?: unknown) =>
   ({ type: "div", key: null, props: { style, children } }) as unknown as ReactNode;
 const box = (style: Record<string, unknown>, children?: unknown) => element({ display: "flex", ...style }, children);
 
-/** The logo, public/icon.svg, drawn where the card leaves room for it: 56px tall, left of the name. */
-function logo(): string {
+/** The logo, public/icon.svg (a 512px square in currentColor), drawn 56px tall in the ink colour, left of the name. */
+function logo(ink: string): string {
   const icon = readFileSync(path.join(webRoot, "public/icon.svg"), "utf8");
   const inner = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(icon)?.[1] ?? "";
-  return `<g transform="translate(75 56) scale(0.875)">${inner}</g>`;
+  return `<g transform="translate(84 60) scale(${56 / 512})" fill="${ink}" color="${ink}">${inner}</g>`;
 }
 
 /** As many whole sentences as fit in about two lines; empty when the text only repeats the heading. */
@@ -102,7 +102,7 @@ export async function shareCard(card: Card): Promise<Buffer> {
       },
       [
         box({ alignItems: "center", gap: 20 }, [
-          box({ width: 40, height: 56 }),
+          box({ width: 56, height: 56 }),
           box({ fontFamily: "Archivo Narrow", fontWeight: 700, fontSize: 36, letterSpacing: "-0.01em" }, card.siteName),
           card.section ? box({ fontSize: 28, color: t["muted-foreground"], marginLeft: 8 }, card.section) : null,
         ]),
@@ -142,7 +142,7 @@ export async function shareCard(card: Card): Promise<Buffer> {
     <rect width="${WIDTH}" height="${HEIGHT}" fill="${t.paper}"/>
     ${glows.map((g) => g.rect).join("")}
     ${words}
-    ${logo()}
+    ${logo(t.ink)}
   </svg>`;
   return sharp(Buffer.from(svg)).jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" }).toBuffer();
 }

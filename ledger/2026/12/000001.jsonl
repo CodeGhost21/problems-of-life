@@ -1,0 +1,2 @@
+{"count":1,"createdAt":"2026-12-15T12:28:29.129Z","file":1,"ledger":1,"prev":null}
+{"cert":"dbd7e2f48889ebcec1ac25402444c51d0466144071b84760962e347067456d84","checker":"f5708a7f9f13","file":"a78106cb1e07dca79582e9bb29dea835b298e9d9c2e063088883e4ae1cf50268","githubId":31011319,"handle":"senamakel","id":"41adae0e0b9f4f5b9ff7359fad9fb4cf","judgedAt":"2026-12-15T12:17:32.789Z","problem":"escape-for-good","receivedAt":"2026-12-15T10:06:57.390Z","result":"proved","seq":1,"statement":"5ccb7a9238997e30929e2d44f31704eeee075825dc903e6f5ecf1e8f651d89c9"}

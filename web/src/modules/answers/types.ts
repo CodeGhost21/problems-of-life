@@ -10,21 +10,41 @@ export interface SubmitResponse {
   status: AnswerStatus;
   /** "requeued": the same bytes had ended in error with no verdict, and are back in the queue. */
   duplicate: "already_received" | "requeued" | null;
-  receipt: {
-    v: 1;
-    seq: number;
-    id: string;
-    handle: string;
-    githubId: number;
-    problem: string;
-    statementSha256: string;
-    file: { name: string; size: number; sha256: string };
-    receivedAt: string;
-    sigDigest: string;
-  };
+  receipt: ReceiptV1 | ReceiptV2;
   receiptSignature: { alg: "Ed25519"; keyId: string; sig: string };
   readToken: string;
   statusUrl: string;
+}
+
+interface ReceiptBase {
+  seq: number;
+  id: string;
+  handle: string;
+  githubId: number;
+  problem: string;
+  statementSha256: string;
+  receivedAt: string;
+  sigDigest: string;
+}
+
+/** The receipt of an answer of one file (manifest v1). */
+export interface ReceiptV1 extends ReceiptBase {
+  v: 1;
+  file: AnswerFileRef;
+}
+
+/** The receipt of an answer of several files (manifest v2, protocol 1.1): no `file`. */
+export interface ReceiptV2 extends ReceiptBase {
+  v: 2;
+  entry: string;
+  files: AnswerFileRef[];
+  filesHash: string;
+}
+
+export interface AnswerFileRef {
+  name: string;
+  size: number;
+  sha256: string;
 }
 
 export interface SubmissionStatusView {
@@ -44,7 +64,12 @@ export interface SubmissionStatusView {
     hint?: { category: "syntax" | "sorry_left" | "wrong_claim" | "timeout" | "other"; text: string } | null;
   } | null;
   credit: { kind: CreditKindName; provisional: boolean } | null;
-  file: { name: string; size: number; sha256: string };
+  /** For a v2 answer: name = entry, size = total, sha256 = files hash. */
+  file: AnswerFileRef;
+  /** The file the checker runs. Absent from servers older than protocol 1.1. */
+  entry?: string;
+  /** Every file: one for a v1 answer. Absent from servers older than protocol 1.1. */
+  files?: AnswerFileRef[];
 }
 
 /** One row of a problem's answers table. */

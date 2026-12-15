@@ -665,7 +665,8 @@ asynchronously. A caller can make 100 searches per five-minute window. A 429 res
 
 Read-only, public, for the site and for anyone who wants a proof's source. `pol` and the runners do not
 use these routes. They are independent of how an answer was sent (sections 1 and 2): they speak of an
-answer's **files**, a list in order, which holds one file for every answer sent so far.
+answer's **files**, a list in order: one file for a version 1 answer, every file for a version 2 answer
+(section 1.1).
 
 Which answers are public follows the rule of `GET /api/problems/{id}/workspace?answers=1`: an answer is
 public once its status is `proved` and while its files are still stored. An answer that is pending,
@@ -684,6 +685,8 @@ A proof row:
 ```
 
 `files` lists every file, in order; `file` is the first of them, kept for readers that expect one.
+For a version 2 answer the entry comes first, then the other files by name, and names keep their
+folders (`lib/helpers.totum.py`).
 `first` is true for the answer `firstProof` names on `GET /api/problems/{id}/answers`. `judgedAt` and
 `credit` are null when the server has none.
 
@@ -691,14 +694,16 @@ A proof row:
   public answers, oldest first, at most 50. An unknown problem is 404 `unknown_problem`.
   `Cache-Control: public, max-age=10`.
 - `GET /api/submissions/{id}/proof`: one proof row. `public, max-age=3600`.
-- `GET /api/submissions/{id}/files/{name}`: one file, by its name in `files`, as
+- `GET /api/submissions/{id}/files/{name}`: one file, by its name in `files` (folders included:
+  `/files/lib/helpers.totum.py`), as
   `text/plain; charset=utf-8`: the bytes that were sent, checked against the stored SHA-256. A file over
   262,144 bytes (the intake limit) is 404. `GET /api/submissions/{id}/file` is the first file.
   `public, max-age=3600`.
 - `GET /api/submissions/{id}/proof.zip`: every file under one folder, `<problem>-<handle>-<seq>/`,
   with `manifest.txt` beside them. The manifest names the problem, the handle, the receipt `seq`, the
   id and `judgedAt`, then one line per file in the form `sha256sum -c manifest.txt` checks
-  (`<sha256>  <name>`). Names are cleaned to one path segment. The bytes are the same on every call.
+  (`<sha256>  <name>`). A version 1 name is cleaned to one path segment; a version 2 name keeps its
+  folders, so the entry's `use("lib/helpers")` still works after unzipping. The bytes are the same on every call.
   Answers whose files add up to more than 4 MiB are 413 `too_large`: download their files one at a time.
   `Content-Disposition: attachment`, `public, max-age=3600`.
 

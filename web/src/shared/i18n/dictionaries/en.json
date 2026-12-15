@@ -166,6 +166,7 @@
       "shape": "Pieces",
       "sort": "Sort",
       "statuses": {
+        "unproved": "Not proved yet",
         "open": "Open",
         "proved": "Proved",
         "refuted": "Refuted",

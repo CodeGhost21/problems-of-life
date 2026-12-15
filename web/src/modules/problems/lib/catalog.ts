@@ -155,11 +155,13 @@ export function buildCatalog(
 }
 
 export const any = "all";
+/** The default status: everything except what is already proved. Pick "all" to see proved problems too. */
+export const unproved = "unproved";
 type Or<T extends string> = T | typeof any;
 
 export interface CatalogQuery {
   q: string;
-  status: Or<RowStatus>;
+  status: Or<RowStatus> | typeof unproved;
   topic: Or<Topic>;
   source: Or<Source>;
   effort: Or<Effort>;
@@ -171,7 +173,7 @@ export interface CatalogQuery {
   page: number;
 }
 
-export const blankCatalogQuery: CatalogQuery = { q: "", status: any, topic: any, source: any, effort: any, reach: any, use: any, shape: "all", sort: "hot", page: 1 };
+export const blankCatalogQuery: CatalogQuery = { q: "", status: unproved, topic: any, source: any, effort: any, reach: any, use: any, shape: "all", sort: "hot", page: 1 };
 
 export type RawQuery = Record<string, string | string[] | undefined>;
 
@@ -187,7 +189,7 @@ export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
   const page = Number.parseInt(first(raw, "page"), 10);
   return {
     q: first(raw, "q").trim().slice(0, 200),
-    status: oneOf<Or<RowStatus>>(first(raw, "status"), rowStatuses, any),
+    status: oneOf<Or<RowStatus> | typeof unproved>(first(raw, "status"), [...rowStatuses, any, unproved], unproved),
     topic: oneOf<Or<Topic>>(first(raw, "topic"), topics, any),
     source: oneOf<Or<Source>>(first(raw, "source"), sources, any),
     effort: oneOf<Or<Effort>>(first(raw, "effort"), efforts, any),
@@ -203,7 +205,7 @@ export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
 export function toCatalogSearch(query: CatalogQuery): string {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
-  if (query.status !== any) params.set("status", query.status);
+  if (query.status !== unproved) params.set("status", query.status);
   if (query.topic !== any) params.set("topic", query.topic);
   if (query.source !== any) params.set("source", query.source);
   if (query.effort !== any) params.set("effort", query.effort);
@@ -219,7 +221,7 @@ export function toCatalogSearch(query: CatalogQuery): string {
 /** True when the reader has narrowed the list. Sorting and paging are not narrowing. */
 export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
   query.q !== "" ||
-  query.status !== any ||
+  query.status !== unproved ||
   query.topic !== any ||
   query.source !== any ||
   query.effort !== any ||
@@ -239,7 +241,11 @@ function matcher(query: CatalogQuery, except?: Field) {
       const text = fold(`${row.id}\n${row.title}\n${row.summary}\n${row.field ?? ""}`);
       if (!words.every((word) => text.includes(word))) return false;
     }
-    if (except !== "status" && query.status !== any && row.status !== query.status) return false;
+    if (except !== "status") {
+      if (query.status === unproved) {
+        if (row.status === "proved") return false;
+      } else if (query.status !== any && row.status !== query.status) return false;
+    }
     if (except !== "topic" && query.topic !== any && row.topic !== query.topic) return false;
     if (except !== "source" && query.source !== any && row.source !== query.source) return false;
     // A row we have not judged is not a match for a chosen band: it is unknown, not "every band".
@@ -304,7 +310,7 @@ export interface CatalogChoice<T extends string> {
 }
 
 export interface CatalogFacets {
-  status: CatalogChoice<RowStatus>[];
+  status: { value: Or<RowStatus> | typeof unproved; count: number }[];
   topic: CatalogChoice<Topic>[];
   source: CatalogChoice<Source>[];
   effort: CatalogChoice<Effort>[];
@@ -327,8 +333,12 @@ export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogF
     ];
   };
   const shapePool = rows.filter(matcher(query, "shape"));
+  const statusPool = rows.filter(matcher(query, "status"));
   return {
-    status: count("status", rowStatuses, (row) => row.status),
+    status: [
+      { value: unproved, count: statusPool.filter((row) => row.status !== "proved").length },
+      ...count("status", rowStatuses, (row) => row.status),
+    ],
     topic: count("topic", topics, (row) => row.topic),
     source: count("source", sources, (row) => row.source),
     effort: count("effort", efforts, (row) => row.effort),

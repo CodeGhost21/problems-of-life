@@ -740,6 +740,7 @@ a pinned statement or hash. Its official URL remains `/problems/<id>`; it is not
 a community submission. The raw program remains downloadable from the catalog.
 
 Answer intake rejects it with 409 `formalization_incomplete`, before storing any
-answer. It is absent from the answerable problem list. An admin can complete its
+answer. Answer/proof views and answer workspaces return the same error; the raw
+catalog program remains available. It is absent from the answerable problem list. An admin can complete its
 formalization by replacing the marker with the actual pinned checker statement.
 The existing rule that statements with submissions are locked still applies.

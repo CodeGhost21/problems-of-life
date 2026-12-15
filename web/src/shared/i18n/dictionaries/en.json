@@ -648,7 +648,7 @@
       },
       "protocol": {
         "title": "The answer protocol",
-        "body": "How an answer travels from pol to the site, the sandbox, the judge and the public ledger."
+        "body": "How an answer travels from pol to the site, the sandbox and the judge."
       },
       "stated": {
         "title": "Problems being stated",

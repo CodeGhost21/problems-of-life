@@ -2,20 +2,19 @@
 
 How an answer travels from a contributor to a verdict, without a fork or a pull request. Every part
 (the `pol` CLI, the API, the runner in `verifier/sandbox/`, the judge in
-`verifier/batch_judge.py`, and the ledger workflow) follows this file. Change it first, and change
+`verifier/batch_judge.py`, and the internal worker) follows this file. Change it first, and change
 every part that reads it in the same pull request.
 
-Design and reasons: team#78 (the plan, and the MVP agreed with Steve: one app, MongoDB, S3,
-GitHub Actions for checks, a `ledger` branch for the public record).
+Design and reasons: team#78 (the plan, and the MVP agreed with Steve: one app, MongoDB, S3;
+checks now run on internal workers).
 
 ```
 pol submit ──signed──▶ POST /api/submissions ──▶ S3 (answers/) + MongoDB (pending)
-dispatcher ──workflow_dispatch──▶ verify.yml
-   job run (untrusted answers, one sandbox each) ◀── POST /api/batches/claim (OIDC, one run per batch)
+scheduler ──▶ batch (pool local) ──▶ internal worker (WORKER_TOKEN)
+   run (untrusted answers, one sandbox each) ◀── POST /api/batches/claim
        uploads proofs.json, run.log, meta.json to S3 (results/) with presigned POST
-   job judge (judge.yml, trusted, never runs answers) ◀── POST /api/batches/{id}/judge-inputs (OIDC)
-       ──▶ POST /api/batches/{id}/verdicts (OIDC) ──▶ MongoDB: proved / not_proved / error, credit
-ledger.yml (every 5 min) ◀── POST /api/ledger/reserve ──▶ commit to branch `ledger` ──▶ POST /api/ledger/ack
+   judge (trusted, never runs answers) ◀── POST /api/batches/{id}/judge-inputs
+       ──▶ POST /api/batches/{id}/verdicts ──▶ MongoDB: proved / not_proved / error, credit
 ```
 
 ## 1. The manifest
@@ -83,7 +82,7 @@ file <name> <size in bytes> <sha256 of the file, lowercase hex>
   `problems-of-life files v2\n` followed by the manifest's `entry` line and every `file` line, each
   with its `\n` (lines 8 to the end, as they are in the manifest). Two answers with the same files and
   the same entry have the same files hash; it stands for the whole set wherever version 1 uses the
-  file's SHA-256 (duplicates in 2.3, the ledger in section 6).
+  file's SHA-256 (duplicates in 2.3).
 
 The checker lays every file out under its working folder by its name and runs the entry the way it runs
 a version 1 file (4.2). In the entry, `use("helpers")` reads `helpers.totum.py` beside it, and
@@ -231,15 +230,8 @@ it as a hint, and may ignore it.
 
 ### 4.1 Claim
 
-The routes below are the contract. Production checks batches with internal workers (4.5); the rest of
-this section describes the GitHub Actions variant (`CHECK_BACKEND=github`), which is no longer used.
-
-`POST /api/batches/claim` with `Authorization: Bearer <GitHub OIDC token, audience from the workflow>`
-and body `{ "batchId": "<uuid>" }`. The API accepts only a token from
-`.github/workflows/verify.yml` on `refs/heads/main`, started by `workflow_dispatch`, whose run is titled
-`Verify batch <batchId>` and was started by the project's GitHub App. The first claim binds the batch to
-that run, and sets its deadline in the same write. The same run claiming again gets the same answers
-back; if the server stopped half-way through the first claim, the second one finishes it. A batch is
+`POST /api/batches/claim` with `Authorization: Bearer <WORKER_TOKEN>` (4.5) and body `{ "batchId": "next" }`.
+The server binds the oldest open batch to the caller and sets its deadline in the same write. A batch is
 claimed with the totum spec this server pins and each problem's current statement version: the runner
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
 the field `totum`. It stays a git commit, because the judge refuses a totum installed with
@@ -321,8 +313,7 @@ Docker's own exit codes 125–127 are `docker_error`.
 
 ### 4.3 Judge inputs
 
-`POST /api/batches/{batchId}/judge-inputs` with an OIDC token whose `job_workflow_ref` is
-`judge.yml` on `main`, from the same run that claimed the batch. `totum` is the totum spec the runner was
+`POST /api/batches/{batchId}/judge-inputs` with the worker token, for a batch that was claimed. `totum` is the totum spec the runner was
 given: the judge installs exactly that and, if its installed commit differs, stops without sending
 verdicts.
 
@@ -365,7 +356,7 @@ own proofs.json, so nothing in it may be able to imitate the pinned text.
 Verdicts may be sent in several requests, each for some of the batch's answers: the batch is done when
 none of its answers is `claimed` any more. An answer whose `meta.json` is uploaded can be judged and its
 verdict sent at once, without waiting for the rest of the batch (4.5). A runner that sends one request
-for the whole batch after the last answer, as `judge.yml` does, stays valid.
+for the whole batch after the last answer stays valid.
 
 The API applies a verdict only to an answer still `claimed` by that batch at that attempt; anything
 else is ignored, so sending twice is safe. `infra_error` sends the answer back to the queue. A check that
@@ -373,28 +364,26 @@ ran counts as a try: the third runs alone, and after it the answer is `error`. A
 (`"ran": false`) does not count; five of those also end in `error`. An answer in `error` can be sent
 again (2.3).
 
-A batch that fails as a whole pauses the dispatcher: one where no answer could start, one whose run
-sent no verdicts before its deadline, a run that never claimed its batch, or a dispatch GitHub refused.
+A batch that fails as a whole pauses the dispatcher: one where no answer could start, one that
+sent no verdicts before its deadline, or a batch no worker claimed.
 The pause doubles each time (1, 2, 4 … up to 30 minutes) and ends with the next batch that gets a
 verdict. A batch of one answer running alone does not pause it, so one answer cannot stall the queue.
 
-### 4.5 Internal workers (the `local` pool)
+### 4.5 Internal workers
 
-Production checks batches this way. A server started with `CHECK_BACKEND=local` makes
-its batches in the pool `local` and starts no workflow. A long-running worker, in the operator's own
-Docker environment, does what `verify.yml`, `judge.yml` and `ledger.yml` do, over the same routes and
-with the same bodies (4.1 to 4.4, section 6). Only three things differ:
+The server makes its batches in the pool `local`. A long-running worker, in the operator's own
+Docker environment, claims a batch, runs it, judges it and sends the verdicts (4.1 to 4.4).
+These are the rules for the three routes:
 
 - **Token.** `Authorization: Bearer <WORKER_TOKEN>`, a shared secret of at least 32 characters that the
   operator sets on the server and the worker (`WORKER_TOKEN`; it is not the admin token). The server
-  takes it on `/api/batches/*` and `/api/ledger/*` only when `CHECK_BACKEND=local`; with `github` or
-  `off` it takes no such token, so a leaked value does nothing there. A wrong or missing token is 401
-  `bad_token`. Production refuses to start with `CHECK_BACKEND=local` and no `WORKER_TOKEN`.
+  takes it on `/api/batches/*`. A wrong or missing token is 401 `bad_token`. Production refuses to
+  start without `WORKER_TOKEN`.
 - **Claim.** The body is `{ "batchId": "next" }`: the server binds the oldest open `local` batch to the
   caller and answers as in 4.1, and two workers never get the same batch. With none open, `batchId` is
   `null` and `answers` is empty. A batch UUID is also taken, but only for a `local` batch that is still
-  open; a claim is never repeated (the workers share one token, so there is no run to recognise): a worker
-  that lost its response leaves the batch to its deadline (4.4). No GitHub run is checked.
+  open; a claim is never repeated (the workers share one token, so a claim cannot be recognised): a worker
+  that lost its response leaves the batch to its deadline (4.4).
 - **Judge.** `judge-inputs` and `verdicts` take the same token and need no run: any holder of the token
   may judge any claimed `local` batch. A worker that never gets as far as sending verdicts is handled
   as in 4.4: the batch's deadline passes and its answers go back in the queue.
@@ -409,14 +398,10 @@ with the same bodies (4.1 to 4.4, section 6). Only three things differ:
   that does this names the answers it judges. A worker may also keep several batches at once.
   `BATCH_SIZE` (the server's, default 20) bounds how many answers share one batch.
 
-The split of trust is the one in the workflows. The run step (4.2) is untrusted and holds no secret:
+The split of trust is this. The run step (4.2) is untrusted and holds no secret:
 the worker starts it with the token removed from its environment, every answer runs in its own sandbox
 with no network, and the presigned upload forms in the claim are all it can reach. The judge step (4.3,
 4.4) never runs an answer. The worker, which does hold the token, only moves JSON between the two.
-
-The ledger (section 6) takes the same token, from a worker that can push to branch `ledger`. Until one
-is set up, `ledger.yml` keeps publishing it with its OIDC token, which a `local` server still takes on
-`/api/ledger/*`.
 
 ## 5. Shared rules
 
@@ -455,19 +440,7 @@ Runner diagnostics stay with the worker.
 
 ## 6. The public record
 
-`ledger.yml` runs every 5 minutes on `main` (or, with internal workers, 4.5, a worker does the same with its `WORKER_TOKEN`). With an OIDC token it calls `POST /api/ledger/reserve`,
-which returns the next file (or the same one again if it was never acknowledged):
-
-```json
-{ "ledgerSeq": 7, "path": "ledger/2026/12/000007.jsonl", "content": "<the file, one JSON object per line>" }
-```
-
-It commits that exact content to branch `ledger` (creating the branch if needed) unless the file is
-already there, pushes, then calls `POST /api/ledger/ack` with `{ "ledgerSeq": 7, "commit": "<sha>" }`.
-The first line of each file names the previous file's SHA-256, so the files form a chain. An entry's
-`file` is the answer file's SHA-256 for version 1, and its files hash (1.1) for version 2. Each entry's
-`checker` is the totum commit that answer was run and judged with (`null` when it could not be checked).
-An answer sent again after `error` gets a second entry with its new verdict.
+There is no ledger branch. Verdicts are public through `GET /api/problems/:id/answers` (section 7).
 
 ## 7. Votes and points on the read routes
 

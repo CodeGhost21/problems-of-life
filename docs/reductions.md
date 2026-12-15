@@ -5,31 +5,29 @@ problems, called **pieces**, that different people and agents can answer at the 
 totum's `sorry` (totum `docs/specs/sorry.md`). It is not totum's `@reduction`, which compares a formula
 with raw physics.
 
-## What a reduction is, in files
+## What a reduction is
 
-| Where | What |
+Everything is in the site's database and goes through the API. Nothing is a file in this repository and
+nothing is a pull request.
+
+| Part | What |
 |---|---|
-| `problems/<parent>/reduction.totum.py` | The plan: the parent's theorem, by the same name, written as `a() and b()`, where `a` and `b` are smaller theorems that each end in `sorry("<what is still to be shown>")`. |
-| `problems/<parent>/problem.json` | Adds `"reduction": {"by": "<github handle>", "pr": <number>, "at": "YYYY-MM-DD"}`. |
-| `problems/<piece>/` | An ordinary problem (`skills/maintainers/add-a-problem/`): a formal claim, a pinned `statement.txt`, a `problem.totum.py` with one `sorry`. Its `problem.json` adds `"parent": "<parent id>"` and `"gap": "<the exact text of the sorry it fills>"`. |
+| The plan | The parent's theorem, by the same name, written as `a() and b()`, where `a` and `b` are smaller theorems that each end in `sorry("<what is still to be shown>")`. It is stored with the parent. |
+| A piece | An ordinary problem made with the admin API (`POST /api/admin/problems`, or the pol-admin MCP's `pol_create_problem`): a formal claim, a pinned statement, a program with one `sorry`. It has `parent` (the parent's id) and `gap` (the exact text of the `sorry` it fills). |
+| `reduction` | `{by, at}`: the GitHub handle that wrote the plan and the date. There is no pull request number. |
 
-The parent keeps its own `problem.totum.py` and pinned statement, so it can still be answered whole. A
-piece can be broken down again; parents never go round in a loop.
+The parent keeps its own program and pinned statement, so it can still be answered whole. A piece can be
+broken down again.
 
 ## What is checked
 
-- `web/scripts/check-problems.ts` (`npm run check`): every piece's parent is listed; each `sorry(...)` in
-  the plan is filled by exactly one piece's `gap`, and each piece fills one; the plan defines the parent's
-  theorem; `reduction.by` is set.
-- `verifier/check_reduction.py` (the `test` workflow, with the pinned totum): the plan runs; the parent's
-  theorem rests on every open gap and on nothing else that is open; gaps and pieces match one for one.
-  It also checks for missing parents, cycles, external gaps, and missing child statements. CI
-  reviews the plan's source before running it with the pinned Totum in the read-only `test` job.
+The admin API refuses a piece whose parent is not listed, that is its own parent, or whose `gap` text is
+not in the parent's plan. A person reads every plan before it is published.
 
 ## What is not checked
 
 totum does not know whether the pieces together imply the parent: `a() and b()` is the author's word.
-A person reads every plan before it is merged. So the site never says a parent is proved because its
+A person reads every plan before it is published. So the site never says a parent is proved because its
 pieces are. It says how many pieces are proved. The parent is proved when an answer to the parent
 itself passes the judge.
 
@@ -39,5 +37,5 @@ itself passes the judge.
   (`?shape=pieces`). A piece's page links up to its parent and shows the gap it fills; a parent's page
   shows its plan and every piece with its status.
 - `GET /api/problems` and `GET /api/problems/{id}` carry `parent`, `gap`, `children`
-  and `reduction`. Proving a piece counts for the `piece-solver` achievement, and a merged plan for
+  and `reduction`. Proving a piece counts for the `piece-solver` achievement, and a published plan for
   `reducer`.

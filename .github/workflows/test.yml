@@ -76,11 +76,6 @@ jobs:
       - name: Community formalizations
         run: |
           ~/.venvs/pol-totum/bin/python verifier/test_formalize.py
-      - name: Reductions
-        # Runs each plan in problems/*/reduction.totum.py: contributor code, so here, read-only, no secrets.
-        run: |
-          ~/.venvs/pol-totum/bin/python verifier/test_check_reduction.py
-          timeout 180s ~/.venvs/pol-totum/bin/python verifier/check_reduction.py
       - name: pol CLI
         # With the pinned totum, so the real check in the tests runs instead of being skipped.
         run: POL_TEST_PYTHON="$HOME/.venvs/pol-totum/bin/python" python3 cli/test_pol.py
@@ -97,8 +92,6 @@ jobs:
         # check_claim's tests run real totum through uvx (totum==<verifier/totum-version.txt>). No network
         # otherwise: literature and the site are faked.
         run: python3 -m unittest discover -s cli/tests -v
-      - name: Ledger publisher tests
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
       - name: The tools doc is current
         run: python3 cli/build_tools_doc.py --check
       - name: The oldest Python the package supports

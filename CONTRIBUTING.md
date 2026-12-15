@@ -113,8 +113,7 @@ server.
 
 `cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API. The
 API stores it, checks it in a batch on an internal worker (each answer in its own gVisor
-sandbox), judges it without running it, and publishes the verdict on branch
-`ledger`. The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
+sandbox), and judges it without running it. The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
 
 To play one batch against a local API server: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
 judges it, sends the verdicts).

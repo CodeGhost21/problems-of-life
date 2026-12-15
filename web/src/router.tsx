@@ -1,12 +1,14 @@
 import { createBrowserRouter, Navigate, useLocation, useParams } from "react-router";
 import { hasLocale } from "@/shared/i18n";
+import { loadFresh } from "@/shared/stale-chunk";
 import ErrorPage from "./routes/ErrorPage";
 import GlobalNotFound from "./routes/GlobalNotFound";
 import LangLayout from "./routes/LangLayout";
 
 // Pages load on demand, so the home page does not carry the problem browser or the design system.
+// A tab from before a deploy reloads once to get the new build's chunks (shared/stale-chunk.ts).
 const page = (load: () => Promise<{ default: React.ComponentType }>) => ({
-  lazy: async () => ({ Component: (await load()).default }),
+  lazy: async () => ({ Component: (await loadFresh(load)).default }),
 });
 
 /** An old "/problems?x#y" address: the same page without the language prefix. */

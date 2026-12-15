@@ -8,6 +8,7 @@ import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
 import { find, most } from "../lib/find";
+import { opensSearch } from "../lib/hotkey";
 import type { SearchEntry } from "../types";
 
 interface SiteSearchProps {
@@ -38,8 +39,7 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const typing = (event.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
-      if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) {
+      if (opensSearch(event)) {
         event.preventDefault();
         setOpen(true);
       }

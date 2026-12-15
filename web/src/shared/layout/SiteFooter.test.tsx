@@ -14,4 +14,9 @@ describe("SiteFooter", () => {
     expect(container.querySelector("footer a[href='/terms']")?.textContent).toBe(en.legal.links.terms);
     expect(container.querySelector("footer a[href='/privacy']")?.textContent).toBe(en.legal.links.privacy);
   });
+
+  it("links to the public queue", async () => {
+    const { container } = await render(<SiteFooterView dict={en} locale="en" />);
+    expect(container.querySelector("footer a[href='/queue']")?.textContent).toBe(en.nav.queue);
+  });
 });

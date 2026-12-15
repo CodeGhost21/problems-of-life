@@ -2,9 +2,9 @@ import { getSession, postSession, type ApiResult } from "@/shared/api";
 import type { CommunityProblem, Formalization, NewCommunityProblem, NewFormalization } from "../types";
 
 /**
- * A community problem as its author sees it, with the cookie, on the site's origin. The public read of
- * an approved one is GraphQL (lib/community-page.ts); a pending one is visible only to its author, so
- * after the public read finds nothing, this asks.
+ * A community problem on the site's origin, with the cookie. The public read of an approved one is
+ * GraphQL (lib/community-page.ts); a pending one is public too (the queue links to it) but is not in
+ * GraphQL, so after the public read finds nothing, this asks. Its author also gets the screening.
  */
 export function fetchOwnCommunityProblem(id: string): Promise<ApiResult<CommunityProblem>> {
   return getSession<CommunityProblem>(`/api/community/problems/${encodeURIComponent(id)}`);

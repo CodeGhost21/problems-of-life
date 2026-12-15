@@ -71,6 +71,7 @@ export function siteFiles(): Plugin {
       page("/bounties", dict.grand.title, dict.grand.lede);
       page("/join", dict.join.title, dict.join.lede);
       page("/leaderboard", dict.leaderboard.title, dict.leaderboard.lede);
+      page("/queue", dict.queue.title, dict.queue.lede);
       page("/prizes", dict.prizes.title, dict.prizes.lede);
       page("/research", dict.research.title, dict.research.lede);
       page("/design-system", dict.designSystem.title, dict.designSystem.lede);
@@ -155,7 +156,7 @@ export function siteFiles(): Plugin {
       // The second sitemap lists the problems; the API serves it.
       emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/sitemap-problems.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy"];
+      const pages = ["", "/problems", "/join", "/leaderboard", "/queue", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy"];
       const entries = pages.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}${page}${l === locales[0] ? "" : `?lang=${l}`}" />`)

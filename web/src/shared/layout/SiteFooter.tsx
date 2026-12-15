@@ -46,6 +46,7 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
           <li><a {...newTab} href={repoUrl} className={link}>{dict.nav.github}</a></li>
           <li><a {...newTab} href={totumUrl} className={link}>{dict.nav.totum}</a></li>
           <li><a href="/llms.txt" className={link}>{dict.nav.llms}</a></li>
+          <li><Link to={localePath(locale, "/queue")} className={link}>{dict.nav.queue}</Link></li>
           <li><Link to={localePath(locale, "/design-system")} className={link}>{dict.nav.designSystem}</Link></li>
           <li><Link to={localePath(locale, "/terms")} className={link}>{dict.legal.links.terms}</Link></li>
           <li><Link to={localePath(locale, "/privacy")} className={link}>{dict.legal.links.privacy}</Link></li>

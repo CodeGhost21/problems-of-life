@@ -19,6 +19,7 @@
     "totum": "totum",
     "llms": "llms.txt",
     "designSystem": "Design system",
+    "queue": "Queue",
     "links": {
       "github": "Problems of Life on GitHub",
       "discord": "TinyHumans on Discord",
@@ -707,6 +708,42 @@
     "start": "Start here",
     "open": "Open problems",
     "more": "More"
+  },
+  "queue": {
+    "title": "Queue",
+    "pitch": "Everything waiting on the site",
+    "lede": "Problems sent for review, formalizations, answers waiting to be checked, and the reviews and payouts that follow. Anyone can read it. It updates every 30 seconds.",
+    "filter": "Show",
+    "all": "All",
+    "kinds": {
+      "proposal": "Problems",
+      "formalization": "Formalizations",
+      "answer": "Answers",
+      "points_review": "Points reviews",
+      "payout": "Payouts"
+    },
+    "stages": {
+      "awaiting_screening": "Submitted, waiting for screening",
+      "awaiting_review": "Waiting for an admin",
+      "awaiting_formalization": "Waiting to be formalized",
+      "formalizing": "Being formalized and checked",
+      "awaiting_approval": "Formalized, waiting for approval",
+      "needs_work": "Formalization needs work",
+      "awaiting_check": "Waiting for a check",
+      "checking": "Being checked or judged",
+      "awaiting_points_review": "Waiting for an independent reviewer",
+      "payout_queued": "Queued",
+      "payout_needs_retry": "Needs a retry"
+    },
+    "updated": "Updated {time}.",
+    "hidden": "{count} more are in flight but private or held back, so they are only counted here.",
+    "truncated": "The queue is longer than the server reads, so counts may be low.",
+    "empty": "Nothing is waiting right now.",
+    "by": "by {handle}",
+    "score": "quality {score}/100",
+    "since": "sent {date}",
+    "more": "Show more",
+    "moreInGroup": "The oldest are listed first. Show more to see the rest."
   },
   "footer": {
     "note": "An experiment by TinyHumans, started 11 December 2026."

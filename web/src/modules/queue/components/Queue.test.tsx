@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { afterEach, expect, it, vi } from "vitest";
+import en from "@/shared/i18n/dictionaries/en.json";
+import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
+import type { QueueItem, QueuePage } from "../types";
+import { Queue, refreshMs } from "./Queue";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const item = (over: Partial<QueueItem>): QueueItem => ({
+  kind: "proposal", id: "c-aaaaaaaaaaaa", title: "Why is the sky blue", stage: "awaiting_screening", stageLabel: "x",
+  since: "2026-12-16T00:00:00.000Z", author: "alice", link: "/community/c-aaaaaaaaaaaa", qualityScore: null, ...over,
+});
+
+const page = (items: QueueItem[], over: Partial<QueuePage> = {}): QueuePage => ({
+  generatedAt: "2026-12-16T01:00:00.000Z",
+  counts: {
+    total: items.length,
+    byKind: { proposal: items.filter((i) => i.kind === "proposal").length, formalization: 0, answer: items.filter((i) => i.kind === "answer").length, points_review: 0, payout: 0 },
+    byStage: [...new Map(items.map((i) => [`${i.kind}:${i.stage}`, { kind: i.kind, stage: i.stage, label: i.stageLabel, count: items.filter((j) => j.kind === i.kind && j.stage === i.stage).length }])).values()],
+  },
+  hidden: 0, truncated: false, total: items.length, limit: 200, offset: 0, items, ...over,
+});
+
+const both = [item({}), item({ kind: "answer", id: "s1", title: "Some problem", stage: "awaiting_check", link: "/problems/some", author: "bob" })];
+const view = () => <Queue copy={en.queue} load={en.problems.load} locale="en" />;
+
+it("groups the queue by stage, with counts, authors and links, and says how many are held back", async () => {
+  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue?limit=200": () => json(200, page(both, { hidden: 2 })) }));
+  const { container, unmount } = await render(view());
+  await settle();
+  const groups = [...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"));
+  expect(groups).toEqual(["proposal:awaiting_screening", "answer:awaiting_check"]);
+  expect(container.querySelector("[data-item='c-aaaaaaaaaaaa'] a")?.getAttribute("href")).toBe("/community/c-aaaaaaaaaaaa");
+  expect(container.textContent).toContain("by alice");
+  expect(container.textContent).toContain("2 more are in flight");
+  unmount();
+});
+
+it("filters by kind through the API", async () => {
+  const fetch = fakeApi({
+    "GET /api/queue?limit=200": () => json(200, page(both)),
+    "GET /api/queue?limit=200&kind=answer": () => json(200, page([both[1]!])),
+  });
+  vi.stubGlobal("fetch", fetch);
+  const { container, unmount } = await render(view());
+  await settle();
+  await click([...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith(en.queue.kinds.answer)) ?? null);
+  await settle();
+  expect([...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"))).toEqual(["answer:awaiting_check"]);
+  unmount();
+});
+
+it("asks again every 30 seconds", async () => {
+  vi.useFakeTimers();
+  const fetch = fakeApi({ "GET /api/queue?limit=200": () => json(200, page(both)) });
+  vi.stubGlobal("fetch", fetch);
+  const { unmount } = await render(view());
+  await settle();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    vi.advanceTimersByTime(refreshMs);
+  });
+  await settle();
+  expect(fetch).toHaveBeenCalledTimes(2);
+  unmount();
+});
+
+it("says so when nothing waits", async () => {
+  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue?limit=200": () => json(200, page([])) }));
+  const { container, unmount } = await render(view());
+  await settle();
+  expect(container.textContent).toContain(en.queue.empty);
+  unmount();
+});

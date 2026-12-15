@@ -6,7 +6,7 @@ import { ArrowUpDown, Search, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
-import { any, toCatalogSearch, type CatalogFacets, type CatalogQuery, type CatalogSort } from "../lib/catalog";
+import { any, toCatalogSearch, unproved, type CatalogFacets, type CatalogQuery, type CatalogSort } from "../lib/catalog";
 import type { CatalogCopy } from "./ProblemTable";
 
 interface CatalogFiltersProps {
@@ -83,7 +83,7 @@ export function CatalogFilters({ query, facets, narrowed, action, copy, topics }
 
       <div className="flex flex-wrap items-center gap-2">
         {worth(facets.status) && (
-          <FacetSelect label={copy.status} value={query.status} choices={facets.status} labels={copy.statuses} anyLabel={copy.any} onPick={(status) => go({ status } as Partial<CatalogQuery>)} />
+          <FacetSelect label={copy.status} value={query.status} choices={facets.status} labels={copy.statuses} anyLabel={copy.any} onPick={(status) => go({ status } as Partial<CatalogQuery>)} neutral={unproved} />
         )}
         {worth(facets.topic) && (
           <FacetSelect label={copy.topic} value={query.topic} choices={facets.topic} labels={topics} anyLabel={copy.any} onPick={(topic) => go({ topic } as Partial<CatalogQuery>)} />
@@ -137,15 +137,17 @@ interface FacetSelectProps {
   onPick: (value: string) => void;
   icon?: React.ReactNode;
   align?: "start" | "end";
+  /** The choice that is the default, which is not a narrowing even though it is not "all". */
+  neutral?: string;
 }
 
 /**
  * One filter as a pill: its name, then the choice. The list beside each choice says how many rows it
  * would leave; the sort hides nothing, so it has no counts. A filter that narrows the list is purple.
  */
-function FacetSelect({ label, value, choices, labels, anyLabel, onPick, icon, align = "start" }: FacetSelectProps) {
+function FacetSelect({ label, value, choices, labels, anyLabel, onPick, icon, align = "start", neutral = any }: FacetSelectProps) {
   const name = (v: string) => (v === any ? anyLabel : (labels[v] ?? v));
-  const active = value !== any && choices.some((c) => c.count >= 0);
+  const active = value !== neutral && choices.some((c) => c.count >= 0);
   return (
     <Select value={value} onValueChange={onPick}>
       <SelectTrigger

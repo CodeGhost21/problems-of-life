@@ -101,3 +101,14 @@ The site's half of `docs/plans/stripe-payouts.md` in `tinyhumansai/pol-golang-ba
   `409 no_payout_account` has its own line.
 - Field names the plan does not fix, so the site guesses: `handle`, `payoutAccountStatus` and `failure`
   on admin list items.
+
+## 2026-12-15: the admin view moved to the admin dashboard
+
+- The site has no admin view any more: `web/src/modules/admin` (the review queue and the payouts
+  queue), its panel on the Dashboard, the `admin` strings and `SessionUser.admin` are gone.
+- Admins now review community problems and award payouts in the TinyHumans admin dashboard
+  (tinyhumansai/dashboard, the Problems of Life pages), as they already do for OpenHuman, TinyPlace,
+  the guild and Chottu. Its server calls pol-golang-backend's `/api/admin/*` with
+  `ADMIN_SERVICE_TOKEN` and the acting admin's email (pol-golang-backend `docs/api.md`, "Admin").
+- `GET /api/auth/session` no longer says `admin`, and `ADMIN_GITHUB_LOGINS` is gone from the server. A
+  pending community problem is visible on the site to its author only.

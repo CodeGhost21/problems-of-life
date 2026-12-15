@@ -1,5 +1,5 @@
-import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, SiteIndex, TwoWays, Typewriter } from "@/modules/landing";
-import { getProblems, GrandBounties } from "@/modules/problems";
+import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, Typewriter } from "@/modules/landing";
+import { GrandBounties } from "@/modules/problems";
 import { usePools } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -9,11 +9,10 @@ export default function LandingPage() {
   const dict = useDictionary();
   const locale = useLocale();
   usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: `/${locale}`, siteName: dict.meta.title, imageAlt: dict.meta.shareTitle });
-  const openCount = getProblems().filter((p) => p.status === "open").length;
   const pools = usePools();
   return (
     <>
-      <div className="grid grid-cols-1 items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
+      <div className="grid grid-cols-1 items-start gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
         <section className="lg:col-span-7">
           <h1 className="font-display text-5xl leading-[1.02] font-bold tracking-tight sm:text-6xl lg:text-7xl">
             <Typewriter lead={dict.home.title} phrases={dict.home.typewriter} label={dict.home.typewriterLabel} phraseClassName="text-litmus" />
@@ -29,8 +28,6 @@ export default function LandingPage() {
       <HomeNumbers copy={dict.home.live} locale={locale} />
       <HomeProblems copy={dict.home.live} locale={locale} />
       <HomeLeaders copy={dict.home.live} locale={locale} />
-      <TwoWays copy={dict.home} locale={locale} />
-      <SiteIndex dict={dict} locale={locale} openCount={openCount} />
     </>
   );
 }

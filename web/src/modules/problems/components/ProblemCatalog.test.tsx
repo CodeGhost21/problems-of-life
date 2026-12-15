@@ -63,4 +63,21 @@ describe("ProblemCatalog while the live numbers load", () => {
     await settle();
     expect(voteCells(ready.container).every((cell) => cell.querySelector("button") !== null)).toBe(true);
   });
+
+  it("holds placeholder rows, not rows in the built-in order, until the ranking says the final order", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }) }));
+    const at = (live: LiveState) => (
+      <ProblemCatalog searchParams={{}} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/en/login" }} />
+    );
+    const loading = await render(at({ kind: "loading" }));
+    await settle();
+    const placeholders = loading.container.querySelectorAll("tbody tr[data-placeholder-row]").length;
+    expect(placeholders).toBeGreaterThan(0);
+    expect(loading.container.querySelectorAll("tbody a")).toHaveLength(0);
+    loading.unmount();
+    const ready = await render(at({ kind: "ready", rows: [] }));
+    await settle();
+    expect(ready.container.querySelectorAll("tbody tr[data-placeholder-row]")).toHaveLength(0);
+    expect(ready.container.querySelectorAll("tbody a").length).toBe(placeholders);
+  });
 });

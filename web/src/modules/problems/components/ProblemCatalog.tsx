@@ -85,7 +85,9 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
             locale={locale}
             titleOf={(id) => titles.get(id) ?? id}
             live={live.kind === "ready"}
-            pending={pending}
+            // Community problems come with the ranking and can land anywhere in any sort: until it is
+            // in, the page holds placeholder rows rather than rows that would then move.
+            pending={{ ...pending, rows: live.kind === "loading" ? page.rows.length : 0 }}
             vote={{ ...votes, voted }}
           />
         )}

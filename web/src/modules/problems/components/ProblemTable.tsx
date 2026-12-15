@@ -27,7 +27,11 @@ interface ProblemTableProps {
    * The numbers are on their way: `numbers` (answers and bounty) and `votes` (the upvote's count) each
    * show a shimmering placeholder in their place instead of a number that would then change.
    */
-  pending?: { numbers?: boolean; votes?: boolean };
+  /**
+   * What is still loading. `rows`: draw that many placeholder rows instead of the rows, while the order is
+   * not final (community problems and the live sorts come with the ranking).
+   */
+  pending?: { numbers?: boolean; votes?: boolean; rows?: number };
   /** Fewer columns, for short lists inside other pages (the dashboard, the join guide). */
   compact?: boolean;
   /** An upvote at the start of every row. Its count replaces the votes column. */
@@ -62,7 +66,40 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
         </tr>
       </thead>
       <tbody className="divide-y divide-line">
-        {rows.map((row) => {
+        {Array.from({ length: pending.rows ?? 0 }, (_, i) => (
+          <tr key={i} data-placeholder-row className="align-top">
+            {vote && (
+              <td className="py-3 ps-3 pe-2 text-center sm:ps-4">
+                <Skeleton className="mx-auto size-11" />
+              </td>
+            )}
+            <td className={`min-w-0 py-3 pe-4 ${vote ? "" : "ps-3 sm:ps-4"}`}>
+              <div className="flex items-start gap-3">
+                <Skeleton className="mt-0.5 h-10 w-2 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className={`mt-1 h-4 ${["w-3/5", "w-4/5", "w-1/2"][i % 3]}`} />
+                  <div className="mt-2.5 flex gap-1.5">
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                    <Skeleton className="h-5 w-16 rounded-full" />
+                  </div>
+                  {!compact && <Skeleton className="mt-2.5 h-3.5 w-11/12 max-sm:hidden" />}
+                </div>
+              </div>
+            </td>
+            <td className={`${numbers} py-3 pe-4 text-end`}>
+              <Skeleton inline className="h-4 w-6" />
+            </td>
+            {!vote && (
+              <td className={`${numbers} py-3 pe-4 text-end`}>
+                <Skeleton inline className="h-4 w-6" />
+              </td>
+            )}
+            <td className={`${numbers} py-3 pe-3 text-end sm:pe-4`}>
+              <Skeleton inline className="h-4 w-14" />
+            </td>
+          </tr>
+        ))}
+        {!pending.rows && rows.map((row) => {
           const progress = row.pieces.total ? Math.max(0.15, row.pieces.proved / row.pieces.total) : 0.15;
           const showSummary = !compact && row.summary && !row.summary.startsWith(row.title.replace(/[….]+$/, "").slice(0, 40));
           return (

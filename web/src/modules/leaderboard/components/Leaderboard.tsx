@@ -6,6 +6,7 @@ import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
 import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { PointsModel } from "./PointsModel";
 import { localePath } from "@/shared/i18n";
 
 interface LeaderboardProps {
@@ -100,6 +101,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
             <ul className="mt-4 list-disc space-y-2 ps-5">
               {(pol ? copy.byPol.items : copy.rules.items).map((item) => <li key={item}>{item}</li>)}
               {showBoard && <li>{scored ? copy.pointsRuleV1 : copy.pointsRule}</li>}
+              <li><a href="#points-model" className="underline underline-offset-4">{copy.pointsModel.jump}</a></li>
             </ul>
           </section>
           <Alert role="note" className="rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
@@ -107,6 +109,8 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
           </Alert>
         </aside>
       </div>
+
+      <PointsModel copy={copy.pointsModel} locale={locale} />
 
       {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
       {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}

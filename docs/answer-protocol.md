@@ -330,6 +330,12 @@ and the site treats each as optional so an older server still works.
   `proofPoints`, `reductionPoints`, `pointDeductions`, `wallet`, and `tiny`. The response includes
   `scoringVersion` and may include `starMultiplier` (the available GitHub-star boost).
   Points start at launch. Proof and reduction awards share one reviewed budget per root problem.
+  Each distinct approved reducer adds up to five points to the root's shared reduction pool.
+  The pool is capped at 10,000 points or 10% of the root budget, whichever is lower.
+  Reducers share it evenly, so a person's reduction score can fall as more reducers join.
+  The first split funds the pool from the root budget. Nested splits fund it from the
+  root's completion reserve.
+  See the [public points model](../web/public/points-model.md).
   TINY and GitHub stars multiply proof points after deductions. Reduction points have face value.
   Votes and repeat proofs carry no points. Profiles show the same score and breakdown.
 - `GET /api/problems/:id/answers?before=<seq>`: the answers older than `seq`, newest first, at most 100.

@@ -468,8 +468,22 @@
     "boost": "×{boost} boost",
     "wallet": "Wallet {address}",
     "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost.",
-    "pointsRuleV1": "Proof awards come from the problem’s impact budget. Approved reductions earn 1 to 5 points. TINY holdings and a GitHub star multiply proof points.",
+    "pointsRuleV1": "Proof awards come from the problem’s impact budget. Approved reducers share a pool that grows by up to 5 points per person. TINY holdings and a GitHub star multiply proof points.",
     "pointsBreakdown": "{proof} proof · {reduction} reduction · {deductions} deducted",
+    "pointsModel": {
+      "title": "How points work",
+      "jump": "Read the points model and try the calculator",
+      "summary": "Each approved reducer adds up to 5 points to the problem’s shared pool. The pool stops growing at 10,000 points or 10% of the problem budget, whichever is lower. Everyone shares it evenly, so your share can fall when others join.",
+      "documentation": "Read the full points model",
+      "calculator": "Reduction points calculator",
+      "budget": "Problem budget in points",
+      "reducers": "Distinct approved reducers",
+      "pool": "Shared pool in points",
+      "share": "Points per reducer",
+      "nextShare": "Points per reducer if one more joins",
+      "range": "{min}–{max}",
+      "invalid": "Enter a whole-point budget from 1,000 to 5,000,000 and a whole number of reducers."
+    },
     "starMultiplier": "×{boost} GitHub star",
     "starBonus": {
       "multiplier": "Star with the GitHub account you use on the leaderboard for a ×{boost} proof multiplier while your star is active.",

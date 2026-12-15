@@ -157,3 +157,7 @@ server checks stars by GitHub account ID. The site reads the bonus amount and to
   reduction awards, deductions, and the TINY and GitHub-star multipliers.
 - Sustained TINY tiers are 1.5×, 2× and 5×. A GitHub star adds a separate 1.5×
   multiplier to verified proof points.
+
+- Reducers share a root problem's pool. It grows by up to 5 points per distinct reducer and
+  is capped at 10,000 points or 10% of the problem budget. The leaderboard publishes the
+  rules and calculates current and next-reducer shares.

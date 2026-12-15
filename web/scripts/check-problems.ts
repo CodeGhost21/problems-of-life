@@ -1,5 +1,6 @@
 // Run with `npm run check`. Fails loudly if a problem folder, or a reduction, is not what the site, the
 // API and the judges expect (docs/reductions.md). Reads problems/ under the repo root (POL_REPO_ROOT).
+// Listed problems now live in the API's database, so problems/ is normally absent: that is no problems.
 // It does not run totum: verifier/check_reduction.py does that, with the pinned install.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ const id = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const topics = ["physics", "chemistry", "astronomy", "quantum"];
 
 type Meta = Record<string, unknown>;
-const folders = readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+const folders = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()) : [];
 const problems = new Map<string, Meta>();
 
 for (const folder of folders) {

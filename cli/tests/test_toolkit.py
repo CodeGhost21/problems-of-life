@@ -7,6 +7,7 @@ Tests that run totum need it (uvx, or POL_TOTUM_PYTHON); they are skipped when i
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -48,6 +49,12 @@ def totum_runs() -> bool:
 
 TOTUM = totum_runs()
 needs_totum = unittest.skipUnless(TOTUM, "totum cannot be run here (install uv, or set POL_TOTUM_PYTHON)")
+
+
+
+def pol_module():
+    from problemsoflife._pol import pol
+    return pol
 
 
 class Isolated(unittest.TestCase):
@@ -426,6 +433,26 @@ class McpTest(Isolated):
         self.assertEqual(replies[0]["result"]["protocolVersion"], "2024-11-05")
         self.assertNotIn("structuredContent", replies[1]["result"])
         self.assertIn("cancer", replies[1]["result"]["content"][0]["text"])
+
+
+
+class CommandLineTest(unittest.TestCase):
+    """The package's pol passes every command of the one-file client through (pol propose was missed in 0.2.0)."""
+
+    def test_every_pol_py_command_is_passed_through(self):
+        from problemsoflife import __main__ as cli
+        for name in pol_module().COMMANDS:
+            with self.subTest(command=name), mock.patch.object(pol_module(), "main", return_value=0) as main:
+                self.assertEqual(cli.main([name, "--some-flag"]), 0)
+                main.assert_called_once_with([name, "--some-flag"])
+
+    def test_help_lists_every_pol_py_command(self):
+        from problemsoflife import __main__ as cli
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(SystemExit):
+            cli.main(["--help"])
+        for name in pol_module().COMMANDS:
+            self.assertIn(name, out.getvalue())
 
 
 class SetupTest(Isolated):

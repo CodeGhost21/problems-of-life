@@ -90,7 +90,7 @@ Open, for an owner:
 - The backend's integration test runs this repo's `cli/pol.py propose` against its own router, so the
   client and the server are checked against each other.
 
-## 2026-12-15: 0.2.0, and the repo names only totum
+## 2026-12-15: 0.2.0 and 0.2.1, and the repo names only totum
 
 - The toolkit is 0.2.0: `propose_problem` sends to the site with `pol propose`, and `pol` (1.1.0) reads the
   totum spec from the API's `totum` field. The API also still sends it under the old field name for pol 1.0.0, which
@@ -100,3 +100,6 @@ Open, for an owner:
 - The 24 stated problems from totum's world map (and three bounty pieces) now have `totum-…` ids. The API
   moves the votes, bounties and payouts stored under the old ids when it starts, and its nginx sends old
   links to the new pages.
+- 0.2.1: the package's `pol` passed only the commands it listed to `pol.py`, so `pol propose` was missing
+  from 0.2.0 (the `propose_problem` tool was fine: it runs `pol.py` itself). It now passes every command
+  `pol.py` has, and a test checks each one.

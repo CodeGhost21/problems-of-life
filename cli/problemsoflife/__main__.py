@@ -4,7 +4,7 @@
     pol doctor
     pol update
     pol mcp
-    pol setup|check|submit|status|version …   the one-file client, cli/pol.py, unchanged
+    pol setup|check|submit|propose|status|version …   the one-file client, cli/pol.py, unchanged
 """
 
 from __future__ import annotations
@@ -18,7 +18,15 @@ import sys
 from . import VERSION, agents, catalog, net, sandbox, totum_docs
 from ._pol import pol
 
-POL_COMMANDS = {"setup", "check", "submit", "status", "version"}
+# Every command of the one-file client goes to it unchanged, so a command added there works here too.
+POL_COMMANDS = set(pol.COMMANDS)
+
+
+def pol_command_help() -> dict[str, str]:
+    """Each pol.py command with the help pol.py gives it."""
+    for action in pol.parser()._subparsers._group_actions:  # argparse keeps subcommands here
+        return {choice.dest: choice.help for choice in action._choices_actions}
+    return {}
 
 
 def ask(question: str, yes: bool) -> bool:
@@ -128,10 +136,8 @@ def parser() -> argparse.ArgumentParser:
     update = commands.add_parser("update", help="set up the latest release")
     update.add_argument("--yes", action="store_true")
     commands.add_parser("mcp", help="serve the toolkit over MCP on stdio (your agent runs this)")
-    words = {"setup": "save your GitHub handle and SSH key, to send answers", "check": "check an answer as the judges will",
-             "submit": "sign an answer and send it", "status": "show what became of an answer", "version": "print the version"}
-    for name in ("setup", "check", "submit", "status", "version"):
-        commands.add_parser(name, help=words[name], add_help=False)
+    for name, words in pol_command_help().items():
+        commands.add_parser(name, help=words, add_help=False)
     return top
 
 

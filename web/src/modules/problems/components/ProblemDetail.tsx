@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation } from "react-router";
-import { polCommands } from "@/modules/answers";
+import { polCommands, ProofsSection, ProvedByBadge, useProofs } from "@/modules/answers";
 import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -20,7 +20,7 @@ interface ProblemDetailProps {
   /** Catalog summaries name the parent and pieces. */
   others: Problem[];
   totumVersion: string;
-  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes">;
+  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes" | "proofs">;
   locale: Locale;
   loginHref: string;
   vote?: ReactNode;
@@ -50,6 +50,9 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
   const commands = answerCommands("problem.totum.py", totumVersion);
   const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
+  const proofs = useProofs(problem.id);
+  const provedBy = proofs.kind === "ready" ? proofs.data.provedBy : null;
+  const profileHref = (handle: string) => localePath(locale, `/u/${encodeURIComponent(handle)}`);
   const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr in:title,body,comments "${problem.id}"`)}`;
   const related = new Map(others.map((item) => [item.id, item]));
   const parentTitle = problem.parent && (related.get(problem.parent)?.title ?? problem.parent);
@@ -91,6 +94,11 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
         <h1 className="mt-4 max-w-4xl font-display text-4xl leading-tight font-bold tracking-tight text-balance sm:text-6xl">
           {problem.title}
         </h1>
+        {provedBy && (
+          <div className="mt-4">
+            <ProvedByBadge proof={provedBy} copy={dict.proofs} locale={locale} profileHref={profileHref} />
+          </div>
+        )}
         <p className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">{problem.proves}</p>
         {problem.kind === "pipeline-test" && (
           <Alert role="note" className="mt-5 max-w-prose border-0 border-s-4 border-litmus bg-litmus-soft py-2 ps-3">
@@ -134,6 +142,8 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
               <p className="mb-3 max-w-prose text-sm text-muted-foreground">{copy.statement.body}</p>
               <CodeBlock source={problem.statement} className="mb-4 max-h-[28rem]" />
             </details>
+
+            <ProofsSection state={proofs} copy={dict.proofs} labels={labels} locale={locale} profileHref={profileHref} />
 
             <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 sm:gap-8">
               {problem.doesNotProve && (

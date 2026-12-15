@@ -569,3 +569,46 @@ is unavailable. Each result has `id`, `kind`, `repository`, `title`, `href`, nul
 A symbol has `kind`, `name`, `scope`, and `line`. Lines are one-based. The index updates
 asynchronously. A caller can make 100 searches per five-minute window. A 429 response includes
 `Retry-After`. The endpoint requires MongoDB and is served without response caching.
+
+## 12. Reading a proof
+
+Read-only, public, for the site and for anyone who wants a proof's source. `pol` and the runners do not
+use these routes. They are independent of how an answer was sent (sections 1 and 2): they speak of an
+answer's **files**, a list in order, which holds one file for every answer sent so far.
+
+Which answers are public follows the rule of `GET /api/problems/{id}/workspace?answers=1`: an answer is
+public once its status is `proved` and while its files are still stored. An answer that is pending,
+being checked, not proved or in error is never listed, and its files are never served. Every route
+below answers such an answer, an unknown id, and a file no longer stored with the same 404
+`not_found`, so the routes say nothing about private answers. A server without answer storage returns
+503 `not_configured` on the routes that read files.
+
+A proof row:
+
+```json
+{ "id": "…", "seq": 7, "handle": "ravi-codes", "problem": "escape-for-good",
+  "receivedAt": "…", "judgedAt": "…", "first": true, "credit": "first_proof", "provisional": false,
+  "files": [ { "name": "problem.totum.py", "size": 612, "sha256": "…" } ],
+  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" } }
+```
+
+`files` lists every file, in order; `file` is the first of them, kept for readers that expect one.
+`first` is true for the answer `firstProof` names on `GET /api/problems/{id}/answers`. `judgedAt` and
+`credit` are null when the server has none.
+
+- `GET /api/problems/{id}/proofs`: `{ "problem": "…", "proofs": [<proof row>, …] }`, the problem's
+  public answers, oldest first, at most 50. An unknown problem is 404 `unknown_problem`.
+  `Cache-Control: public, max-age=10`.
+- `GET /api/submissions/{id}/proof`: one proof row. `public, max-age=3600`.
+- `GET /api/submissions/{id}/files/{name}`: one file, by its name in `files`, as
+  `text/plain; charset=utf-8`: the bytes that were sent, checked against the stored SHA-256. A file over
+  262,144 bytes (the intake limit) is 404. `GET /api/submissions/{id}/file` is the first file.
+  `public, max-age=3600`.
+- `GET /api/submissions/{id}/proof.zip`: every file under one folder, `<problem>-<handle>-<seq>/`,
+  with `manifest.txt` beside them. The manifest names the problem, the handle, the receipt `seq`, the
+  id and `judgedAt`, then one line per file in the form `sha256sum -c manifest.txt` checks
+  (`<sha256>  <name>`). Names are cleaned to one path segment. The bytes are the same on every call.
+  Answers whose files add up to more than 4 MiB are 413 `too_large`: download their files one at a time.
+  `Content-Disposition: attachment`, `public, max-age=3600`.
+
+A proved answer never changes, so its routes may be cached for an hour.

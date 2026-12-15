@@ -5,6 +5,8 @@ interface CodeBlockProps {
   source: string;
   /** Colour it as a totum program. Without it the text is shown as it is. */
   python?: boolean;
+  /** A gutter with each line's number, for long files people refer to by line. */
+  lineNumbers?: boolean;
   className?: string;
 }
 
@@ -26,9 +28,12 @@ function lines(source: string, python: boolean): ReactNode[][] {
  * Long lines wrap, and a wrapped part sits under its own line's indent rather than at the left
  * edge. A Server Component: the colouring happens at build time and no highlighter reaches the browser.
  */
-export function CodeBlock({ source, python = false, className = "" }: CodeBlockProps) {
+export function CodeBlock({ source, python = false, lineNumbers = false, className = "" }: CodeBlockProps) {
   const text = source.trimEnd();
-  const indents = text.split("\n").map((line) => /^ */.exec(line)![0].length);
+  const rows = text.split("\n");
+  // With line numbers, a wrapped part also clears the gutter (its width, plus the 2ch gap).
+  const gutter = String(rows.length).length;
+  const indents = rows.map((line) => /^ */.exec(line)![0].length + (lineNumbers ? gutter + 2 : 0));
   return (
     // Focusable, so a tall program can be scrolled from the keyboard.
     <pre
@@ -42,6 +47,11 @@ export function CodeBlock({ source, python = false, className = "" }: CodeBlockP
             className="block [overflow-wrap:anywhere] ps-(--indent) -indent-(--indent)"
             style={{ "--indent": `${indents[i]}ch` } as CSSProperties}
           >
+            {lineNumbers && (
+              <span aria-hidden data-line={i + 1} className="me-[2ch] inline-block w-(--gutter) text-end text-muted-foreground select-none" style={{ "--gutter": `${gutter}ch` } as CSSProperties}>
+                {i + 1}
+              </span>
+            )}
             {parts.length ? parts : "\n"}
           </span>
         ))}

@@ -70,6 +70,38 @@ export interface ProblemAnswers {
   nextBefore?: number | null;
 }
 
+/** One proved answer (GET /api/problems/{id}/proofs, docs/answer-protocol.md section 12). */
+export interface ProofRow {
+  /** The answer's id: GET /api/submissions/{id}/files/{name} returns each file as text, /proof.zip all of them. */
+  id: string;
+  seq: number;
+  handle: string;
+  receivedAt: string;
+  judgedAt: string | null;
+  /** The answer firstProof names on GET /api/problems/{id}/answers. */
+  first: boolean;
+  credit: CreditKindName | null;
+  provisional: boolean;
+  /** Absent on servers older than the field. */
+  problem?: string;
+  /** Every file of the answer, in order: one for an answer sent with manifest v1, possibly several later. Absent on older servers: use `file`. */
+  files?: ProofFileRef[];
+  /** The first file. */
+  file: ProofFileRef;
+}
+
+export interface ProofFileRef {
+  name: string;
+  size: number;
+  sha256: string;
+}
+
+/** A problem's proved answers whose files are still stored, oldest first, at most 50. */
+export interface ProblemProofs {
+  problem: string;
+  proofs: ProofRow[];
+}
+
 export interface LeaderboardResponse {
   rows: LeaderboardRow[];
   scoringVersion?: number;

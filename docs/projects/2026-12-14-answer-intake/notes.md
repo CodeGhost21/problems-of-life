@@ -234,3 +234,16 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   closed and pointed to pol.
 - `data/clean/README.md` and `CONTRIBUTING.md` now say where the switch is read (the API, not the site
   build) and what each value does.
+
+## 2026-12-15: proofs on the problem page
+
+- `docs/answer-protocol.md` section 12, "Reading a proof": `GET /api/problems/{id}/proofs`,
+  `GET /api/submissions/{id}/proof`, `/files/{name}` (and `/file`), `/proof.zip`. Proved answers only,
+  the workspace archive's rule; every other answer is the same 404. The read side speaks of a list of
+  files, so answers with several files need no change here.
+- The problem page shows "Proved by @handle" under the title, and the first proof's source in full
+  below the statement: one numbered code panel per file (a tab each when there are several), copy,
+  download, raw, and "Download proof (.zip)". Other provers open one at a time.
+- A server without the proofs route answers 404: the badge then comes from `firstProof` on the answers
+  list and no code is shown (`modules/answers/lib/use-proofs.ts`).
+- `CodeBlock` takes `lineNumbers`.

@@ -362,6 +362,13 @@ signs it with the same key as answers. It lands where a problem sent from the si
 by its author and the admins, until an admin approves or rejects it. It is not a listed problem and
 takes no answers; listing one is still a pull request into `problems/` (`skills/add-a-problem/`).
 
+A maintainer skips that wait. Every member of the `tinyhumansai` GitHub organization is a maintainer, and
+so is any login the server's operators add. The server finds the signer's GitHub login from the key
+(2.1), asks GitHub whether it belongs to the organization (kept for up to 5 minutes, a "no" for 1), and
+approves the problem as it is received. A maintainer's problems do not count against the daily limit.
+When GitHub cannot say, the sender is treated as anyone else is: the problem is pending and the limit
+applies.
+
 ### 9.1 The problem and its manifest
 
 The problem is UTF-8 JSON text, sent as a string so its bytes are exactly what was signed:
@@ -408,10 +415,11 @@ problem's fields and the daily limit (5 a day per account, shared with the site)
 
 ### 9.3 Response
 
-`201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem. `200` with
+`201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem (`"status":
+"approved"` when the sender is a maintainer). `200` with
 `"duplicate": "already_received"`, the same id and its status now when the same account sends the same
 manifest again (a retry). The problem is at `GET /api/community/problems/{id}` for its author's site session and the
-admins until it is approved, then for everyone.
+admins until it is approved, then for everyone (at once, for a maintainer's).
 
 | Status | `error` | When |
 |---|---|---|

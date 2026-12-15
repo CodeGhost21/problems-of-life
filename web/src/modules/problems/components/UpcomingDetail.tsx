@@ -6,7 +6,8 @@ import { Link } from "react-router";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { UpcomingProblem } from "../types";
-import { newTab } from "@/shared/site";
+import { apiUrl, newTab } from "@/shared/site";
+import { CodeBlock } from "@/shared/design-system";
 import { localePath } from "@/shared/i18n";
 
 interface UpcomingDetailProps {
@@ -49,19 +50,27 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
           </h1>
           <p className="mt-4">
             <span className="inline-block rounded-full border border-dashed border-muted-foreground px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">
-              {copy.badge}
+              {problem.program ? copy.draftBadge : copy.badge}
             </span>
           </p>
         </div>
       </header>
 
-      <p className="mt-8 max-w-prose border-s-4 border-litmus bg-litmus-soft p-4 text-sm">{copy.note}</p>
+      <p className="mt-8 max-w-prose border-s-4 border-litmus bg-litmus-soft p-4 text-sm">{problem.program ? copy.draftNote : copy.note}</p>
       {problem.needsApproval && (
         <p className="mt-4 max-w-prose border-s-4 border-refuted p-4 text-sm">{copy.approval}</p>
       )}
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-12">
+          {problem.program && (
+            <Section title={dict.problem.program.title} body={copy.draftProgramBody}>
+              <a {...newTab} href={apiUrl(`/api/catalog/${encodeURIComponent(problem.id)}/problem.totum.py`)} className="text-sm underline underline-offset-4">
+                {dict.problem.program.raw}
+              </a>
+              <CodeBlock python source={problem.program} className="mt-4 max-h-[48rem]" />
+            </Section>
+          )}
           {problem.goal && (
             <Section title={copy.goal.title} body={copy.goal.body}>
               <p className="max-w-prose">{problem.goal}</p>
@@ -87,10 +96,10 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
             </Section>
           )}
 
-          <Section title={copy.waiting.title} body={copy.waiting.body}>
+          <Section title={copy.waiting.title} body={problem.program ? copy.draftWaitingBody : copy.waiting.body}>
             <p className="max-w-prose">{problem.waitingOn}</p>
             <ol className="mt-5 max-w-prose list-decimal space-y-2 ps-5 text-sm text-muted-foreground">
-              {copy.waiting.steps.map((step) => (
+              {(problem.program ? copy.draftWaitingSteps : copy.waiting.steps).map((step) => (
                 <li key={step}>{step}</li>
               ))}
             </ol>
@@ -136,9 +145,9 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
             <div>
               <dt className="font-semibold">{copy.where.source}</dt>
               <dd className="mt-1 text-muted-foreground">
-                <a {...newTab} href={problem.sourceUrl ?? problem.link} className="text-proved underline underline-offset-4">
+                {problem.sourceUrl || problem.link ? <a {...newTab} href={problem.sourceUrl ?? problem.link} className="text-proved underline underline-offset-4">
                   {problem.source ?? copy.where.ours}
-                </a>
+                </a> : <span>{problem.source ?? copy.where.ours}</span>}
               </dd>
             </div>
             {problem.field && (

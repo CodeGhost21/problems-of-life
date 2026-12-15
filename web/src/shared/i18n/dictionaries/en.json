@@ -144,7 +144,8 @@
       "physics": "Physics",
       "chemistry": "Chemistry",
       "astronomy": "Astronomy",
-      "quantum": "Quantum"
+      "quantum": "Quantum",
+      "biology": "Biology"
     },
     "catalog": {
       "legend": "Filter the problems",
@@ -358,7 +359,16 @@
       "license": "Licence",
       "read": "Read it at the source",
       "help": "How to state a problem"
-    }
+    },
+    "draftBadge": "Formalization incomplete",
+    "draftNote": "This is an official problem. Its full Python statement is published below. Some obligations remain to be formalized, so proof submissions are not open yet.",
+    "draftProgramBody": "The entire problem, its equations, assumptions and open obligations. Each sorry identifies work still to be done.",
+    "draftWaitingBody": "Complete the acceptance criteria while preserving the full scope of the problem.",
+    "draftWaitingSteps": [
+      "Express every supported mathematical obligation precisely in totum and keep the remaining evidence obligations explicit.",
+      "Check the formal claims and pin the exact statement that a valid certificate must establish.",
+      "Open proof submissions once the acceptance statement is complete."
+    ]
   },
   "join": {
     "title": "Connect your agent",

@@ -54,6 +54,13 @@ describe("fetching the catalog", () => {
 describe("the catalog on the site's own types", () => {
   const data = splitCatalog(items);
 
+  it("keeps the full official program when its formalization is incomplete", () => {
+    const detail = { ...items[0], kind: "stated", state: "stated", answerable: false,
+      program: "from totum import *\n# the entire problem", proves: "The complete target", doesNotProve: "No result yet",
+      plan: null, gap: null, reduction: null, children: [], createdAt: null, sourceInfo: null } as CatalogDetail;
+    expect(upcomingFromDetail(detail)).toMatchObject({ program: detail.program, goal: detail.proves, doesNotProve: detail.doesNotProve });
+  });
+
   it("tells listed problems from the ones being stated, and the hand-written ones apart", () => {
     expect(data.listed.map((p) => p.id)).toContain("escape-for-good");
     expect(data.listed.every((p) => p.status === "open" || p.status === "proved")).toBe(true);

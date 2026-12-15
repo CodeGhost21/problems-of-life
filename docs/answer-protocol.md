@@ -726,3 +726,20 @@ in `web/dist/graphql/persisted-queries.json`. The schema is in pol-golang-backen
 `internal/graphql/schema`; its `docs/api.md` ("GraphQL") has the details: errors, caching, limits. Each
 field answers what its REST route answers, so nothing in this document changes. `pol`, the runners and
 the MCP keep using the REST routes above.
+# Official problems with incomplete formalization
+
+An official problem may publish its full `problem.totum.py` before it has a
+checker-verifiable acceptance claim. Its stored `statement` is then only its
+theorem name, with no claim lines. This is an explicit incomplete-formalization
+marker, not an acceptance certificate. Existing pinned statements keep their
+meaning and their hashes.
+
+The public catalog shows such a problem as `kind: "stated"`, `state: "stated"`,
+`answerable: false`, with its program and scope. It does not expose the marker as
+a pinned statement or hash. Its official URL remains `/problems/<id>`; it is not
+a community submission. The raw program remains downloadable from the catalog.
+
+Answer intake rejects it with 409 `formalization_incomplete`, before storing any
+answer. It is absent from the answerable problem list. An admin can complete its
+formalization by replacing the marker with the actual pinned checker statement.
+The existing rule that statements with submissions are locked still applies.

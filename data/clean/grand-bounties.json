@@ -9,6 +9,7 @@
       "doesNotShow": "That a treatment works in a patient. The verifier checks the physics and the chemistry, not a body.",
       "topic": "chemistry",
       "pieces": [
+        "goal-cancer",
         "isotope-half-life-and-dose",
         "heavy-hydrogen-slows-a-drug",
         "dopamine-charge-at-blood-ph"
@@ -22,6 +23,7 @@
       "doesNotShow": "That any drug crosses into a living brain or shrinks a tumour. A proof shows what the stated chemistry and physics imply.",
       "topic": "chemistry",
       "pieces": [
+        "goal-brain-tumours",
         "dopamine-charge-at-blood-ph",
         "isotope-half-life-and-dose"
       ]
@@ -34,6 +36,7 @@
       "doesNotShow": "That a molecule is safe or works in people. That takes trials; the verifier checks claims about chemistry.",
       "topic": "chemistry",
       "pieces": [
+        "goal-new-drug",
         "heavy-hydrogen-slows-a-drug",
         "dopamine-charge-at-blood-ph",
         "enzyme-kinetics",
@@ -49,6 +52,7 @@
       "doesNotShow": "Anything about real black holes that was not stated as a claim. A proof shows what the stated physics implies.",
       "topic": "astronomy",
       "pieces": [
+        "goal-black-holes",
         "black-holes-black-hole-information-paradox-and-black-hole-radi",
         "supermassive-black-holes",
         "totum-strong-gravity-in-motion",
@@ -63,6 +67,7 @@
       "doesNotShow": "What dark matter is made of. A proof shows what follows from the claim as stated.",
       "topic": "astronomy",
       "pieces": [
+        "goal-dark-matter",
         "totum-dark-matter",
         "galaxy-rotation-problem"
       ]
@@ -75,6 +80,7 @@
       "doesNotShow": "That a material superconducts in a lab. The verifier cannot measure a sample.",
       "topic": "physics",
       "pieces": [
+        "goal-room-temperature-superconductor",
         "high-temperature-superconductivity",
         "can-the-transition-temperature-of-high-temperature-superconduc"
       ]
@@ -87,6 +93,7 @@
       "doesNotShow": "That a reactor runs. A proof shows what the stated physics implies.",
       "topic": "physics",
       "pieces": [
+        "goal-fusion",
         "plasma-physics-and-fusion-power",
         "alfvenic-turbulence"
       ]
@@ -99,10 +106,33 @@
       "doesNotShow": "How a particular flow behaves in the world. A proof shows what follows from the equations as stated.",
       "topic": "physics",
       "pieces": [
+        "goal-turbulence",
         "turbulent-flow",
         "under-what-conditions-do-smooth-solutions-exist-for-the-navier",
         "totum-fluids-with-depth"
       ]
+    },
+    {
+      "id": "three-body",
+      "title": "The three-body problem",
+      "tagline": "Three bodies pull on each other. Certify where they go.",
+      "pitch": "State the full three-dimensional Newtonian problem, its initial conditions, certified error bounds and collision handling. Account for every case in the declared domain, including the cases where a numerical answer cannot be certified.",
+      "doesNotShow": "A few accurate trajectories do not establish every initial condition. A proof establishes only the stated domain, assumptions and error contract.",
+      "topic": "astronomy",
+      "pieces": [
+        "goal-three-body"
+      ]
     }
+  ],
+  "databaseProblems": [
+    "goal-cancer",
+    "goal-brain-tumours",
+    "goal-new-drug",
+    "goal-black-holes",
+    "goal-dark-matter",
+    "goal-room-temperature-superconductor",
+    "goal-fusion",
+    "goal-turbulence",
+    "goal-three-body"
   ]
 }

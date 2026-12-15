@@ -107,6 +107,7 @@ export function detailFromGraph(d: GraphDetail): CatalogDetail {
     origin: opt(d.origin),
     statement: opt(d.statement),
     statementSha256: opt(d.statementSha256),
+    program: opt(d.programFile),
     plan: d.plan,
     gap: d.gap,
     reduction: d.reduction ? { by: d.reduction.by, pr: d.reduction.pr ?? null, at: d.reduction.at ?? null } satisfies Reduction : null,
@@ -219,6 +220,9 @@ export function upcomingFromDetail(d: CatalogDetail): UpcomingProblem {
   const base = upcomingFromSummary(d);
   const entry = (d.entry ?? {}) as Partial<UpcomingProblem>;
   const merged = { ...base, ...entry, id: d.id, title: entry.title ?? d.title, topic: topic(entry.topic ?? d.topic) } as UpcomingProblem;
+  if (d.program) {
+    return { ...merged, program: d.program, goal: d.proves, doesNotProve: d.doesNotProve };
+  }
   if (d.source?.id === humanProblems) {
     return {
       ...merged,

@@ -2,7 +2,7 @@ import type { Status } from "@/shared/design-system";
 
 // One list each, in the order the filters and the sorts use them. The union types come from the
 // lists, so adding a topic or a kind here is enough: `tsc` then asks for its dictionary label.
-export const topics = ["physics", "chemistry", "astronomy", "quantum"] as const;
+export const topics = ["physics", "chemistry", "astronomy", "quantum", "biology"] as const;
 export type Topic = (typeof topics)[number];
 
 export const kinds = ["problem", "pipeline-test"] as const;
@@ -64,6 +64,9 @@ export interface UpcomingProblem {
   topic: Topic;
   summary: string;
   waitingOn: string;
+
+  /** The full official Python statement, while its acceptance claim is still being formalized. */
+  program?: string;
   link: string;
   /** The heading it was listed under where it came from, e.g. "Condensed matter physics". */
   field?: string;

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { catalogRoutes } from "@/shared/testing/catalog-fixture";
-import { click, fakeApi, json, loadingView, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, loadingView, render, settle } from "@/shared/testing/render";
 import type { LiveStats } from "../lib/catalog";
 import { resetCatalogCache } from "../lib/catalog-api";
 import { ProblemCatalog, type LiveState } from "./ProblemCatalog";
@@ -26,7 +26,7 @@ const voteCells = (container: Element) => [...container.querySelectorAll("tbody 
 
 describe("ProblemCatalog while the live numbers load", () => {
   it("shows skeletons in every vote, answers and bounty cell, and the loading line only to screen readers", async () => {
-    vi.stubGlobal("fetch", api({ "GET /api/votes/counts?target=problem": never }));
+    vi.stubGlobal("fetch", api({ "GQL VoteCounts": never }));
     const { container } = await render(catalog({ kind: "loading" }));
     await settle();
     expect(voteCells(container).length).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ describe("ProblemCatalog while the live numbers load", () => {
     vi.stubGlobal(
       "fetch",
       api({
-        "GET /api/votes/counts?target=problem": () => new Promise<Response>((resolve) => (answer = resolve)),
+        "GQL VoteCounts": () => new Promise<Response>((resolve) => (answer = resolve)),
       }),
     );
     const rows: LiveStats[] = [];
@@ -55,7 +55,7 @@ describe("ProblemCatalog while the live numbers load", () => {
     // The ranking is in (answers and bounty show), but the counts are not: no vote button yet.
     expect(voteCells(container).every((cell) => cell.querySelector("button") === null)).toBe(true);
     expect(numberCells(container).some((text) => text === "0")).toBe(true);
-    answer(json(200, { counts: {} }));
+    answer(gql({ voteCounts: {} }));
     await settle();
     expect(voteCells(container).every((cell) => cell.querySelector("button") !== null)).toBe(true);
     expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
@@ -73,7 +73,7 @@ describe("ProblemCatalog while the live numbers load", () => {
   });
 
   it("holds placeholder rows, not rows in the built-in order, until the ranking says the final order", async () => {
-    vi.stubGlobal("fetch", api({ "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }) }));
+    vi.stubGlobal("fetch", api({ "GQL VoteCounts": () => gql({ voteCounts: {} }) }));
     const at = (live: LiveState) => (
       <ProblemCatalog searchParams={{}} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
     );
@@ -92,7 +92,7 @@ describe("ProblemCatalog while the live numbers load", () => {
 
 describe("ProblemCatalog while the problems load", () => {
   it("holds a loading line, only for screen readers, until the catalog answers", async () => {
-    vi.stubGlobal("fetch", api({ "GET /api/catalog?limit=1000&offset=0": never }));
+    vi.stubGlobal("fetch", api({ "GQL CatalogList": never }));
     const { container } = await render(catalog({ kind: "loading" }));
     await settle();
     const view = loadingView(container);
@@ -104,8 +104,8 @@ describe("ProblemCatalog while the problems load", () => {
   it("says so and offers another try when the catalog cannot be read, then shows it", async () => {
     let up = false;
     vi.stubGlobal("fetch", api({
-      "GET /api/catalog?limit=1000&offset=0": () => (up ? catalogRoutes()["GET /api/catalog?limit=1000&offset=0"]() : json(500, { error: "internal", message: "" })),
-      "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }),
+      "GQL CatalogList": () => (up ? catalogRoutes()["GQL CatalogList"]() : json(500, { errors: [{ message: "", extensions: { code: "internal" } }] })),
+      "GQL VoteCounts": () => gql({ voteCounts: {} }),
     }));
     const { container } = await render(catalog({ kind: "ready", rows: [] }));
     await settle();
@@ -118,12 +118,12 @@ describe("ProblemCatalog while the problems load", () => {
   });
 
   it("does not ask the API again when the table is drawn a second time", async () => {
-    const fetcher = api({ "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }) });
+    const fetcher = api({ "GQL VoteCounts": () => gql({ voteCounts: {} }) });
     vi.stubGlobal("fetch", fetcher);
     const first = await render(catalog({ kind: "ready", rows: [] }));
     await settle();
     first.unmount();
     await render(catalog({ kind: "ready", rows: [] }));
-    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/api/catalog"))).toHaveLength(1);
+    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("operationName=CatalogList"))).toHaveLength(1);
   });
 });

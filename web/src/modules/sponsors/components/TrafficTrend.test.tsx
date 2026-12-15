@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { TrafficTrend } from "./TrafficTrend";
 
 afterEach(() => {
@@ -21,7 +21,7 @@ const byText = (root: HTMLElement, text: string) => [...root.querySelectorAll<HT
 
 describe("TrafficTrend", () => {
   it("labels mock numbers as sample data, with a note", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats/traffic?days=30": () => json(200, report("mock", 30)) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => gql({ stats: null, traffic: report("mock", 30) }) }));
     const { container } = await render(view);
     await settle();
     expect(container.textContent).toContain(en.sponsor.traffic.sample);
@@ -29,7 +29,7 @@ describe("TrafficTrend", () => {
   });
 
   it("shows no sample badge for measured numbers", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats/traffic?days=30": () => json(200, report("openpanel", 30)) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => gql({ stats: null, traffic: report("openpanel", 30) }) }));
     const { container } = await render(view);
     await settle();
     expect(container.textContent).toContain(en.sponsor.traffic.visitors);
@@ -37,7 +37,7 @@ describe("TrafficTrend", () => {
   });
 
   it("gives the chart a title, a summary and a hidden table of the days", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats/traffic?days=30": () => json(200, report("mock", 30)) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => gql({ stats: null, traffic: report("mock", 30) }) }));
     const { container } = await render(view);
     await settle();
     const svg = container.querySelector("svg[role=img]");
@@ -51,8 +51,8 @@ describe("TrafficTrend", () => {
 
   it("switches between 30 and 90 days", async () => {
     const fetch = fakeApi({
-      "GET /api/stats/traffic?days=30": () => json(200, report("mock", 30)),
-      "GET /api/stats/traffic?days=90": () => json(200, report("mock", 90)),
+      "GQL SponsorPage": () => gql({ stats: null, traffic: report("mock", 30) }),
+      "GQL TrafficRange": (_, variables) => gql({ traffic: variables.days === 90 ? report("mock", 90) : null }),
     });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(view);
@@ -66,11 +66,11 @@ describe("TrafficTrend", () => {
   });
 
   it("hides itself when traffic is off or the API fails", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats/traffic?days=30": () => json(503, { error: "not_configured" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => json(503, { error: "not_configured" }) }));
     const off = await render(view);
     await settle();
     expect(off.container.innerHTML).toBe("");
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats/traffic?days=30": () => json(500, { error: "internal" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => json(500, { error: "internal" }) }));
     const failed = await render(<TrafficTrend copy={en.sponsor.traffic} locale="en" />);
     await settle();
     expect(failed.container.innerHTML).toBe("");

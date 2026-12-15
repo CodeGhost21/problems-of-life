@@ -7,7 +7,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { formatTokenAmount } from "../lib/format";
 import { linkSolanaWallet } from "../lib/link-solana-wallet";
 import { discoverSolanaWallets, type SolanaWallet, type SolanaWindow } from "../lib/solana-wallets";
-import { fetchTiers, tierLines } from "../lib/tiers";
+import { tierLines, useTiers } from "../lib/tiers";
 import { fetchMyWallet, refreshWallet, removeWallet } from "../lib/wallet-api";
 import { walletNote, type WalletNote } from "../lib/wallet-errors";
 import type { Wallet } from "../types";
@@ -33,7 +33,7 @@ const findSolanaWallets = () => discoverSolanaWallets(getWallets(), window as So
  */
 export function WalletPanel({ copy, locale, loginHref, discoverSolana = findSolanaWallets }: WalletPanelProps) {
   const [mine] = useApiData(fetchMyWallet, "wallet");
-  const [tiers] = useApiData(fetchTiers, "tiers");
+  const tiers = useTiers();
   const [changed, setChanged] = useState<Wallet | null>(null);
   const [choices, setChoices] = useState<SolanaWallet[] | null>(null);
   const [busy, setBusy] = useState<Busy>("none");

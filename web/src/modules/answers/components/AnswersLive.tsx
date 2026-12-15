@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { apiUrl } from "@/shared/site";
+import { graphql, ProblemAnswersDocument, useQuery } from "@/shared/graphql";
+import { answersFromGraph } from "../lib/from-graph";
 import { rankAnswers } from "../lib/rank-answers";
 import type { ProblemAnswers } from "../types";
 
-// The answers sent with pol to one problem, read from the API in the browser so the page itself stays
-// buildable ahead of time. If the API cannot be reached, it says so and keeps trying.
+// The answers sent with pol to one problem, read from the API in the browser (GraphQL, ProblemAnswers) so
+// the page itself stays buildable ahead of time. If the API cannot be reached, it says so and keeps trying.
 
 interface AnswersLiveProps {
   problemId: string;
@@ -23,46 +24,20 @@ interface AnswersLiveProps {
   olderLabel: string;
 }
 
-type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: ProblemAnswers };
-
 const PAGE = 50;
-const answersPath = (problemId: string, before?: number) =>
-  apiUrl(`/api/problems/${encodeURIComponent(problemId)}/answers?limit=${PAGE}${before ? `&before=${before}` : ""}`);
 
 export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, profileHref, olderLabel }: AnswersLiveProps) {
-  const [state, setState] = useState<State>({ kind: "loading" });
-  // Older pages, loaded on request and kept below the newest page, which refreshes on its own.
+  // The newest page. Verdicts arrive within minutes: it asks again every 30 seconds while the page is in
+  // view, and at once when it comes back into view; a tab in the background asks nothing. The problem
+  // page's query primes the first answer, so the first look costs no request of its own.
+  const { state: page } = useQuery(ProblemAnswersDocument, { id: problemId, limit: PAGE }, { poll: 30_000 });
+  const state = useMemo(
+    () => (page.kind === "ready" && page.data.problemAnswers ? { kind: "ready" as const, data: answersFromGraph(page.data.problemAnswers) } : page.kind === "loading" ? page : { kind: "unavailable" as const }),
+    [page],
+  );
+  // Older pages, loaded on request and kept below the newest page.
   const [older, setOlder] = useState<{ rows: ProblemAnswers["answers"]; next: number | null; busy: boolean }>({ rows: [], next: null, busy: false });
   const voted = useMyVotes("answer");
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      try {
-        const response = await fetch(answersPath(problemId), { cache: "no-store" });
-        if (!response.ok) throw new Error(String(response.status));
-        const data = (await response.json()) as ProblemAnswers;
-        if (live) setState({ kind: "ready", data });
-      } catch {
-        if (live) setState((s) => (s.kind === "ready" ? s : { kind: "unavailable" }));
-      }
-    };
-    void load();
-    // Verdicts arrive within minutes: look again every 30 seconds while the page is in view, and at once
-    // when it comes back into view. A tab in the background asks nothing.
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 30_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      live = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [problemId]);
 
   const message = (text: string) => (
     <TableRow className="hover:bg-transparent">
@@ -79,14 +54,9 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, pro
   const loadOlder = async () => {
     if (next === null) return;
     setOlder((o) => ({ ...o, busy: true }));
-    try {
-      const response = await fetch(answersPath(problemId, next), { cache: "no-store" });
-      if (!response.ok) throw new Error(String(response.status));
-      const page = (await response.json()) as ProblemAnswers;
-      setOlder((o) => ({ rows: [...o.rows, ...page.answers], next: page.nextBefore ?? null, busy: false }));
-    } catch {
-      setOlder((o) => ({ ...o, busy: false }));
-    }
+    const result = await graphql.request(ProblemAnswersDocument, { id: problemId, limit: PAGE, before: next });
+    const got = result.ok && result.data.problemAnswers ? answersFromGraph(result.data.problemAnswers) : null;
+    setOlder((o) => (got ? { rows: [...o.rows, ...got.answers], next: got.nextBefore ?? null, busy: false } : { ...o, busy: false }));
   };
   const seen = new Set(state.data.answers.map((a) => a.seq));
   const rows = [...rankAnswers(state.data.answers), ...older.rows.filter((a) => !seen.has(a.seq))];

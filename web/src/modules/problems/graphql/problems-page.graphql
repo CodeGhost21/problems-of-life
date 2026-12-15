@@ -1,0 +1,34 @@
+# The problems page in one request: every problem, the credit for the ones read in from elsewhere, the
+# first page of the hot ranking (votes, answers, bounties and the community problems), and every
+# problem's upvotes.
+query ProblemsPage {
+  catalogSite {
+    totumVersion
+    intake
+    grandBounties
+    sources { id file label note attribution license fetched count }
+  }
+  catalog(limit: 1000) {
+    total
+    items {
+      id
+      title
+      kind
+      state
+      answerable
+      topic
+      field
+      summary
+      tags
+      source { id label license }
+      parent
+      pieces { total proved }
+    }
+  }
+  rankedProblems(sort: "hot", limit: 1000) {
+    total
+    offset
+    problems { id kind title votes bountyCents answers createdAt score }
+  }
+  voteCounts(target: "problem")
+}

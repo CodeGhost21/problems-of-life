@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { BountyPanel } from "@/modules/bounties";
 import { useMyVotes, VoteButton } from "@/modules/votes";
-import { useApiData } from "@/shared/api";
 import { Alert, AlertDescription, Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { fetchCommunityProblem } from "../lib/community-api";
+import { useCommunityProblem } from "../lib/community-page";
 import { Markdown } from "./Markdown";
 import { localePath } from "@/shared/i18n";
 
@@ -22,7 +21,7 @@ interface CommunityProblemViewProps {
 /** A community problem: its body, votes and bounty. It has no verifier, and says so. */
 export function CommunityProblemView({ id, dict, locale, loginHref, missing }: CommunityProblemViewProps) {
   const copy = dict.community;
-  const [state] = useApiData(() => fetchCommunityProblem(id), id);
+  const state = useCommunityProblem(id);
   const voted = useMyVotes("problem");
 
   const back = <Link to={localePath(locale, "/problems")} className="text-sm underline underline-offset-4">{copy.back}</Link>;

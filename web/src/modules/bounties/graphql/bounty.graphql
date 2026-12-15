@@ -1,0 +1,4 @@
+# The funded pool on one problem, repo or community, and its latest funders.
+query Bounty($problemId: ID!) {
+  bounty(problemId: $problemId) { problemId totalCents funders { handle amountCents at } }
+}

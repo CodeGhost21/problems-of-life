@@ -1,0 +1,10 @@
+# What pages need beside the problems: the totum release, how answers arrive, the grand bounties and
+# the credit for each file of problems being stated (without the files' headers, which no page shows).
+query CatalogSite {
+  catalogSite {
+    totumVersion
+    intake
+    grandBounties
+    sources { id file label note attribution license fetched count }
+  }
+}

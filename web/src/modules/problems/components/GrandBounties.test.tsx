@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { catalogRoutes, grandBounties } from "@/shared/testing/catalog-fixture";
-import { fakeApi, render, settle } from "@/shared/testing/render";
-import { resetCatalogCache } from "../lib/catalog-api";
-import { GrandBounties } from "./GrandBounties";
+import { catalogItems, grandBounties } from "@/shared/testing/catalog-fixture";
+import { render, settle } from "@/shared/testing/render";
+import { grandBountiesFrom } from "../lib/grand-bounties-page";
+import { GrandBounties as Shown } from "./GrandBounties";
 
-beforeEach(() => {
-  resetCatalogCache();
-  vi.stubGlobal("fetch", fakeApi(catalogRoutes()));
-});
+// The page's query gives the grand bounties and the catalog their pieces are looked up in.
+const state = { kind: "ready" as const, data: grandBountiesFrom(grandBounties, catalogItems) };
+const GrandBounties = (props: Omit<Parameters<typeof Shown>[0], "state" | "reload">) => <Shown state={state} reload={() => {}} {...props} />;
+
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("no network")))));
 
 afterEach(() => {
   document.body.innerHTML = "";

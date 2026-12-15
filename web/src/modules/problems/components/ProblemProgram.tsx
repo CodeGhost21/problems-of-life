@@ -1,13 +1,16 @@
 import { ArrowUpRight } from "lucide-react";
-import { getPublicText, useApiData } from "@/shared/api";
 import { CodeBlock } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { CatalogProgramDocument, fieldState, useQuery } from "@/shared/graphql";
 import { apiUrl, newTab } from "@/shared/site";
 import { Fetched } from "./Fetched";
 
 export function ProblemProgram({ id, copy, retry }: { id: string; copy: Dictionary["problem"]["program"]; retry: string }) {
   const path = `/api/catalog/${encodeURIComponent(id)}/problem.totum.py` as const;
-  const [state, reload] = useApiData(() => getPublicText(path), path);
+  // The problem page's query primes this, so it asks nothing there.
+  const query = useQuery(CatalogProgramDocument, { id });
+  const state = fieldState(query, (d) => d.catalogProgram, "catalogProgram");
+  const reload = query.reload;
   const missing = state.kind === "error" && state.error.kind === "http" && state.error.code === "program_not_found";
 
   return (

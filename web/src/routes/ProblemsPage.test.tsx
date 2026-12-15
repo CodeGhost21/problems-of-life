@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCatalogCache } from "@/modules/problems/lib/catalog-api";
 import type { RankedProblem } from "@/modules/ranking";
 import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
-import { catalogRoutes } from "@/shared/testing/catalog-fixture";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { catalogItems, catalogRoutes, catalogSite } from "@/shared/testing/catalog-fixture";
+import { fakeApi, gql, render, settle } from "@/shared/testing/render";
 import ProblemsPage from "./ProblemsPage";
 
 const ranked = (id: string, kind: RankedProblem["kind"], title: string, answers: number): RankedProblem => ({
@@ -17,21 +17,28 @@ const ranked = (id: string, kind: RankedProblem["kind"], title: string, answers:
   createdAt: "2026-12-15T00:00:00.000Z",
   score: 1,
 });
-const page = (offset: number) => `GET /api/problems/ranked?sort=hot&limit=1000&offset=${offset}`;
+const rest = {
+  1: [ranked("heavy-hydrogen-slows-a-drug", "repo", "Heavy hydrogen", 4)],
+  2: [ranked("c-0000000000ab", "community", "A question from the third page", 2)],
+} as Record<number, RankedProblem[]>;
 
+let fetch: ReturnType<typeof fakeApi>;
 beforeEach(() => {
   resetCatalogCache();
   // A server that gives one row a page, so the rows the page needs are on the second and third pages.
-  vi.stubGlobal(
-    "fetch",
-    fakeApi({
-      ...catalogRoutes(),
-      "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }),
-      [page(0)]: () => json(200, { problems: [ranked("escape-for-good", "repo", "Escape", 0)], total: 3, offset: 0 }),
-      [page(1)]: () => json(200, { problems: [ranked("heavy-hydrogen-slows-a-drug", "repo", "Heavy hydrogen", 4)], total: 3, offset: 1 }),
-      [page(2)]: () => json(200, { problems: [ranked("c-0000000000ab", "community", "A question from the third page", 2)], total: 3, offset: 2 }),
-    }),
-  );
+  // The page's one query holds the first page; the rest are asked for with RankedProblems.
+  fetch = fakeApi({
+    ...catalogRoutes(),
+    "GQL ProblemsPage": () =>
+      gql({
+        catalogSite,
+        catalog: { total: catalogItems.length, items: catalogItems },
+        rankedProblems: { problems: [ranked("escape-for-good", "repo", "Escape", 0)], total: 3, offset: 0 },
+        voteCounts: {},
+      }),
+    "GQL RankedProblems": (_init, v) => gql({ rankedProblems: { problems: rest[Number(v.offset)], total: 3, offset: v.offset } }),
+  });
+  vi.stubGlobal("fetch", fetch);
 });
 
 afterEach(() => {
@@ -50,5 +57,12 @@ describe("ProblemsPage", () => {
     await settle();
     expect(rowOf(container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
     expect(rowOf(container, "A question from the third page")).toContain("Answers 2");
+  });
+
+  it("asks one query for the page, and only the ranking's further pages besides", async () => {
+    await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+    await settle();
+    const names = fetch.mock.calls.map(([url]) => new URL(String(url), "http://x").searchParams.get("operationName"));
+    expect(names).toEqual(["ProblemsPage", "RankedProblems", "RankedProblems"]);
   });
 });

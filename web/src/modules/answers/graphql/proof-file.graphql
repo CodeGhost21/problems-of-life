@@ -1,0 +1,4 @@
+# One file of a proved answer, as text, when the code viewer opens it.
+query ProofFile($id: ID!, $name: String) {
+  proofFile(id: $id, name: $name)
+}

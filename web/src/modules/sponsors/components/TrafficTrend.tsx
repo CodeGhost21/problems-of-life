@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
-import { useApiData } from "@/shared/api";
 import { Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
-import { fetchTraffic, linePoints, trafficRanges, type TrafficRange } from "../lib/traffic";
+import { useTraffic } from "../lib/sponsor-queries";
+import { linePoints, trafficRanges, type TrafficRange } from "../lib/traffic";
 
 interface TrafficTrendProps {
   copy: Dictionary["sponsor"]["traffic"];
@@ -20,7 +20,7 @@ const height = 160;
  */
 export function TrafficTrend({ copy, locale }: TrafficTrendProps) {
   const [days, setDays] = useState<TrafficRange>(30);
-  const [state] = useApiData(() => fetchTraffic(days), `traffic-${days}`);
+  const state = useTraffic(days);
   const id = useId();
   if (state.kind === "off" || state.kind === "error") return null;
 

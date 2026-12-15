@@ -1,0 +1,67 @@
+# Everything /problems/:id shows, in one request: the problem in full, its program, proofs, newest
+# answers, points, bounty and votes; the totum release and how answers arrive; and every problem's
+# title and state, for the parent and the pieces.
+query ProblemPage($id: ID!) {
+  catalogSite { totumVersion intake }
+  catalog(limit: 1000) {
+    total
+    items { id title kind state parent pieces { total proved } }
+  }
+  catalogItem(id: $id) {
+    id
+    title
+    kind
+    state
+    answerable
+    topic
+    field
+    summary
+    tags
+    source { id label license }
+    parent
+    pieces { total proved }
+    theorem
+    proves
+    doesNotProve
+    origin
+    statement
+    statementSha256
+    plan
+    gap
+    reduction { by pr at }
+    children
+    createdAt
+    entry
+    credit
+    sourceInfo { id file label note attribution license fetched count }
+    votes
+    bounty { problemId totalCents funders { handle amountCents at } }
+    points { budget reviewed reason source }
+    programFile
+    answers(limit: 50) {
+      problem
+      state
+      firstProof { seq handle }
+      counts { sent waiting proved }
+      answers { seq handle receivedAt status credit provisional votes }
+      nextBefore
+    }
+    proofs {
+      problem
+      proofs {
+        id
+        seq
+        handle
+        receivedAt
+        judgedAt
+        first
+        credit
+        provisional
+        problem
+        files { name size sha256 }
+        file { name size sha256 }
+        entry
+      }
+    }
+  }
+}

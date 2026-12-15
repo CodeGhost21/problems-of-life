@@ -1,20 +1,8 @@
-import { getPublic, postSession, type ApiResult } from "@/shared/api";
-import type { SiteStats, SponsorCheckout, SponsorList, TitleSlot } from "../types";
+import { postSession, type ApiResult } from "@/shared/api";
+import type { SponsorCheckout } from "../types";
 
-/** The title sponsor and the other active sponsors. Public; the server caches it for a minute. */
-export function fetchSponsors(): Promise<ApiResult<SponsorList>> {
-  return getPublic<SponsorList>("/api/sponsors");
-}
-
-/** Whether the title slot is free. Public, never cached. */
-export function fetchTitleSlot(): Promise<ApiResult<TitleSlot>> {
-  return getPublic<TitleSlot>("/api/sponsors/title");
-}
-
-/** The site's live numbers. Public; cached for five minutes. */
-export function fetchStats(): Promise<ApiResult<SiteStats>> {
-  return getPublic<SiteStats>("/api/stats");
-}
+// The sponsors, the title slot, the numbers and the traffic are read through GraphQL
+// (lib/sponsor-queries.ts). The checkout stays on REST: it changes data and takes the cookie.
 
 /** Starts a Stripe Checkout; the reply's url is where to send the browser. 409 title_taken when the title slot went first. */
 export function startSponsorCheckout(body: SponsorCheckout): Promise<ApiResult<{ url: string }>> {

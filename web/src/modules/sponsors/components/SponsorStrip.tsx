@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { httpsUrl, useApiData } from "@/shared/api";
+import { httpsUrl } from "@/shared/api";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { fetchSponsors } from "../lib/sponsors-api";
+import { useSponsorList } from "../lib/sponsor-queries";
 import { localePath } from "@/shared/i18n";
 
 interface SponsorStripProps {
@@ -16,7 +16,7 @@ export const sponsoredTab = { target: "_blank", rel: "sponsored noopener norefer
  * while there are none, while it loads, or when the API fails.
  */
 export function SponsorStrip({ copy, locale }: SponsorStripProps) {
-  const [state] = useApiData(fetchSponsors, "sponsors");
+  const state = useSponsorList();
   if (state.kind !== "ready") return null;
   const sponsors = state.data.sponsors.filter((sponsor) => httpsUrl(sponsor.url));
   if (!sponsors.length) return null;

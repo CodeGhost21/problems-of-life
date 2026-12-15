@@ -1,12 +1,11 @@
 import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
-import type { SearchResponse } from "@/modules/answers";
 import { fetchCatalogList, fetchCatalogSite, splitCatalog } from "@/modules/problems";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Skeleton } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { apiUrl } from "@/shared/site";
+import { graphql, SearchSiteDocument } from "@/shared/graphql";
 import { find, most } from "../lib/find";
 import { opensSearch } from "../lib/hotkey";
 import type { SearchEntry } from "../types";
@@ -62,33 +61,26 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
 
   useEffect(() => {
     if (!open || !canSearch) return;
-    const controller = new AbortController();
+    // An answer that comes back after the term changed (or the window closed) is dropped.
+    let live = true;
     const timer = setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({ q: term, limit: String(most) });
-        const response = await fetch(apiUrl(`/api/search?${params}`), { signal: controller.signal });
-        if (!response.ok) {
-          setIndexed({ query: term, results: [] });
-          return;
-        }
-        const { results } = await response.json() as SearchResponse;
-        const rows = results.flatMap(({ title, path, startLine, href, repository }) => {
-          const target = href.startsWith("https://github.com/") ? href
-            : /^\/(problems|community)\/[a-z0-9-]+(?:#files)?$/.test(href) ? localePath(locale, href)
-            : null;
-          if (!target) return [];
-          const place = path ? [repository, path.split("/").at(-1), startLine].filter(Boolean).join(" · ") : repository;
-          return [{ title, place, href: target, weight: 0 }];
-        });
-        if (!controller.signal.aborted) setIndexed({ query: term, results: rows });
-      } catch {
-        // The catalog and site pages are still searchable when the index cannot be reached.
-        if (!controller.signal.aborted) setIndexed({ query: term, results: [] });
-      }
+      const result = await graphql.request(SearchSiteDocument, { q: term, limit: most });
+      if (!live) return;
+      // The catalog and site pages are still searchable when the index cannot be reached.
+      const results = result.ok ? result.data.search?.results ?? [] : [];
+      const rows = results.flatMap(({ title, path, startLine, href, repository }) => {
+        const target = href.startsWith("https://github.com/") ? href
+          : /^\/(problems|community)\/[a-z0-9-]+(?:#files)?$/.test(href) ? localePath(locale, href)
+          : null;
+        if (!target) return [];
+        const place = path ? [repository, path.split("/").at(-1), startLine].filter(Boolean).join(" · ") : repository;
+        return [{ title, place, href: target, weight: 0 }];
+      });
+      setIndexed({ query: term, results: rows });
     }, 450);
     return () => {
+      live = false;
       clearTimeout(timer);
-      controller.abort();
     };
   }, [open, canSearch, term, locale]);
 

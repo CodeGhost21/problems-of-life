@@ -1,0 +1,7 @@
+# The trophies and badges of the three people on the podium, in one request. With fewer than three, the
+# last handle is asked again.
+query LeaderboardPodium($first: String!, $second: String!, $third: String!) {
+  first: user(handle: $first) { handle achievements { id kind tier tiers have next earnedAt } }
+  second: user(handle: $second) { handle achievements { id kind tier tiers have next earnedAt } }
+  third: user(handle: $third) { handle achievements { id kind tier tiers have next earnedAt } }
+}

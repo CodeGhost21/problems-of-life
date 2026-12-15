@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, render, settle, type } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, render, settle, type } from "@/shared/testing/render";
 import { SponsorPlans } from "./SponsorPlans";
 
 afterEach(() => {
@@ -14,6 +14,8 @@ const byText = (root: HTMLElement, selector: string, text: string) =>
 
 const field = (root: HTMLElement, name: string) => root.querySelector(`[name=${name}]`);
 
+/** The SponsorTitleSlot answer. */
+const slot = (titleSlot: unknown) => gql({ titleSlot });
 const free = { available: true, availableFrom: null, priceCents: 2_000_000 };
 const plansView = (redirect = vi.fn(), loginHref = "/login") => (
   <SponsorPlans copy={en.sponsor} legal={en.legal} locale="en" loginHref={loginHref} termsHref="/terms" redirect={redirect} />
@@ -23,7 +25,7 @@ const titleCard = (root: HTMLElement) => root.querySelector<HTMLElement>("[data-
 
 describe("SponsorPlans", () => {
   it("starts on card and monthly prices, and shows yearly ones with three months free on request", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free) }));
     const { container } = await render(plansView());
     const sponsor = () => container.querySelector("[data-plan=sponsor]")!.textContent!;
     expect(byText(container, "button", en.sponsor.monthly)?.getAttribute("aria-pressed")).toBe("true");
@@ -38,7 +40,7 @@ describe("SponsorPlans", () => {
   });
 
   it("lets stablecoin pay by the month", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free) }));
     const { container } = await render(plansView());
     await click(container.querySelector("input[name=payWith][value=stablecoin]"));
     expect(byText(container, "button", en.sponsor.monthly)?.hasAttribute("disabled")).toBe(false);
@@ -49,7 +51,7 @@ describe("SponsorPlans", () => {
   it("shows the title sponsor as available, and books it for a week", async () => {
     const redirect = vi.fn();
     const fetch = fakeApi({
-      "GET /api/sponsors/title": () => json(200, free),
+      "GQL SponsorTitleSlot": () => slot(free),
       "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/t" }),
     });
     vi.stubGlobal("fetch", fetch);
@@ -72,7 +74,7 @@ describe("SponsorPlans", () => {
   });
 
   it("says until when the title slot is booked, and does not offer it", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, { available: false, availableFrom: "2027-01-14T12:00:00.000Z", priceCents: 2_000_000 }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot({ available: false, availableFrom: "2027-01-14T12:00:00.000Z", priceCents: 2_000_000 }) }));
     const { container } = await render(plansView());
     await settle();
     expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.booked.replace("{date}", "14 January 2027"));
@@ -80,10 +82,12 @@ describe("SponsorPlans", () => {
   });
 
   it("explains a 409 when someone books the title slot first", async () => {
-    vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors/title": () => json(200, free),
+    let asked = 0;
+    const fetch = fakeApi({
+      "GQL SponsorTitleSlot": () => slot(++asked === 1 ? free : { available: false, availableFrom: null, priceCents: 2_000_000 }),
       "POST /api/sponsors/checkout": () => json(409, { error: "title_taken", message: "Taken.", availableFrom: null }),
-    }));
+    });
+    vi.stubGlobal("fetch", fetch);
     const { container } = await render(plansView());
     await settle();
     await click(container.querySelector("input[name=plan][value=title]"));
@@ -92,12 +96,15 @@ describe("SponsorPlans", () => {
     await click(container.querySelector("button[type=submit]"));
     await settle();
     expect(container.textContent).toContain(en.sponsor.errors.titleTaken);
+    // The slot is asked again, not read from a kept answer, and the card says it is taken.
+    expect(asked).toBe(2);
+    expect(titleCard(container).textContent).toContain(en.sponsor.titleSponsor.pending);
   });
 
   it("sends the sponsor plan with stablecoin by the year", async () => {
     const redirect = vi.fn();
     const fetch = fakeApi({
-      "GET /api/sponsors/title": () => json(200, free),
+      "GQL SponsorTitleSlot": () => slot(free),
       "POST /api/sponsors/checkout": () => json(200, { url: "https://checkout.stripe.com/s" }),
     });
     vi.stubGlobal("fetch", fetch);
@@ -113,14 +120,14 @@ describe("SponsorPlans", () => {
   });
 
   it("says payments are final and links to the Terms", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free) }));
     const { container } = await render(plansView());
     expect(container.textContent).toContain(en.legal.finalPayments);
     expect(container.querySelector("a[href='/terms']")?.textContent).toBe(en.legal.seeTerms);
   });
 
   it("checks the fields before asking the server", async () => {
-    const fetch = fakeApi({ "GET /api/sponsors/title": () => json(200, free) });
+    const fetch = fakeApi({ "GQL SponsorTitleSlot": () => slot(free) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(plansView());
     await type(field(container, "name"), "A");
@@ -135,7 +142,7 @@ describe("SponsorPlans", () => {
 
   it("links to sign-in when checkout needs an account", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors/title": () => json(200, free),
+      "GQL SponsorTitleSlot": () => slot(free),
       "POST /api/sponsors/checkout": () => json(401, { error: "unauthorized" }),
     }));
     const { container } = await render(plansView(vi.fn(), "/login?next=%2Fsponsor"));

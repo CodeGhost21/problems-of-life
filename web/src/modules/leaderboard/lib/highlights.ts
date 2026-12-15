@@ -1,7 +1,7 @@
 import type { AchievementId } from "@/modules/profile";
-import { getPublic, type ApiResult } from "@/shared/api";
+import type { LeaderboardPageQuery } from "@/shared/graphql";
 
-/** GET /api/highlights: what has been won, counted by the server. */
+/** GET /api/highlights (GraphQL `highlights`): what has been won, counted by the server. */
 export interface Highlights {
   totals: { people: number; firstProofs: number; proved: number; prizes: number; prizeCents: number; awards: number };
   firstProofs: { handle: string; problem: string; title: string; at: string; parent: string | null }[];
@@ -10,7 +10,16 @@ export interface Highlights {
   updatedAt: string;
 }
 
-export const fetchHighlights = (): Promise<ApiResult<Highlights>> => getPublic<Highlights>("/api/highlights");
+/** The highlights from the leaderboard page's query, with every missing list as []. */
+export function highlightsFromGraph(h: NonNullable<LeaderboardPageQuery["highlights"]>): Highlights {
+  return {
+    totals: h.totals,
+    firstProofs: h.firstProofs ?? [],
+    prizes: h.prizes ?? [],
+    awards: (h.awards ?? []).map((a) => ({ id: a.id as AchievementId, kind: a.kind === "trophy" ? "trophy" : "badge", holders: a.holders, top: a.top ?? [] })),
+    updatedAt: h.updatedAt,
+  };
+}
 
 // Proof awards are stored in hundredths of a point and rounded after boosting.
 export function boosted(base: number, boost: number): number {

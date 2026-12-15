@@ -1,0 +1,11 @@
+# The grand bounties page: every grand bounty, its pieces' titles and states, and the money on them.
+query GrandBountiesPage {
+  catalogSite { grandBounties }
+  catalog(limit: 1000) {
+    total
+    items { id title kind state source { id } }
+  }
+  rankedProblems(sort: "bounty", limit: 200) {
+    problems { id bountyCents }
+  }
+}

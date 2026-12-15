@@ -1,0 +1,8 @@
+# One page of one order of the ranking: repo and community problems, with votes, answers and bounty.
+query RankedProblems($sort: String!, $limit: Int!, $offset: Int) {
+  rankedProblems(sort: $sort, limit: $limit, offset: $offset) {
+    total
+    offset
+    problems { id kind title votes bountyCents answers createdAt score }
+  }
+}

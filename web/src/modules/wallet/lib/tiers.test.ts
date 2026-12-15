@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fakeApi, json } from "@/shared/testing/render";
-import { fetchTiers, tierLines } from "./tiers";
+import { tierLines, tiersFromGraph } from "./tiers";
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("fetchTiers", () => {
-  it("reads the boost tiers the server applies", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/tiers": () => json(200, { chain: "solana", token: "mint", tiers: [{ min: 250000, boost: 1.5 }] }) }));
-    expect(await fetchTiers()).toEqual({ ok: true, data: { chain: "solana", token: "mint", tiers: [{ min: 250000, boost: 1.5 }] } });
+describe("tiersFromGraph", () => {
+  it("keeps the tiers, and reads a null list as none", () => {
+    expect(tiersFromGraph({ chain: "solana", token: "mint", tiers: [{ min: 250000, boost: 1.5 }] })).toEqual({ chain: "solana", token: "mint", tiers: [{ min: 250000, boost: 1.5 }] });
+    expect(tiersFromGraph({ chain: "solana", token: null, tiers: null })).toEqual({ chain: "solana", token: null, tiers: [] });
   });
 });
 

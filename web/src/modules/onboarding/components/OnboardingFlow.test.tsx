@@ -15,7 +15,7 @@ const signedIn = (onboarding: unknown = fresh, extra: Record<string, () => Respo
   const api = fakeApi({
     "GET /api/auth/session": () => json(200, onboarding === null ? { user } : { user, onboarding }),
     "GET /api/wallets/mine": () => json(200, { address: null }),
-    "GET /api/wallets/tiers": () => json(200, { tiers: [] }),
+    "GQL WalletTiers": () => json(200, { data: { walletTiers: { chain: "solana", token: null, tiers: [] } } }),
     ...extra,
   });
   vi.stubGlobal("fetch", api);

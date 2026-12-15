@@ -1,20 +1,23 @@
 // Public surface of the problems module. Other code imports from here, never from inside.
 export { ProblemCatalog, type LiveState } from "./components/ProblemCatalog";
 export { ProblemTable, problemHref, type CatalogCopy } from "./components/ProblemTable";
-export { GrandBounties } from "./components/GrandBounties";
+export { GrandBounties, type GrandBountiesData } from "./components/GrandBounties";
+export { grandBountiesFrom, useGrandBountiesPage } from "./lib/grand-bounties-page";
 export { ProblemShortList } from "./components/ProblemShortList";
 export { StatusMark } from "./components/StatusMark";
 export { UpcomingDetail } from "./components/UpcomingDetail";
 export { ProblemDetail } from "./components/ProblemDetail";
 export { answerCommands, getTotumInstall } from "./lib/answer-commands";
 export {
+  CATALOG_TTL,
   creditOf,
-  fetchCatalogDetail,
   fetchCatalogList,
   fetchCatalogSite,
   problemFromDetail,
-  resetCatalogCache,
+  problemFromSummary,
+  siteFromGraph,
   splitCatalog,
+  summaryFromGraph,
   upcomingFromDetail,
   type CatalogData,
   type CatalogDetail,
@@ -26,11 +29,13 @@ export {
   combineLoaded,
   useAnswerIntake,
   useCatalog,
-  useCatalogDetail,
+  useCatalogWithIntake,
   useCatalogSite,
   useCredit,
 } from "./lib/use-catalog";
 export { Fetched } from "./components/Fetched";
+export { useProblemPage, type ProblemPageData } from "./lib/problem-page";
+export { useProblemsPage } from "./lib/problems-page";
 export {
   blankCatalogQuery,
   buildCatalog,

@@ -1,0 +1,12 @@
+# /sponsor in one request: the site's numbers and the traffic for the range the page opens on.
+query SponsorPage($days: Int!) {
+  stats {
+    users solvers answers provedAnswers problems communityProblems votes bountyCents sponsors wallets updatedAt
+  }
+  traffic(days: $days) {
+    source
+    days { date visitors pageViews }
+    totals { visitors pageViews }
+    change { visitors pageViews }
+  }
+}

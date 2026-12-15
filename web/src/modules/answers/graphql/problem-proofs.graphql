@@ -1,0 +1,20 @@
+# A problem's proved answers, for the badge at the top of its page and the proof below its statement.
+query ProblemProofs($id: ID!) {
+  problemProofs(id: $id) {
+    problem
+    proofs {
+      id
+      seq
+      handle
+      receivedAt
+      judgedAt
+      first
+      credit
+      provisional
+      problem
+      files { name size sha256 }
+      file { name size sha256 }
+      entry
+    }
+  }
+}

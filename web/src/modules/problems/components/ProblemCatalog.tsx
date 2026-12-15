@@ -1,10 +1,10 @@
 // Every problem in one table: filter bar, the range shown, one page of rows, and numbered pages.
-// The problems come from the API (GET /api/catalog); votes, answers and bounties come from the API when it answers.
+// The problems come from the API (GraphQL; on /problems, the page's one query primes every part); votes,
+// answers and bounties come from the API when it answers.
 
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { fetchVoteCounts, useMyVotes, type VoteCopy } from "@/modules/votes";
-import { useApiData } from "@/shared/api";
+import { useMyVotes, useVoteCounts, type VoteCopy } from "@/modules/votes";
 import { Pager, Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -50,8 +50,8 @@ function Catalog({ searchParams, live, dict, locale, votes, data }: ProblemCatal
   const copy = dict.problems.catalog;
   const liveRows = live.kind === "ready" ? live.rows : null;
   // Every problem's votes, those being stated too. Until the API has the route, the ranked counts stand.
-  const [countState] = useApiData(() => fetchVoteCounts("problem"), "vote-counts");
-  const counts = useMemo(() => (countState.kind === "ready" ? new Map(Object.entries(countState.data.counts)) : null), [countState]);
+  const countState = useVoteCounts("problem");
+  const counts = useMemo(() => (countState.kind === "ready" ? new Map(Object.entries(countState.data)) : null), [countState]);
   const voted = useMyVotes("problem");
   // Placeholders, not numbers, until the numbers are final, so no count shows and then changes. Answers
   // and bounties wait for the ranking. A vote count waits for the counts route, or, if that has none to

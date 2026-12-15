@@ -1,9 +1,8 @@
-import { useMemo } from "react";
 import { Command } from "@/shared/design-system";
 import type { AnswerIntake } from "@/shared/answer-intake";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { combineLoaded, Fetched, ProblemShortList, type Problem, useCatalog, useCatalogSite } from "@/modules/problems";
+import { Fetched, ProblemShortList, type Problem, useCatalogWithIntake } from "@/modules/problems";
 import { guideCopy, stepCommands } from "../lib/join-text";
 
 interface JoinGuideProps {
@@ -13,14 +12,13 @@ interface JoinGuideProps {
 
 export function JoinGuide({ dict, locale }: JoinGuideProps) {
   const copy = dict.join;
-  const [site, reloadSite] = useCatalogSite();
-  const [catalog, reloadCatalog] = useCatalog();
-  const state = useMemo(() => combineLoaded(site, catalog), [site, catalog]);
+  // One request: the problems, with the totum release and how answers arrive.
+  const [state, reload] = useCatalogWithIntake();
   return (
     <div className="pt-12">
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
-      <Fetched state={state} reload={() => (reloadSite(), reloadCatalog())} copy={dict.problems.load} rows={4}>
-        {([{ intake, totumVersion }, { listed }]) => <Guide dict={dict} locale={locale} intake={intake} totumVersion={totumVersion} open={listed.filter((p) => p.status === "open")} />}
+      <Fetched state={state} reload={reload} copy={dict.problems.load} rows={4}>
+        {({ intake, totumVersion, catalog: { listed } }) => <Guide dict={dict} locale={locale} intake={intake} totumVersion={totumVersion} open={listed.filter((p) => p.status === "open")} />}
       </Fetched>
     </div>
   );

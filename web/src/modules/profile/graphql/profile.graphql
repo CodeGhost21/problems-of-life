@@ -1,0 +1,12 @@
+# A person's page, /u/:handle: the whole public profile.
+query Profile($handle: String!) {
+  user(handle: $handle) {
+    handle githubId renamed avatarUrl githubUrl joinedAt rank points boost scoringVersion
+    proofPoints reductionPoints pointDeductions starMultiplier wallet tiny
+    stats { sent proved firstProofs pieces reductions topics activeDays votesReceived proposed backed backedCents prizes prizeCents }
+    achievements { id kind tier tiers have next earnedAt }
+    proved { problem title credit at parent topic }
+    recent { seq problem title topic status credit receivedAt votes }
+    updatedAt
+  }
+}

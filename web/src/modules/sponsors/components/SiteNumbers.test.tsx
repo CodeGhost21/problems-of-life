@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
+import { fakeApi, gql, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { SiteNumbers } from "./SiteNumbers";
+import { TrafficTrend } from "./TrafficTrend";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -13,7 +14,7 @@ const stats = { users: 1204, solvers: 17, answers: 3051, provedAnswers: 88, prob
 
 describe("SiteNumbers", () => {
   it("shows each live number with its label", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats": () => json(200, stats) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => gql({ stats, traffic: null }) }));
     const { container } = await render(<SiteNumbers copy={en.sponsor.numbers} locale="en" />);
     await settle();
     const pairs = [...container.querySelectorAll("dl > div")].map((d) => [d.querySelector("dt")?.textContent, d.querySelector("dd")?.textContent]);
@@ -23,7 +24,7 @@ describe("SiteNumbers", () => {
   });
 
   it("is hidden when stats are off, and says so in a line when they fail", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/stats": () => json(503, { error: "not_configured" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorPage": () => json(503, { error: "not_configured" }) }));
     const off = await render(<SiteNumbers copy={en.sponsor.numbers} locale="en" />);
     await settle();
     expect(off.container.innerHTML).toBe("");
@@ -31,6 +32,19 @@ describe("SiteNumbers", () => {
     const failed = await render(<SiteNumbers copy={en.sponsor.numbers} locale="en" />);
     await settle();
     expect(failed.container.textContent).toBe(en.sponsor.numbers.unavailable);
+  });
+});
+
+describe("SiteNumbers on the sponsor page", () => {
+  it("shares the page's one request with the traffic for the opening range", async () => {
+    const traffic = { source: "openpanel", days: [{ date: "2026-12-14", visitors: 10, pageViews: 20 }], totals: { visitors: 10, pageViews: 20 }, change: { visitors: null, pageViews: null } };
+    const fetch = fakeApi({ "GQL SponsorPage": (_, variables) => gql(variables.days === 30 ? { stats, traffic } : null) });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(<><TrafficTrend copy={en.sponsor.traffic} locale="en" /><SiteNumbers copy={en.sponsor.numbers} locale="en" /></>);
+    await settle();
+    expect(container.textContent).toContain("1,204");
+    expect(container.querySelectorAll("table tbody tr")).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
 

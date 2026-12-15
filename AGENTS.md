@@ -72,10 +72,13 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   `useDictionary()` from `@/shared/i18n` (a `LocaleProvider` in `LangLayout`). Pass strings to components as props.
   Set each page's title and meta with `usePageMeta`. Links are `Link` from `react-router` (`to=`).
 - The build reads no problem data. Problems, problems being stated, attribution, grand bounties, the totum release
-  and how answers arrive (`answer-intake.json`) come from the API at runtime: `GET /api/catalog`, `/api/catalog/{id}`
-  and `/api/catalog/site`, through `modules/problems/lib/catalog-api.ts` (kept in memory) and its hooks in
-  `use-catalog.ts` (`useCatalog`, `useCatalogDetail`, `useCatalogSite`). Show them with `Fetched`, which has the
-  loading and error states. Tests serve `shared/testing/catalog-fixture.ts` with `fakeApi`.
+  and how answers arrive (`answer-intake.json`) come from the API at runtime.
+  Every public read goes through GraphQL (`/api/graphql`) with `shared/graphql`: one `.graphql` file per
+  query beside the module that asks it, `npm run codegen` writes the types and the persisted-query manifest,
+  and the client sends `GET ?id=` (never the query text in production). Each page asks one query and primes
+  its parts (`modules/problems/lib/problem-page.ts`); the home page's parts read `shared/graphql/home.ts`.
+  `useQuery` gives a `Loaded`; show it with `Fetched`, which has the loading and error states. The session,
+  votes, wallets, payments and anything that writes stay on REST. Tests serve `shared/testing/catalog-fixture.ts` with `fakeApi` (`"GQL <Name>"` routes, `gql()`).
   `web/vite/site-files.ts` writes `robots.txt`, `sitemap.xml` and `manifest.webmanifest` into `dist/`
   (`SITE_URL`, default `https://problemsoflife.xyz`) and each static page as its own `index.html` with its title,
   description, canonical and share tags, plus a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and

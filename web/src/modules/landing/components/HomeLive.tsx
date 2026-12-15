@@ -4,15 +4,15 @@
 
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
-import type { LeaderboardRow } from "@/modules/answers";
-import { fetchRanked, type RankedProblem } from "@/modules/ranking";
-import { fetchStats } from "@/modules/sponsors";
-import { formatCents, getPublic, useApiData } from "@/shared/api";
+import type { RankedProblem } from "@/modules/ranking";
+import { formatCents } from "@/shared/api";
 import { Avatar, AvatarFallback, AvatarImage, GitHubIcon, Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
 import { localePath } from "@/shared/i18n";
+import { useHomeStats, useLeaderboardPreview } from "@/shared/graphql";
+import { useHomeFunded, useHomeTop } from "../lib/home-page";
 
 type Copy = Dictionary["home"]["live"];
 const say = (text: string, values: Record<string, string | number>) =>
@@ -72,7 +72,7 @@ function More({ to, children }: { to: string; children: React.ReactNode }) {
 
 /** Four of the site's counts, in one strip. */
 export function HomeNumbers({ copy, locale }: { copy: Copy; locale: Locale }) {
-  const [state] = useApiData(fetchStats, "stats");
+  const state = useHomeStats();
   // Hidden when the server has stats off or fails; while they load, the labels with a bar for each number.
   if (state.kind === "off" || state.kind === "error") return null;
   const s = state.kind === "ready" ? state.data : null;
@@ -122,16 +122,16 @@ function RankedList({ rows, locale, copy, money }: { rows: RankedProblem[]; loca
 
 /** The most-voted problems beside the biggest bounties. */
 export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
-  const [top] = useApiData(() => fetchRanked("top", 5), "top");
-  const [bounty] = useApiData(() => fetchRanked("bounty", 5), "bounty");
+  const top = useHomeTop();
+  const bounty = useHomeFunded();
   if (top.kind === "off" || top.kind === "error") return null;
-  const funded = bounty.kind === "ready" ? bounty.data.problems.filter((p) => p.bountyCents > 0) : [];
+  const funded = bounty.kind === "ready" ? bounty.data : [];
   return (
     <section className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-2">
       <div>
         <h2 className="font-display text-2xl font-bold">{copy.attention.title}</h2>
         <p className="mt-1 text-muted-foreground">{copy.attention.body}</p>
-        <div className="mt-5">{top.kind === "ready" ? <RankedList rows={top.data.problems} locale={locale} copy={copy} money={false} /> : <RankedLoading money={false} />}</div>
+        <div className="mt-5">{top.kind === "ready" ? <RankedList rows={top.data} locale={locale} copy={copy} money={false} /> : <RankedLoading money={false} />}</div>
         <More to={localePath(locale, "/problems?sort=top")}>{copy.attention.all}</More>
       </div>
       <div>
@@ -157,10 +157,10 @@ export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
 
 /** The top five by points, each with their profile and their GitHub. */
 export function HomeLeaders({ copy, locale }: { copy: Copy; locale: Locale }) {
-  const [state] = useApiData(() => getPublic<{ rows: LeaderboardRow[] }>("/api/leaderboard?sort=points"), "leaders");
+  const state = useLeaderboardPreview();
   if (state.kind === "off" || state.kind === "error") return null;
   const n = new Intl.NumberFormat(locale);
-  const rows = state.kind === "ready" ? state.data.rows.slice(0, 5) : [];
+  const rows = state.kind === "ready" ? state.data : [];
   const c = copy.leaders;
   return (
     <section className="mt-16 rounded-xl border border-line bg-surface p-6 sm:p-8">

@@ -1,0 +1,4 @@
+# How answers arrive and the totum release: the two things most pages need from the catalog's site data.
+query AnswerIntake {
+  catalogSite { totumVersion intake }
+}

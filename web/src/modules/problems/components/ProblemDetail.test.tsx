@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { catalogSite } from "@/shared/testing/catalog-fixture";
+import { withGraph } from "@/shared/testing/graph-from-rest";
 import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
 import { resetCatalogCache } from "../lib/catalog-api";
 import type { Problem } from "../types";
@@ -32,11 +33,11 @@ afterEach(() => {
 });
 
 it("opens each tab at its own URL and shows only the selected panel", async () => {
-  vi.stubGlobal("fetch", fakeApi({
+  vi.stubGlobal("fetch", fakeApi(withGraph({
     "GET /api/catalog/site": () => json(200, catalogSite),
     "GET /api/catalog/parent/problem.totum.py": () => new Response("def parent():\n    return sorry('parent')"),
     "GET /api/points/problems/parent": () => json(200, { budget: 100, reviewed: true }),
-  }));
+  })));
   const piece: Problem = { ...root, id: "piece", title: "First piece", parent: root.id, status: "proved" };
   const { container, unmount } = await render(
     <ProblemDetail problem={root} others={[piece]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" bounty={<div>Funding form</div>} />,
@@ -75,10 +76,10 @@ it("opens each tab at its own URL and shows only the selected panel", async () =
 });
 
 it("opens a linked tab directly and preserves the bounty return marker", async () => {
-  vi.stubGlobal("fetch", fakeApi({
+  vi.stubGlobal("fetch", fakeApi(withGraph({
     "GET /api/catalog/site": () => json(200, catalogSite),
     "GET /api/points/problems/parent": () => json(200, { budget: 100, reviewed: true }),
-  }));
+  })));
   const detail = <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />;
   const linked = await render(detail, "/problems/parent?tab=reduction");
   expect(linked.container.querySelector("#pieces")).not.toBeNull();
@@ -92,10 +93,10 @@ it("opens a linked tab directly and preserves the bounty return marker", async (
 });
 
 it("shows an unpublished program message when S3 has no object", async () => {
-  vi.stubGlobal("fetch", fakeApi({
+  vi.stubGlobal("fetch", fakeApi(withGraph({
     "GET /api/catalog/site": () => json(200, catalogSite),
     "GET /api/catalog/parent/problem.totum.py": () => json(404, { error: "program_not_found" }),
-  }));
+  })));
   const { container, unmount } = await render(
     <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
   );
@@ -106,11 +107,11 @@ it("shows an unpublished program message when S3 has no object", async () => {
 });
 
 it("shows a reduction's source in the code viewer: the plan starred, the parent's and each piece's program fetched when opened", async () => {
-  const fetch = fakeApi({
+  const fetch = fakeApi(withGraph({
     "GET /api/catalog/site": () => json(200, catalogSite),
     "GET /api/catalog/parent/problem.totum.py": () => new Response("def parent():\n    return sorry('parent')"),
     "GET /api/catalog/piece/problem.totum.py": () => new Response("def piece_program():\n    return sorry('one step')"),
-  });
+  }));
   vi.stubGlobal("fetch", fetch);
   const { container, unmount } = await render(
     <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
@@ -121,13 +122,18 @@ it("shows a reduction's source in the code viewer: the plan starred, the parent'
   expect(items[1].textContent).toContain(en.codeViewer.main);
   expect(items[1].getAttribute("aria-selected")).toBe("true");
   expect(container.querySelector('#pieces pre[data-file="parent/reduction.totum.py"]')?.textContent).toContain("sorry('one step')");
-  const programs = () => fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/problem.totum.py"));
+  // Each program is one GraphQL CatalogProgram, asked when its file is opened.
+  const programs = () =>
+    fetch.mock.calls
+      .map(([url]) => new URL(String(url), "http://x").searchParams)
+      .filter((q) => q.get("operationName") === "CatalogProgram")
+      .map((q) => JSON.parse(q.get("variables") ?? "{}").id);
   expect(programs()).toEqual([]);
 
   await click(items[4]);
   await settle();
   expect(container.querySelector('#pieces pre[data-file="piece/problem.totum.py"]')?.textContent).toContain("def piece_program():");
-  expect(programs().map((url) => new URL(url, "http://x").pathname)).toEqual(["/api/catalog/piece/problem.totum.py"]);
+  expect(programs()).toEqual(["piece"]);
   const raw = [...container.querySelectorAll<HTMLAnchorElement>("#pieces a")].find((a) => a.title === en.codeViewer.raw);
   expect(new URL(raw!.href).pathname).toBe("/api/catalog/piece/problem.totum.py");
   unmount();

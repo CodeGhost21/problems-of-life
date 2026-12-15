@@ -1,0 +1,5 @@
+# Whether the title slot is free. Its own query: titleSlot makes an answer no-store, so it never
+# shares a request with data the CDN may keep.
+query SponsorTitleSlot {
+  titleSlot { available availableFrom priceCents }
+}

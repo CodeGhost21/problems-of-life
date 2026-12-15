@@ -1,0 +1,19 @@
+# Everything the home page shows, in one request: the grand bounties with their pieces' titles and the
+# money on them, the site's numbers, the most-voted problems and the biggest bounties, and the leaders.
+query HomePage {
+  catalogSite { grandBounties }
+  catalog(limit: 1000) {
+    total
+    items { id title kind state source { id } }
+  }
+  stats { problems communityProblems solvers answers bountyCents }
+  top: rankedProblems(sort: "top", limit: 5) {
+    problems { id kind title votes answers bountyCents }
+  }
+  bounty: rankedProblems(sort: "bounty", limit: 200) {
+    problems { id kind title votes answers bountyCents }
+  }
+  leaderboard(sort: "points") {
+    rows { rank githubId handle proved points }
+  }
+}

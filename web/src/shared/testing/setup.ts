@@ -6,3 +6,8 @@ import { memoryStorage } from "./storage";
 if (typeof globalThis.localStorage === "undefined") {
   Object.defineProperty(globalThis, "localStorage", { value: memoryStorage(), configurable: true, writable: true });
 }
+
+// The GraphQL client keeps answers in memory for the whole run: each test starts with none.
+import { beforeEach } from "vitest";
+import { graphql } from "../graphql/client";
+beforeEach(() => graphql.reset());

@@ -4,15 +4,16 @@
 
 import { ArrowRight, Crown } from "lucide-react";
 import { Link } from "react-router";
-import { leaderboardRequest, type LeaderboardRow, type LeaderboardWindow } from "@/modules/answers";
-import { AchievementIcon, achievementIds, fetchProfile, orderAchievements, profileHref, roman, type AchievementId } from "@/modules/profile";
+import type { LeaderboardRow, LeaderboardState } from "@/modules/answers";
+import { AchievementIcon, achievementIds, orderAchievements, profileHref, roman, type Achievement, type AchievementId } from "@/modules/profile";
 import type { Tiers } from "@/modules/wallet";
-import { formatCents, getPublic, useApiData, type Loaded } from "@/shared/api";
+import { formatCents, type Loaded } from "@/shared/api";
+import { LeaderboardPodiumDocument, useQuery, type LeaderboardPodiumQuery } from "@/shared/graphql";
 import { Avatar, AvatarFallback, AvatarImage, GitHubIcon, Skeleton } from "@/shared/design-system";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
-import { boosted, fetchHighlights, type Highlights } from "../lib/highlights";
+import { boosted, type Highlights } from "../lib/highlights";
 import { localePath } from "@/shared/i18n";
 
 type Copy = Dictionary["leaderboard"];
@@ -38,11 +39,6 @@ function More({ to, children }: { to: string; children: React.ReactNode }) {
       <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
     </Link>
   );
-}
-
-/** The highlights, loaded once for the sections that share them. */
-export function useHighlights() {
-  return useApiData(fetchHighlights, "highlights")[0];
 }
 
 /** Five counts of what has been won. With `data` null (still loading), the labels with a bar for each count. */
@@ -78,10 +74,16 @@ export function SuccessNumbers({ data, copy, locale }: { data: Highlights | null
   );
 }
 
-function PodiumCard({ row, place, copy, items, locale }: { row: LeaderboardRow; place: number; copy: Copy; items: Items; locale: Locale }) {
-  const [profile] = useApiData(() => fetchProfile(row.handle), row.handle);
+type PodiumUser = LeaderboardPodiumQuery["first"];
+
+/** A podium person's achievements as the profile module shows them; none when the profile failed. */
+function achievementsOf(user: PodiumUser): Achievement[] {
+  return (user?.achievements ?? []).map((a) => ({ ...a, id: a.id as AchievementId, kind: a.kind === "trophy" ? "trophy" : "badge", tiers: a.tiers ?? [] }));
+}
+
+function PodiumCard({ row, place, copy, items, locale, achievements }: { row: LeaderboardRow; place: number; copy: Copy; items: Items; locale: Locale; achievements: Achievement[] | null }) {
   const n = new Intl.NumberFormat(locale);
-  const earned = profile.kind === "ready" ? orderAchievements(profile.data.achievements).filter((a) => a.tier > 0).slice(0, 5) : [];
+  const earned = achievements ? orderAchievements(achievements).filter((a) => a.tier > 0).slice(0, 5) : [];
   const first = place === 1;
   return (
     <li
@@ -110,7 +112,7 @@ function PodiumCard({ row, place, copy, items, locale }: { row: LeaderboardRow; 
       {row.boost != null && row.boost > 1 && (
         <p className="mt-2 rounded-full border border-litmus/40 px-2.5 py-0.5 text-xs font-semibold text-litmus">{say(copy.podium.boost, { boost: n.format(row.boost) })}</p>
       )}
-      {profile.kind === "loading" && (
+      {achievements === null && (
         <div className="mt-4 flex flex-wrap justify-center gap-1.5">
           <Skeleton className="h-5 w-20 rounded-full" />
           <Skeleton className="h-5 w-16 rounded-full" />
@@ -149,13 +151,20 @@ function PodiumCard({ row, place, copy, items, locale }: { row: LeaderboardRow; 
   );
 }
 
-/** The top three by points, each with their best trophies and badges. */
-export function Podium({ copy, items, locale, window = "24h" }: { copy: Copy; items: Items; locale: Locale; window?: LeaderboardWindow }) {
-  const path = leaderboardRequest("points", window);
-  const [state] = useApiData(() => getPublic<{ rows: LeaderboardRow[] }>(path), path);
-  if (state.kind === "off" || state.kind === "error") return null;
+/**
+ * The top three by points (`state`, the points order of the chosen window), each with their best
+ * trophies and badges: one request for the three profiles (GraphQL, LeaderboardPodium).
+ */
+export function Podium({ copy, items, locale, state }: { copy: Copy; items: Items; locale: Locale; state: LeaderboardState }) {
+  const top = state.kind === "ready" ? state.data.rows.slice(0, 3) : [];
+  const handles = top.map((row) => row.handle);
+  const last = handles[handles.length - 1];
+  const { state: people } = useQuery(LeaderboardPodiumDocument, last ? { first: handles[0], second: handles[1] ?? last, third: handles[2] ?? last } : null);
+  if (state.kind === "unavailable") return null;
   if (state.kind === "loading") return <PodiumLoading />;
-  const top = state.data.rows.slice(0, 3);
+  const users = people.kind === "ready" ? [people.data.first, people.data.second, people.data.third] : null;
+  // A profile that failed shows no awards rather than a skeleton for ever.
+  const achievementsAt = (i: number): Achievement[] | null => (people.kind === "loading" ? null : users ? achievementsOf(users[i]) : []);
   return (
     <div className="mt-10 lg:mt-14">
       {top.length === 0 ? (
@@ -163,7 +172,7 @@ export function Podium({ copy, items, locale, window = "24h" }: { copy: Copy; it
       ) : (
         <ol className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
           {top.map((row, i) => (
-            <PodiumCard key={row.githubId} row={row} place={i + 1} copy={copy} items={items} locale={locale} />
+            <PodiumCard key={row.githubId} row={row} place={i + 1} copy={copy} items={items} locale={locale} achievements={achievementsAt(i)} />
           ))}
         </ol>
       )}

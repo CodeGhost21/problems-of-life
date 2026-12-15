@@ -1,0 +1,10 @@
+# One order and window of the leaderboard: the table and the podium after a tab is switched. The page's
+# own query primes the first one.
+query LeaderboardRows($sort: String, $window: String) {
+  leaderboard(sort: $sort, window: $window) {
+    rows { rank githubId handle renamed firstProofs proved sent points scoringVersion proofPoints reductionPoints pointDeductions starMultiplier boost wallet tiny }
+    scoringVersion
+    starMultiplier
+    starBonusPoints
+  }
+}

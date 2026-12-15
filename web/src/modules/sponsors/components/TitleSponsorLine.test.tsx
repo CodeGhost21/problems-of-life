@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, gql, render, settle } from "@/shared/testing/render";
 import { TitleSponsorLine } from "./TitleSponsorLine";
+
+/** The SponsorList answer the layout reads. */
+const listed = (sponsors: unknown) => gql({ sponsors });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,7 +17,7 @@ const line = <TitleSponsorLine copy={en.sponsorStrip} />;
 describe("TitleSponsorLine", () => {
   it("says who presents the site, with their logo and a sponsored link", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors": () => json(200, { title: { name: "Big Co", url: "https://big.test", logoUrl: "https://big.test/logo.png" }, sponsors: [] }),
+      "GQL SponsorList": () => listed({ title: { name: "Big Co", url: "https://big.test", logoUrl: "https://big.test/logo.png" }, sponsors: [] }),
     }));
     const { container } = await render(line);
     await settle();
@@ -26,7 +29,7 @@ describe("TitleSponsorLine", () => {
   });
 
   it("shows nothing without a title sponsor, or when the API fails", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors": () => json(200, { title: null, sponsors: [] }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorList": () => listed({ title: null, sponsors: [] }) }));
     const { container } = await render(line);
     await settle();
     expect(container.innerHTML).toBe("");

@@ -2,3 +2,4 @@
 export { AgentPrompt } from "./components/AgentPrompt";
 export { HomeLeaders, HomeNumbers, HomeProblems } from "./components/HomeLive";
 export { Typewriter } from "./components/Typewriter";
+export { useHomeGrandBounties } from "./lib/home-page";

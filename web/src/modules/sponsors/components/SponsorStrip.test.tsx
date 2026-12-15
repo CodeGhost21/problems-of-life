@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, gql, json, render, settle } from "@/shared/testing/render";
 import { SponsorStrip } from "./SponsorStrip";
+import { TitleSponsorLine } from "./TitleSponsorLine";
+
+/** The SponsorList answer the layout reads. */
+const listed = (sponsors: unknown) => gql({ sponsors });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,7 +18,7 @@ const strip = <SponsorStrip copy={en.sponsorStrip} locale="en" />;
 describe("SponsorStrip", () => {
   it("lists sponsors with their links and logos, and a link to become one", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors": () => json(200, { title: { name: "Title Co", url: "https://title.test", logoUrl: null }, sponsors: [
+      "GQL SponsorList": () => listed({ title: { name: "Title Co", url: "https://title.test", logoUrl: null }, sponsors: [
         { name: "Acme", url: "https://acme.test", logoUrl: "https://acme.test/logo.png", plan: "sponsor" },
         { name: "Beta", url: "https://beta.test", logoUrl: null, plan: "sponsor" },
       ] }),
@@ -30,7 +34,7 @@ describe("SponsorStrip", () => {
   });
 
   it("shows nothing while there are no sponsors", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors": () => json(200, { title: null, sponsors: [] }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorList": () => listed({ title: null, sponsors: [] }) }));
     const { container } = await render(strip);
     await settle();
     expect(container.innerHTML).toBe("");
@@ -41,7 +45,7 @@ describe("SponsorStrip", () => {
     const first = await render(strip);
     await settle();
     expect(first.container.innerHTML).toBe("");
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors": () => json(503, { error: "not_configured" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorList": () => json(503, { error: "not_configured" }) }));
     const second = await render(strip);
     await settle();
     expect(second.container.innerHTML).toBe("");
@@ -49,11 +53,28 @@ describe("SponsorStrip", () => {
 
   it("drops a sponsor whose link is not https", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/sponsors": () => json(200, { title: null, sponsors: [{ name: "Bad", url: "javascript:alert(1)", logoUrl: "http://x.test/a.png", plan: "sponsor" }, { name: "Ok", url: "https://ok.test", logoUrl: null, plan: "sponsor" }] }),
+      "GQL SponsorList": () => listed({ title: null, sponsors: [{ name: "Bad", url: "javascript:alert(1)", logoUrl: "http://x.test/a.png", plan: "sponsor" }, { name: "Ok", url: "https://ok.test", logoUrl: null, plan: "sponsor" }] }),
     }));
     const { container } = await render(strip);
     await settle();
     expect(container.textContent).not.toContain("Bad");
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("shares one request with the title sponsor's line", async () => {
+    const fetch = fakeApi({ "GQL SponsorList": () => listed({ title: { name: "Big Co", url: "https://big.test", logoUrl: null }, sponsors: [{ name: "Acme", url: "https://acme.test", logoUrl: null, plan: "sponsor" }] }) });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(<><TitleSponsorLine copy={en.sponsorStrip} />{strip}</>);
+    await settle();
+    expect(container.textContent).toContain("Big Co");
+    expect(container.textContent).toContain("Acme");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows nothing when the list comes back null", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorList": () => listed({ title: null, sponsors: null }) }));
+    const { container } = await render(strip);
+    await settle();
+    expect(container.innerHTML).toBe("");
   });
 });

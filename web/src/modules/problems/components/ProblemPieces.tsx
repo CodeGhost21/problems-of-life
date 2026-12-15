@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { getPublicText } from "@/shared/api";
 import { CodeViewer, type CodeFile } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { CatalogProgramDocument, graphql } from "@/shared/graphql";
 import { apiUrl, newTab, repoUrl } from "@/shared/site";
 import type { Problem } from "../types";
 import { StatusMark } from "./StatusMark";
@@ -23,9 +23,10 @@ const programPath = (id: string) => `/api/catalog/${encodeURIComponent(id)}/prob
 
 /** A listed problem's program, fetched when its file is opened (answer-protocol section 10). */
 async function loadProgram(id: string): Promise<string> {
-  const result = await getPublicText(programPath(id));
+  const result = await graphql.request(CatalogProgramDocument, { id });
   if (!result.ok) throw new Error(result.error.kind);
-  return result.data;
+  if (result.data.catalogProgram === null) throw new Error(result.errors[0]?.error.kind ?? "http");
+  return result.data.catalogProgram;
 }
 
 /**

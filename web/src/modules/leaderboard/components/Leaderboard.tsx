@@ -1,12 +1,10 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LeaderboardLive, useLeaderboard, type LeaderboardSort, type LeaderboardWindow } from "@/modules/answers";
-import { useAnswerIntake } from "@/modules/problems";
-import { fetchTiers } from "@/modules/wallet";
-import { useApiData } from "@/shared/api";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { directionOf, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { AwardsWall, AwardsWallLoading, FirstsAndPrizes, FirstsAndPrizesLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { useLeaderboardPage } from "../lib/leaderboard-page";
+import { AwardsWall, AwardsWallLoading, FirstsAndPrizes, FirstsAndPrizesLoading, Podium, SuccessNumbers, TinyBoost } from "./Showcase";
 import { PointsModel } from "./PointsModel";
 
 const panel = "pt-8 text-base sm:pt-10";
@@ -54,14 +52,18 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
     ["7d", copy.windows.week],
     ["all", copy.windows.all],
   ];
-  const pol = useAnswerIntake() === "pol";
-  const board = useLeaderboard(sort, window);
-  const [tiers] = useApiData(fetchTiers, "tiers");
+  // One request for the first view (lib/leaderboard-page.ts); the table and the podium wait for it,
+  // since it primes them, and ask on their own only when a tab changes the sort or the window.
+  const page = useLeaderboardPage(sort, window);
+  const pol = page.intake === "pol";
+  const board = useLeaderboard(sort, window, page.waiting);
+  const podium = useLeaderboard("points", window, page.waiting);
+  const tiers = page.tiers;
   const starBonus = board.kind === "ready" ? board.data.starBonusPoints ?? 0 : 0;
   const starBoost = board.kind === "ready" ? board.data.starMultiplier ?? 0 : 0;
   const scored = board.kind === "ready" && !!board.data.scoringVersion;
   const showBoard = pol || scored || starBonus > 0;
-  const highlights = useHighlights();
+  const highlights = page.highlights;
   const data = highlights.kind === "ready" ? highlights.data : null;
   const highlightsLoading = highlights.kind === "loading";
   return (
@@ -92,7 +94,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
               </Link>
             ))}
           </nav>
-          <Podium key={window} copy={copy} items={items} locale={locale} window={window} />
+          <Podium key={window} copy={copy} items={items} locale={locale} state={podium} />
 
           <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:mt-12">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>

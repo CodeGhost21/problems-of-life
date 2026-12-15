@@ -1,0 +1,6 @@
+# The header search's index results: what the catalog and site pages alone cannot find.
+query SearchSite($q: String!, $limit: Int) {
+  search(q: $q, limit: $limit) {
+    results { title href repository path startLine }
+  }
+}

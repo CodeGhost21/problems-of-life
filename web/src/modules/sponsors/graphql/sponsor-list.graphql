@@ -1,0 +1,8 @@
+# The title sponsor and the other active sponsors, for the layout's "Presented by" line and the
+# footer strip. Both ask with no variables, so a page makes one request for the two.
+query SponsorList {
+  sponsors {
+    title { name url logoUrl }
+    sponsors { name url logoUrl plan }
+  }
+}

@@ -1,4 +1,5 @@
-import { getPublic, getSession, postSession, type ApiResult } from "@/shared/api";
+import { getSession, postSession, type ApiResult, type Loaded } from "@/shared/api";
+import { fieldState, useQuery, VoteCountsDocument } from "@/shared/graphql";
 import type { VoteResult, VoteTarget } from "../types";
 
 /** Votes for a problem or an answer (`up: true`), or takes the vote back (`up: false`). */
@@ -13,9 +14,10 @@ export async function fetchMyVotes(target: VoteTarget): Promise<Set<string>> {
 }
 
 /**
- * Every problem's vote count, listed, stated or community (GET /api/votes/counts). Ids with no votes are
- * left out. Public and cookie-free, so it goes to the api host.
+ * Every problem's vote count, listed, stated or community (GraphQL voteCounts). Ids with no votes are
+ * left out. A page whose own query holds the counts primes VoteCountsDocument, so this asks nothing there.
  */
-export function fetchVoteCounts(target: VoteTarget): Promise<ApiResult<{ counts: Record<string, number> }>> {
-  return getPublic<{ counts: Record<string, number> }>(`/api/votes/counts?target=${target}`);
+export function useVoteCounts(target: VoteTarget): Loaded<Record<string, number>> {
+  const state = fieldState(useQuery(VoteCountsDocument, { target }), (d) => d.voteCounts, "voteCounts");
+  return state.kind === "ready" ? { kind: "ready", data: state.data as Record<string, number> } : state;
 }

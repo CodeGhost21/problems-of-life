@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import type { SolanaWallet } from "../lib/solana-wallets";
 import { WalletPanel } from "./WalletPanel";
 
@@ -49,7 +49,7 @@ const serverTiers = { chain: "solana", token: "mint", tiers: [{ min: 250_000, bo
 const notLinked = {
   ...linkRoutes,
   "GET /api/wallets/mine": () => json(200, { address: null }),
-  "GET /api/wallets/tiers": () => json(200, serverTiers),
+  "GQL WalletTiers": () => gql({ walletTiers: serverTiers }),
 };
 
 afterEach(() => {
@@ -141,7 +141,7 @@ describe("WalletPanel", () => {
   });
 
   it("leaves the tiers out when the server cannot say them", async () => {
-    vi.stubGlobal("fetch", fakeApi({ ...notLinked, "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "" }) }));
+    vi.stubGlobal("fetch", fakeApi({ ...notLinked, "GQL WalletTiers": () => json(503, { error: "not_configured", message: "" }) }));
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).not.toContain(en.wallet.tiers.title);

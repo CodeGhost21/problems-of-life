@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
+import { fakeApi, gql, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { LeaderboardLive, useLeaderboard, type LeaderboardSort } from "./LeaderboardLive";
 
 afterEach(() => {
@@ -14,6 +14,14 @@ const rows = [
   { rank: 2, githubId: 2, handle: "ana", renamed: false, firstProofs: 0, proved: 1, sent: 2, points: 3, boost: 1, wallet: null, tiny: null },
 ];
 
+/** The leaderboard by GraphQL, for one sort only: another sort fails the test. */
+const board = (sort: LeaderboardSort, data: unknown) => ({
+  "GQL LeaderboardRows": (_: unknown, variables: Record<string, unknown>) => {
+    expect(variables).toEqual({ sort, window: "24h" });
+    return gql({ leaderboard: data });
+  },
+});
+
 const cells = (row: Element) => [...row.querySelectorAll("td")].map((td) => td.textContent);
 
 function LiveBoard({ sort }: { sort: LeaderboardSort }) {
@@ -23,7 +31,7 @@ function LiveBoard({ sort }: { sort: LeaderboardSort }) {
 
 describe("LeaderboardLive", () => {
   it("shows points, the boost and the wallet badges", async () => {
-    const fetch = fakeApi({ "GET /api/leaderboard?sort=firstProofs": () => json(200, { rows }) });
+    const fetch = fakeApi(board("firstProofs", { rows }));
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(<LiveBoard sort="firstProofs" />);
     await settle();
@@ -38,14 +46,14 @@ describe("LeaderboardLive", () => {
 
   it("shortens a full Solana address in the wallet badge to its first and last four characters", async () => {
     const solana = { ...rows[1], wallet: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" };
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/leaderboard?sort=firstProofs": () => json(200, { rows: [solana] }) }));
+    vi.stubGlobal("fetch", fakeApi(board("firstProofs", { rows: [solana] })));
     const { container } = await render(<LiveBoard sort="firstProofs" />);
     await settle();
     expect(container.querySelector("[title='Wallet 7xKX…gAsU']")).not.toBeNull();
   });
 
   it("asks for the points order when sorted by points", async () => {
-    const fetch = fakeApi({ "GET /api/leaderboard?sort=points": () => json(200, { rows }) });
+    const fetch = fakeApi(board("points", { rows }));
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(<LiveBoard sort="points" />);
     await settle();
@@ -54,10 +62,23 @@ describe("LeaderboardLive", () => {
   });
 
   it("shows a dash for points on a server that does not send them", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/leaderboard?sort=firstProofs": () => json(200, { rows: [{ rank: 1, githubId: 1, handle: "old", renamed: false, firstProofs: 1, proved: 1, sent: 1 }] }) }));
-    const { container } = await render(<LiveBoard sort="firstProofs" />);
-    await settle();
+    const state = { kind: "ready" as const, data: { rows: [{ rank: 1, githubId: 1, handle: "old", renamed: false, firstProofs: 1, proved: 1, sent: 1 }] } };
+    const { container } = await render(<table><LeaderboardLive copy={en.leaderboard} columns={6} state={state} locale="en" /></table>);
     expect(cells(container.querySelector("tbody tr")!)[2]).toBe("—");
+  });
+
+  it("says the leaderboard is unavailable when the server has not refreshed it", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GQL LeaderboardRows": () => gql({ leaderboard: null }, [[["leaderboard"], "leaderboard_unavailable"]]) }));
+    const { container } = await render(<LiveBoard sort="points" />);
+    await settle();
+    expect(container.querySelector("tbody")?.textContent).toBe(en.leaderboard.unavailable);
+  });
+
+  it("reads a null list of rows as an empty board", async () => {
+    vi.stubGlobal("fetch", fakeApi(board("points", { rows: null, scoringVersion: null, starMultiplier: null, starBonusPoints: null })));
+    const { container } = await render(<LiveBoard sort="points" />);
+    await settle();
+    expect(container.querySelector("tbody")?.textContent).toBe(en.leaderboard.empty);
   });
 });
 

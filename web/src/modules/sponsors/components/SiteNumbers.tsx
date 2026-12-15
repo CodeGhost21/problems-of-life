@@ -1,7 +1,7 @@
-import { formatCents, useApiData } from "@/shared/api";
+import { formatCents } from "@/shared/api";
 import { Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { fetchStats } from "../lib/sponsors-api";
+import { useSiteStats } from "../lib/sponsor-queries";
 import type { SiteStats } from "../types";
 
 interface SiteNumbersProps {
@@ -12,9 +12,9 @@ interface SiteNumbersProps {
 // The order they are shown in. Every one is counted by the server, none is estimated.
 const figures = ["users", "solvers", "answers", "provedAnswers", "problems", "communityProblems", "votes", "bountyCents", "sponsors", "wallets"] as const satisfies readonly (keyof SiteStats)[];
 
-/** The site's live numbers from GET /api/stats. Hidden when stats are off on the server. */
+/** The site's live numbers (GraphQL stats, in the sponsor page's query). Hidden when stats are off on the server. */
 export function SiteNumbers({ copy, locale }: SiteNumbersProps) {
-  const [state] = useApiData(fetchStats, "stats");
+  const state = useSiteStats();
   if (state.kind === "off") return null;
   if (state.kind === "error") return <p className="text-muted-foreground">{copy.unavailable}</p>;
 

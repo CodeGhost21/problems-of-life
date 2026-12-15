@@ -58,19 +58,30 @@ export async function type(element: Element | null, value: string): Promise<void
 export const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
 
-type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
+type Handler = (init: RequestInit | undefined, variables: Record<string, unknown>) => Response | Promise<Response>;
+
+/** A GraphQL answer: `data`, and `errors` with their codes (`[path, code]`). */
+export const gql = (data: unknown, errors: [path: (string | number)[], code: string][] = []) =>
+  json(200, { data, ...(errors.length ? { errors: errors.map(([path, code]) => ({ message: code, path, extensions: { code } })) } : {}) });
 
 /**
- * A fetch that answers by "METHOD /path?query", whatever host apiUrl() put in front. Anything not
+ * A fetch that answers by "METHOD /path?query", whatever host apiUrl() put in front. A GraphQL query
+ * (/api/graphql) answers by "GQL OperationName", and its handler gets the variables. Anything not
  * listed fails like a network error. Returns the mock, so a test can read the calls.
  */
 export function fakeApi(handlers: Record<string, Handler>) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://site.test");
+    if (url.pathname === "/api/graphql" && (init?.method ?? "GET") === "GET") {
+      const name = url.searchParams.get("operationName") ?? "";
+      const handler = handlers[`GQL ${name}`];
+      if (!handler) throw new TypeError(`no route for GQL ${name}`);
+      return handler(init, JSON.parse(url.searchParams.get("variables") ?? "{}"));
+    }
     const key = `${init?.method ?? "GET"} ${url.pathname}${url.search}`;
     const handler = handlers[key];
     if (!handler) throw new TypeError(`no route for ${key}`);
-    return handler(init);
+    return handler(init, {});
   });
 }
 

@@ -1,0 +1,26 @@
+# Everything /leaderboard shows first, in one request: the table for the chosen sort and window, the
+# podium (the points order for the same window; skipped when the table is already in that order), the
+# highlights for the history and badges tabs, the TINY tiers, and how answers arrive.
+query LeaderboardPage($sort: String, $window: String, $byPoints: Boolean!) {
+  leaderboard(sort: $sort, window: $window) {
+    rows { rank githubId handle renamed firstProofs proved sent points scoringVersion proofPoints reductionPoints pointDeductions starMultiplier boost wallet tiny }
+    scoringVersion
+    starMultiplier
+    starBonusPoints
+  }
+  podium: leaderboard(sort: "points", window: $window) @skip(if: $byPoints) {
+    rows { rank githubId handle renamed firstProofs proved sent points scoringVersion proofPoints reductionPoints pointDeductions starMultiplier boost wallet tiny }
+    scoringVersion
+    starMultiplier
+    starBonusPoints
+  }
+  highlights {
+    totals { people firstProofs proved prizes prizeCents awards }
+    firstProofs { handle problem title at parent }
+    prizes { handle problem title amountCents at }
+    awards { id kind holders top { handle tier } }
+    updatedAt
+  }
+  walletTiers { chain token tiers { min boost } }
+  catalogSite { totumVersion intake }
+}

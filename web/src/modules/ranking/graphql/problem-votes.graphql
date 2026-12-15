@@ -1,0 +1,4 @@
+# The upvotes on one listed problem, for the button on its page.
+query ProblemVotes($id: ID!) {
+  catalogItem(id: $id) { id votes }
+}

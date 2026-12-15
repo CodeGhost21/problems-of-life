@@ -1,75 +1,48 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ApiResult, Loaded } from "@/shared/api";
+import { useEffect, useMemo } from "react";
+import type { Loaded } from "@/shared/api";
 import type { AnswerIntake } from "@/shared/answer-intake";
-import {
-  catalogKeys,
-  creditOf,
-  fetchCatalogDetail,
-  fetchCatalogList,
-  fetchCatalogSite,
-  peekCatalog,
-  resetCatalogCache,
-  splitCatalog,
-  type CatalogData,
-  type CatalogDetail,
-  type CatalogSite,
-  type CatalogSummary,
-} from "./catalog-api";
+import { AnswerIntakeDocument, CatalogListDocument, CatalogSiteDocument, fieldState, graphql, useQuery } from "@/shared/graphql";
+import { CATALOG_TTL, creditOf, siteFromGraph, splitCatalog, summaryFromGraph, type CatalogData, type CatalogSite } from "./catalog-api";
 
-/**
- * Runs `load` once per key and keeps what it got (catalog-api.ts), so a page that was visited before
- * draws at once and nothing asks twice. `key` null waits: the state stays loading and nothing is asked.
- * A 503 not_configured is "off", as everywhere (useApiData).
- */
-function useCatalogData<T>(key: string | null, load: () => Promise<ApiResult<T>>): [Loaded<T>, () => void] {
-  const [round, setRound] = useState(0);
-  const [fetched, setFetched] = useState<{ key: string; result: ApiResult<T> } | null>(null);
-  const latest = useRef(load);
-  useEffect(() => {
-    latest.current = load;
-  });
-  const kept = key === null ? undefined : peekCatalog<T>(key);
+// The catalog for components, through the GraphQL client (shared/graphql): one request per question,
+// shared by every component that asks it, kept for CATALOG_TTL. A 503 not_configured is "off".
+//
+// The list is one page of up to 1000 (the server's cap; there are about 400). Past that, page here as
+// fetchCatalogList does.
 
-  useEffect(() => {
-    if (key === null || peekCatalog<T>(key) !== undefined) return;
-    let live = true;
-    latest.current().then((result) => live && setFetched({ key, result }));
-    return () => {
-      live = false;
-    };
-  }, [key, round]);
-
-  const reload = useCallback(() => {
-    resetCatalogCache();
-    setFetched(null);
-    setRound((n) => n + 1);
-  }, []);
-
-  let state: Loaded<T> = { kind: "loading" };
-  if (kept !== undefined) state = { kind: "ready", data: kept };
-  else if (fetched && fetched.key === key) {
-    const { result } = fetched;
-    if (result.ok) state = { kind: "ready", data: result.data };
-    else if (result.error.kind === "not_configured") state = { kind: "off" };
-    else state = { kind: "error", error: result.error };
-  }
-  return [state, reload];
-}
-
-/** Every problem: listed, being stated, and the hand-written ones, from GET /api/catalog. */
+/** Every problem: listed, being stated, and the hand-written ones. */
 export function useCatalog(): [Loaded<CatalogData>, () => void] {
-  const [items, reload] = useCatalogData<CatalogSummary[]>(catalogKeys.list, fetchCatalogList);
-  return [useMemo(() => mapLoaded(items, splitCatalog), [items]), reload];
+  const query = useQuery(CatalogListDocument, {}, { ttl: CATALOG_TTL });
+  const state = useMemo(() => fieldState(query, (d) => d.catalog, "catalog"), [query]);
+  // How answers arrive came with the list: useAnswerIntake asks nothing more.
+  useEffect(() => {
+    const site = query.state.kind === "ready" ? query.state.data.catalogSite : null;
+    if (site) graphql.prime(AnswerIntakeDocument, {}, { catalogSite: site }, [], CATALOG_TTL);
+  }, [query.state]);
+  return [useMemo(() => mapLoaded(state, (c) => splitCatalog((c.items ?? []).map(summaryFromGraph))), [state]), query.reload];
 }
 
-/** One problem in full. Pass null to ask for nothing. A problem that is not there is an error with status 404. */
-export function useCatalogDetail(id: string | null): [Loaded<CatalogDetail>, () => void] {
-  return useCatalogData<CatalogDetail>(id === null ? null : catalogKeys.detail(id), () => fetchCatalogDetail(id ?? ""));
+/** Every problem, with the totum release and how answers arrive, which come in the same request. */
+export function useCatalogWithIntake(): [Loaded<{ catalog: CatalogData; totumVersion: string; intake: AnswerIntake }>, () => void] {
+  const [catalog, reload] = useCatalog();
+  const { state } = useQuery(CatalogListDocument, {}, { ttl: CATALOG_TTL });
+  const site = state.kind === "ready" ? state.data.catalogSite : null;
+  const out = useMemo(
+    () => mapLoaded(catalog, (data) => ({ catalog: data, totumVersion: site?.totumVersion ?? "", intake: (site?.intake ?? "pull-requests") as AnswerIntake })),
+    [catalog, site],
+  );
+  return [out, reload];
 }
 
 /** The totum release, how answers arrive, the grand bounties and the credit. */
 export function useCatalogSite(): [Loaded<CatalogSite>, () => void] {
-  return useCatalogData<CatalogSite>(catalogKeys.site, fetchCatalogSite);
+  const query = useQuery(CatalogSiteDocument, {}, { ttl: CATALOG_TTL });
+  const state = useMemo(() => mapLoaded(fieldState(query, (d) => d.catalogSite, "catalogSite"), siteFromGraph), [query]);
+  // The small question most pages ask (useAnswerIntake) is answered by this one too.
+  useEffect(() => {
+    if (state.kind === "ready") graphql.prime(AnswerIntakeDocument, {}, { catalogSite: { totumVersion: state.data.totumVersion, intake: state.data.intake } }, [], CATALOG_TTL);
+  }, [state]);
+  return [state, query.reload];
 }
 
 /** The credit for the problems read in from elsewhere, once the site data is in. */
@@ -78,11 +51,14 @@ export function useCredit(): ReturnType<typeof creditOf> | null {
   return useMemo(() => (site.kind === "ready" ? creditOf(site.data.sources) : null), [site]);
 }
 
-/** How answers arrive; null while the API has not said. If it cannot, pull requests, the safe default. */
+/**
+ * How answers arrive; null while the API has not said. If it cannot, pull requests, the safe default. A
+ * page whose own query holds it primes AnswerIntakeDocument, so this asks nothing there.
+ */
 export function useAnswerIntake(): AnswerIntake | null {
-  const [site] = useCatalogSite();
-  if (site.kind === "loading") return null;
-  return site.kind === "ready" ? site.data.intake : "pull-requests";
+  const { state } = useQuery(AnswerIntakeDocument, {}, { ttl: CATALOG_TTL });
+  if (state.kind === "loading") return null;
+  return state.kind === "ready" && state.data.catalogSite ? (state.data.catalogSite.intake as AnswerIntake) : "pull-requests";
 }
 
 function mapLoaded<A, B>(state: Loaded<A>, map: (data: A) => B): Loaded<B> {

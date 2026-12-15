@@ -1,0 +1,4 @@
+# The TINY boost tiers the server applies to leaderboard points.
+query WalletTiers {
+  walletTiers { chain token tiers { min boost } }
+}

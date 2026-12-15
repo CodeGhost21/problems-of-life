@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogItems, catalogRoutes, catalogSite } from "@/shared/testing/catalog-fixture";
-import { fakeApi, json } from "@/shared/testing/render";
+import { fakeApi, gql, json } from "@/shared/testing/render";
 import {
   creditOf,
-  fetchCatalogDetail,
+  detailFromGraph,
   fetchCatalogList,
   fetchCatalogSite,
-  peekCatalog,
   problemFromDetail,
   resetCatalogCache,
   splitCatalog,
@@ -22,34 +21,33 @@ const items = catalogItems as CatalogSummary[];
 
 describe("fetching the catalog", () => {
   it("pages through the list until it has every problem", async () => {
-    const page = (offset: number) => json(200, { total: 3, offset, items: items.slice(offset, Math.min(offset + 2, 3)), facets: {} });
-    const fetcher = fakeApi({ "GET /api/catalog?limit=1000&offset=0": () => page(0), "GET /api/catalog?limit=1000&offset=2": () => page(2) });
+    const page = (offset: number) => gql({ catalog: { total: 3, items: items.slice(offset, Math.min(offset + 2, 3)) }, catalogSite: null });
+    const fetcher = fakeApi({ "GQL CatalogList": (_init, variables) => page(Number(variables.offset ?? 0)) });
     vi.stubGlobal("fetch", fetcher);
     const result = await fetchCatalogList();
     expect(result.ok && result.data.map((i) => i.id)).toEqual(items.slice(0, 3).map((i) => i.id));
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("gives a list GraphQL sent as null as an empty one", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GQL CatalogList": () => gql({ catalog: { total: 1, items: [{ ...items[0], tags: null }] } }) }));
+    const result = await fetchCatalogList();
+    expect(result.ok && result.data[0].tags).toEqual([]);
+  });
+
   it("keeps an answer, so a second ask is not a second request", async () => {
     const fetcher = fakeApi(catalogRoutes());
     vi.stubGlobal("fetch", fetcher);
     await Promise.all([fetchCatalogSite(), fetchCatalogSite()]);
-    await fetchCatalogSite();
+    expect(await fetchCatalogSite()).toMatchObject({ ok: true, data: { totumVersion: "0.4.0" } });
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(peekCatalog("site")).toMatchObject({ totumVersion: "0.4.0" });
   });
 
   it("does not keep a failure", async () => {
     let calls = 0;
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/catalog/site": () => (++calls === 1 ? json(500, { error: "internal", message: "" }) : json(200, catalogSite)) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL CatalogSite": () => (++calls === 1 ? json(500, { errors: [{ message: "", extensions: { code: "internal" } }] }) : gql({ catalogSite })) }));
     expect((await fetchCatalogSite()).ok).toBe(false);
     expect((await fetchCatalogSite()).ok).toBe(true);
-  });
-
-  it("reads one problem by its id, and reports an unknown one as 404", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/catalog/nope": () => json(404, { error: "unknown_problem", message: "There is no problem with that id." }) }));
-    const result = await fetchCatalogDetail("nope");
-    expect(result).toMatchObject({ ok: false, error: { kind: "http", status: 404, code: "unknown_problem" } });
   });
 });
 
@@ -80,6 +78,12 @@ describe("the catalog on the site's own types", () => {
     expect(upcomingFromDetail(detail)).toMatchObject({ summary: "The goal", detail: "The claim", link: "https://x.test", field: "Worth solving", source: "Written by us" });
     const wiki = { ...items.find((i) => i.id === "turbulent-flow")!, entry: { id: "turbulent-flow", title: "Turbulent flow", topic: "physics", summary: "S", waitingOn: "W", link: "L", source: "Wikipedia", articles: [] }, children: [], plan: null, gap: null, reduction: null, createdAt: null, sourceInfo: null } as unknown as CatalogDetail;
     expect(upcomingFromDetail(wiki)).toMatchObject({ summary: "S", waitingOn: "W", link: "L", source: "Wikipedia", field: "Fluid dynamics" });
+  });
+
+  it("reads a problem page's catalogItem in the REST shape, nulls as REST left them out", () => {
+    const d = detailFromGraph({ ...items[0], tags: null, theorem: "t", proves: null, doesNotProve: null, origin: null, statement: "s", statementSha256: null, plan: null, gap: null, reduction: { by: "ravi", pr: null, at: null }, children: null, createdAt: null, entry: null, credit: null, sourceInfo: null, votes: 0, bounty: null, points: null, programFile: null, answers: null, proofs: null } as unknown as Parameters<typeof detailFromGraph>[0]);
+    expect(d).toMatchObject({ tags: [], theorem: "t", statement: "s", children: [], reduction: { by: "ravi", pr: null, at: null } });
+    expect(d.proves).toBeUndefined();
   });
 
   it("credits every file, with the Wikipedia read's licence and date", () => {

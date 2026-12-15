@@ -1,0 +1,6 @@
+# The signed-in person's row of the all-time leaderboard, found by GitHub account id on the page.
+query DashboardStanding {
+  leaderboard(window: "all") {
+    rows { rank githubId handle renamed firstProofs proved sent }
+  }
+}

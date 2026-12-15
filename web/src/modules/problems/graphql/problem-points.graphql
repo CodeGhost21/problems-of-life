@@ -1,0 +1,4 @@
+# The points a problem's tree is worth, beside its bounty.
+query ProblemPoints($id: ID!) {
+  problemPoints(id: $id) { budget reviewed reason source }
+}

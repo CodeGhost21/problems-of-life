@@ -1,6 +1,6 @@
-import { httpsUrl, useApiData } from "@/shared/api";
+import { httpsUrl } from "@/shared/api";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { fetchSponsors } from "../lib/sponsors-api";
+import { useSponsorList } from "../lib/sponsor-queries";
 import { sponsoredTab } from "./SponsorStrip";
 
 /**
@@ -8,7 +8,7 @@ import { sponsoredTab } from "./SponsorStrip";
  * Says nothing while there is no title sponsor, while it loads, or when the API fails.
  */
 export function TitleSponsorLine({ copy }: { copy: Dictionary["sponsorStrip"] }) {
-  const [state] = useApiData(fetchSponsors, "sponsors");
+  const state = useSponsorList();
   if (state.kind !== "ready") return null;
   const title = state.data.title;
   if (!title || !httpsUrl(title.url)) return null;

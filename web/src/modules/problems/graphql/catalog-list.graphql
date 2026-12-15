@@ -1,0 +1,23 @@
+# Every problem, listed and being stated, in the catalog's order: the problems table, search, the
+# dashboard and the join guide. Paged by 1000 (the server's cap) until total. How answers arrive comes
+# with it, since the same pages ask for that.
+query CatalogList($offset: Int) {
+  catalogSite { totumVersion intake }
+  catalog(limit: 1000, offset: $offset) {
+    total
+    items {
+      id
+      title
+      kind
+      state
+      answerable
+      topic
+      field
+      summary
+      tags
+      source { id label license }
+      parent
+      pieces { total proved }
+    }
+  }
+}

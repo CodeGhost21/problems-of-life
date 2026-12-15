@@ -1,0 +1,12 @@
+# One page of a problem's answers, newest first: the answers table asks again every 30 seconds, and for
+# older pages.
+query ProblemAnswers($id: ID!, $limit: Int, $before: Int) {
+  problemAnswers(id: $id, limit: $limit, before: $before) {
+    problem
+    state
+    firstProof { seq handle }
+    counts { sent waiting proved }
+    answers { seq handle receivedAt status credit provisional votes }
+    nextBefore
+  }
+}

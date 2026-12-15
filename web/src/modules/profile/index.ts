@@ -3,7 +3,7 @@ import { localePath } from "@/shared/i18n";
 export { AchievementIcon } from "./components/AchievementIcon";
 export { ProfileSkeleton } from "./components/ProfileSkeleton";
 export { ProfileView } from "./components/ProfileView";
-export { fetchProfile, orderAchievements, roman, shareUrl, xIntent } from "./lib/profile";
+export { orderAchievements, profileFromGraph, roman, shareUrl, useProfile, xIntent } from "./lib/profile";
 export { achievementIds, type Achievement, type AchievementId, type Profile } from "./types";
 
 /** A person's profile page on the site. */

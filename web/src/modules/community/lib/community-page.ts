@@ -1,0 +1,45 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Loaded } from "@/shared/api";
+import { BountyDocument, CommunityPageDocument, errorsUnder, fieldState, graphql, useQuery, type CommunityPageQuery } from "@/shared/graphql";
+import type { CommunityProblem, CommunityStatus } from "../types";
+import { fetchOwnCommunityProblem } from "./community-api";
+
+/** GraphQL's community problem as the module's: a tag list that came back null is empty. */
+export function communityFromGraph(problem: NonNullable<CommunityPageQuery["communityProblem"]>): CommunityProblem {
+  return { ...problem, tags: problem.tags ?? [], status: problem.status as CommunityStatus };
+}
+
+/**
+ * /community/:id in one request (graphql/community-page.graphql): the approved problem, and its bounty
+ * handed to BountyPanel's query so the panel asks nothing. When the public read finds nothing, the
+ * author may be looking at their pending problem: that one is asked over REST with the cookie.
+ */
+export function useCommunityProblem(id: string): Loaded<CommunityProblem> {
+  const query = useQuery(CommunityPageDocument, { id });
+  const data = query.state.kind === "ready" ? query.state.data : null;
+
+  // Before the panel renders, so its first look finds the answer.
+  useMemo(() => {
+    if (data) graphql.prime(BountyDocument, { problemId: id }, { bounty: data.bounty }, errorsUnder(query.errors, ["bounty"], ["bounty"]));
+  }, [data, id, query.errors]);
+
+  const item = fieldState(query, (d) => d.communityProblem, "communityProblem");
+  const notFound = item.kind === "error" && item.error.kind === "http" && item.error.status === 404;
+  const [own, setOwn] = useState<{ id: string; state: Loaded<CommunityProblem> } | null>(null);
+
+  useEffect(() => {
+    if (!notFound) return;
+    let live = true;
+    fetchOwnCommunityProblem(id).then((result) => {
+      if (!live) return;
+      const state: Loaded<CommunityProblem> = result.ok ? { kind: "ready", data: result.data }
+        : result.error.kind === "not_configured" ? { kind: "off" }
+        : { kind: "error", error: result.error };
+      setOwn({ id, state });
+    });
+    return () => void (live = false);
+  }, [notFound, id]);
+
+  if (notFound) return own?.id === id ? own.state : { kind: "loading" };
+  return item.kind === "ready" ? { kind: "ready", data: communityFromGraph(item.data) } : item;
+}

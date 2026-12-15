@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchTiers } from "@/modules/wallet";
-import { useApiData } from "@/shared/api";
+import { useTiers } from "@/modules/wallet";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
+import { fakeApi, gql, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import type { Highlights } from "../lib/highlights";
 import { AwardsWall, FirstsAndPrizes, Podium, SuccessNumbers, TinyBoost } from "./Showcase";
 
@@ -16,7 +15,7 @@ const copy = en.leaderboard;
 const items = en.profile.items;
 
 function TestBoost({ starMultiplier = 0 }: { starMultiplier?: number }) {
-  const [state] = useApiData(fetchTiers, "tiers");
+  const state = useTiers();
   return <TinyBoost copy={copy} locale="en" state={state} starMultiplier={starMultiplier} />;
 }
 
@@ -31,6 +30,8 @@ const highlights: Highlights = {
   ],
   updatedAt: "2026-12-14T12:00:00.000Z",
 };
+
+const ready = (rows: ReturnType<typeof row>[]) => ({ kind: "ready" as const, data: { rows } });
 
 const row = (rank: number, handle: string, points: number, boost = 1) => ({
   rank, githubId: rank, handle, renamed: false, firstProofs: rank === 1 ? 2 : 0, proved: 3, sent: 5, points, boost, wallet: null, tiny: null,
@@ -78,25 +79,24 @@ describe("the leaderboard showcase", () => {
   });
 
   it("puts the top three on the podium by points, with their boost and their earned awards", async () => {
-    const profile = (handle: string) => () =>
-      json(200, {
-        handle,
-        achievements: [
-          { id: "first-proof", kind: "trophy", tier: 1, tiers: [1], have: 1, next: null, earnedAt: null },
-          { id: "early", kind: "badge", tier: 0, tiers: [1], have: 0, next: 1, earnedAt: null },
-        ],
-      });
-    vi.stubGlobal(
-      "fetch",
-      fakeApi({
-        "GET /api/leaderboard?sort=points": () => json(200, { rows: [row(1, "ravi", 36.3, 1.5), row(2, "ana", 9), row(3, "li", 3), row(4, "jo", 1)] }),
-        "GET /api/users/ravi": profile("ravi"),
-        "GET /api/users/ana": profile("ana"),
-        "GET /api/users/li": profile("li"),
-      }),
-    );
-    const { container } = await render(<Podium copy={copy} items={items} locale="en" />);
+    const profile = (handle: string) => ({
+      handle,
+      achievements: [
+        { id: "first-proof", kind: "trophy", tier: 1, tiers: [1], have: 1, next: null, earnedAt: null },
+        { id: "early", kind: "badge", tier: 0, tiers: [1], have: 0, next: 1, earnedAt: null },
+      ],
+    });
+    const fetch = fakeApi({
+      "GQL LeaderboardPodium": (_, variables) => {
+        expect(variables).toEqual({ first: "ravi", second: "ana", third: "li" });
+        return gql({ first: profile("ravi"), second: profile("ana"), third: profile("li") });
+      },
+    });
+    vi.stubGlobal("fetch", fetch);
+    const state = ready([row(1, "ravi", 36.3, 1.5), row(2, "ana", 9), row(3, "li", 3), row(4, "jo", 1)]);
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" state={state} />);
     await settle();
+    expect(fetch).toHaveBeenCalledTimes(1);
     const places = [...container.querySelectorAll("ol > li")];
     expect(places.map((p) => p.querySelector("a")?.textContent)).toEqual(["ravi", "ana", "li"]);
     expect(places[0].textContent).toContain("36.3 points");
@@ -106,19 +106,40 @@ describe("the leaderboard showcase", () => {
     expect(places[0].textContent).not.toContain(items.early.name);
   });
 
-  it("leaves the top spot open when nobody has points yet", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/leaderboard?sort=points": () => json(200, { rows: [] }) }));
-    const { container } = await render(<Podium copy={copy} items={items} locale="en" />);
+  it("leaves the top spot open when nobody has points yet, and asks for no profiles", async () => {
+    const fetch = fakeApi({});
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" state={ready([])} />);
     await settle();
     expect(container.textContent).toContain(copy.podium.empty);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("asks the last handle again when fewer than three are on the podium, and shows no awards for an unknown one", async () => {
+    vi.stubGlobal("fetch", fakeApi({
+      "GQL LeaderboardPodium": (_, variables) => {
+        expect(variables).toEqual({ first: "ravi", second: "ana", third: "ana" });
+        return gql({ first: null, second: null, third: null }, [[["first"], "not_found"]]);
+      },
+    }));
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" state={ready([row(1, "ravi", 3), row(2, "ana", 2)])} />);
+    await settle();
+    const places = [...container.querySelectorAll("ol > li")];
+    expect(places.map((p) => p.querySelector("a")?.textContent)).toEqual(["ravi", "ana"]);
+    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
+  });
+
+  it("hides the podium when the leaderboard is unavailable", async () => {
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" state={{ kind: "unavailable" }} />);
+    expect(container.textContent).toBe("");
   });
 
   it("pitches TINY with the server's tiers and a worked example at the top tier", async () => {
     vi.stubGlobal(
       "fetch",
       fakeApi({
-        "GET /api/wallets/tiers": () =>
-          json(200, { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 3 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 6 }] }),
+        "GQL WalletTiers": () =>
+          gql({ walletTiers: { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 3 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 6 }] } }),
       }),
     );
     const { container } = await render(<TestBoost />);
@@ -132,14 +153,14 @@ describe("the leaderboard showcase", () => {
   });
 
   it("hides the TINY pitch when wallets are off on the server", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "off" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL WalletTiers": () => gql({ walletTiers: null }, [[["walletTiers"], "not_configured"]]) }));
     const { container } = await render(<TestBoost />);
     await settle();
     expect(container.textContent).toBe("");
   });
 
   it("shows the GitHub star offer when wallets are off", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "off" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL WalletTiers": () => gql({ walletTiers: null }, [[["walletTiers"], "not_configured"]]) }));
     const { container, unmount } = await render(<TestBoost starMultiplier={1.5} />);
     await settle();
     expect(container.querySelector("h2")?.textContent).toBe(copy.tinyBoost.title);
@@ -152,7 +173,7 @@ describe("the leaderboard showcase", () => {
 describe("Showcase while it loads", () => {
   it("shows three podium loading cards without a heading", async () => {
     vi.stubGlobal("fetch", neverAnswers());
-    const { container } = await render(<Podium copy={copy} items={items} locale="en" />);
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" state={{ kind: "loading" }} />);
     expect(container.querySelector("h2")).toBeNull();
     const places = [...container.querySelectorAll("ol > li")];
     expect(places).toHaveLength(3);

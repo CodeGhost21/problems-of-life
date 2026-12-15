@@ -1,14 +1,15 @@
 import { Wallet } from "lucide-react";
 import { shortAddress } from "@/modules/wallet";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router";
 import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { apiUrl } from "@/shared/site";
+import { LeaderboardRowsDocument, useQuery, type LeaderboardRowsQuery } from "@/shared/graphql";
 import type { LeaderboardResponse, LeaderboardWindow } from "../types";
 import { localePath } from "@/shared/i18n";
 
-// Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
+// Rows of the leaderboard, read from the API in the browser (GraphQL, LeaderboardRows; the leaderboard
+// page's own query primes the first one).
 // Columns: rank, who, points, proved, refuted, answers sent. Refutations are not checked yet, so that
 // column says "—". Points, the TINY boost and the wallet come from servers with wallets (growth plan).
 
@@ -21,27 +22,34 @@ interface LeaderboardLiveProps {
   locale: string;
 }
 
-type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: LeaderboardResponse };
+/** The leaderboard as LeaderboardLive and the podium show it: loading, unavailable, or the rows. */
+export type LeaderboardState = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: LeaderboardResponse };
+type State = LeaderboardState;
 
-export function leaderboardRequest(sort: LeaderboardSort, window: LeaderboardWindow): `/api/${string}` {
-  return `/api/leaderboard?sort=${sort}${window === "24h" ? "" : `&window=${window}`}`;
+type GraphBoard = NonNullable<LeaderboardRowsQuery["leaderboard"]>;
+const opt = <T,>(value: T | null | undefined): T | undefined => value ?? undefined;
+
+/** The GraphQL leaderboard as the REST answer was: no rows is [], and a key REST left out is absent. */
+export function leaderboardFromGraph(board: GraphBoard): LeaderboardResponse {
+  return {
+    rows: (board.rows ?? []).map((r) => ({ ...r, scoringVersion: opt(r.scoringVersion) })),
+    scoringVersion: opt(board.scoringVersion),
+    starMultiplier: opt(board.starMultiplier),
+    starBonusPoints: opt(board.starBonusPoints),
+  };
 }
 
-export function useLeaderboard(sort: LeaderboardSort, window: LeaderboardWindow = "24h"): State {
-  const path = leaderboardRequest(sort, window);
-  const [result, setResult] = useState<{ path: string; state: State }>();
-
-  useEffect(() => {
-    let live = true;
-    fetch(apiUrl(path))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: LeaderboardResponse) => live && setResult({ path, state: { kind: "ready", data } }))
-      .catch(() => live && setResult({ path, state: { kind: "unavailable" } }));
-    return () => {
-      live = false;
-    };
-  }, [path]);
-  return result?.path === path ? result.state : { kind: "loading" };
+/**
+ * One order and window of the leaderboard. With `wait`, it asks nothing yet and stays loading: the
+ * leaderboard page waits for its own query, which primes this one.
+ */
+export function useLeaderboard(sort: LeaderboardSort, window: LeaderboardWindow = "24h", wait = false): State {
+  const { state } = useQuery(LeaderboardRowsDocument, wait ? null : { sort, window });
+  return useMemo((): State => {
+    if (state.kind === "loading") return state;
+    if (state.kind === "ready" && state.data.leaderboard) return { kind: "ready", data: leaderboardFromGraph(state.data.leaderboard) };
+    return { kind: "unavailable" };
+  }, [state]);
 }
 
 export function LeaderboardLive({ copy, columns, state, locale }: LeaderboardLiveProps) {

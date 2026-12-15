@@ -1,6 +1,4 @@
-import { getPublic, type ApiResult } from "@/shared/api";
-
-// GET /api/stats/traffic. "mock" is sample numbers, not measured:
+// The traffic report (GraphQL traffic(days), GET /api/stats/traffic). "mock" is sample numbers, not measured:
 // the site must say so wherever it shows them.
 
 export const trafficRanges = [30, 90] as const;
@@ -18,10 +16,6 @@ export interface TrafficReport {
   totals: { visitors: number; pageViews: number };
   /** Percent against the days before; null when there were none. */
   change: { visitors: number | null; pageViews: number | null };
-}
-
-export function fetchTraffic(days: TrafficRange): Promise<ApiResult<TrafficReport>> {
-  return getPublic<TrafficReport>(`/api/stats/traffic?days=${days}`);
 }
 
 /** Points for an SVG polyline: the values spread across width, scaled to height with max at the top. */

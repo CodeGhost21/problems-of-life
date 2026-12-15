@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiUrl } from "@/shared/site";
-import { fakeApi, json } from "@/shared/testing/render";
+import { fakeApi, gql, json } from "@/shared/testing/render";
 import type { RankedProblem } from "../types";
-import { fetchAllRanked, fetchRanked } from "./ranked-api";
+import { fetchAllRanked, poolsOf } from "./ranked-api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,28 +16,24 @@ const row = (n: number): RankedProblem => ({
   score: 1000 - n,
 });
 const rows = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => row(from + i));
-const ranked = (offset: number) => `GET /api/problems/ranked?sort=hot&limit=1000&offset=${offset}`;
 
-describe("fetchRanked", () => {
-  it("reads one sort of the ranking from the public API", async () => {
-    const fetch = fakeApi({ "GET /api/problems/ranked?sort=top&limit=50": () => json(200, { problems: [] }) });
-    vi.stubGlobal("fetch", fetch);
-    expect(await fetchRanked("top")).toEqual({ ok: true, data: { problems: [] } });
-    expect(fetch.mock.calls[0][0]).toBe(apiUrl("/api/problems/ranked?sort=top&limit=50"));
+/** A fake API whose RankedProblems answers by offset. */
+function ranked(pages: Record<number, () => Response>) {
+  return fakeApi({
+    "GQL RankedProblems": (_init, variables) => {
+      expect(variables).toMatchObject({ sort: "hot", limit: 1000 });
+      const page = pages[Number(variables.offset ?? 0)];
+      if (!page) throw new TypeError(`no page at ${String(variables.offset)}`);
+      return page();
+    },
   });
-
-  it("asks for at most 1000, the server's cap", async () => {
-    const fetch = fakeApi({ "GET /api/problems/ranked?sort=hot&limit=1000": () => json(200, { problems: [] }) });
-    vi.stubGlobal("fetch", fetch);
-    await fetchRanked("hot", 5000);
-    expect(fetch.mock.calls[0][0]).toBe(apiUrl("/api/problems/ranked?sort=hot&limit=1000"));
-  });
-});
+}
+const page = (problems: RankedProblem[], total: number, offset: number) => () => gql({ rankedProblems: { problems, total, offset } });
 
 describe("fetchAllRanked", () => {
   // The bug: the problems page read the first 200 of 373 rows, and every row past the 200th showed no answers.
   it("gets every row, the 201st and on included", async () => {
-    const fetch = fakeApi({ [ranked(0)]: () => json(200, { problems: rows(0, 373), total: 373, offset: 0 }) });
+    const fetch = ranked({ 0: page(rows(0, 373), 373, 0) });
     vi.stubGlobal("fetch", fetch);
     const result = await fetchAllRanked("hot");
     expect(result.ok && result.data.problems.length).toBe(373);
@@ -46,12 +41,16 @@ describe("fetchAllRanked", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("starts from a first page a page's own query already holds, and asks only for the rest", async () => {
+    const fetch = ranked({ 2: page(rows(2, 3), 3, 2) });
+    vi.stubGlobal("fetch", fetch);
+    const result = await fetchAllRanked("hot", { problems: rows(0, 2), total: 3, offset: 0 });
+    expect(result.ok && result.data.problems.map((p) => p.id)).toEqual(["p-0", "p-1", "p-2"]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("pages on from where the last page ended until it has the total, whatever the server's page size", async () => {
-    const fetch = fakeApi({
-      [ranked(0)]: () => json(200, { problems: rows(0, 2), total: 5, offset: 0 }),
-      [ranked(2)]: () => json(200, { problems: rows(2, 4), total: 5, offset: 2 }),
-      [ranked(4)]: () => json(200, { problems: rows(4, 5), total: 5, offset: 4 }),
-    });
+    const fetch = ranked({ 0: page(rows(0, 2), 5, 0), 2: page(rows(2, 4), 5, 2), 4: page(rows(4, 5), 5, 4) });
     vi.stubGlobal("fetch", fetch);
     const result = await fetchAllRanked("hot");
     expect(result.ok && result.data.problems.map((p) => p.id)).toEqual(["p-0", "p-1", "p-2", "p-3", "p-4"]);
@@ -59,30 +58,13 @@ describe("fetchAllRanked", () => {
   });
 
   it("keeps a row once when the list was recomputed between two pages", async () => {
-    vi.stubGlobal(
-      "fetch",
-      fakeApi({
-        [ranked(0)]: () => json(200, { problems: rows(0, 2), total: 4, offset: 0 }),
-        [ranked(2)]: () => json(200, { problems: [row(1), row(3)], total: 4, offset: 2 }),
-      }),
-    );
+    vi.stubGlobal("fetch", ranked({ 0: page(rows(0, 2), 4, 0), 2: page([row(1), row(3)], 4, 2) }));
     const result = await fetchAllRanked("hot");
     expect(result.ok && result.data.problems.map((p) => p.id)).toEqual(["p-0", "p-1", "p-3"]);
   });
 
-  it("takes a server older than paging at its one page", async () => {
-    const fetch = fakeApi({ [ranked(0)]: () => json(200, { problems: rows(0, 200) }) });
-    vi.stubGlobal("fetch", fetch);
-    const result = await fetchAllRanked("hot");
-    expect(result.ok && result.data.problems.length).toBe(200);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
   it("stops at an empty page even if the total says there is more", async () => {
-    const fetch = fakeApi({
-      [ranked(0)]: () => json(200, { problems: rows(0, 2), total: 9, offset: 0 }),
-      [ranked(2)]: () => json(200, { problems: [], total: 9, offset: 2 }),
-    });
+    const fetch = ranked({ 0: page(rows(0, 2), 9, 0), 2: page([], 9, 2) });
     vi.stubGlobal("fetch", fetch);
     const result = await fetchAllRanked("hot");
     expect(result.ok && result.data.problems.length).toBe(2);
@@ -90,14 +72,14 @@ describe("fetchAllRanked", () => {
   });
 
   it("fails when a page fails, rather than show part of the numbers", async () => {
-    vi.stubGlobal(
-      "fetch",
-      fakeApi({
-        [ranked(0)]: () => json(200, { problems: rows(0, 2), total: 4, offset: 0 }),
-        [ranked(2)]: () => json(500, { error: "internal", message: "Something went wrong." }),
-      }),
-    );
+    vi.stubGlobal("fetch", ranked({ 0: page(rows(0, 2), 4, 0), 2: () => json(500, { errors: [{ message: "x", extensions: { code: "internal" } }] }) }));
     const result = await fetchAllRanked("hot");
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("poolsOf", () => {
+  it("keeps only the problems with money", () => {
+    expect(poolsOf([{ id: "a", bountyCents: 0 }, { id: "b", bountyCents: 500 }])).toEqual(new Map([["b", 500]]));
   });
 });

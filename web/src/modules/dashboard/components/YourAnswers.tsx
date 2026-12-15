@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
 import { useSession } from "@/modules/account";
-import type { LeaderboardRow } from "@/modules/answers";
 import type { AnswerIntake } from "@/shared/answer-intake";
 import { Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { apiUrl, newTab, repoUrl } from "@/shared/site";
+import { DashboardStandingDocument, useQuery } from "@/shared/graphql";
+import { newTab, repoUrl } from "@/shared/site";
 
 interface YourAnswersProps {
   copy: Dictionary["dashboard"]["you"];
@@ -12,28 +11,23 @@ interface YourAnswersProps {
   intake: AnswerIntake | null;
 }
 
-type Row = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; row: LeaderboardRow | null };
-
 /**
- * The signed-in person's answers. With pol, their row of the leaderboard (matched on the GitHub
- * account id, so a renamed handle still finds it). With pull requests, a link to theirs on GitHub.
+ * The signed-in person's answers. With pol, their row of the all-time leaderboard (GraphQL,
+ * DashboardStanding; matched on the GitHub account id, so a renamed handle still finds it). With pull
+ * requests, a link to theirs on GitHub.
  */
 export function YourAnswers({ copy, intake }: YourAnswersProps) {
   const session = useSession();
-  const [state, setState] = useState<Row>({ kind: "loading" });
   const userId = session.kind === "signed-in" ? session.user.id : null;
-
-  useEffect(() => {
-    if (intake !== "pol" || userId === null) return;
-    let live = true;
-    fetch(apiUrl("/api/leaderboard?window=all"), { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", row: body.rows.find((r) => r.githubId === userId) ?? null }))
-      .catch(() => live && setState({ kind: "unavailable" }));
-    return () => {
-      live = false;
-    };
-  }, [intake, userId]);
+  // Their own standing should be current: kept for a few seconds only, not the usual minute.
+  const { state: standing } = useQuery(DashboardStandingDocument, intake === "pol" && userId !== null ? {} : null, { ttl: 5_000 });
+  const board = standing.kind === "ready" ? standing.data.leaderboard : null;
+  const state =
+    standing.kind === "loading"
+      ? standing
+      : board
+        ? { kind: "ready" as const, row: (board.rows ?? []).find((r) => r.githubId === userId) ?? null }
+        : { kind: "unavailable" as const };
 
   if (session.kind !== "signed-in" || intake === null) return null;
 

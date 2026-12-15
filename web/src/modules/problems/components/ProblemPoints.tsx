@@ -1,18 +1,12 @@
-import { getPublic, useApiData } from "@/shared/api";
+import { ProblemPointsDocument, useQuery } from "@/shared/graphql";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 
-interface Budget {
-  budget: number;
-  reviewed: boolean;
-  reason?: string;
-  source?: string;
-}
-
 export function ProblemPoints({ id, copy, locale }: { id: string; copy: Dictionary["problem"]["points"]; locale: Locale }) {
-  const [state] = useApiData(() => getPublic<Budget>(`/api/points/problems/${encodeURIComponent(id)}`), id);
-  if (state.kind !== "ready") return null;
-  const { budget, reviewed, reason, source } = state.data;
+  // The problem page's query primes this, so it asks nothing there.
+  const { state } = useQuery(ProblemPointsDocument, { id });
+  if (state.kind !== "ready" || !state.data.problemPoints) return null;
+  const { budget, reviewed, reason, source } = state.data.problemPoints;
   const label = reviewed ? copy.budget : copy.defaultBudget;
   return (
     <dl className="self-start rounded-lg border border-line bg-surface p-4">

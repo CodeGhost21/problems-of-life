@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button, Skeleton } from "@/shared/design-system";
 import { FinalPaymentsNote, type FinalPaymentsCopy } from "@/modules/legal";
-import { httpsUrl, dollarsToCents, formatCents, useApiData } from "@/shared/api";
-import { fetchBounty, startBountyCheckout } from "../lib/bounties-api";
+import { httpsUrl, dollarsToCents, formatCents } from "@/shared/api";
+import { BountyDocument, fieldState, useQuery } from "@/shared/graphql";
+import { startBountyCheckout } from "../lib/bounties-api";
 import { maxBountyCents, minBountyCents, type BountyCopy } from "../types";
 
 interface BountyPanelProps {
@@ -29,7 +30,8 @@ const goTo = (url: string) => window.location.assign(url);
  * Checkout. Hidden when bounties are off on the server.
  */
 export function BountyPanel({ problemId, locale, copy, legal, loginHref, termsHref, redirect = goTo }: BountyPanelProps) {
-  const [pool] = useApiData(() => fetchBounty(problemId), problemId);
+  // A page whose own query holds the pool primes BountyDocument, so this asks nothing there.
+  const pool = fieldState(useQuery(BountyDocument, { problemId }), (d) => d.bounty, "bounty");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState<Note>({ kind: "none" });
   const [sending, setSending] = useState(false);
@@ -55,7 +57,8 @@ export function BountyPanel({ problemId, locale, copy, legal, loginHref, termsHr
   }
   if (pool.kind === "error") return <p className="text-sm text-muted-foreground">{copy.unavailable}</p>;
 
-  const { totalCents, funders } = pool.data;
+  const { totalCents } = pool.data;
+  const funders = pool.data.funders ?? [];
   const money = (cents: number) => formatCents(cents, locale);
 
   const submit = async (event: FormEvent) => {

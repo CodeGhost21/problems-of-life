@@ -1,9 +1,34 @@
-import { getPublic, type ApiResult } from "@/shared/api";
+import { useMemo } from "react";
+import type { Loaded } from "@/shared/api";
+import { fieldState, ProfileDocument, useQuery, type ProfileQuery } from "@/shared/graphql";
 import { siteUrl } from "@/shared/site";
-import { achievementIds, type Achievement, type AchievementId, type Profile } from "../types";
+import { achievementIds, type Achievement, type AchievementId, type Credit, type Profile } from "../types";
 
-export function fetchProfile(handle: string): Promise<ApiResult<Profile>> {
-  return getPublic<Profile>(`/api/users/${encodeURIComponent(handle)}`);
+type GraphProfile = NonNullable<ProfileQuery["user"]>;
+const opt = <T,>(value: T | null | undefined): T | undefined => value ?? undefined;
+
+/** The GraphQL profile as GET /api/users/{handle} answered it: lists the server left null are []. */
+export function profileFromGraph(user: GraphProfile): Profile {
+  return {
+    ...user,
+    scoringVersion: opt(user.scoringVersion),
+    achievements: (user.achievements ?? []).map((a) => ({ ...a, id: a.id as AchievementId, kind: a.kind === "trophy" ? "trophy" : "badge", tiers: a.tiers ?? [] })),
+    proved: (user.proved ?? []).map((p) => ({ ...p, credit: p.credit as Credit })),
+    recent: (user.recent ?? []).map((r) => ({ ...r, credit: r.credit as Credit, status: r.status as Profile["recent"][number]["status"] })),
+  };
+}
+
+/**
+ * A person's public profile, in one request (graphql/profile.graphql). An unknown handle is a 404
+ * not_found error and a server without profiles is "off", as the REST route said.
+ */
+export function useProfile(handle: string): [Loaded<Profile>, () => void] {
+  const query = useQuery(ProfileDocument, { handle });
+  const state = useMemo((): Loaded<Profile> => {
+    const user = fieldState(query, (d) => d.user, "user");
+    return user.kind === "ready" ? { kind: "ready", data: profileFromGraph(user.data) } : user;
+  }, [query]);
+  return [state, query.reload];
 }
 
 const numerals = ["", "I", "II", "III", "IV", "V", "VI"];

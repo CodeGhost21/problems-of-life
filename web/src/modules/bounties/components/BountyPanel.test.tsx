@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { click, fakeApi, json, loadingView, neverAnswers, render, settle, type } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, loadingView, neverAnswers, render, settle, type } from "@/shared/testing/render";
 import { BountyPanel } from "./BountyPanel";
 import type { BountyCopy } from "../types";
 
@@ -34,7 +34,7 @@ const panel = (redirect = vi.fn()) => (
 
 describe("BountyPanel", () => {
   it("says payments are final and links to the Terms", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/bounties?problemId=p": () => json(200, pool) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }) }));
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).toContain(legal.finalPayments);
@@ -42,7 +42,7 @@ describe("BountyPanel", () => {
   });
 
   it("shows the pool and who funded it", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/bounties?problemId=p": () => json(200, pool) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }) }));
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).toContain("$1,500");
@@ -51,7 +51,7 @@ describe("BountyPanel", () => {
   });
 
   it("hides itself when bounties are not configured", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GET /api/bounties?problemId=p": () => json(503, { error: "not_configured" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL Bounty": () => gql({ bounty: null }, [[["bounty"], "not_configured"]]) }));
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).toBe("");
@@ -66,7 +66,7 @@ describe("BountyPanel", () => {
   });
 
   it("refuses an amount out of range without asking the server", async () => {
-    const fetch = fakeApi({ "GET /api/bounties?problemId=p": () => json(200, pool) });
+    const fetch = fakeApi({ "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(panel());
     await settle();
@@ -79,7 +79,7 @@ describe("BountyPanel", () => {
   it("opens Stripe Checkout at the address the server returns", async () => {
     const redirect = vi.fn();
     const fetch = fakeApi({
-      "GET /api/bounties?problemId=p": () => json(200, pool),
+      "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }),
       "POST /api/bounties/checkout": () => json(200, { url: "https://checkout.stripe.com/c/pay/cs_1" }),
     });
     vi.stubGlobal("fetch", fetch);
@@ -95,7 +95,7 @@ describe("BountyPanel", () => {
   it("never follows an address that is not https", async () => {
     const redirect = vi.fn();
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/bounties?problemId=p": () => json(200, pool),
+      "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }),
       "POST /api/bounties/checkout": () => json(200, { url: "javascript:alert(1)" }),
     }));
     const { container } = await render(panel(redirect));
@@ -109,7 +109,7 @@ describe("BountyPanel", () => {
 
   it("links to sign-in when the checkout needs an account", async () => {
     vi.stubGlobal("fetch", fakeApi({
-      "GET /api/bounties?problemId=p": () => json(200, pool),
+      "GQL Bounty": (_init, variables) => gql({ bounty: variables.problemId === "p" ? pool : null }),
       "POST /api/bounties/checkout": () => json(401, { error: "unauthorized" }),
     }));
     const { container } = await render(panel());

@@ -1,15 +1,13 @@
-import { getPublic, getSession, postSession, type ApiResult } from "@/shared/api";
+import { getSession, postSession, type ApiResult } from "@/shared/api";
 import type { CommunityProblem, NewCommunityProblem } from "../types";
 
 /**
- * One community problem. Approved ones are public, read through apiUrl(). A pending one is visible
- * only to its author, which takes the cookie: after a public 404, ask the site's origin.
+ * A community problem as its author sees it, with the cookie, on the site's origin. The public read of
+ * an approved one is GraphQL (lib/community-page.ts); a pending one is visible only to its author, so
+ * after the public read finds nothing, this asks.
  */
-export async function fetchCommunityProblem(id: string): Promise<ApiResult<CommunityProblem>> {
-  const path: `/api/${string}` = `/api/community/problems/${encodeURIComponent(id)}`;
-  const result = await getPublic<CommunityProblem>(path);
-  const missing = !result.ok && result.error.kind === "http" && result.error.status === 404;
-  return missing ? getSession<CommunityProblem>(path) : result;
+export function fetchOwnCommunityProblem(id: string): Promise<ApiResult<CommunityProblem>> {
+  return getSession<CommunityProblem>(`/api/community/problems/${encodeURIComponent(id)}`);
 }
 
 /** Sends a problem for review. The reply is its new id. */

@@ -1,8 +1,6 @@
 import { useLocation, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
-import { ProblemCatalog, useCredit, type LiveState } from "@/modules/problems";
-import { fetchAllRanked } from "@/modules/ranking";
-import { useApiData } from "@/shared/api";
+import { Fetched, ProblemCatalog, useProblemsPage, type LiveState } from "@/modules/problems";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 import { localePath } from "@/shared/i18n";
@@ -18,11 +16,10 @@ export default function ProblemsPage() {
     path: localePath(locale, "/problems"),
     siteName: dict.meta.title,
   });
-  // The licence the read-in descriptions come under (GET /api/catalog/site).
-  const credit = useCredit();
-  // Votes, answers, bounties and the hot score for every problem, and the community problems. The table
-  // works without them.
-  const [ranked] = useApiData(() => fetchAllRanked("hot"), "ranked-all");
+  // One request for the whole page: it primes the catalog, the site data and the vote counts below.
+  // Votes, answers, bounties and the hot score for every problem, and the community problems, come with
+  // it. The table works without them.
+  const { settled, credit, ranked, reload } = useProblemsPage();
   const live: LiveState =
     ranked.kind === "ready" ? { kind: "ready", rows: ranked.data.problems } : ranked.kind === "loading" ? { kind: "loading" } : { kind: "off" };
 
@@ -31,7 +28,11 @@ export default function ProblemsPage() {
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.problems.title}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{dict.problems.lede}</p>
       <div className="mt-10">
-        <ProblemCatalog searchParams={Object.fromEntries(search)} live={live} dict={dict} locale={locale} votes={{ copy: dict.votes, loginHref: loginPath(locale, pathname + query) }} />
+        {settled ? (
+          <ProblemCatalog searchParams={Object.fromEntries(search)} live={live} dict={dict} locale={locale} votes={{ copy: dict.votes, loginHref: loginPath(locale, pathname + query) }} />
+        ) : (
+          <Fetched state={{ kind: "loading" }} reload={reload} copy={dict.problems.load} rows={8}>{() => null}</Fetched>
+        )}
       </div>
       {/* The licence the ingested descriptions come under. It has to stay wherever they are shown. */}
       {credit && (

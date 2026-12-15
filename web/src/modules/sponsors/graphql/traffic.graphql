@@ -1,0 +1,9 @@
+# Visitors and page views by day, for a range other than the one the sponsor page opens on.
+query TrafficRange($days: Int!) {
+  traffic(days: $days) {
+    source
+    days { date visitors pageViews }
+    totals { visitors pageViews }
+    change { visitors pageViews }
+  }
+}

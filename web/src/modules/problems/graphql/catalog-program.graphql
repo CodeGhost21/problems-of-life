@@ -1,0 +1,4 @@
+# One problem's published program, when its file is opened in a reduction's viewer.
+query CatalogProgram($id: ID!) {
+  catalogProgram(id: $id)
+}

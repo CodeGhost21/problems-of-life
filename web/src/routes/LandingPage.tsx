@@ -1,6 +1,6 @@
-import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, Typewriter } from "@/modules/landing";
+import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, Typewriter, useHomeGrandBounties } from "@/modules/landing";
 import { GrandBounties } from "@/modules/problems";
-import { usePools } from "@/modules/ranking";
+import { getHome } from "@/shared/graphql";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 import { siteUrl } from "@/shared/site";
@@ -10,7 +10,8 @@ export default function LandingPage() {
   const dict = useDictionary();
   const locale = useLocale();
   usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: localePath(locale, "/"), siteName: dict.meta.title, imageAlt: dict.meta.shareTitle });
-  const pools = usePools();
+  // Every section below reads its piece of one request (shared/graphql/home.ts).
+  const grand = useHomeGrandBounties();
   return (
     <>
       <div className="grid grid-cols-1 items-start gap-10 pt-14 sm:pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-28">
@@ -25,7 +26,7 @@ export default function LandingPage() {
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
       </div>
-      <GrandBounties pools={pools} dict={dict} locale={locale} featured={4} />
+      <GrandBounties state={grand.state} reload={() => void getHome()} pools={grand.pools} dict={dict} locale={locale} featured={4} />
       <HomeNumbers copy={dict.home.live} locale={locale} />
       <HomeProblems copy={dict.home.live} locale={locale} />
       <HomeLeaders copy={dict.home.live} locale={locale} />

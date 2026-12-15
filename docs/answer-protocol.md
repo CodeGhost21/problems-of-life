@@ -717,3 +717,12 @@ one file of a version 1 answer.
   `Content-Disposition: attachment`, `public, max-age=3600`.
 
 A proved answer never changes, so its routes may be cached for an hour.
+
+## 13. GraphQL (site reads)
+
+The site reads its public data through `/api/graphql`, with persisted queries made at build time: it
+sends `GET /api/graphql?id=<sha256>&operationName=…&variables=…`, and the server answers only the queries
+in `web/dist/graphql/persisted-queries.json`. The schema is in pol-golang-backend,
+`internal/graphql/schema`; its `docs/api.md` ("GraphQL") has the details: errors, caching, limits. Each
+field answers what its REST route answers, so nothing in this document changes. `pol`, the runners and
+the MCP keep using the REST routes above.

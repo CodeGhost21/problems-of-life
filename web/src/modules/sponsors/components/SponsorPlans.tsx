@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { FinalPaymentsNote } from "@/modules/legal";
-import { formatCents, httpsUrl, useApiData } from "@/shared/api";
+import { formatCents, httpsUrl } from "@/shared/api";
 import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
 import { chooseInterval, choosePayWith, initialBilling } from "../lib/billing";
 import { sponsorPrice, titleWeekCents } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
-import { fetchTitleSlot, startSponsorCheckout } from "../lib/sponsors-api";
+import { useTitleSlot } from "../lib/sponsor-queries";
+import { startSponsorCheckout } from "../lib/sponsors-api";
 import { intervals, payWiths, type Plan } from "../types";
 
 interface SponsorPlansProps {
@@ -39,7 +40,7 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
   const [billing, setBilling] = useState(initialBilling);
   const { interval, payWith } = billing;
   const [plan, setPlan] = useState<Plan>("sponsor");
-  const [titleSlot, reloadTitleSlot] = useApiData(fetchTitleSlot, "title-slot");
+  const [titleSlot, reloadTitleSlot] = useTitleSlot();
   const titleFree = titleSlot.kind === "ready" && titleSlot.data.available;
   const [fields, setFields] = useState<SponsorFields>({ name: "", url: "", logoUrl: "" });
   const [errors, setErrors] = useState<SponsorFieldErrors>({});

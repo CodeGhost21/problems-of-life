@@ -1,11 +1,13 @@
 import type { AnswerIntake } from "@/shared/answer-intake";
-import { getPublic, type ApiResult } from "@/shared/api";
+import type { ApiResult } from "@/shared/api";
+import { CatalogListDocument, CatalogSiteDocument, errorAt, graphql, type CatalogListQuery, type CatalogSiteQuery, type ProblemPageQuery } from "@/shared/graphql";
 import type { Effort, GrandBounty, Kind, Problem, Reach, Reduction, Topic, UpcomingProblem } from "../types";
 
-// The problems are the API's: GET /api/catalog (summaries), /api/catalog/{id} (one problem in full) and
-// /api/catalog/site (the totum release, how answers arrive, the grand bounties, the credit). Nothing is
-// baked into the build. Each answer is kept in memory for CACHE_MS, so moving between pages does not ask
-// again; a failed request is never kept. Shapes: docs/api.md, "The catalog".
+// The problems are the API's, read with GraphQL (shared/graphql): the catalog's summaries
+// (graphql/catalog-list.graphql), one problem in full (the problem page's query) and the site data (the
+// totum release, how answers arrive, the grand bounties, the credit). Nothing is baked into the build. The
+// client keeps each answer in memory for CATALOG_TTL, so moving between pages does not ask again; a
+// failed request is never kept. Shapes: docs/api.md, "The catalog".
 
 /** One problem as a list shows it. `kind` stated means it cannot be answered yet. */
 export interface CatalogSummary {
@@ -69,66 +71,83 @@ export interface CatalogSite {
   sources: CatalogSource[];
 }
 
-interface CatalogPage {
-  total: number;
-  offset: number;
-  items: CatalogSummary[];
+type GraphSummary = NonNullable<NonNullable<CatalogListQuery["catalog"]>["items"]>[number];
+type GraphDetail = NonNullable<ProblemPageQuery["catalogItem"]>;
+type GraphSite = NonNullable<CatalogSiteQuery["catalogSite"]>;
+
+/** How long the problems and the site data are reused across pages: they change a few times a day. */
+export const CATALOG_TTL = 5 * 60_000;
+
+/** A summary as GraphQL gives it (a null list for none) in the REST shape the pages use. */
+export function summaryFromGraph(s: Partial<GraphSummary> & Pick<GraphSummary, "id" | "title" | "kind" | "state">): CatalogSummary {
+  return {
+    id: s.id,
+    title: s.title,
+    kind: s.kind as CatalogSummary["kind"],
+    state: s.state as CatalogSummary["state"],
+    answerable: s.answerable ?? s.kind !== "stated",
+    topic: s.topic ?? "",
+    field: s.field ?? "",
+    summary: s.summary ?? "",
+    tags: s.tags ?? [],
+    source: s.source ?? null,
+    parent: s.parent ?? null,
+    pieces: s.pieces ?? null,
+  };
 }
 
-const CACHE_MS = 5 * 60_000;
-const PAGE = 1000;
-
-type Entry = { at: number; promise: Promise<ApiResult<unknown>>; done?: unknown };
-const cache = new Map<string, Entry>();
-
-/** Forget everything kept. For tests, and for a "try again" that must ask the server. */
-export function resetCatalogCache(): void {
-  cache.clear();
+/** One problem in full, from the problem page's query. */
+export function detailFromGraph(d: GraphDetail): CatalogDetail {
+  const opt = <T,>(value: T | null) => value ?? undefined;
+  return {
+    ...summaryFromGraph(d),
+    theorem: opt(d.theorem),
+    proves: opt(d.proves),
+    doesNotProve: opt(d.doesNotProve),
+    origin: opt(d.origin),
+    statement: opt(d.statement),
+    statementSha256: opt(d.statementSha256),
+    plan: d.plan,
+    gap: d.gap,
+    reduction: d.reduction ? { by: d.reduction.by, pr: d.reduction.pr ?? null, at: d.reduction.at ?? null } satisfies Reduction : null,
+    children: d.children ?? [],
+    createdAt: d.createdAt,
+    entry: (d.entry ?? undefined) as Record<string, unknown> | undefined,
+    credit: opt(d.credit),
+    sourceInfo: d.sourceInfo,
+  };
 }
 
-/** What is already known for key, without asking: lets a page that was visited before draw at once. */
-export function peekCatalog<T>(key: string): T | undefined {
-  const entry = cache.get(key);
-  if (!entry || Date.now() - entry.at > CACHE_MS) return undefined;
-  return entry.done as T | undefined;
+export function siteFromGraph(s: GraphSite): CatalogSite {
+  return {
+    totumVersion: s.totumVersion,
+    intake: s.intake as AnswerIntake,
+    grandBounties: (s.grandBounties ?? []) as GrandBounty[],
+    sources: s.sources ?? [],
+  };
 }
 
-function remember<T>(key: string, load: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
-  const kept = cache.get(key);
-  if (kept && Date.now() - kept.at <= CACHE_MS) return kept.promise as Promise<ApiResult<T>>;
-  const entry: Entry = { at: Date.now(), promise: load() };
-  entry.promise = entry.promise.then((result) => {
-    if (result.ok) entry.done = result.data;
-    else if (cache.get(key) === entry) cache.delete(key);
-    return result;
-  });
-  cache.set(key, entry);
-  return entry.promise as Promise<ApiResult<T>>;
-}
-
-export const catalogKeys = { list: "list", site: "site", detail: (id: string) => `detail:${id}` };
+/** Forget every kept answer: for tests, and a "try again" that must ask the server. */
+export const resetCatalogCache = (): void => graphql.reset();
 
 /** Every problem, listed and being stated, in the catalog's order. Pages through the API until `total`. */
-export function fetchCatalogList(): Promise<ApiResult<CatalogSummary[]>> {
-  return remember(catalogKeys.list, async () => {
-    const items: CatalogSummary[] = [];
-    for (;;) {
-      const page = await getPublic<CatalogPage>(`/api/catalog?limit=${PAGE}&offset=${items.length}`);
-      if (!page.ok) return page;
-      items.push(...page.data.items);
-      if (!page.data.items.length || items.length >= page.data.total) return { ok: true, data: items };
-    }
-  });
+export async function fetchCatalogList(): Promise<ApiResult<CatalogSummary[]>> {
+  const items: CatalogSummary[] = [];
+  for (;;) {
+    const page = await graphql.request(CatalogListDocument, items.length ? { offset: items.length } : {}, { ttl: CATALOG_TTL });
+    if (!page.ok) return page;
+    const got = page.data.catalog?.items ?? [];
+    items.push(...got.map(summaryFromGraph));
+    if (!got.length || items.length >= (page.data.catalog?.total ?? 0)) return { ok: true, data: items };
+  }
 }
 
-/** One problem in full. An unknown id is an `http` error with status 404. */
-export function fetchCatalogDetail(id: string): Promise<ApiResult<CatalogDetail>> {
-  return remember(catalogKeys.detail(id), () => getPublic<CatalogDetail>(`/api/catalog/${encodeURIComponent(id)}`));
-}
-
-/** The totum release, how answers arrive, the grand bounties, the credit. Fetched once. */
-export function fetchCatalogSite(): Promise<ApiResult<CatalogSite>> {
-  return remember(catalogKeys.site, () => getPublic<CatalogSite>("/api/catalog/site"));
+/** The totum release, how answers arrive, the grand bounties, the credit. */
+export async function fetchCatalogSite(): Promise<ApiResult<CatalogSite>> {
+  const result = await graphql.request(CatalogSiteDocument, {}, { ttl: CATALOG_TTL });
+  if (!result.ok) return result;
+  if (!result.data.catalogSite) return { ok: false, error: errorAt(result.errors, "catalogSite") ?? { kind: "network" } };
+  return { ok: true, data: siteFromGraph(result.data.catalogSite) };
 }
 
 // ---- Onto the site's own types, so the catalog, the tables and the pages keep their shapes. ----

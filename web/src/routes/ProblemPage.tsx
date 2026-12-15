@@ -1,19 +1,8 @@
-import { useMemo } from "react";
 import { Navigate, useLocation, useParams, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { BountyPanel, BountyThanks } from "@/modules/bounties";
 import { isCommunityId } from "@/modules/community";
-import {
-  combineLoaded,
-  Fetched,
-  problemFromDetail,
-  ProblemDetail,
-  upcomingFromDetail,
-  UpcomingDetail,
-  useCatalog,
-  useCatalogDetail,
-  useCatalogSite,
-} from "@/modules/problems";
+import { Fetched, problemFromDetail, ProblemDetail, upcomingFromDetail, UpcomingDetail, useProblemPage } from "@/modules/problems";
 import { ProblemVote } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { NotFoundView } from "@/shared/layout/NotFoundView";
@@ -24,8 +13,8 @@ import { localePath } from "@/shared/i18n";
 // stated. A reader meets them in one list, so one link shape serves both. The page itself never
 // confuses them: an unanswerable problem says so, and shows no statement and no problem file.
 // Community problems have their own page; Stripe sends bounty funders back here, so pass them on.
-// The problem comes from GET /api/catalog/{id}; the server also puts its title and description in the
-// page's head tags, for link previews and crawlers, which do not run this code.
+// Everything on the page comes from one GraphQL query (useProblemPage); the server also puts the title and
+// description in the page's head tags, for link previews and crawlers, which do not run this code.
 export default function ProblemPage() {
   const { id = "" } = useParams<{ id: string }>();
   const dict = useDictionary();
@@ -33,35 +22,31 @@ export default function ProblemPage() {
   const { pathname, search } = useLocation();
   const [params] = useSearchParams();
   const community = isCommunityId(id);
-  const [detail, reloadDetail] = useCatalogDetail(community ? null : id);
-  const [site, reloadSite] = useCatalogSite();
-  const [catalog, reloadCatalog] = useCatalog();
-  const state = useMemo(() => combineLoaded(detail, site), [detail, site]);
-  const reload = () => (reloadDetail(), reloadSite(), reloadCatalog());
+  const [state, reload] = useProblemPage(community ? null : id);
+  const detail = state.kind === "ready" ? state.data.detail : null;
 
-  const found =
-    detail.kind === "ready"
-      ? { title: detail.data.title, description: detail.data.kind === "stated" ? detail.data.summary : (detail.data.proves ?? detail.data.summary) }
-      : detail.kind === "error" && detail.error.kind === "http" && detail.error.status === 404
+  const found = detail
+      ? { title: detail.title, description: detail.kind === "stated" ? detail.summary : (detail.proves ?? detail.summary) }
+      : state.kind === "error" && state.error.kind === "http" && state.error.status === 404
         ? { title: dict.notFound.title, description: dict.notFound.lede }
         : { title: dict.meta.title, description: dict.meta.description };
   usePageMeta({ ...found, path: localePath(locale, `/problems/${id}`), siteName: dict.meta.title });
 
   if (community) return <Navigate to={localePath(locale, `/community/${id}${search}`)} replace />;
-  if (detail.kind === "error" && detail.error.kind === "http" && detail.error.status === 404) {
+  if (state.kind === "error" && state.error.kind === "http" && state.error.status === 404) {
     return <NotFoundView copy={dict.notFound} locale={locale} />;
   }
   const loginHref = loginPath(locale, pathname + search);
   return (
     <Fetched state={state} reload={reload} copy={dict.problems.load} rows={6} className="pt-8">
-        {([d, { totumVersion }]) => {
+        {({ detail: d, totumVersion, others }) => {
           if (d.kind === "stated") return <UpcomingDetail problem={upcomingFromDetail(d)} dict={dict} locale={locale} />;
           const problem = problemFromDetail(d);
           return (
             <ProblemDetail
               key={problem.id}
               problem={problem}
-              others={catalog.kind === "ready" ? catalog.data.listed : []}
+              others={others}
               totumVersion={totumVersion}
               dict={dict}
               locale={locale}

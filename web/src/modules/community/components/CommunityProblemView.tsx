@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { BountyPanel } from "@/modules/bounties";
 import { useMyVotes, VoteButton } from "@/modules/votes";
-import { Alert, AlertDescription, Badge, Skeleton } from "@/shared/design-system";
+import { Alert, AlertDescription, Avatar, AvatarFallback, AvatarImage, Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { useCommunityProblem } from "../lib/community-page";
 import { FormalizationForm } from "./FormalizationForm";
@@ -46,7 +46,16 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <Badge variant="outline" className="rounded-sm">{copy.badge}</Badge>
-            <span>{copy.by.replace("{handle}", problem.author.handle)}</span>
+            <span className="inline-flex items-center gap-2">
+              {copy.by.split("{handle}")[0]}
+              <Link to={localePath(locale, `/u/${encodeURIComponent(problem.author.handle)}`)} className="inline-flex items-center gap-1.5 font-semibold text-ink hover:underline">
+                <Avatar className="size-6">
+                  <AvatarImage src={`https://github.com/${encodeURIComponent(problem.author.handle)}.png?size=48`} alt="" />
+                  <AvatarFallback className="text-xs">{problem.author.handle.slice(0, 1).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                @{problem.author.handle}
+              </Link>
+            </span>
             <time dateTime={problem.createdAt}>{date}</time>
             {problem.qualityScore != null && (
               <span>{copy.review.score.replace("{score}", new Intl.NumberFormat(locale).format(problem.qualityScore))}</span>
@@ -91,17 +100,14 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-8">
-          <Markdown source={problem.body} />
           {problem.formalProblemId ? (
             <Link to={localePath(locale, `/problems/${problem.formalProblemId}`)} className="underline underline-offset-4">
               {copy.formalization.open}
             </Link>
           ) : (
-            <>
-              <p className="max-w-prose border-s-4 border-line ps-4 text-sm text-muted-foreground">{copy.note}</p>
-              {problem.status === "approved" && <FormalizationForm key={id} id={id} copy={copy.formalization} loginHref={loginHref} />}
-            </>
+            problem.status === "approved" && <FormalizationForm key={id} id={id} copy={copy.formalization} loginHref={loginHref} />
           )}
+          <Markdown source={problem.body} copy={copy.link} />
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={localePath(locale, "/terms")} />

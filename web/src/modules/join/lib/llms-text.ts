@@ -29,6 +29,10 @@ export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Pro
       (p) => `- [${dict.nav[p]}](${page(p)}): ${p === "problems" ? plural(locale, index.problems, open.length) : index[p]}`,
     ),
     "",
+    `## ${dict.llms.propose.title}`,
+    "",
+    dict.llms.propose.body,
+    "",
     `## ${dict.llms.open}`,
     "",
   ];

@@ -1,7 +1,7 @@
-import { Link } from "react-router";
+import { Link, NavLink } from "react-router";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
-import { LanguageSwitcher, useDictionary, useLocale } from "@/shared/i18n";
+import { useDictionary, useLocale } from "@/shared/i18n";
 import { headerPages } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
 
@@ -39,23 +39,22 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
         </Link>
         <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">
           {headerPages.map((page) => (
-            <Link key={page} to={localePath(locale, `/${page}`)} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-band hover:text-ink">
+            <NavLink key={page} to={localePath(locale, `/${page}`)} className={({ isActive }) => `rounded-md px-3 py-2 hover:bg-band hover:text-ink ${isActive ? "bg-litmus-soft font-semibold text-litmus" : "text-muted-foreground"}`}>
               {dict.nav[page]}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <div className="ms-auto flex items-center gap-1">
           {search}
-          <LanguageSwitcher current={locale} label={dict.nav.languages} />
-          <SocialLinks labels={dict.nav.links} only={["github"]} className="hidden sm:flex" />
+          <SocialLinks labels={dict.nav.links} only={["github", "discord"]} className="hidden sm:flex" />
           {account}
         </div>
       </div>
       <nav aria-label={dict.nav.label} className="mx-auto flex w-full max-w-site gap-1 overflow-x-auto px-3 pb-2 text-sm whitespace-nowrap sm:px-6 md:hidden">
         {headerPages.map((page) => (
-          <Link key={page} to={localePath(locale, `/${page}`)} className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-band hover:text-ink">
+          <NavLink key={page} to={localePath(locale, `/${page}`)} className={({ isActive }) => `rounded-md px-2 py-1.5 hover:bg-band hover:text-ink ${isActive ? "bg-litmus-soft font-semibold text-litmus" : "text-muted-foreground"}`}>
             {dict.nav[page]}
-          </Link>
+          </NavLink>
         ))}
       </nav>
     </header>

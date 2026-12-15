@@ -39,6 +39,35 @@ export function parseMarkdown(source: string): Block[] {
     return taken;
   };
 
+  // The items of one list. An item runs on over the indented lines under it (a bullet wrapped by
+  // hand), and a blank line between items does not end the list when another item follows.
+  const listItems = (pattern: RegExp): string[] => {
+    const items: string[] = [];
+    while (i < lines.length) {
+      const match = pattern.exec(lines[i]);
+      if (!match) {
+        if (!lines[i].trim()) {
+          let next = i;
+          while (next < lines.length && !lines[next].trim()) next++;
+          if (next < lines.length && pattern.test(lines[next])) {
+            i = next;
+            continue;
+          }
+          break;
+        }
+        if (items.length && /^\s+\S/.test(lines[i])) {
+          items[items.length - 1] += ` ${lines[i].trim()}`;
+          i++;
+          continue;
+        }
+        break;
+      }
+      items.push(match[1]);
+      i++;
+    }
+    return items;
+  };
+
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) {
@@ -61,7 +90,7 @@ export function parseMarkdown(source: string): Block[] {
     }
     if (bullet.test(line) || numbered.test(line)) {
       const ordered = !bullet.test(line);
-      blocks.push({ type: "list", ordered, items: run(ordered ? numbered : bullet).map(parseInline) });
+      blocks.push({ type: "list", ordered, items: listItems(ordered ? numbered : bullet).map((item) => parseInline(item)) });
       continue;
     }
     if (quote.test(line)) {
@@ -80,7 +109,7 @@ export function parseMarkdown(source: string): Block[] {
 const isLinkable = (href: string) => /^https?:\/\//i.test(href);
 const wordChar = /[\p{L}\p{N}]/u;
 
-export function parseInline(text: string): Inline[] {
+export function parseInline(text: string, inLink = false): Inline[] {
   const out: Inline[] = [];
   let buffer = "";
   const flush = () => {
@@ -107,7 +136,7 @@ export function parseInline(text: string): Inline[] {
     }
     if (char === "*" && (match = /^\*\*(?=\S)(.+?)\*\*/.exec(rest))) {
       flush();
-      out.push({ type: "strong", content: parseInline(match[1]) });
+      out.push({ type: "strong", content: parseInline(match[1], inLink) });
       i += match[0].length;
       continue;
     }
@@ -115,14 +144,22 @@ export function parseInline(text: string): Inline[] {
     const italic = char === "*" ? /^\*(?=[^\s*])([^*]+?)\*/ : char === "_" && !wordChar.test(before) ? /^_(?=[^\s_])([^_]+?)_(?![\p{L}\p{N}])/u : null;
     if (italic && (match = italic.exec(rest))) {
       flush();
-      out.push({ type: "em", content: parseInline(match[1]) });
+      out.push({ type: "em", content: parseInline(match[1], inLink) });
       i += match[0].length;
       continue;
     }
     if (char === "[" && (match = /^\[([^\]]+)\]\(([^)\s]+)\)/.exec(rest)) && isLinkable(match[2])) {
       flush();
-      out.push({ type: "link", href: match[2], content: parseInline(match[1]) });
+      out.push({ type: "link", href: match[2], content: parseInline(match[1], true) });
       i += match[0].length;
+      continue;
+    }
+    if (char === "h" && !inLink && !wordChar.test(before) && (match = /^https?:\/\/[^\s<>]+/i.exec(rest))) {
+      // A bare address: the punctuation that ends a sentence is not part of it.
+      const href = match[0].replace(/[.,;:!?"'\])]+$/, "");
+      flush();
+      out.push({ type: "link", href, content: [{ type: "text", text: href }] });
+      i += href.length;
       continue;
     }
     buffer += char;

@@ -29,4 +29,4 @@ export const sitePages = ["problems", "bounties", "submit", "join", "leaderboard
 export type SitePage = (typeof sitePages)[number];
 
 /** The few the header links to. The rest are on the home page and in the footer. */
-export const headerPages = ["problems", "bounties", "leaderboard", "prizes", "sponsor"] as const satisfies readonly SitePage[];
+export const headerPages = ["problems", "submit", "leaderboard", "prizes", "sponsor"] as const satisfies readonly SitePage[];

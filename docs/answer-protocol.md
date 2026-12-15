@@ -273,6 +273,35 @@ sent no verdicts before its deadline, a run that never claimed its batch, or a d
 The pause doubles each time (1, 2, 4 … up to 30 minutes) and ends with the next batch that gets a
 verdict. A batch of one answer running alone does not pause it, so one answer cannot stall the queue.
 
+### 4.5 Internal workers (the `local` pool)
+
+GitHub Actions is not the only way to check a batch. A server started with `CHECK_BACKEND=local` makes
+its batches in the pool `local` and starts no workflow. A long-running worker, in the operator's own
+Docker environment, does what `verify.yml`, `judge.yml` and `ledger.yml` do, over the same routes and
+with the same bodies (4.1 to 4.4, section 6). Only three things differ:
+
+- **Token.** `Authorization: Bearer <WORKER_TOKEN>`, a shared secret of at least 32 characters that the
+  operator sets on the server and the worker (`WORKER_TOKEN`; it is not the admin token). The server
+  takes it on `/api/batches/*` and `/api/ledger/*` only when `CHECK_BACKEND=local`; with `github` or
+  `off` it takes no such token, so a leaked value does nothing there. A wrong or missing token is 401
+  `bad_token`. Production refuses to start with `CHECK_BACKEND=local` and no `WORKER_TOKEN`.
+- **Claim.** The body is `{ "batchId": "next" }`: the server binds the oldest open `local` batch to the
+  caller and answers as in 4.1. With none open, `batchId` is `null` and `answers` is empty. A
+  specific batch UUID is also taken, for a worker that lost its first response; only `local` batches
+  can be claimed this way. No GitHub run is checked.
+- **Judge.** `judge-inputs` and `verdicts` take the same token and need no run: any holder of the token
+  may judge any claimed `local` batch. A worker that never gets as far as sending verdicts is handled
+  as in 4.4: the batch's deadline passes and its answers go back in the queue.
+
+The split of trust is the one in the workflows. The run step (4.2) is untrusted and holds no secret:
+the worker starts it with the token removed from its environment, every answer runs in its own sandbox
+with no network, and the presigned upload forms in the claim are all it can reach. The judge step (4.3,
+4.4) never runs an answer. The worker, which does hold the token, only moves JSON between the two.
+
+The ledger (section 6) takes the same token, from a worker that can push to branch `ledger`. Until one
+is set up, `ledger.yml` keeps publishing it with its OIDC token, which a `local` server still takes on
+`/api/ledger/*`.
+
 ## 5. Shared rules
 
 ### 5.1 Normalising a statement
@@ -310,7 +339,7 @@ be tried end to end before it is announced without opening a second way in.
 
 ## 6. The public record
 
-`ledger.yml` runs every 5 minutes on `main`. With an OIDC token it calls `POST /api/ledger/reserve`,
+`ledger.yml` runs every 5 minutes on `main` (or, with internal workers, 4.5, a worker does the same with its `WORKER_TOKEN`). With an OIDC token it calls `POST /api/ledger/reserve`,
 which returns the next file (or the same one again if it was never acknowledged):
 
 ```json

@@ -51,7 +51,7 @@ export default function ProblemPage() {
   if (detail.kind === "error" && detail.error.kind === "http" && detail.error.status === 404) {
     return <NotFoundView copy={dict.notFound} locale={locale} />;
   }
-  const loginHref = loginPath(locale, pathname);
+  const loginHref = loginPath(locale, pathname + search);
   return (
     <Fetched state={state} reload={reload} copy={dict.problems.load} rows={6} className="pt-8">
         {([d, { totumVersion }]) => {

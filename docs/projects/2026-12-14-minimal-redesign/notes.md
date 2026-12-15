@@ -109,3 +109,5 @@ Asked for on review, in this order:
   smaller problems the full content width.
 - Credit the reduction author next to the submitted answers. Put checking commands, bounties, points
   and voting below the work.
+- Give Problem, Reduction, Contributors and Contribute their own tabs. Old section links open the
+  matching tab. Bounty checkout returns to Contribute.

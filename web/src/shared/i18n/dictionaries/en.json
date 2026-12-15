@@ -776,7 +776,8 @@
       "none": "GitHub lists no SSH key for @{login}. Add one, then check again.",
       "unavailable": "Could not reach GitHub just now. Try again in a minute, or run pol setup, which checks it too.",
       "addKey": "Add an SSH key on GitHub",
-      "docs": "Read the install guide"
+      "docs": "Read the install guide",
+      "linked": "Your agent is linked: the first answer signed with your key reached us on {date}."
     },
     "wallet": {
       "title": "Link a wallet",

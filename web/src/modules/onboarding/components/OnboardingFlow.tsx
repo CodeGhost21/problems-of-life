@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage, Badge, Button } from "@/shared/des
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { nextStep, previousStep, stepFromParam } from "../lib/steps";
-import { useOnboardingStore } from "../lib/onboarding-store";
+import { completeOnboarding } from "../lib/onboarding-api";
 import { onboardingSteps, type OnboardingStep } from "../types";
 import { AgentStep } from "./AgentStep";
 
@@ -32,7 +32,6 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
   const session = useSession();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const markSeen = useOnboardingStore((state) => state.markSeen);
   const step = stepFromParam(params.get("step"));
   if (session.kind !== "signed-in") return null;
   const user: SessionUser = session.user;
@@ -46,8 +45,8 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
     setParams(query);
     window.scrollTo?.({ top: 0 });
   };
-  const leave = () => {
-    markSeen(user.id);
+  const leave = async () => {
+    await completeOnboarding();
     navigate(dashboardPath(locale));
   };
   const welcomePath = localePath(locale, "/welcome");
@@ -87,7 +86,7 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
           <>
             <h1 id="onboarding-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.agent.title}</h1>
             <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.agent.lede}</p>
-            <div className="mt-8"><AgentStep copy={copy} locale={locale} login={user.login} /></div>
+            <div className="mt-8"><AgentStep copy={copy} locale={locale} login={user.login} agentLinkedAt={session.onboarding?.agentLinkedAt ?? null} /></div>
           </>
         )}
 

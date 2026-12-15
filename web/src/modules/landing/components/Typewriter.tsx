@@ -51,6 +51,9 @@ export function Typewriter({ phrases, label, lead, phraseClassName = "", classNa
 
   const longest = phrases.reduce((a, b) => (b.length > a.length ? b : a), "");
   const shown = still ? phrase : phrase.slice(0, length);
+  // The caret is an inline block, and a line may break before one: glue it to the last word so it
+  // never wraps onto a line of its own.
+  const cut = shown.lastIndexOf(" ") + 1;
   return (
     <span className={`grid ${className}`}>
       {lead && <span className="sr-only">{lead} </span>}
@@ -62,8 +65,11 @@ export function Typewriter({ phrases, label, lead, phraseClassName = "", classNa
       <span aria-hidden className="[grid-area:1/1]">
         {lead && <>{lead} </>}
         <span data-typed className={phraseClassName}>
-          {shown}
-          <span className="typewriter-caret ms-0.5 inline-block w-[0.08em] translate-y-[0.08em] bg-current align-baseline">&#8203;</span>
+          {shown.slice(0, cut)}
+          <span data-last-word className="whitespace-nowrap">
+            {shown.slice(cut)}
+            <span className="typewriter-caret ms-0.5 inline-block w-[0.08em] translate-y-[0.08em] bg-current align-baseline">&#8203;</span>
+          </span>
         </span>
       </span>
     </span>

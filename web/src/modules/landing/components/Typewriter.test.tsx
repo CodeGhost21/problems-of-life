@@ -55,4 +55,13 @@ describe("Typewriter", () => {
     expect(container.querySelector("[data-typed]")!.className).toBe("text-litmus");
     expect([...container.querySelectorAll(".sr-only")].map((s) => s.textContent).join("")).toBe("Solve it. For example: Find a cure. Tame it.");
   });
+
+  it("keeps the caret on the line of the last word, so it never wraps alone", async () => {
+    motion(true);
+    const { container } = await render(<Typewriter phrases={["Build a new drug."]} label="{goals}" />);
+    const last = container.querySelector("[data-typed] [data-last-word]")!;
+    expect(last.className).toContain("whitespace-nowrap");
+    expect(last.textContent!.replace("\u200b", "")).toBe("drug.");
+    expect(last.querySelector(".typewriter-caret")).not.toBeNull();
+  });
 });

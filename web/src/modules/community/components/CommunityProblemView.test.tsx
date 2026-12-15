@@ -43,7 +43,7 @@ describe("CommunityProblemView", () => {
     expect(container.textContent).toContain("heat");
     expect(container.querySelector("button[aria-pressed]")?.textContent).toContain("12");
     expect(container.textContent).toContain("$25");
-    expect(container.textContent).toContain(en.community.note);
+    expect(container.textContent).not.toContain(en.community.note);
     // The bounty came in the page's query: the panel asked nothing of its own.
     expect(fetch.mock.calls.filter((call) => String(call[0]).includes("/api/graphql"))).toHaveLength(1);
   });

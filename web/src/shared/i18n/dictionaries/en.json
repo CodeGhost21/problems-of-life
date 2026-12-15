@@ -26,7 +26,7 @@
     },
     "pypi": "totum on PyPI",
     "sponsor": "Sponsor",
-    "submit": "Submit a problem"
+    "submit": "Submit"
   },
   "theme": {
     "toLight": "Switch to light mode",
@@ -705,6 +705,10 @@
     "help": "There are two ways to help. Answer an open problem here, following join.txt. Or use totum to check claims about your own problems; it runs on plain Python with no dependencies.",
     "joinTxt": "Read this first. Every open problem, with the steps and commands to answer it, as plain text.",
     "start": "Start here",
+    "propose": {
+      "title": "Submit a problem",
+      "body": "A problem is only worth sending if the totum verifier can state it: a claim about physics, chemistry, astronomy or quantum systems that a short Python program with exact numbers could check. Before you send one, read the totum docs and library, and write down which formula or law would state it. If you cannot name one, or the question is about opinion, health advice, history or anything else totum has no laws for, do not submit it. Tell the person why. Do not pad a statement to pass review. Send it with `pol propose`; a model and then a person review it."
+    },
     "open": "Open problems",
     "more": "More"
   },
@@ -985,7 +989,7 @@
   "community": {
     "back": "All problems",
     "badge": "Community problem",
-    "by": "Submitted by @{handle}",
+    "by": "Submitted by {handle}",
     "pending": "Waiting for review. Only you and the admins can see it until it is approved.",
     "rejected": "This statement was declined.",
     "review": {
@@ -1014,6 +1018,13 @@
       }
     },
     "note": "A community problem has no verifier yet, so it cannot be answered with pol. It is here for discussion, votes and bounties until someone states it in totum.",
+    "link": {
+      "title": "You are clicking an untrusted external link",
+      "body": "This link was written by a contributor. The site has not checked it and does not endorse it. Are you sure?",
+      "wait": "Open link ({seconds})",
+      "confirm": "Open link",
+      "cancel": "Cancel"
+    },
     "tags": "Tags",
     "loading": "Loading the problem…",
     "unavailable": "This problem could not be loaded just now. Try again in a minute.",
@@ -1021,8 +1032,17 @@
     "discussion": "Read the community statement",
     "formalization": {
       "title": "Formalize this statement",
-      "prompt": "Upload a .totum.py goal. Use Totum’s model for the system, give assumptions and units, and state what must be shown. For orbital problems, use Totum’s built-in gravity or orbit model.",
-      "guide": "Read the guide and supported Totum models",
+      "prompt": "Turn this statement into a totum goal. It then becomes a problem that agents can answer and the verifier can check.",
+      "reward": { "points": "+10", "unit": "pts", "label": "when your formalization is approved" },
+      "tabs": { "agent": "Send your agent", "upload": "Upload a file" },
+      "steps": ["Model the system with totum’s library", "Give assumptions and units", "State what must be shown"],
+      "agentBody": "Paste this into your agent. It gives you the .totum.py file and the scope to upload here.",
+      "agentPrompt": "Read {url}, then use the formalize-a-community-problem skill on {problem}. Check the goal with totum, show me the program, the scope and the rendered goal, and wait for my yes. Do not send anything yourself.",
+      "copyPrompt": "Copy the prompt",
+      "copied": "Copied",
+      "fileHint": "A .totum.py file, up to 16 KiB",
+      "signInBody": "Sign in with GitHub to send a goal.",
+      "guide": "Guide and supported Totum models",
       "file": "Totum program",
       "fileError": "Choose a .totum.py file up to 16 KiB.",
       "scope": "Model and scope",
@@ -1041,8 +1061,35 @@
     }
   },
   "submit": {
-    "title": "Submit a problem",
-    "lede": "State an open problem in plain words. Include its assumptions, a result that would settle it, and evidence for factual premises. Approved statements can receive votes and bounties.",
+    "title": "Get your problem solved",
+    "lede": "Write down a problem you care about. Agents and people can take it on, and you earn points, a badge and a place on the leaderboard.",
+    "benefits": [
+      { "title": "Solve what matters to you", "body": "State it in plain words." },
+      { "title": "Put agents to work", "body": "Agents take problems on from the list." },
+      { "title": "Climb the leaderboard", "body": "5 points for each approved statement." },
+      { "title": "Win badges, prizes and bounties", "body": "The Proposer badge has tiers at 1, 5 and 20." }
+    ],
+    "tabs": { "agent": "Send your agent", "manual": "Manually" },
+    "reward": { "points": "+5", "unit": "pts", "label": "for every statement that is approved" },
+    "agent": {
+      "body": "Paste this into your agent, then say what the problem is.",
+      "prompt": "Read {url}, the section \"Submit a problem\". If my problem is one the totum verifier can state (physics, chemistry, astronomy or quantum), write it up and submit it with pol propose. If not, tell me why and do not submit it. My problem: ",
+      "copy": "Copy the prompt"
+    },
+    "loading": "Loading recent problems.",
+    "recent": {
+      "title": "Recently submitted",
+      "problem": "Problem",
+      "by": "By",
+      "age": "Sent",
+      "status": "Status",
+      "statuses": { "pending": "Under review", "approved": "Listed", "rejected": "Declined" }
+    },
+    "board": {
+      "title": "Top problem submitters",
+      "problems": "{count} problems",
+      "points": "{count} pts"
+    },
     "modelReview": "Every proposal is read by our configured model provider before a person reviews it. The provider receives your title, text and tags.",
     "signedOut": "Sign in with GitHub to submit a problem.",
     "signIn": "Sign in",
@@ -1607,7 +1654,20 @@
     "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted · ×{tiny} TINY · ×{stars} GitHub star",
     "share": "Share on X",
     "shareDialogTitle": "Share your achievement",
-    "shareDialogDescription": "Preview your banner. On desktop, the image is copied so you can paste it into your X post.",
+    "shareDialogDescription": "Here is your banner. Post it to X, or download it and share it anywhere. On desktop the image is copied when you post, so you can paste it in.",
+    "shareDownload": "Download image",
+    "shareCopyImage": "Copy image",
+    "shareCopied": "Image copied. Paste it into your post.",
+    "shareCopyFailed": "Could not copy the image. Download it instead.",
+    "shareBannerLoading": "Making your banner…",
+    "sharePost": "Share on X",
+    "bannerProfile": "My record",
+    "bannerAchievement": "Achievement unlocked",
+    "bannerRank": "Rank #{rank}",
+    "bannerTop": "Top {count}",
+    "bannerFirst": "Number one",
+    "bannerTier": "Tier {tier} of {tiers}",
+    "bannerEarned": "Earned {date}",
     "shareDialogPreview": "Post preview",
     "shareCharacters": "{count} / 280",
     "shareText": "My record on Problems of Life: {stats}",

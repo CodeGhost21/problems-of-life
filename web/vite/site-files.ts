@@ -69,6 +69,7 @@ export function siteFiles(): Plugin {
       page("", siteName, dict.home.lede, { imageAlt: dict.meta.shareTitle }, { heading: dict.meta.shareTitle });
       page("/problems", dict.problems.title, dict.problems.lede);
       page("/bounties", dict.grand.title, dict.grand.lede);
+      page("/submit", dict.submit.title, dict.submit.lede);
       page("/join", dict.join.title, dict.join.lede);
       page("/leaderboard", dict.leaderboard.title, dict.leaderboard.lede);
       page("/prizes", dict.prizes.title, dict.prizes.lede);

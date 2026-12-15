@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { useDictionary, useLocale } from "@/shared/i18n";
+import { LanguageSwitcher, useDictionary, useLocale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
 import { ThemeSwitcher } from "@/shared/theme";
@@ -29,8 +29,9 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
           </p>
           <p className="mt-2 max-w-sm text-muted-foreground">{dict.footer.note}</p>
           <div className="-ms-2 mt-4 flex items-center gap-1">
-            <SocialLinks labels={dict.nav.links} />
+            <SocialLinks labels={dict.nav.links} only={["github", "totum"]} />
             <span aria-hidden className="mx-1 h-5 w-px bg-line" />
+            <LanguageSwitcher current={locale} label={dict.nav.languages} />
             <ThemeSwitcher labels={dict.theme} />
           </div>
         </div>

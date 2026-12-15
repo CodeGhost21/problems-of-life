@@ -35,4 +35,10 @@ describe("llms.txt", () => {
   it("points to the latest verifier", () => {
     expect(text).toContain("python -m pip install --upgrade totum");
   });
+
+  it("tells agents to submit only problems totum can state", () => {
+    expect(text).toContain("## Submit a problem");
+    expect(text).toContain("physics, chemistry, astronomy or quantum");
+    expect(text).toContain("do not submit it");
+  });
 });

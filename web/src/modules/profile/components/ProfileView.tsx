@@ -7,7 +7,10 @@ import { formatCents } from "@/shared/api";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
+import { useMemo } from "react";
+import { bannerSpec } from "../lib/banner-spec";
 import { orderAchievements, shareUrl } from "../lib/profile";
+import { shareLabels } from "../lib/share-labels";
 import type { Profile, ProfileStats } from "../types";
 import { AchievementCard } from "./AchievementCard";
 import { XShareDialog } from "./XShareDialog";
@@ -43,6 +46,7 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
   const copy = dict.profile;
   const n = new Intl.NumberFormat(locale);
   const date = (iso: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+  const banner = useMemo(() => bannerSpec(p, copy, locale), [p, copy, locale]);
   const achievements = orderAchievements(p.achievements);
   const earned = achievements.filter((a) => a.tier > 0).length;
   const statsLine = say(copy.statsLine, { proved: p.stats.proved, firstProofs: p.stats.firstProofs, sent: p.stats.sent });
@@ -86,7 +90,7 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
             ) : null}
           </div>
         </dl>
-        <XShareDialog text={say(copy.shareText, { stats: statsLine })} url={shareUrl(p.handle)} title={p.handle} labels={{ title: copy.shareDialogTitle, description: copy.shareDialogDescription, preview: copy.shareDialogPreview, characters: copy.shareCharacters }} trigger={
+        <XShareDialog text={say(copy.shareText, { stats: statsLine })} url={shareUrl(p.handle)} banner={banner} labels={shareLabels(copy)} trigger={
           <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
             <XIcon className="size-4" />{copy.share}
           </button>
@@ -117,7 +121,7 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
         <p className="mt-2 max-w-prose text-muted-foreground">{copy.achievements.lede}</p>
         <ul className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {achievements.map((a) => (
-            <AchievementCard key={a.id} achievement={a} handle={p.handle} copy={copy} locale={locale} shareable={own} />
+            <AchievementCard key={a.id} achievement={a} profile={p} copy={copy} locale={locale} shareable={own} />
           ))}
         </ul>
       </section>

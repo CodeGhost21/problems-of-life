@@ -2,7 +2,7 @@
 export { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 export { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 export { Badge } from "./ui/badge";
-export { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
+export { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 export { Button } from "./ui/button";
 export { Input } from "./ui/input";
 export {
@@ -22,6 +22,8 @@ export { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 export { StatusBadge, type Status } from "./components/StatusBadge";
 export { CopyButton } from "./components/CopyButton";
 export { Command } from "./components/Command";
+export { RewardChip } from "./components/RewardChip";
+export { PromptBox } from "./components/PromptBox";
 export { CodeBlock } from "./components/CodeBlock";
 export { CodeViewer, saveText, type CodeFile, type CodeViewerCopy } from "./code-viewer";
 export { Pager, type PagerCopy } from "./components/Pager";

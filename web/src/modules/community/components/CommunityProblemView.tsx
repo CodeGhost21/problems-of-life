@@ -34,6 +34,7 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
   }
 
   const problem = state.data;
+  const review = problem.review;
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(problem.createdAt));
   const isVoted = voted.has(problem.id);
 
@@ -47,6 +48,9 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
             <Badge variant="outline" className="rounded-sm">{copy.badge}</Badge>
             <span>{copy.by.replace("{handle}", problem.author.handle)}</span>
             <time dateTime={problem.createdAt}>{date}</time>
+            {problem.qualityScore != null && (
+              <span>{copy.review.score.replace("{score}", new Intl.NumberFormat(locale).format(problem.qualityScore))}</span>
+            )}
           </p>
           <h1 className="mt-2 font-display text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">{problem.title}</h1>
           {problem.tags.length > 0 && (
@@ -62,6 +66,28 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
           <AlertDescription className="text-ink">{problem.status === "pending" ? copy.pending : copy.rejected}</AlertDescription>
         </Alert>
       )}
+      {review && (review.rubric || review.reasons?.length) ? (
+        <section className="mt-6 max-w-prose space-y-2 text-sm">
+          <h2 className="font-semibold">{copy.review.feedback}</h2>
+          {review.rubric && (
+            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+              {Object.entries(copy.review.criteria).map(([id, label]) => (
+                <div key={id} className="contents">
+                  <dt>{label}</dt>
+                  <dd>{review.rubric?.[id as keyof typeof copy.review.criteria]}/20</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {review.reasons?.length ? (
+            <ul className="list-disc space-y-1 ps-4">
+              {review.reasons.map((reason, i) => (
+                <li key={`${reason}-${i}`}>{copy.review.reasons[reason as keyof typeof copy.review.reasons] ?? copy.review.reasons.manual_review}</li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-8">

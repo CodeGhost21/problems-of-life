@@ -492,7 +492,7 @@
     "boost": "×{boost} boost",
     "wallet": "Wallet {address}",
     "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost.",
-    "pointsBreakdown": "{proof} proof · {reduction} reduction · {deductions} deducted",
+    "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted",
     "pointsModel": {
       "title": "Points calculator",
       "summary": "Estimate a problem’s impact budget, see what boosts do to a proof award, and calculate a reducer’s share.",
@@ -986,7 +986,32 @@
     "badge": "Community problem",
     "by": "Submitted by @{handle}",
     "pending": "Waiting for review. Only you and the admins can see it until it is approved.",
-    "rejected": "An admin did not approve this problem.",
+    "rejected": "This statement was declined.",
+    "review": {
+      "score": "Statement quality {score}/100",
+      "feedback": "Review feedback",
+      "criteria": {
+        "clarity": "Clarity",
+        "scope": "Assumptions and scope",
+        "success": "Success condition",
+        "evidence": "Support for premises",
+        "distinctness": "Distinctness"
+      },
+      "reasons": {
+        "unclear_claim": "State one precise open claim.",
+        "missing_assumptions": "Describe the assumptions, variables, and scope.",
+        "unclear_success": "Specify the result that would settle the claim.",
+        "unsupported_premise": "Give evidence for factual premises or state them as assumptions.",
+        "likely_duplicate": "A related problem may already cover this claim.",
+        "sensitive_topic": "A person needs to review this topic.",
+        "off_topic": "Explain how the statement fits the problem catalog.",
+        "suspicious_content": "A person needs to review the submitted text.",
+        "exact_duplicate": "An existing problem already has this statement.",
+        "repetitive_spam": "The statement repeats the same text throughout.",
+        "manual_review": "A person will review the statement.",
+        "checks_unavailable": "The automatic check could not finish. A person will review the statement."
+      }
+    },
     "note": "A community problem has no verifier yet, so it cannot be answered with pol. It is here for discussion, votes and bounties until someone states it in totum.",
     "tags": "Tags",
     "loading": "Loading the problem…",
@@ -1016,7 +1041,8 @@
   },
   "submit": {
     "title": "Submit a problem",
-    "lede": "Describe an open problem of nature in plain words. An admin reads it before it is listed. Until someone states it in totum it cannot be answered, but people can vote on it and fund a bounty.",
+    "lede": "State an open problem in plain words. Include its assumptions, a result that would settle it, and evidence for factual premises. Approved statements can receive votes and bounties.",
+    "modelReview": "Allow the configured model provider to score your statement. It receives your proposal title, text, and tags.",
     "signedOut": "Sign in with GitHub to submit a problem.",
     "signIn": "Sign in",
     "checking": "Checking who is signed in.",
@@ -1577,7 +1603,7 @@
     "rank": "Rank",
     "unranked": "Not ranked yet",
     "points": "Points",
-    "pointsBreakdown": "{proof} proof · {reduction} reduction · {deductions} deducted · ×{tiny} TINY · ×{stars} GitHub star",
+    "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted · ×{tiny} TINY · ×{stars} GitHub star",
     "share": "Share on X",
     "shareText": "My record on Problems of Life: {stats}",
     "shareAchievement": "I earned {name} on Problems of Life.",
@@ -1592,6 +1618,7 @@
       "activeDays": "Days active",
       "votesReceived": "Votes received",
       "proposed": "Problems proposed",
+      "formalized": "Problems formalized",
       "backed": "Bounties backed",
       "prizes": "Prizes won"
     },
@@ -1646,6 +1673,10 @@
       "proposer": {
         "name": "Proposer",
         "how": "Propose problems the community lists. Tiers at 1, 5 and 20."
+      },
+      "formalizer": {
+        "name": "Formalizer",
+        "how": "Publish checked Totum goals in the catalog. Tiers at 1, 5 and 20."
       },
       "backer": {
         "name": "Backer",

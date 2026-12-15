@@ -229,13 +229,14 @@ Render a declarative Totum goal for an approved community problem with the pinne
 
 ## `propose_problem`
 
-Send a drafted problem to the Problems of Life API with pol propose. The site keeps it in review until an admin approves it. Ask the person first and pass confirm: true only after they say yes. Run pol setup once to configure the signing key.
+Send a drafted problem to the Problems of Life API with pol propose. The site keeps it private until review approves it. Ask the person first and pass confirm: true only after they say yes. Set model_review only if they agree to share the proposal title, body and tags with the configured model provider for automatic review. Run pol setup once to configure the signing key.
 
 | Argument | Type | Required |
 |---|---|---|
 | `folder` | string | yes |
 | `confirm` | boolean | yes |
 | `to` | `site` | no |
+| `model_review` | boolean | no |
 
 ## `start_goal`
 

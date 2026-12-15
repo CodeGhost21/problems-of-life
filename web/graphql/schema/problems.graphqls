@@ -140,6 +140,7 @@ type LeaderboardRow {
   scoringVersion: Int
   proofPoints: Float!
   reductionPoints: Float!
+  contributionPoints: Float!
   pointDeductions: Float!
   starMultiplier: Float!
   boost: Float!

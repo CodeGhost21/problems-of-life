@@ -167,3 +167,10 @@ when the existing entry matches its generated config.
 `skills/` is the source for both groups. `.agents/skills` points to it. The root plugin manifests
 and the Python build read `skills/contributors/` directly. The Claude marketplace also names
 that directory, so its default scan skips the maintainer skills.
+
+## 2026-12-15 — Statement review and credit
+
+The web form, signed CLI and toolkit accept opt-in for automatic statement review. The community
+page shows statement quality and gives the author review feedback. Approved statements and published
+Totum formalizations receive separate leaderboard credit. The Formalizer badge counts credited
+publications.

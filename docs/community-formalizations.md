@@ -49,3 +49,8 @@ An approval prepares the catalog entry. An admin publishes it with
 The usual catalog writer stores the statement in MongoDB and the program in S3.
 The original community page links to the proof page, and the same ID carries the votes
 and bounty through to the formal problem.
+
+For new drafts, publication credits the formalizer with 10 points after the site matches the
+catalog entry to the approved draft, its source statement, and its pinned goal. The author of
+the community statement can earn 5 points at statement approval. Formalizer badge tiers are
+1, 5, and 20 credited publications.

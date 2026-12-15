@@ -68,6 +68,7 @@ export function LeaderboardLive({ copy, columns, state, locale }: LeaderboardLiv
     copy.pointsBreakdown
       ?.replace("{proof}", number.format(row.proofPoints ?? 0))
       .replace("{reduction}", number.format(row.reductionPoints ?? 0))
+      .replace("{contribution}", number.format(row.contributionPoints ?? 0))
       .replace("{deductions}", number.format(row.pointDeductions ?? 0));
   return (
     <TableBody className={body}>

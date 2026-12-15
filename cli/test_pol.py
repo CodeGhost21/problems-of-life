@@ -853,6 +853,15 @@ class ProposeTest(PolCase):
         self.assertEqual(good.returncode, 0, good.stderr)
         self.assertNotEqual(verify(body["manifest"], body["signature"], self.tmp).returncode, 0)
 
+    def test_model_review_opt_in_is_signed(self) -> None:
+        self.api.on("POST", "/api/community/problems/signed",
+                    (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        code, _, err = self.propose("--allow-model-review")
+        self.assertEqual(code, 0, err)
+        body = json.loads(self.posts()[0]["body"])
+        self.assertIs(json.loads(body["problem"])["modelReview"], True)
+        self.assertIn(hashlib.sha256(body["problem"].encode("utf-8")).hexdigest(), body["manifest"])
+
     def test_a_retry_says_already_received(self) -> None:
         self.api.on("POST", "/api/community/problems/signed",
                     (200, {"id": "c-0123456789ab", "status": "approved", "duplicate": "already_received"}, {}))

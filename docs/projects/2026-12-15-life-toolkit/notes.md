@@ -161,3 +161,9 @@ the `state-a-problem` MCP prompt. The earlier prompt name remains an alias. Skil
 `.agents/skills/`, with `skills` as the repo alias. The plugin and wheel ship the contributor
 directory. The installer copies it for Claude Code, Codex and Cursor and updates the Codex pin
 when the existing entry matches its generated config.
+
+## 2026-12-15 — Skills at the repository root
+
+`skills/` is the source for both groups. `.agents/skills` points to it. The root plugin manifests
+and the Python build read `skills/contributors/` directly. The Claude marketplace also names
+that directory, so its default scan skips the maintainer skills.

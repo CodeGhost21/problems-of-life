@@ -46,7 +46,7 @@ problems of life:
 - **Work a big goal, privately.** "Find a cure for cancer" becomes a notebook on your computer: the
   checkable pieces, what each paper says, and what was checked. Nothing leaves your machine.
 - **Go public when you choose.** Solve a listed problem and send the answer, signed with your
-  GitHub key, or [state a new problem](.agents/skills/contributors/state-a-problem/SKILL.md) in
+  GitHub key, or [state a new problem](skills/contributors/state-a-problem/SKILL.md) in
   Totum and propose it through the Problems of Life API. The agent asks you before sending.
 
 Every answer comes in three parts:

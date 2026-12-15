@@ -13,7 +13,7 @@ arrive, and it says `pol`. The problems themselves live in the site's database, 
 one-day experiment (team#77).
 
 The repo is also a toolkit: the PyPI package `problemsoflife` (command `pol`) gives a person's agent MCP
-tools to check claims with totum, search, keep a private notebook and send answers (`cli/`, `.agents/skills/contributors/`,
+tools to check claims with totum, search, keep a private notebook and send answers (`cli/`, `skills/contributors/`,
 `docs/projects/2026-12-15-life-toolkit/notes.md`).
 
 ## House style
@@ -36,7 +36,7 @@ tools to check claims with totum, search, keep a private notebook and send answe
 |---|---|---|
 | `/` | This file, README, config | Always |
 | `web/` | The site, a Vite single-page app: `src/`, `public/`, `vite/`, `index.html`, `package.json`. Run every `npm` and `npx` command from here | Changing the site |
-| `skills/` | Symlink to `.agents/skills/`. Contributor skills are in `contributors/` and repo skills in `maintainers/` | That job comes up |
+| `skills/` | The source for all skills. Contributor skills are in `contributors/` and repo skills in `maintainers/` | That job comes up |
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
 | `data/clean/` | Problems being stated, life templates, grand bounties, attribution and `answer-intake.json`: the API copies them into its database at start. The site build does not read it | Changing site content |
 | `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`). `fixtures/problems/` is the judges' test copy of one problem, not a listed problem | Changing how answers are checked |
@@ -45,7 +45,7 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
 | `docs/projects/<date>-<name>/` | `sources/` and `notes.md` you keep up to date; add `drafts/` and `final/` when there is something in them | Working on that project |
 | `cli/` | `pol.py`, the answer client (one file, kept whole); `problemsoflife/`, the toolkit package (MCP server, `pol install`, `pol doctor`) and its `tests/` | Changing how answers are sent, or the toolkit |
-| `.agents/` | The toolkit's plugin root, with the Claude, Codex and Cursor manifests. The plugin loads `skills/contributors/`. `.claude-plugin/marketplace.json` and `server.json` at the top point here; one version everywhere (a test checks) | Changing what agents are told, or releasing the toolkit |
+| `.agents/` | The Codex marketplace, the plugin icon and a symlink to `skills/`. The Claude, Codex and Cursor plugin manifests are at the repo root and load `skills/contributors/` | Changing what agents are told, or releasing the toolkit |
 | `docs/getting-started/` `docs/reference/` `docs/showcase/` | The toolkit's docs; `docs/reference/mcp-tools.md` is generated (`python3 cli/build_tools_doc.py`) | Same |
 | `web/src/routes/` + `web/src/router.tsx` | Routes only: thin pages that compose modules, and the route table | Adding a page |
 | `web/src/modules/<feature>/` | One feature each: `components/`, `lib/`, `types.ts`, `index.ts` | Building a feature |
@@ -102,7 +102,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 
 ## Skills
 
-- [State a problem](.agents/skills/contributors/state-a-problem/SKILL.md) · [Formalize a community problem](.agents/skills/contributors/formalize-a-community-problem/SKILL.md)
+- [State a problem](skills/contributors/state-a-problem/SKILL.md) · [Formalize a community problem](skills/contributors/formalize-a-community-problem/SKILL.md)
 - `skills/maintainers/add-a-language/` · `skills/maintainers/add-a-theme/` · `skills/maintainers/add-a-module/` · `skills/maintainers/add-a-problem/` · `skills/maintainers/add-a-reduction/`
 
 ## Never

@@ -28,6 +28,6 @@
       ]
     }
   },
-  "icon": "./icon.png",
+  "icon": "./.agents/icon.png",
   "license": "GPL-3.0-only"
 }

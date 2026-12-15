@@ -38,7 +38,7 @@ If the agent calls something checked without a program and a `passed` from totum
 
 ## State a new problem
 
-Ask your agent to use [`state-a-problem`](../../.agents/skills/contributors/state-a-problem/SKILL.md)
+Ask your agent to use [`state-a-problem`](../../skills/contributors/state-a-problem/SKILL.md)
 with your open question. MCP clients with a prompt picker can select `state-a-problem` and enter
 the question there. The skill is included in `problemsoflife` 0.3.1. Run `pol update` if you installed
 an earlier release.

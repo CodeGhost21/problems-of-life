@@ -90,7 +90,7 @@ State what the result would establish and what the model leaves out in `proves` 
 `doesNotProve`. During review, trace the conclusion back to the equations and to the source.
 Check that changing or removing a relevant force, rate or condition would change the goal.
 If the model cannot express the original claim, describe the narrower claim explicitly and get
-agreement on the scope before listing it. Use [community formalizations](../../../../docs/community-formalizations.md)
+agreement on the scope before listing it. Use [community formalizations](../../../docs/community-formalizations.md)
 for drafts whose proof is still open.
 
 Before review, record which library outputs appear in the assumptions, rates, or conclusion.

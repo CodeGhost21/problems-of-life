@@ -40,7 +40,7 @@ include = ["problemsoflife", "pol.py", "README.md", "pyproject.toml", "hatch_bui
 
 [tool.hatch.build.targets.sdist.force-include]
 "pol.py" = "problemsoflife/pol.py"
-"../.agents/skills/contributors" = "problemsoflife/data/skills"
+"../skills/contributors" = "problemsoflife/data/skills"
 "../verifier/formalize.py" = "problemsoflife/data/formalization/formalize.py"
 "../verifier/goal_statement.py" = "problemsoflife/data/formalization/goal_statement.py"
 "../data/clean" = "problemsoflife/data/repo/data/clean"

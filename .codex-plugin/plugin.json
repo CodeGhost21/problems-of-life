@@ -35,8 +35,8 @@
       "Help me work on the cancer bounty, privately.",
       "Find an open problem on Problems of Life I could solve."
     ],
-    "composerIcon": "./icon.png",
-    "logo": "./icon.png"
+    "composerIcon": "./.agents/icon.png",
+    "logo": "./.agents/icon.png"
   },
   "license": "GPL-3.0-only"
 }

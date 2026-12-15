@@ -488,8 +488,11 @@ and the site treats each as optional so an older server still works.
   launches, the default orders by boosted points.
   `?sort=firstProofs` orders by first proofs. Rows carry `points`, `boost` (TINY), `starMultiplier`,
   `proofPoints`, `reductionPoints`, `pointDeductions`, `wallet`, and `tiny`. The response includes
-  `scoringVersion` and may include `starMultiplier` (the available GitHub-star boost).
-  Points start at launch. Proof and reduction awards share one reviewed budget per root problem.
+  `scoringVersion` after scoring launches and may include `starMultiplier` (the available
+  GitHub-star boost) before or after launch. Before launch, `LEADERBOARD_STAR_BOOST=on`
+  multiplies the existing score by 1.5 for a current GitHub star, stacking with TINY.
+  It replaces the optional fixed star bonus; historical submissions still count.
+  Budget-based points start at launch. Proof and reduction awards share one reviewed budget per root problem.
   Each distinct approved reducer adds up to five points to the root's shared reduction pool.
   The pool is capped at 10,000 points or 10% of the root budget, whichever is lower.
   Reducers share it evenly, so a person's reduction score can fall as more reducers join.

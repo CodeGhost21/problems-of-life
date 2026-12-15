@@ -192,3 +192,7 @@ the head. The build uses this template for the home page and the generated route
   submission earns a share.
 - The leaderboard uses consistent spacing across tabs. On desktop, the calculator cards align
   their headings, fields, and results.
+
+## 2026-12-15: GitHub boost on existing scores
+
+The owner chose the 1.5x GitHub-star multiplier on existing scores without launching budget-based scoring. The backend applies it before launch, stacks it with TINY, and returns the available multiplier in REST and GraphQL so the leaderboard shows Star on GitHub. The multiplier replaces the optional fixed star bonus. Historical submissions still count.

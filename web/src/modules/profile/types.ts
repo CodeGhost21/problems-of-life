@@ -56,6 +56,11 @@ export interface Profile {
   joinedAt: string | null;
   rank: number | null;
   points: number;
+  scoringVersion?: number;
+  proofPoints?: number;
+  reductionPoints?: number;
+  pointDeductions?: number;
+  starMultiplier?: number;
   boost: number;
   wallet: string | null;
   tiny: number | null;

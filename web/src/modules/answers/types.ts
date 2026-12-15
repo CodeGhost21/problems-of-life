@@ -64,6 +64,14 @@ export interface ProblemAnswers {
   nextBefore?: number | null;
 }
 
+export interface LeaderboardResponse {
+  rows: LeaderboardRow[];
+  scoringVersion?: number;
+  starMultiplier?: number;
+  /** Pre-launch fixed star bonus. */
+  starBonusPoints?: number;
+}
+
 export interface LeaderboardRow {
   rank: number;
   githubId: number;
@@ -73,9 +81,14 @@ export interface LeaderboardRow {
   firstProofs: number;
   proved: number;
   sent: number;
-  /** (firstProofs*10 + proved*3 + votes on their answers) * boost, to 1 decimal. Absent on older servers. */
+  /** Ranked points. Absent on older servers. */
   points?: number;
-  /** The TINY boost, 1 without a wallet. */
+  scoringVersion?: number;
+  proofPoints?: number;
+  reductionPoints?: number;
+  pointDeductions?: number;
+  starMultiplier?: number;
+  /** The TINY boost, 1 without an eligible wallet. */
   boost?: number;
   /** A short form of their verified wallet address, or null. */
   wallet?: string | null;

@@ -412,7 +412,7 @@ export function TinyBoost({ copy, locale }: { copy: Copy; locale: Locale }) {
           )}
           {top && (
             <p className="mt-4 max-w-prose font-semibold text-litmus">
-              {say(c.example, { amount: n.format(top.min), points: n.format(boosted(100, top.boost)) })}
+              {say(c.example, { amount: n.format(top.min), points: n.format(boosted(10_000, top.boost)) })}
             </p>
           )}
           <p className="mt-4 max-w-prose text-sm text-muted-foreground">{c.fine}</p>

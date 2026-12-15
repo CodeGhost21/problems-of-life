@@ -111,14 +111,14 @@ describe("the leaderboard showcase", () => {
       "fetch",
       fakeApi({
         "GET /api/wallets/tiers": () =>
-          json(200, { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 2 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 3 }] }),
+          json(200, { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 2 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 5 }] }),
       }),
     );
     const { container } = await render(<TinyBoost copy={copy} locale="en" />);
     await settle();
     const tiers = [...container.querySelectorAll("ol > li")].map((li) => li.textContent);
-    expect(tiers).toEqual(["100,000 TINY or more×1.5 points", "1,000,000 TINY or more×2 points", "10,000,000 TINY or more×3 points"]);
-    expect(container.textContent).toContain("Holding 10,000,000 TINY, they count as 300.");
+    expect(tiers).toEqual(["100,000 TINY or more×1.5 points", "1,000,000 TINY or more×2 points", "10,000,000 TINY or more×5 points"]);
+    expect(container.textContent).toContain("10,000 proof points count as 50,000");
     expect(container.textContent).toContain(copy.tinyBoost.fine);
     expect(container.querySelector("a[href='/wallet']")).not.toBeNull();
     expect(container.querySelector("a[href='https://solscan.io/token/TinyMint111']")).not.toBeNull();

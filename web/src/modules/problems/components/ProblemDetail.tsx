@@ -9,6 +9,7 @@ import { useAnswerIntake } from "../lib/use-catalog";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
+import { ProblemPoints } from "./ProblemPoints";
 import { localePath } from "@/shared/i18n";
 
 interface ProblemDetailProps {
@@ -161,6 +162,7 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
 
         <aside className="lg:sticky lg:top-8 lg:self-start">
           {bounty && <div className="mb-10">{bounty}</div>}
+          <ProblemPoints key={problem.id} id={problem.id} copy={dict.problem.points} locale={locale} />
           <h2 className="font-display text-xl font-bold">{copy.answer.title}</h2>
           <p className="mt-2 text-muted-foreground">{copy.answer.body}</p>
           <ol className="mt-5 space-y-5">

@@ -9,6 +9,7 @@ import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, pypiUrl } from "@/shared/site";
 import { summarize } from "../lib/summarize";
+import { PointNotices } from "./PointNotices";
 import { YourAnswers } from "./YourAnswers";
 import { localePath } from "@/shared/i18n";
 
@@ -56,6 +57,8 @@ export function Dashboard({ dict, locale, catalog, reload }: DashboardProps) {
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
           <SessionGreeting greeting={copy.greeting} />
         </div>
+
+        <PointNotices copy={copy.points} />
 
         <section aria-label={copy.stats.label} className="mt-10">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

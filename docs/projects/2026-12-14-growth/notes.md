@@ -145,3 +145,19 @@ The site's half of bounty payouts through Stripe. No crypto payouts: a winner is
 - Privacy policy (`legal.privacy` in `en.json`) now lists visit counts and error reports. Its "Last updated" date
   (`modules/legal/lib/identity.ts`) is shared with the terms and was not changed: decide whether this counts
   as a big change.
+
+## 2026-12-15: GitHub star bonus
+
+The leaderboard invites people to star Problems of Life when the API advertises a bonus. The
+server checks stars by GitHub account ID. The site reads the bonus amount and total points.
+
+## 2026-12-15: Impact-based points
+
+- The scored leaderboard starts fresh at an approved launch. The site shows proof and
+  reduction awards, deductions, and the TINY and GitHub-star multipliers.
+- Sustained TINY tiers are 1.5×, 2× and 5×. A GitHub star adds a separate 1.5×
+  multiplier to verified proof points.
+
+- Reducers share a root problem's pool. It grows by up to 5 points per distinct reducer and
+  is capped at 10,000 points or 10% of the problem budget. The leaderboard publishes the
+  rules and calculates current and next-reducer shares.

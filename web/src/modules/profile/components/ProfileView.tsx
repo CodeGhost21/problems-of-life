@@ -73,6 +73,14 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
           <div>
             <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{copy.points}</dt>
             <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{n.format(p.points)}</dd>
+            {p.scoringVersion ? (
+              <dd className="mt-1 text-xs text-muted-foreground">
+                {say(copy.pointsBreakdown, {
+                  proof: n.format(p.proofPoints ?? 0), reduction: n.format(p.reductionPoints ?? 0),
+                  deductions: n.format(p.pointDeductions ?? 0), tiny: n.format(p.boost), stars: n.format(p.starMultiplier ?? 1),
+                })}
+              </dd>
+            ) : null}
           </div>
         </dl>
         <a

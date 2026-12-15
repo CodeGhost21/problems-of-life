@@ -1,30 +1,35 @@
 import { Link } from "react-router";
-import { LeaderboardLive, type LeaderboardSort } from "@/modules/answers";
+import { LeaderboardLive, useLeaderboard, type LeaderboardSort } from "@/modules/answers";
 import { useAnswerIntake } from "@/modules/problems";
 import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { newTab, repoUrl } from "@/shared/site";
 import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { PointsModel } from "./PointsModel";
 import { localePath } from "@/shared/i18n";
 
-// With pol (answer-intake.json, read from the API), rows come from the API in the browser (LeaderboardLive).
-// While answers arrive as pull requests the table stays empty, as before.
 interface LeaderboardProps {
   copy: Dictionary["leaderboard"];
   /** Names and rules of the trophies and badges, shared with the profile pages. */
   items: Dictionary["profile"]["items"];
   locale: Locale;
-  /** From ?sort= on the page: "points", or first proofs by default. */
+  /** From ?sort= on the page: "points", or first proofs. */
   sort: LeaderboardSort;
 }
 
 export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.points, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
   const sorts: [LeaderboardSort, string, string][] = [
-    ["firstProofs", copy.sort.firstProofs, localePath(locale, "/leaderboard")],
-    ["points", copy.sort.points, localePath(locale, "/leaderboard?sort=points")],
+    ["points", copy.sort.points, localePath(locale, "/leaderboard")],
+    ["firstProofs", copy.sort.firstProofs, localePath(locale, "/leaderboard?sort=firstProofs")],
   ];
   const pol = useAnswerIntake() === "pol";
+  const board = useLeaderboard(sort);
+  const starBonus = board.kind === "ready" ? board.data.starBonusPoints ?? 0 : 0;
+  const starBoost = board.kind === "ready" ? board.data.starMultiplier ?? 0 : 0;
+  const scored = board.kind === "ready" && !!board.data.scoringVersion;
+  const showBoard = pol || scored || starBonus > 0;
   const highlights = useHighlights();
   const data = highlights.kind === "ready" ? highlights.data : null;
   // Highlights hide when off or failing; while they load, their sections stand in outline.
@@ -40,7 +45,20 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
 
       <h2 className="mt-16 font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
 
-      {pol && (
+      {(starBoost > 0 || starBonus > 0) && (
+        <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2 rounded-lg border border-line bg-surface p-4">
+          <a href={repoUrl} {...newTab} className="font-semibold text-litmus underline underline-offset-4">
+            {copy.starBonus.link}
+          </a>
+          <p className="text-sm text-muted-foreground">
+            {starBoost > 0
+              ? copy.starBonus.multiplier.replace("{boost}", new Intl.NumberFormat(locale).format(starBoost))
+              : copy.starBonus.detail.replace("{points}", new Intl.NumberFormat(locale).format(starBonus))}
+          </p>
+        </div>
+      )}
+
+      {showBoard && (
         <nav aria-label={copy.sort.label} className="mt-6 inline-flex rounded-lg border border-line bg-surface p-1">
           {sorts.map(([value, label, href]) => (
             <Link
@@ -66,8 +84,8 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
               ))}
             </TableRow>
           </TableHeader>
-          {pol ? (
-            <LeaderboardLive copy={copy} columns={columns.length} sort={sort} locale={locale} />
+          {showBoard ? (
+            <LeaderboardLive copy={copy} columns={columns.length} state={board} locale={locale} />
           ) : (
             <TableBody className="[&_tr:last-child]:border-b">
               <TableRow className="hover:bg-transparent">
@@ -82,7 +100,8 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
             <h2 className="font-display text-xl font-bold">{copy.rules.title}</h2>
             <ul className="mt-4 list-disc space-y-2 ps-5">
               {(pol ? copy.byPol.items : copy.rules.items).map((item) => <li key={item}>{item}</li>)}
-              {pol && <li>{copy.pointsRule}</li>}
+              {showBoard && <li>{scored ? copy.pointsRuleV1 : copy.pointsRule}</li>}
+              <li><a href="#points-model" className="underline underline-offset-4">{copy.pointsModel.jump}</a></li>
             </ul>
           </section>
           <Alert role="note" className="rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
@@ -90,6 +109,8 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
           </Alert>
         </aside>
       </div>
+
+      <PointsModel copy={copy.pointsModel} locale={locale} />
 
       {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
       {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}

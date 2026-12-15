@@ -1,34 +1,21 @@
 # Deploying the website
 
-The website is static files: `web/dist`, built by Vite. `.github/workflows/deploy-site.yml` builds it on
-every push to main that changes `web/` and sends it to the server over SSH. nginx serves it from
-`/var/www/problemsoflife.xyz/current`.
-The build also reads `problems/` and `data/clean/`, but a change there alone does not redeploy: it
-goes out with the next change under `web/`, or with a manual run (Actions → Deploy site → Run workflow).
+**Deploy site** runs after changes to the site or bundled data land on `main`.
+To deploy on demand, open **Actions → Deploy site → Run workflow** and select
+`main`. The run links to the backend deploy and reports its result.
 
-The API is not deployed from here. It is a separate service that deploys on its own;
-nginx sends `/api/` on problemsoflife.xyz, and all of api.problemsoflife.xyz, to it.
+The backend's `deploy-prod.yml` checks out frontend `main`, builds the site and
+API into one Docker image, pushes it to ECR, uploads the static assets, and
+rolls the production EKS Deployment to the image digest. Both repositories use
+the same rollout queue. The backend publishes the two source commits with the
+image and rolls back an unhealthy rollout.
 
-## On the server
+## GitHub setup
 
-| What | Where |
-|---|---|
-| The forced command of the deploy key | `~teeny/problems-of-life-site-deploy.sh`, a copy of `deploy/deploy-site.sh` |
-| The key, in `~teeny/.ssh/authorized_keys` | `command="/home/teeny/problems-of-life-site-deploy.sh",restrict ssh-ed25519 … problems-of-life-site-deploy` |
-| Releases, the last five | `/var/www/problemsoflife.xyz/releases/<UTC time>/`, owned by teeny |
-| What nginx serves | `/var/www/problemsoflife.xyz/current`, a link to one release |
-| The nginx rules | `/etc/nginx/snippets/pol-site.conf`, a copy of `deploy/nginx-site.conf` |
-
-## Repository secrets
-
-- `DEPLOY_SSH_KEY`: the private half of the deploy key.
-- `DEPLOY_KNOWN_HOSTS`: the server's host key line.
-- `DEPLOY_TARGET`: `teeny@<host>`.
-
-Without them the deploy job says so and succeeds without deploying.
-
-## Roll back
-
-As teeny, point `current` at an earlier release:
-`ln -sfn /var/www/problemsoflife.xyz/releases/<older> /var/www/problemsoflife.xyz/current`.
-The next push to main deploys again.
+Configure the frontend's `production` environment to admit only the branch
+`main`. Set the environment variable `DEPLOY_APP_CLIENT_ID` and environment
+secret `DEPLOY_APP_PRIVATE_KEY` for a dedicated organization GitHub App.
+Install the app only on `tinyhumansai/pol-golang-backend` with repository
+**Actions: read and write**. The frontend exchanges the key for a short-lived
+installation token to start and track the workflow. The backend uses its own
+GitHub OIDC role for AWS.

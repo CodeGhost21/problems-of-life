@@ -1,89 +1,59 @@
-# Deploys the website, and only the website, to the server behind problemsoflife.xyz when web/ changes.
-# It builds web/dist here and sends it as a tar archive over SSH. The deploy key may only run deploy/deploy-site.sh there,
-# which unpacks it into a new release folder that nginx serves. The API is a separate service: it
-# deploys on its own and is not touched here. Until the three secrets below exist, the job says so and
-# succeeds without deploying. See deploy/README.md.
 name: Deploy site
 
 on:
   push:
     branches: [main]
-    # Only a change to the site itself. A change to problems/ or data/clean/ alone does not redeploy:
-    # it goes out with the next change under web/, or run this workflow by hand.
     paths:
       - "web/**"
+      - "data/clean/**"
+      - "verifier/totum.txt"
+      - "verifier/totum-version.txt"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
-permissions:
-  contents: read
-
-# One deploy at a time, in order; a newer push waits for the one running.
-concurrency:
-  group: deploy-site
-  cancel-in-progress: false
-
-defaults:
-  run:
-    shell: bash
+permissions: {}
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 55
     environment:
       name: production
       url: https://problemsoflife.xyz
     steps:
-      - uses: actions/checkout@v7
+      - name: Get a backend deploy token
+        id: deploy-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          client-id: ${{ vars.DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          owner: tinyhumansai
+          repositories: pol-golang-backend
+          permission-actions: write
 
-      - name: Build
-        working-directory: web
+      - name: Start the EKS deploy and wait for it
+        shell: bash
         env:
-          SITE_URL: https://problemsoflife.xyz
-          API_URL: https://api.problemsoflife.xyz
-          # Error reports and visit counts (web/src/shared/telemetry). Unset turns each one off.
-          VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN_WEB }}
-          VITE_SENTRY_RELEASE: ${{ github.sha }}
-          VITE_OPENPANEL_CLIENT_ID: ${{ vars.OPENPANEL_CLIENT_ID_WEB }}
-          VITE_OPENPANEL_API_URL: ${{ vars.OPENPANEL_API_URL }}
-          # Source map upload (web/vite.config.ts). Without the token no maps are written.
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_URL: ${{ vars.SENTRY_URL }}
-          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
-          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_WEB }}
-          SENTRY_RELEASE: ${{ github.sha }}
+          GH_TOKEN: ${{ steps.deploy-token.outputs.token }}
+          BACKEND: repos/tinyhumansai/pol-golang-backend/actions
         run: |
-          npm ci
-          npm run check
-          npm run build
-
-      - name: Send to the server
-        env:
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
-        run: |
-          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ] || [ -z "$DEPLOY_TARGET" ]; then
-            echo "::notice::Deploy secrets are not set yet; skipping (see deploy/README.md)."
-            exit 0
+          api=(-H 'X-GitHub-Api-Version: 2026-03-10')
+          run_id=$(gh api "${api[@]}" --method POST \
+            "$BACKEND/workflows/deploy-prod.yml/dispatches" -f ref=main --jq .workflow_run_id)
+          if [[ ! "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::GitHub did not return a backend deploy run ID."
+            exit 1
           fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          tar -C web/dist -c . | ssh -T -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$DEPLOY_TARGET"
 
-      - name: Check the live site
-        run: |
-          for path in / /problems /llms.txt; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://problemsoflife.xyz$path")
-            echo "$path $code"
-            [ "$code" = 200 ] || exit 1
+          url="https://github.com/tinyhumansai/pol-golang-backend/actions/runs/$run_id"
+          printf '[EKS deploy](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+          while true; do
+            result=$(gh api "${api[@]}" "$BACKEND/runs/$run_id" \
+              --jq 'if .status == "completed" then .conclusion else "waiting" end')
+            case "$result" in
+              success) exit 0 ;;
+              waiting) sleep 15 ;;
+              *) echo "::error::EKS deploy ended with $result. See $url"; exit 1 ;;
+            esac
           done

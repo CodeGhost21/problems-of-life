@@ -268,6 +268,17 @@ def entry(store: Storage, batch: str, ident: str, content: bytes, *, sha256: str
     }
 
 
+def entry_set(store: Storage, batch: str, ident: str, run: str, files: dict[str, bytes]) -> dict:
+    """One claimed version 2 answer (protocol 4.1): every file at /sets/<ident>/<name>."""
+    one = entry(store, batch, ident, b"unused", path=f"/sets/{ident}.missing")
+    listed = []
+    for name, content in sorted(files.items()):
+        path = f"/sets/{ident}/{name}"
+        store.files[path] = content
+        listed.append({"name": name, "url": store.base + path, "sha256": hashlib.sha256(content).hexdigest(), "size": len(content)})
+    return {**one, "file": None, "entry": run, "files": listed}
+
+
 def claim(batch: str, answers: list[dict], parallel: int = 4) -> dict:
     return {"batchId": batch, "deadline": "2026-12-14T23:59:59Z", "parallel": parallel, "totum": TOTUM,
             "answers": answers}
@@ -307,7 +318,32 @@ class Test1Helpers(unittest.TestCase):
                 run_batch.entry_point(old)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-        self.assertEqual(run_batch.ANSWER_MOUNT, "/work/problem.totum.py")
+        self.assertEqual(f"{run_batch.WORK_MOUNT}/{run_batch.ANSWER_NAME}", "/work/problem.totum.py")
+
+    def test_version_2_names(self) -> None:
+        for good in ["problem.totum.py", "lib/helpers.totum.py", "a/b/c/d/e/f/g/h.totum.py", "_x.totum.py", "A-b_c.d.totum.py"]:
+            self.assertTrue(run_batch.set_name_ok(good), good)
+        for bad in ["../x.totum.py", "lib/../x.totum.py", "/etc/x.totum.py", "./x.totum.py", "lib//x.totum.py",
+                    "a\\x.totum.py", "x.py", "x.chem.py", ".hidden.totum.py", "a/b/c/d/e/f/g/h/i.totum.py",
+                    "x" * 200 + ".totum.py", "", None, 3]:
+            self.assertFalse(run_batch.set_name_ok(bad), bad)
+
+    def test_version_2_files_are_written_inside_the_folder_only(self) -> None:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            run_batch.write_file(tmp, "lib/deep/helpers.totum.py", b"x")
+            self.assertEqual((tmp / "lib" / "deep" / "helpers.totum.py").read_bytes(), b"x")
+            self.assertEqual((tmp / "lib").stat().st_mode & 0o777, 0o755)
+            outside = Path(tempfile.mkdtemp())
+            (tmp / "link").symlink_to(outside)
+            with self.assertRaises(OSError):
+                run_batch.write_file(tmp, "link/x.totum.py", b"y")
+            self.assertEqual(list(outside.iterdir()), [])
+            with self.assertRaises(OSError):  # never overwritten
+                run_batch.write_file(tmp, "lib/deep/helpers.totum.py", b"z")
+            shutil.rmtree(outside, ignore_errors=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_mount_paths_with_commas_stay_whole(self) -> None:
         spec = run_batch.mount_spec("bind", '/home/a,b "c"/x', "/opt/totum", readonly=True)
@@ -373,8 +409,21 @@ class Test2Batch(unittest.TestCase):
             add("notfound", correct, path="/answers/gone.missing"),
             add("badform1", correct),
         ]
+        two = FIXTURES / "two-files"
+
+        def add_set(short: str, run: str, files: dict[str, bytes]) -> dict:
+            cls.ids[short] = f"{short}-{secrets.token_hex(8)}"
+            return entry_set(cls.store, cls.batch, cls.ids[short], run, files)
+
+        entries += [
+            add_set("twofile1", "problem.totum.py", {
+                "problem.totum.py": (two / "problem.totum.py").read_bytes(),
+                "lib/helpers.totum.py": (two / "lib" / "helpers.totum.py").read_bytes(),
+            }),
+            add_set("escapes1", "problem.totum.py", {"problem.totum.py": correct, "../escape.totum.py": b"x = 1\n"}),
+        ]
         # The log form in the claim no longer matches what storage expects: storage refuses it (403).
-        forged = entries[-1]["uploads"]["log"]
+        forged = next(e for e in entries if e["id"] == cls.ids["badform1"])["uploads"]["log"]
         forged["fields"] = {**forged["fields"], "x-amz-signature": "forged"}
         cls.store.fail_once |= {
             f"results/{cls.batch}/{cls.ids['correct1']}/1/run.log",  # one 503 on an upload: retried
@@ -463,6 +512,21 @@ class Test2Batch(unittest.TestCase):
         self.assertIn(b"problem.totum.py: ok", log)  # mounted under the one suffix totum takes
         self.assertEqual(meta["logBytes"], len(log))
         self.assertEqual([u["status"] for u in self.uploads("correct1", "run.log")], [503, 204])  # retried
+
+    def test_version_2_answer_imports_its_helper_and_proves(self) -> None:
+        meta = self.meta("twofile1")
+        self.assertEqual((meta["infra"], meta["exitCode"], meta["timedOut"]), (None, 0, False))
+        proofs = self.stored("twofile1", "proofs.json")
+        self.assertEqual([t["name"] for t in json.loads(proofs)["theorems"]], ["it_never_comes_back"])
+        self.assertIn(b"problem.totum.py: ok", self.stored("twofile1", "run.log"))
+        gets = [g for g in self.store.gets if g.startswith(f"/sets/{self.ids['twofile1']}/")]
+        self.assertEqual(sorted(gets), [f"/sets/{self.ids['twofile1']}/lib/helpers.totum.py", f"/sets/{self.ids['twofile1']}/problem.totum.py"])
+
+    def test_version_2_path_out_of_the_folder_never_runs(self) -> None:
+        meta = self.meta("escapes1")
+        self.assertEqual((meta["infra"], meta["started"], meta["exitCode"]), ("download_failed", False, None))
+        self.assertEqual(self.created_for("escapes1"), [])
+        self.assertFalse([g for g in self.store.gets if g.startswith(f"/sets/{self.ids['escapes1']}/")])
 
     def test_wrong_answer_still_reported(self) -> None:
         meta = self.meta("wrong001")

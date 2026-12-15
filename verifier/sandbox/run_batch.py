@@ -54,11 +54,13 @@ DOCKER = shutil.which("docker") or "docker"
 NOBODY = "65534:65534"
 TOTUM_MOUNT = "/opt/totum"
 ANSWER_NAME = "problem.totum.py"  # totum refuses any other suffix, *.chem.py included
-ANSWER_MOUNT = f"/work/{ANSWER_NAME}"
+WORK_MOUNT = "/work"  # the answer's folder, read-only: problem.totum.py, or every file of a version 2 answer
 READY = ".pol-ready"  # written into a totum install once it is complete
 PIDS_LIMIT = 256
 WATCHDOG_GRACE = 15  # seconds past wallSeconds before the host runs `docker kill`
 MAX_ANSWER_BYTES = 262_144  # protocol 1: an answer file is 1-262144 bytes
+MAX_SET_FILES = 32  # protocol 1.1: a version 2 answer has 1-32 files
+MAX_SET_BYTES = 524_288  # and at most 524,288 bytes in all
 MAX_PARALLEL = 32
 DOWNLOADS_AT_ONCE = 8
 HTTP_TIMEOUT = 60
@@ -80,13 +82,11 @@ TOTUM_SPEC = re.compile(r"^git\+https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{
 ENTRY_POINT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*):([A-Za-z_][A-Za-z0-9_]*)$")
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$")
 URL_TEXT = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
+NAME_PART = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$")  # protocol 1.1: never ".", ".." or empty
 
-# The answer's container runs this as user 65534. The two limits and the Python line arrive as $1-$3,
-# so nothing from the claim is ever pasted into shell text.
-RUN_SCRIPT = (
-    'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" '
-    f"--no-sorry --proofs /out/proofs.json {ANSWER_MOUNT} > /out/run.log 2>&1"
-)
+# The answer's container runs this as user 65534. The two limits, the Python line and the entry's path
+# arrive as $1-$4, so nothing from the claim is ever pasted into shell text.
+RUN_SCRIPT = 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --no-sorry --proofs /out/proofs.json "$4" > /out/run.log 2>&1'
 # The same command shape, once per batch: proves the image, the limits and totum work in the sandbox.
 CHECK_SCRIPT = 'ulimit -t "$1" && exec timeout -s KILL "$2" python -c "$3" --help'
 # Prints one output: its full size on the first line, then its bytes cut to $2. A regular file only,
@@ -547,7 +547,8 @@ class Item:
     attempt: int = 0
     forms: dict[str, Form] | None = None
     limits: Limits | None = None
-    folder: Path | None = None  # holds the checked problem.totum.py
+    folder: Path | None = None  # holds the checked problem.totum.py, or every file of a version 2 answer
+    entry: str = ANSWER_NAME  # the file to run, relative to the folder
     infra: Infra | None = None  # set when the answer cannot be run
     unreportable: str = ""  # set when there is no way to upload its meta.json
     started: bool = False  # its own container was started (or may have been): from then a failure counts
@@ -586,8 +587,63 @@ def read_limits(entry: dict) -> Limits:
     )
 
 
+def set_name_ok(name: object) -> bool:
+    """Protocol 1.1: a plain relative path of 1-8 parts, at most 200 bytes, ending in .totum.py."""
+    if not isinstance(name, str) or not 0 < len(name.encode("utf-8")) <= 200 or not name.endswith(".totum.py"):
+        return False
+    parts = name.split("/")
+    return len(parts) <= 8 and all(NAME_PART.match(part) for part in parts)
+
+
+def fetch_set(entry: dict, work: Path, item: Item, docker: Docker) -> Path:
+    """A version 2 answer (protocol 4.1): download every file, check each size and SHA-256, and write them
+    0644 at their names in a new folder under work. Names that could leave the folder are refused."""
+    files, run = entry.get("files"), entry.get("entry")
+    if not isinstance(files, list) or not 1 <= len(files) <= MAX_SET_FILES:
+        raise Infra("download_failed", "the claim's file list is empty or too long")
+    wanted: list[tuple[str, str, str, int]] = []
+    seen: set[str] = set()
+    for file in files:
+        if not isinstance(file, dict):
+            raise Infra("download_failed", "the claim's file list is malformed")
+        name, url, digest, size = file.get("name"), file.get("url"), file.get("sha256"), file.get("size")
+        if not set_name_ok(name) or not is_http_url(url) or not isinstance(digest, str) or not SHA256.match(digest.lower()):
+            raise Infra("download_failed", "the claim's file list is malformed")
+        if not is_int(size, 1, MAX_ANSWER_BYTES) or name.lower() in seen:
+            raise Infra("download_failed", "the claim's file list is malformed")
+        seen.add(name.lower())
+        wanted.append((name, url, digest.lower(), size))
+    for name, *_ in wanted:  # a name that is also another's folder
+        parts = name.lower().split("/")
+        if any("/".join(parts[:i]) in seen for i in range(1, len(parts))):
+            raise Infra("download_failed", "the claim's file list is malformed")
+    if sum(size for *_, size in wanted) > MAX_SET_BYTES:
+        raise Infra("download_failed", "the claim's files are over the size limit")
+    if run not in {name for name, *_ in wanted}:
+        raise Infra("download_failed", "the claim's entry is not one of its files")
+    got: list[tuple[str, bytes]] = []
+    for name, url, digest, size in wanted:
+        try:
+            data = download(url, size + 1)
+        except Refused as error:
+            raise Infra("download_failed", f"download: {error}") from None
+        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+            raise Infra("hash_mismatch", "a file's size or sha256 differs from the claim")
+        got.append((name, data))
+    try:
+        folder = store_answer(work, f"answer-{item.index + 1:04d}", got[0][1], docker, got[0][0])
+        for name, data in got[1:]:
+            write_file(folder, name, data)
+    except OSError as error:
+        raise Infra("download_failed", f"cannot store the files: {type(error).__name__}") from None
+    item.entry = str(run)
+    return folder
+
+
 def fetch(entry: dict, work: Path, item: Item, docker: Docker) -> Path:
     """Download the answer, check its size and SHA-256, and write it 0644 into a new folder under work."""
+    if entry.get("file") is None and "files" in entry:
+        return fetch_set(entry, work, item, docker)
     file = entry.get("file")
     if not isinstance(file, dict):
         raise Infra("download_failed", "the claim gives no file")
@@ -609,16 +665,33 @@ def fetch(entry: dict, work: Path, item: Item, docker: Docker) -> Path:
         raise Infra("download_failed", f"cannot store the file: {type(error).__name__}") from None
 
 
-def store_answer(work: Path, name: str, data: bytes, docker: Docker) -> Path:
-    """Write an answer 0644 as problem.totum.py in a new folder under work, and return the folder."""
+def store_answer(work: Path, name: str, data: bytes, docker: Docker, file: str = ANSWER_NAME) -> Path:
+    """Write an answer 0644 as problem.totum.py (or `file`) in a new folder under work, and return the folder."""
     folder = work / f"{name}-{secrets.token_hex(4)}"
     docker.track(folder)
     folder.mkdir(mode=0o755)
-    fd = os.open(folder / ANSWER_NAME, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    folder.chmod(0o755)  # whatever the umask: user 65534 reads it
+    write_file(folder, file, data)
+    return folder
+
+
+def write_file(folder: Path, name: str, data: bytes) -> None:
+    """Write one file 0644 at a checked relative name under folder, making its folders 0755. A file that
+    is already there, or a symlink on the way, is an error: nothing is written outside the folder."""
+    parts = name.split("/")
+    here = folder
+    for part in parts[:-1]:
+        here = here / part
+        try:
+            here.mkdir(mode=0o755)
+            here.chmod(0o755)
+        except FileExistsError:
+            if here.is_symlink() or not here.is_dir():
+                raise
+    fd = os.open(here / parts[-1], os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
     with os.fdopen(fd, "wb") as out:
         os.fchmod(out.fileno(), 0o644)
         out.write(data)
-    return folder
 
 
 def take(index: int, entry: object, work: Path, docker: Docker) -> Item:
@@ -724,9 +797,10 @@ def run_sandboxed(docker: Docker, box: Sandbox, item: Item, extra: str | None = 
         made = docker.create(
             "container", name,
             ["run", "-d", "--name", name, *docker.labels, *sandbox_flags(limits.memory, box.runtime, box.totum),
-             "--mount", mount_spec("bind", item.folder / ANSWER_NAME, ANSWER_MOUNT, readonly=True),
+             "--mount", mount_spec("bind", item.folder, WORK_MOUNT, readonly=True),
              "--mount", mount_spec("volume", volume, "/out"),
-             box.image, "sh", "-c", RUN_SCRIPT, "sh", str(limits.cpu), str(limits.wall), box.code],
+             box.image, "sh", "-c", RUN_SCRIPT, "sh", str(limits.cpu), str(limits.wall), box.code,
+             f"{WORK_MOUNT}/{item.entry}"],
         )  # fmt: skip
         launched = time.monotonic()
         # From here the answer's code may have run, so a later failure is not "never started". A docker run

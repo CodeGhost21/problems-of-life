@@ -9,6 +9,7 @@ import {
   type SponsorListQuery,
   type SponsorPageQuery,
 } from "@/shared/graphql";
+import { adViews, type AdViews } from "./pricing";
 import type { Sponsor, SponsorList, TitleSlot, SiteStats } from "../types";
 import type { TrafficRange, TrafficReport } from "./traffic";
 
@@ -52,6 +53,18 @@ export function useTitleSlot(): [Loaded<TitleSlot>, () => void] {
 /** The site's numbers, from the sponsor page's query (shared with the traffic for the opening range). */
 export function useSiteStats(): Loaded<SiteStats> {
   return fieldState(useQuery(SponsorPageDocument, { days: pageDays }), (d) => d.stats, "stats");
+}
+
+/**
+ * Page views for the title sponsor's week and the Sponsor plan's month, for their CPM, from the 30 days
+ * measured. Null while loading, when the API fails, and for sample numbers: a price is never worked out
+ * from made-up traffic.
+ */
+export function useAdViews(): { week: AdViews | null; month: AdViews | null } {
+  const state = fieldState(useQuery(SponsorPageDocument, { days: pageDays }), (d) => d.traffic, "traffic");
+  if (state.kind !== "ready" || state.data.source !== "openpanel") return { week: null, month: null };
+  const days = state.data.days ?? [];
+  return { week: adViews(days, 7), month: adViews(days, pageDays) };
 }
 
 /** The traffic for `days`: the opening range from the page's query, another range on its own. */

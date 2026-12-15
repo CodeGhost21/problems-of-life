@@ -39,6 +39,52 @@ describe("SponsorPlans", () => {
     expect(sponsor()).toContain("$750 a month, billed yearly");
   });
 
+  /** A 30 day report whose last `views.length` days have these page views, and none before. */
+  const report = (views: number[], source = "openpanel") => {
+    const days = [...Array<number>(30 - views.length).fill(0), ...views].map((pageViews, i) => ({ date: `day-${i}`, visitors: 0, pageViews }));
+    return { source, days, totals: { visitors: 0, pageViews: views.reduce((a, b) => a + b, 0) }, change: { visitors: null, pageViews: null } };
+  };
+  const show = async (traffic: unknown) => {
+    vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free), "GQL SponsorPage": () => gql({ stats: null, traffic }) }));
+    const { container } = await render(plansView());
+    await settle();
+    return container;
+  };
+
+  it("shows the CPM of each plan from measured page views: the title by its week, the sponsor by the month", async () => {
+    const container = await show(report([...Array<number>(23).fill(10_000), ...Array<number>(7).fill(20_000)]));
+    const sponsor = () => container.querySelector("[data-plan=sponsor]")!.textContent!;
+    expect(titleCard(container).textContent).toContain("$35.71 CPM");
+    expect(titleCard(container).textContent).toContain("from 140,000 in the last 7 days");
+    expect(sponsor()).toContain("$2.70 CPM");
+    expect(sponsor()).toContain("from 370,000 in the last 30 days");
+    await click(annual(container));
+    expect(sponsor()).toContain("$2.03 CPM");
+  });
+
+  it("projects a week and a month from the days measured so far, and says it is an estimate", async () => {
+    const container = await show(report([748]));
+    const sponsor = container.querySelector("[data-plan=sponsor]")!.textContent!;
+    expect(titleCard(container).textContent).toContain("$954.93 CPM");
+    expect(titleCard(container).textContent).toContain("Estimate: 5,236 in 7 days");
+    expect(sponsor).toContain("$44.56 CPM");
+    expect(sponsor).toContain("Estimate: 22,440 in 30 days");
+  });
+
+  it("counts a day with no views once measuring has started", async () => {
+    const container = await show(report([7000, 0, 0, 0, 0, 0, 0, 0]));
+    expect(container.querySelector("[data-plan=title] [data-cpm]")).toBeNull();
+    expect(container.querySelector("[data-plan=sponsor]")!.textContent).toContain("Estimate: 26,250 in 30 days");
+  });
+
+  it("shows no CPM for sample numbers or before any page view", async () => {
+    for (const traffic of [report([400_000], "mock"), report([])]) {
+      const container = await show(traffic);
+      expect(container.querySelector("[data-cpm]")).toBeNull();
+      document.body.innerHTML = "";
+    }
+  });
+
   it("lets stablecoin pay by the month", async () => {
     vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free) }));
     const { container } = await render(plansView());

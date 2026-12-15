@@ -1,7 +1,7 @@
 // The traffic report (GraphQL traffic(days), GET /api/stats/traffic). "mock" is sample numbers, not measured:
 // the site must say so wherever it shows them.
 
-export const trafficRanges = [30, 90] as const;
+export const trafficRanges = [7, 30, 90] as const;
 export type TrafficRange = (typeof trafficRanges)[number];
 
 export interface TrafficDay {

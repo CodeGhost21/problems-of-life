@@ -6,9 +6,9 @@ import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
 import { chooseInterval, choosePayWith, initialBilling } from "../lib/billing";
-import { sponsorPrice, titleWeekCents } from "../lib/pricing";
+import { cpmCents, sponsorPrice, titleWeekCents, type AdViews } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
-import { useTitleSlot } from "../lib/sponsor-queries";
+import { useAdViews, useTitleSlot } from "../lib/sponsor-queries";
 import { startSponsorCheckout } from "../lib/sponsors-api";
 import { intervals, payWiths, type Plan } from "../types";
 
@@ -48,6 +48,19 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
   const [sending, setSending] = useState(false);
   const money = (cents: number) => formatCents(cents, locale);
   const price = sponsorPrice(interval);
+  const views = useAdViews();
+  const number = new Intl.NumberFormat(locale);
+  const cpm = (priceCents: number, ad: AdViews | null, basis: { measured: string; estimate: string }) => {
+    const cents = cpmCents(priceCents, ad?.views ?? null);
+    if (cents === null || ad === null) return null;
+    const text = ad.estimatedFrom === null ? basis.measured : basis.estimate.replace("{days}", number.format(ad.estimatedFrom));
+    return (
+      <span data-cpm className="mt-3">
+        <span className="block font-display text-xl font-bold tabular-nums">{copy.cpm.value.replace("{amount}", money(cents))}</span>
+        <span className="block text-sm text-muted-foreground">{text.replace("{views}", number.format(ad.views))}</span>
+      </span>
+    );
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -157,6 +170,7 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
             {interval === "year" && (
               <span className="mt-1 text-sm text-proved">{copy.monthlyEquivalent.replace("{amount}", money(price.perMonthCents))}</span>
             )}
+            {cpm(price.perMonthCents, views.month, copy.cpm.month)}
             <span className="mt-4 text-muted-foreground">{copy.plans.sponsor.body}</span>
           </label>
 
@@ -173,6 +187,7 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
             <span className="mt-4 flex items-baseline gap-1">
               <span className="font-display text-4xl font-bold tabular-nums">{copy.titleSponsor.price.replace("{amount}", money(titleWeekCents))}</span>
             </span>
+            {cpm(titleWeekCents, views.week, copy.cpm.week)}
             <span className="mt-4 font-semibold">{copy.titleSponsor.pitch}</span>
             <span className="mt-2 text-muted-foreground">{copy.titleSponsor.body}</span>
             {titleSlot.kind === "ready" && (

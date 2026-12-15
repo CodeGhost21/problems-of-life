@@ -1,0 +1,6 @@
+a_mug_sloshes_faster_than_a_walk
+  given: R - 3/100 >= 0 and -R + 1/20 >= 0 and xi - 46/25 > 0 and -xi + 37/20 > 0 and t - 22/25 > 0 and -t + 1 >= 0 and two_pi - 157/25 > 0 and -two_pi + 629/100 > 0
+  so: -(25/4) * R * two_pi**2 + (196133/20000) * xi * t > 0
+
+  given: R - 3/100 >= 0 and -R + 1/20 >= 0 and xi - 46/25 > 0 and -xi + 37/20 > 0 and t - 22/25 > 0 and -t + 1 >= 0 and two_pi - 157/25 > 0 and -two_pi + 629/100 > 0
+  so: -(196133/20000) * xi * t + (81/4) * R * two_pi**2 > 0

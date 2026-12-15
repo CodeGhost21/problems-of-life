@@ -869,31 +869,6 @@
       "explanatory": true
     },
     {
-      "id": "walking-coffee-resonance",
-      "title": "Why a cup of coffee spills and a glass of wine does not",
-      "topic": "physics",
-      "effort": "medium",
-      "reach": "10m-1b",
-      "playful": true,
-      "goal": "Find the frequency a mug of liquid wants to slosh at, and compare it with the frequency of a walk.",
-      "claim": "Compute the lowest sloshing frequency of liquid in an upright cylinder of a stated radius and depth. Show it lands between 1 and 3 hertz for a mug, which is the range a person walks at, and compute the radius that would move it clear of walking.",
-      "matters": "The same resonance moves in ships' tanks, road tankers and rocket stages, where a sloshing load has capsized vessels and thrown launches off course. A mug is the cheapest place to study it.",
-      "doesNotProve": "Whether anyone spills. A hand is a controller, and people adjust their grip and their gait without noticing.",
-      "programs": [
-        "waves",
-        "fluids",
-        "oscillations",
-        "flowing fluid"
-      ],
-      "sources": [
-        {
-          "label": "Mayer and Krechetnikov, Walking with coffee: why does it spill? (Phys. Rev. E, 2012)",
-          "url": "https://journals.aps.org/pre/abstract/10.1103/PhysRevE.85.046117"
-        }
-      ],
-      "explanatory": true
-    },
-    {
       "id": "microwave-measures-light",
       "title": "Measuring the speed of light with a bar of chocolate",
       "topic": "physics",

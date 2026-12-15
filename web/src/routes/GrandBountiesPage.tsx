@@ -3,11 +3,12 @@ import { GrandBounties } from "@/modules/problems";
 import { usePools } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 export default function GrandBountiesPage() {
   const dict = useDictionary();
   const locale = useLocale();
-  usePageMeta({ title: dict.grand.title, description: dict.grand.lede, path: `/${locale}/bounties`, siteName: dict.meta.title });
+  usePageMeta({ title: dict.grand.title, description: dict.grand.lede, path: localePath(locale, "/bounties"), siteName: dict.meta.title });
   const pools = usePools();
   return (
     <div className="pt-12">
@@ -18,7 +19,7 @@ export default function GrandBountiesPage() {
       </div>
       <p className="mt-10 text-muted-foreground">
         {dict.grand.suggest}{" "}
-        <Link to={`/${locale}/submit`} className="font-semibold text-proved underline underline-offset-4">{dict.grand.suggestLink}</Link>
+        <Link to={localePath(locale, "/submit")} className="font-semibold text-proved underline underline-offset-4">{dict.grand.suggestLink}</Link>
       </p>
     </div>
   );

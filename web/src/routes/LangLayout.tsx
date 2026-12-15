@@ -1,24 +1,34 @@
 import { useEffect } from "react";
-import { Outlet, useParams } from "react-router";
-import { directionOf, hasLocale, LocaleProvider } from "@/shared/i18n";
+import { Navigate, Outlet, useLocation, useSearchParams } from "react-router";
+import { defaultLocale, directionOf, localeFromSearch, localeParam, LocaleProvider, negotiateLocale } from "@/shared/i18n";
 import { loadDictionary } from "@/shared/i18n/dictionaries";
 import { ScrollManager } from "@/shared/layout/ScrollManager";
 import { SiteFrame } from "@/shared/layout/SiteFrame";
-import GlobalNotFound from "./GlobalNotFound";
 import { headerControls } from "./HeaderControls";
 
-/** Everything under /:lang: the language, the page frame, and the page. An unknown language is a 404. */
+/**
+ * Everything on the site: the language (from ?lang=, English when there is none), the page frame, and
+ * the page. A browser that prefers another language we speak is sent to ?lang= once.
+ */
 export default function LangLayout() {
-  const { lang = "" } = useParams<{ lang: string }>();
-  const locale = hasLocale(lang) ? lang : null;
+  const [params] = useSearchParams();
+  const { pathname, hash } = useLocation();
+  const asked = params.get(localeParam);
+  const locale = localeFromSearch(params) ?? defaultLocale;
 
   useEffect(() => {
-    if (!locale) return;
     document.documentElement.lang = locale;
     document.documentElement.dir = directionOf(locale);
   }, [locale]);
 
-  if (!locale) return <GlobalNotFound />;
+  if (asked === null) {
+    const preferred = negotiateLocale(navigator.languages);
+    if (preferred !== defaultLocale) {
+      const next = new URLSearchParams(params);
+      next.set(localeParam, preferred);
+      return <Navigate to={`${pathname}?${next}${hash}`} replace />;
+    }
+  }
   return (
     <LocaleProvider locale={locale}>
       <ScrollManager />

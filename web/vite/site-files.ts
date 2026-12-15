@@ -15,8 +15,8 @@ const webRoot = path.resolve(import.meta.dirname, "..");
  * manifest.webmanifest, join.txt and llms.txt. They use the site's own modules (the dictionary, the problem list,
  * joinText), loaded in Node through a throwaway Vite server so there is one copy of that logic.
  * Also fills the <!--site-meta--> marker in index.html with the home page's meta tags, and writes every
- * page as its own index.html (dist/en/join/index.html) with that page's title, description, canonical
- * and share tags, and its share picture (dist/cards/en/join.jpg). Link previews and crawlers read the
+ * page as its own index.html (dist/join/index.html) with that page's title, description, canonical
+ * and share tags, and its share picture (dist/cards/join.jpg). Link previews and crawlers read the
  * HTML without running the app, so the tags have to be in the file; the server sends that file for the
  * page's address, and the app still routes it in the browser.
  */
@@ -52,14 +52,15 @@ export function siteFiles(): Plugin {
       "/src/modules/problems/lib/get-problems.ts",
     );
     const list: Page[] = [];
-    for (const locale of locales) {
+    // The static pages are the default language's; others are the same page with ?lang= in the browser.
+    for (const locale of locales.slice(0, 1)) {
       const { default: dict } = await load<{ default: typeof import("../src/shared/i18n/dictionaries/en.json") }>(
         `/src/shared/i18n/dictionaries/${locale}.json`,
       );
       const siteName = dict.meta.title;
       const page = (path: string, title: string, description: string, extra: Partial<PageHead> = {}, card: Partial<Page["card"]> = {}) =>
         list.push({
-          head: { title, description, path: `/${locale}${path}`, siteName, ...extra },
+          head: { title, description, path: path || "/", siteName, ...extra },
           card: { heading: title, about: description, ...card },
         });
       // Keep these in step with each route's usePageMeta call.
@@ -174,9 +175,9 @@ export function siteFiles(): Plugin {
       const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy", ...getProblems().map((p) => `/problems/${p.id}`)];
       const entries = pages.map((page) => {
         const links = locales
-          .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}/${l}${page}" />`)
+          .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}${page}${l === locales[0] ? "" : `?lang=${l}`}" />`)
           .join("\n");
-        return `  <url>\n    <loc>${siteUrl}/${locales[0]}${page}</loc>\n${links}\n  </url>`;
+        return `  <url>\n    <loc>${siteUrl}${page}</loc>\n${links}\n  </url>`;
       });
       emit(
         "sitemap.xml",

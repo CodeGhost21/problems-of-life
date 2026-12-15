@@ -4,8 +4,9 @@ import { SubmitProblemForm } from "@/modules/community";
 import { Skeleton } from "@/shared/design-system";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
-const path = (locale: string) => `/${locale}/submit`;
+const path = (locale: string) => localePath(locale, "/submit");
 
 export default function SubmitPage() {
   const dict = useDictionary();
@@ -38,7 +39,7 @@ export default function SubmitPage() {
           </p>
         )}
         {session.kind === "signed-in" && (
-          <SubmitProblemForm copy={copy} loginHref={login} onSent={(id) => navigate(`/${locale}/community/${id}`)} />
+          <SubmitProblemForm copy={copy} loginHref={login} onSent={(id) => navigate(localePath(locale, `/community/${id}`))} />
         )}
       </div>
     </div>

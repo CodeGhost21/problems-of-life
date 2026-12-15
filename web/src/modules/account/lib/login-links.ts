@@ -1,15 +1,16 @@
 import type { Locale } from "@/shared/i18n";
+import { localePath } from "@/shared/i18n";
 
 // Where the sign-in buttons and links point. The routes themselves live in app/api/auth/.
 
 export const loginErrors = ["denied", "expired", "failed", "not-configured"] as const;
 export type LoginError = (typeof loginErrors)[number];
 
-export const dashboardPath = (locale: Locale) => `/${locale}/dashboard`;
+export const dashboardPath = (locale: Locale) => localePath(locale, "/dashboard");
 
 /** The login page, remembering where to come back to. */
 export function loginPath(locale: Locale, next = dashboardPath(locale)): string {
-  return `/${locale}/login?next=${encodeURIComponent(next)}`;
+  return localePath(locale, `/login?next=${encodeURIComponent(next)}`);
 }
 
 /** Off to GitHub, then back to `next` (a path on this site; the server checks it again). */

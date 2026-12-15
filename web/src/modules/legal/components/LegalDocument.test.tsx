@@ -54,8 +54,8 @@ describe("LegalDocument", () => {
 describe("SignInTerms", () => {
   it("links to the Terms and the Privacy Policy", async () => {
     const { container } = await render(<SignInTerms copy={en.legal} locale="en" />);
-    expect(container.querySelector("a[href='/en/terms']")?.textContent).toBe(en.legal.links.terms);
-    expect(container.querySelector("a[href='/en/privacy']")?.textContent).toBe(en.legal.links.privacy);
+    expect(container.querySelector("a[href='/terms']")?.textContent).toBe(en.legal.links.terms);
+    expect(container.querySelector("a[href='/privacy']")?.textContent).toBe(en.legal.links.privacy);
     expect(container.textContent).not.toMatch(/\{\w+\}/);
   });
 });

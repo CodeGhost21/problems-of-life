@@ -3,6 +3,7 @@ import { answerIntake } from "@/shared/answer-intake";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
+import { localePath } from "@/shared/i18n";
 
 interface AnswersTableProps {
   problemId: string;
@@ -15,7 +16,7 @@ interface AnswersTableProps {
   pullsUrl: string;
 }
 
-const profileOf = (locale: string) => (handle: string) => `/${locale}/u/${encodeURIComponent(handle)}`;
+const profileOf = (locale: string) => (handle: string) => localePath(locale, `/u/${encodeURIComponent(handle)}`);
 
 const head = "font-semibold text-muted-foreground";
 

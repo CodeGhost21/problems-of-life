@@ -45,9 +45,9 @@ describe("the leaderboard showcase", () => {
   it("names who proved first and who was paid, with links to their profiles and problems", async () => {
     const { container } = await render(<FirstsAndPrizes data={highlights} copy={copy} locale="en" />);
     const links = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(links).toContain("/en/u/ravi");
-    expect(links).toContain("/en/u/ana");
-    expect(links).toContain("/en/problems/escape-for-good");
+    expect(links).toContain("/u/ravi");
+    expect(links).toContain("/u/ana");
+    expect(links).toContain("/problems/escape-for-good");
     expect(container.textContent).toContain("Piece");
     expect(container.textContent).toContain("$2,500");
   });
@@ -57,7 +57,7 @@ describe("the leaderboard showcase", () => {
     const { container } = await render(<FirstsAndPrizes data={empty} copy={copy} locale="en" />);
     expect(container.textContent).toContain(copy.firsts.empty);
     expect(container.textContent).toContain(copy.prizes.empty);
-    expect(container.querySelector("a[href='/en/problems?status=open']")).not.toBeNull();
+    expect(container.querySelector("a[href='/problems?status=open']")).not.toBeNull();
   });
 
   it("lists trophies before badges, with holders, and invites the first holder of an empty one", async () => {
@@ -120,7 +120,7 @@ describe("the leaderboard showcase", () => {
     expect(tiers).toEqual(["100,000 TINY or more×1.5 points", "1,000,000 TINY or more×2 points", "10,000,000 TINY or more×3 points"]);
     expect(container.textContent).toContain("Holding 10,000,000 TINY, they count as 300.");
     expect(container.textContent).toContain(copy.tinyBoost.fine);
-    expect(container.querySelector("a[href='/en/wallet']")).not.toBeNull();
+    expect(container.querySelector("a[href='/wallet']")).not.toBeNull();
     expect(container.querySelector("a[href='https://solscan.io/token/TinyMint111']")).not.toBeNull();
   });
 

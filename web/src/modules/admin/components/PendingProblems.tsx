@@ -4,6 +4,7 @@ import { useApiData } from "@/shared/api";
 import { Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { fetchPendingProblems, reviewProblem } from "../lib/admin-api";
+import { localePath } from "@/shared/i18n";
 
 interface PendingProblemsProps {
   copy: Dictionary["admin"];
@@ -39,7 +40,7 @@ export function PendingProblems({ copy, locale }: PendingProblemsProps) {
         {rows.map((problem) => (
           <li key={problem.id} className="space-y-3 py-4">
             <p>
-              <Link to={`/${locale}/community/${problem.id}`} className="font-semibold underline underline-offset-4">{problem.title}</Link>{" "}
+              <Link to={localePath(locale, `/community/${problem.id}`)} className="font-semibold underline underline-offset-4">{problem.title}</Link>{" "}
               <span className="text-sm text-muted-foreground">{copy.pending.by.replace("{handle}", problem.author.handle)}</span>
             </p>
             <div className="flex flex-wrap items-end gap-2">

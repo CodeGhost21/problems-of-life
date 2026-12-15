@@ -13,7 +13,7 @@ interface CatalogFiltersProps {
   query: CatalogQuery;
   facets: CatalogFacets;
   narrowed: boolean;
-  /** The problems page for the current locale, e.g. /en/problems. */
+  /** The problems page for the current locale, e.g. /problems. */
   action: string;
   copy: CatalogCopy;
   topics: Record<string, string>;

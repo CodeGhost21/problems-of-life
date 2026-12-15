@@ -29,7 +29,7 @@ afterEach(() => {
 const legal = { finalPayments: "All payments are final and non-refundable.", seeTerms: "See the Terms." };
 
 const panel = (redirect = vi.fn()) => (
-  <BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/en/login" termsHref="/en/terms" redirect={redirect} />
+  <BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/login" termsHref="/terms" redirect={redirect} />
 );
 
 describe("BountyPanel", () => {
@@ -38,7 +38,7 @@ describe("BountyPanel", () => {
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).toContain(legal.finalPayments);
-    expect(container.querySelector("a[href='/en/terms']")?.textContent).toBe(legal.seeTerms);
+    expect(container.querySelector("a[href='/terms']")?.textContent).toBe(legal.seeTerms);
   });
 
   it("shows the pool and who funded it", async () => {
@@ -117,14 +117,14 @@ describe("BountyPanel", () => {
     await type(container.querySelector("input"), "25");
     await click(container.querySelector("button[type=submit]"));
     await settle();
-    expect(container.querySelector("a[href='/en/login']")?.textContent).toBe(copy.signIn);
+    expect(container.querySelector("a[href='/login']")?.textContent).toBe(copy.signIn);
   });
 });
 
 describe("BountyPanel while it loads", () => {
   it("keeps the panel's box and heading, with skeletons for the pool and the form", async () => {
     vi.stubGlobal("fetch", neverAnswers());
-    const { container } = await render(<BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/en/login" termsHref="/en/terms" />);
+    const { container } = await render(<BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/login" termsHref="/terms" />);
     const view = loadingView(container);
     expect(container.querySelector("section h2")?.textContent).toBe(copy.title);
     expect(view.skeletons).toBeGreaterThan(3);

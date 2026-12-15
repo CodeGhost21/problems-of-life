@@ -22,7 +22,7 @@ describe("SponsorStrip", () => {
     const { container } = await render(strip);
     await settle();
     const links = [...container.querySelectorAll("a")];
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://acme.test", "https://beta.test", "/en/sponsor"]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://acme.test", "https://beta.test", "/sponsor"]);
     expect(links[0].getAttribute("rel")).toContain("sponsored");
     expect(container.querySelector("img")?.getAttribute("alt")).toBe("Acme");
     expect(container.textContent).toContain("Beta");

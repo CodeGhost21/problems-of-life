@@ -114,7 +114,7 @@ jobs:
             echo "python3 pol.py submit $id problems/$id/problem.totum.py"
             echo '```'
             echo
-            echo "How to get pol and set it up once: https://problemsoflife.xyz/en/join"
+            echo "How to get pol and set it up once: https://problemsoflife.xyz/join"
           } > comment.md
           gh pr close "$PR" --repo "$REPO" --comment "$(cat comment.md)"
 

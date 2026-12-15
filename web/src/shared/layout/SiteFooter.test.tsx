@@ -11,7 +11,7 @@ afterEach(() => {
 describe("SiteFooter", () => {
   it("links to the Terms and the Privacy Policy", async () => {
     const { container } = await render(<SiteFooterView dict={en} locale="en" />);
-    expect(container.querySelector("footer a[href='/en/terms']")?.textContent).toBe(en.legal.links.terms);
-    expect(container.querySelector("footer a[href='/en/privacy']")?.textContent).toBe(en.legal.links.privacy);
+    expect(container.querySelector("footer a[href='/terms']")?.textContent).toBe(en.legal.links.terms);
+    expect(container.querySelector("footer a[href='/privacy']")?.textContent).toBe(en.legal.links.privacy);
   });
 });

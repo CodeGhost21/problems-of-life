@@ -6,6 +6,7 @@ import { headerPages } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
 
 import type { ReactNode } from "react";
+import { localePath } from "@/shared/i18n";
 
 interface Slots {
   /** The search box and the account menu, passed in by the route (shared/ never imports a module). */
@@ -30,14 +31,14 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-site items-center gap-6 px-5 sm:px-8">
-        <Link to={`/${locale}`} className="flex shrink-0 items-center gap-2.5 font-display font-bold tracking-tight" lang="en">
+        <Link to={localePath(locale, "/")} className="flex shrink-0 items-center gap-2.5 font-display font-bold tracking-tight" lang="en">
           {/* The mark (public/icon.svg); decorative, since the name is written beside it. */}
           <img src="/icon.svg" alt="" width={28} height={28} className="size-7" />
           {dict.meta.title}
         </Link>
         <nav aria-label={dict.nav.label} className="hidden items-center gap-1 text-sm md:flex">
           {headerPages.map((page) => (
-            <Link key={page} to={`/${locale}/${page}`} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-band hover:text-ink">
+            <Link key={page} to={localePath(locale, `/${page}`)} className="rounded-md px-3 py-2 text-muted-foreground hover:bg-band hover:text-ink">
               {dict.nav[page]}
             </Link>
           ))}
@@ -51,7 +52,7 @@ export function SiteHeaderView({ dict, locale, search, account }: Slots & { dict
       </div>
       <nav aria-label={dict.nav.label} className="mx-auto flex w-full max-w-site gap-1 overflow-x-auto px-3 pb-2 text-sm whitespace-nowrap sm:px-6 md:hidden">
         {headerPages.map((page) => (
-          <Link key={page} to={`/${locale}/${page}`} className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-band hover:text-ink">
+          <Link key={page} to={localePath(locale, `/${page}`)} className="rounded-md px-2 py-1.5 text-muted-foreground hover:bg-band hover:text-ink">
             {dict.nav[page]}
           </Link>
         ))}

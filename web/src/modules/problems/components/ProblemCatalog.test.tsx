@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const catalog = (live: LiveState) => (
-  <ProblemCatalog searchParams={{ sort: "title" }} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/en/login" }} />
+  <ProblemCatalog searchParams={{ sort: "title" }} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
 );
 const numberCells = (container: Element) =>
   [...container.querySelectorAll("tbody tr")].flatMap((tr) => [...tr.querySelectorAll("td")].slice(2).map((td) => td.textContent));
@@ -67,7 +67,7 @@ describe("ProblemCatalog while the live numbers load", () => {
   it("holds placeholder rows, not rows in the built-in order, until the ranking says the final order", async () => {
     vi.stubGlobal("fetch", fakeApi({ "GET /api/votes/counts?target=problem": () => json(200, { counts: {} }) }));
     const at = (live: LiveState) => (
-      <ProblemCatalog searchParams={{}} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/en/login" }} />
+      <ProblemCatalog searchParams={{}} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
     );
     const loading = await render(at({ kind: "loading" }));
     await settle();

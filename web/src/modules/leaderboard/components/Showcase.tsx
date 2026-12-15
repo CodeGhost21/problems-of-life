@@ -13,6 +13,7 @@ import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
 import { boosted, fetchHighlights, type Highlights } from "../lib/highlights";
+import { localePath } from "@/shared/i18n";
 
 type Copy = Dictionary["leaderboard"];
 type Items = Dictionary["profile"]["items"];
@@ -235,12 +236,12 @@ export function HighlightsLoading({ copy, locale }: { copy: Copy; locale: Locale
         <div>
           <Heading title={copy.firsts.title} lede={copy.firsts.lede} />
           <HighlightRowsLoading money={false} />
-          <More to={`/${locale}/problems?status=open`}>{copy.firsts.browse}</More>
+          <More to={localePath(locale, "/problems?status=open")}>{copy.firsts.browse}</More>
         </div>
         <div>
           <Heading title={copy.prizes.title} lede={copy.prizes.lede} />
           <HighlightRowsLoading money />
-          <More to={`/${locale}/problems?sort=bounty`}>{copy.prizes.browse}</More>
+          <More to={localePath(locale, "/problems?sort=bounty")}>{copy.prizes.browse}</More>
         </div>
       </section>
       <section className="mt-16" aria-busy>
@@ -289,7 +290,7 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
               <li key={`${f.problem}-${f.at}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                 <div className="min-w-0">
                   {who(f.handle)}
-                  <Link to={`/${locale}/problems/${f.problem}`} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">
+                  <Link to={localePath(locale, `/problems/${f.problem}`)} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">
                     {f.title}
                     {f.parent && <span className="ms-2 rounded-full border border-line px-1.5 text-xs">{copy.firsts.piece}</span>}
                   </Link>
@@ -299,7 +300,7 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
             ))}
           </ol>
         )}
-        <More to={`/${locale}/problems?status=open`}>{copy.firsts.browse}</More>
+        <More to={localePath(locale, "/problems?status=open")}>{copy.firsts.browse}</More>
       </div>
       <div>
         <Heading title={copy.prizes.title} lede={copy.prizes.lede} />
@@ -311,7 +312,7 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
               <li key={`${p.problem}-${p.at}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
                 <div className="min-w-0">
                   {who(p.handle)}
-                  <Link to={`/${locale}/problems/${p.problem}`} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">{p.title}</Link>
+                  <Link to={localePath(locale, `/problems/${p.problem}`)} className="mt-1 block truncate text-sm text-muted-foreground hover:text-ink hover:underline">{p.title}</Link>
                 </div>
                 <span className="text-end">
                   <span className="block font-display text-xl font-bold text-proved tabular-nums">{formatCents(p.amountCents, locale)}</span>
@@ -321,7 +322,7 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
             ))}
           </ol>
         )}
-        <More to={`/${locale}/problems?sort=bounty`}>{copy.prizes.browse}</More>
+        <More to={localePath(locale, "/problems?sort=bounty")}>{copy.prizes.browse}</More>
       </div>
     </section>
   );
@@ -416,7 +417,7 @@ export function TinyBoost({ copy, locale }: { copy: Copy; locale: Locale }) {
           )}
           <p className="mt-4 max-w-prose text-sm text-muted-foreground">{c.fine}</p>
           <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link to={`/${locale}/wallet`} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
+            <Link to={localePath(locale, "/wallet")} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
               {c.cta}
               <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
             </Link>

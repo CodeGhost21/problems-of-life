@@ -8,7 +8,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const href = (n: number) => `/en/problems?page=${n}`;
+const href = (n: number) => `/problems?page=${n}`;
 
 describe("Pager", () => {
   it("links every page shown, marks the current one, and offers previous and next", async () => {

@@ -28,7 +28,7 @@ describe("AnswersLive", () => {
     });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(
-      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" profileHref={(h) => `/en/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
+      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/login" profileHref={(h) => `/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
     );
     await settle();
     const buttons = [...container.querySelectorAll("button[aria-pressed]")];
@@ -47,7 +47,7 @@ describe("AnswersLive", () => {
       ] }),
     }));
     const { container } = await render(
-      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" profileHref={(h) => `/en/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
+      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/login" profileHref={(h) => `/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
     );
     await settle();
     expect([...container.querySelectorAll("tbody tr")].map((tr) => tr.textContent?.match(/#\d+/)?.[0])).toEqual(["#7", "#9"]);
@@ -62,16 +62,16 @@ describe("AnswersLive", () => {
     });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(
-      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" profileHref={(h) => `/en/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
+      <table><AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/login" profileHref={(h) => `/u/${h}`} olderLabel={en.problem.answers.older} /></table>,
     );
     await settle();
-    expect(container.querySelector('a[href="/en/u/h90"]')?.textContent).toBe("h90");
+    expect(container.querySelector('a[href="/u/h90"]')?.textContent).toBe("h90");
     const older = () => [...container.querySelectorAll("button")].find((b) => b.textContent === en.problem.answers.older);
     await click(older()!);
     await settle();
     await click(older()!);
     await settle();
-    expect([...container.querySelectorAll("tbody a[href^='/en/u/']")].map((a) => a.textContent)).toEqual(["h90", "h40", "h3"]);
+    expect([...container.querySelectorAll("tbody a[href^='/u/']")].map((a) => a.textContent)).toEqual(["h90", "h40", "h3"]);
     expect(older()).toBeUndefined();
   });
 });
@@ -81,7 +81,7 @@ describe("AnswersLive while it loads", () => {
     vi.stubGlobal("fetch", neverAnswers());
     const { container } = await render(
       <table>
-        <AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" profileHref={(h) => `/en/u/${h}`} olderLabel="Older" />
+        <AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/login" profileHref={(h) => `/u/${h}`} olderLabel="Older" />
       </table>,
     );
     const view = loadingView(container);

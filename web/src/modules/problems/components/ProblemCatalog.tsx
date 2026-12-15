@@ -22,6 +22,7 @@ import {
 import { getProblems, getUpcomingProblems } from "../lib/get-problems";
 import { CatalogFilters } from "./CatalogFilters";
 import { ProblemTable } from "./ProblemTable";
+import { localePath } from "@/shared/i18n";
 
 export type LiveState = { kind: "loading" } | { kind: "off" } | { kind: "ready"; rows: LiveStats[] };
 
@@ -53,7 +54,7 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
   const query = parseCatalogQuery(searchParams);
   const facets = catalogFacets(rows, query);
   const page = selectCatalog(rows, query);
-  const action = `/${locale}/problems`;
+  const action = localePath(locale, "/problems");
   const href = (n: number) => action + toCatalogSearch({ ...query, page: n });
 
   return (
@@ -95,7 +96,7 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <Pager page={page.page} pages={page.pages} window={pageWindow(page.page, page.pages)} href={href} copy={copy.pager} />
-        <Link to={`/${locale}/submit`} className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-litmus">
+        <Link to={localePath(locale, "/submit")} className="inline-flex min-h-11 items-center rounded-md border border-line bg-surface px-4 text-sm font-semibold hover:border-litmus">
           {copy.submit}
         </Link>
       </div>

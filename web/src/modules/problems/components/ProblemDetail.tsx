@@ -9,6 +9,7 @@ import { answerCommands, getProblems } from "../lib/get-problems";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
+import { localePath } from "@/shared/i18n";
 
 interface ProblemDetailProps {
   problem: Problem;
@@ -53,11 +54,11 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
   return (
     <article className="pt-8">
       <nav className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-        <Link to={`/${locale}/problems`} className="underline underline-offset-4">{copy.back}</Link>
+        <Link to={localePath(locale, "/problems")} className="underline underline-offset-4">{copy.back}</Link>
         {parent && (
           <>
             <span aria-hidden>/</span>
-            <Link to={`/${locale}/problems/${parent.id}`} className="underline underline-offset-4">{parent.title}</Link>
+            <Link to={localePath(locale, `/problems/${parent.id}`)} className="underline underline-offset-4">{parent.title}</Link>
           </>
         )}
       </nav>
@@ -94,7 +95,7 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
           <p className="text-sm font-semibold">{say(copy.piece.of, { title: parent.title })}</p>
           <p className="mt-1 text-sm text-muted-foreground">{copy.piece.fills}</p>
           <p className="mt-2 font-mono text-sm">sorry("{problem.gap}")</p>
-          <Link to={`/${locale}/problems/${parent.id}#pieces`} className="mt-2 inline-block text-sm text-proved underline underline-offset-4">
+          <Link to={localePath(locale, `/problems/${parent.id}#pieces`)} className="mt-2 inline-block text-sm text-proved underline underline-offset-4">
             {copy.piece.parent}
           </Link>
         </div>
@@ -176,7 +177,7 @@ export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, 
             </div>
           )}
           <ul className="mt-6 space-y-2 text-sm">
-            <li><Link to={`/${locale}/join`} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
+            <li><Link to={localePath(locale, "/join")} className="font-semibold text-proved underline underline-offset-4">{copy.answer.guide}</Link></li>
             <li><a {...newTab} href={folderUrl} className="underline underline-offset-4">{copy.onGitHub}</a></li>
           </ul>
           <p className="mt-6 text-sm text-muted-foreground">

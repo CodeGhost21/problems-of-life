@@ -6,6 +6,7 @@ import type { Locale } from "@/shared/i18n/config";
 import { ThemeSwitcher } from "@/shared/theme";
 import { discordUrl, newTab, repoUrl, sitePages, totumUrl } from "@/shared/site";
 import { SocialLinks } from "./SocialLinks";
+import { localePath } from "@/shared/i18n";
 
 /** `top` sits inside the footer, above its links: the sponsor strip, passed in by the route. */
 export function SiteFooter({ top }: { top?: ReactNode }) {
@@ -36,7 +37,7 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
         <nav aria-label={dict.nav.label}>
           <ul className="space-y-2">
             {sitePages.map((page) => (
-              <li key={page}><Link to={`/${locale}/${page}`} className={link}>{dict.nav[page]}</Link></li>
+              <li key={page}><Link to={localePath(locale, `/${page}`)} className={link}>{dict.nav[page]}</Link></li>
             ))}
           </ul>
         </nav>
@@ -45,9 +46,9 @@ export function SiteFooterView({ dict, locale, top }: { dict: Dictionary; locale
           <li><a {...newTab} href={repoUrl} className={link}>{dict.nav.github}</a></li>
           <li><a {...newTab} href={totumUrl} className={link}>{dict.nav.totum}</a></li>
           <li><a href="/llms.txt" className={link}>{dict.nav.llms}</a></li>
-          <li><Link to={`/${locale}/design-system`} className={link}>{dict.nav.designSystem}</Link></li>
-          <li><Link to={`/${locale}/terms`} className={link}>{dict.legal.links.terms}</Link></li>
-          <li><Link to={`/${locale}/privacy`} className={link}>{dict.legal.links.privacy}</Link></li>
+          <li><Link to={localePath(locale, "/design-system")} className={link}>{dict.nav.designSystem}</Link></li>
+          <li><Link to={localePath(locale, "/terms")} className={link}>{dict.legal.links.terms}</Link></li>
+          <li><Link to={localePath(locale, "/privacy")} className={link}>{dict.legal.links.privacy}</Link></li>
         </ul>
       </div>
     </footer>

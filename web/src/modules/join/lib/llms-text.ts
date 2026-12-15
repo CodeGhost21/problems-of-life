@@ -11,7 +11,7 @@ import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/sh
 export function llmsText(dict: Dictionary, locale: Locale): string {
   const index = dict.home.index;
   const open = getProblems().filter((p) => p.status === "open");
-  const page = (path: string) => `${siteUrl}/${locale}/${path}`;
+  const page = (path: string) => `${siteUrl}/${path}`;
   const lines = [
     `# ${dict.meta.title}`,
     "",

@@ -13,13 +13,13 @@ describe("site search", () => {
   });
 
   it("finds a grand bounty by its title, on the bounties page", () => {
-    expect(find(index, "understand black holes")[0]).toMatchObject({ title: "Understand black holes", href: "/en/bounties#black-holes" });
+    expect(find(index, "understand black holes")[0]).toMatchObject({ title: "Understand black holes", href: "/bounties#black-holes" });
   });
 
   it("finds a listed problem by words from its title, in any order and case", () => {
     const escape = getProblems().find((p) => p.id === "escape-for-good")!;
     const found = find(index, "SPEED escape");
-    expect(found[0]).toMatchObject({ title: escape.title, href: "/en/problems/escape-for-good" });
+    expect(found[0]).toMatchObject({ title: escape.title, href: "/problems/escape-for-good" });
   });
 
   it("needs every word: one that matches nothing empties the list", () => {

@@ -7,6 +7,7 @@ import { Alert, AlertDescription, Badge, Skeleton } from "@/shared/design-system
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { fetchCommunityProblem } from "../lib/community-api";
 import { Markdown } from "./Markdown";
+import { localePath } from "@/shared/i18n";
 
 interface CommunityProblemViewProps {
   id: string;
@@ -24,7 +25,7 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
   const [state] = useApiData(() => fetchCommunityProblem(id), id);
   const voted = useMyVotes("problem");
 
-  const back = <Link to={`/${locale}/problems`} className="text-sm underline underline-offset-4">{copy.back}</Link>;
+  const back = <Link to={localePath(locale, "/problems")} className="text-sm underline underline-offset-4">{copy.back}</Link>;
   if (state.kind === "loading") return <Loading label={copy.loading} back={back} />;
   if (state.kind === "off") return <div className="space-y-4 pt-8">{back}<p className="text-muted-foreground">{copy.off}</p></div>;
   if (state.kind === "error") {
@@ -68,7 +69,7 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
           <p className="max-w-prose border-s-4 border-line ps-4 text-sm text-muted-foreground">{copy.note}</p>
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
-          <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={`/${locale}/terms`} />
+          <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={localePath(locale, "/terms")} />
         </aside>
       </div>
     </article>

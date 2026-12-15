@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { httpsUrl, useApiData } from "@/shared/api";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { fetchSponsors } from "../lib/sponsors-api";
+import { localePath } from "@/shared/i18n";
 
 interface SponsorStripProps {
   copy: Dictionary["sponsorStrip"];
@@ -40,7 +41,7 @@ export function SponsorStrip({ copy, locale }: SponsorStripProps) {
             );
           })}
         </ul>
-        <Link to={`/${locale}/sponsor`} className="ms-auto text-muted-foreground underline underline-offset-4 hover:text-ink">{copy.become}</Link>
+        <Link to={localePath(locale, "/sponsor")} className="ms-auto text-muted-foreground underline underline-offset-4 hover:text-ink">{copy.become}</Link>
       </div>
     </aside>
   );

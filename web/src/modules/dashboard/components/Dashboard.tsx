@@ -10,6 +10,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, pypiUrl } from "@/shared/site";
 import { summarize } from "../lib/summarize";
 import { YourAnswers } from "./YourAnswers";
+import { localePath } from "@/shared/i18n";
 
 interface DashboardProps {
   dict: Dictionary;
@@ -39,11 +40,11 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
     { key: "worth", label: copy.stats.worth, value: summary.worth, status: null },
   ];
   const steps = [
-    { href: `/${locale}/join`, label: copy.next.join, note: copy.next.joinNote, external: false },
+    { href: localePath(locale, "/join"), label: copy.next.join, note: copy.next.joinNote, external: false },
     { href: "https://github.com/settings/keys", label: copy.next.keys, note: copy.next.keysNote, external: true },
     { href: pypiUrl, label: copy.next.totum, note: copy.next.totumNote, external: true },
-    { href: `/${locale}/wallet`, label: copy.next.wallet, note: copy.next.walletNote, external: false },
-    { href: `/${locale}/leaderboard`, label: copy.next.leaderboard, note: copy.next.leaderboardNote, external: false },
+    { href: localePath(locale, "/wallet"), label: copy.next.wallet, note: copy.next.walletNote, external: false },
+    { href: localePath(locale, "/leaderboard"), label: copy.next.leaderboard, note: copy.next.leaderboardNote, external: false },
   ];
 
   return (
@@ -82,7 +83,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <div className="mt-6">
                 <ProblemShortList problems={problems} dict={dict} locale={locale} />
               </div>
-              <Link to={`/${locale}/problems`} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
+              <Link to={localePath(locale, "/problems")} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
                 {copy.open.all}
               </Link>
             </section>
@@ -93,7 +94,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <ul className={`${card} mt-6 space-y-4`}>
                 {summary.statedByTopic.map(({ topic, count }) => (
                   <li key={topic}>
-                    <Link to={`/${locale}/problems?utopic=${topic}#being-stated`} className="group block">
+                    <Link to={localePath(locale, `/problems?utopic=${topic}#being-stated`)} className="group block">
                       <span className="flex items-baseline justify-between gap-4">
                         <span className="font-medium group-hover:underline group-hover:underline-offset-4">{dict.problems.topic[topic]}</span>
                         <span className="text-sm text-muted-foreground tabular-nums">{plural(locale, copy.stated.count, count)}</span>
@@ -105,7 +106,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
                   </li>
                 ))}
               </ul>
-              <Link to={`/${locale}/problems#being-stated`} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
+              <Link to={localePath(locale, "/problems#being-stated")} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
                 {copy.stated.all}
               </Link>
             </section>
@@ -116,7 +117,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {worth.map((problem) => (
                   <li key={problem.id}>
-                    <Link to={`/${locale}/problems/${problem.id}`} className={`${card} block h-full hover:border-litmus`}>
+                    <Link to={localePath(locale, `/problems/${problem.id}`)} className={`${card} block h-full hover:border-litmus`}>
                       <span className="block font-semibold text-balance">{problem.title}</span>
                       <span className="mt-1 block text-sm text-muted-foreground">{problem.summary}</span>
                     </Link>

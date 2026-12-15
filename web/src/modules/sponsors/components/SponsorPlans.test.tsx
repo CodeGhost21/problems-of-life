@@ -15,8 +15,8 @@ const byText = (root: HTMLElement, selector: string, text: string) =>
 const field = (root: HTMLElement, name: string) => root.querySelector(`[name=${name}]`);
 
 const free = { available: true, availableFrom: null, priceCents: 2_000_000 };
-const plansView = (redirect = vi.fn(), loginHref = "/en/login") => (
-  <SponsorPlans copy={en.sponsor} legal={en.legal} locale="en" loginHref={loginHref} termsHref="/en/terms" redirect={redirect} />
+const plansView = (redirect = vi.fn(), loginHref = "/login") => (
+  <SponsorPlans copy={en.sponsor} legal={en.legal} locale="en" loginHref={loginHref} termsHref="/terms" redirect={redirect} />
 );
 const annual = (root: HTMLElement) => byText(root, "button", `${en.sponsor.annual}${en.sponsor.free}`);
 const titleCard = (root: HTMLElement) => root.querySelector<HTMLElement>("[data-plan=title]")!;
@@ -116,7 +116,7 @@ describe("SponsorPlans", () => {
     vi.stubGlobal("fetch", fakeApi({ "GET /api/sponsors/title": () => json(200, free) }));
     const { container } = await render(plansView());
     expect(container.textContent).toContain(en.legal.finalPayments);
-    expect(container.querySelector("a[href='/en/terms']")?.textContent).toBe(en.legal.seeTerms);
+    expect(container.querySelector("a[href='/terms']")?.textContent).toBe(en.legal.seeTerms);
   });
 
   it("checks the fields before asking the server", async () => {
@@ -138,11 +138,11 @@ describe("SponsorPlans", () => {
       "GET /api/sponsors/title": () => json(200, free),
       "POST /api/sponsors/checkout": () => json(401, { error: "unauthorized" }),
     }));
-    const { container } = await render(plansView(vi.fn(), "/en/login?next=%2Fen%2Fsponsor"));
+    const { container } = await render(plansView(vi.fn(), "/login?next=%2Fsponsor"));
     await type(field(container, "name"), "Acme");
     await type(field(container, "url"), "https://acme.test");
     await click(container.querySelector("button[type=submit]"));
     await settle();
-    expect(container.querySelector("a[href='/en/login?next=%2Fen%2Fsponsor']")?.textContent).toBe(en.sponsor.errors.signIn);
+    expect(container.querySelector("a[href='/login?next=%2Fsponsor']")?.textContent).toBe(en.sponsor.errors.signIn);
   });
 });

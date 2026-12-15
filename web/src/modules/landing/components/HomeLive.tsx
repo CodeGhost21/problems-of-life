@@ -12,13 +12,14 @@ import { Avatar, AvatarFallback, AvatarImage, GitHubIcon, Skeleton } from "@/sha
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
+import { localePath } from "@/shared/i18n";
 
 type Copy = Dictionary["home"]["live"];
 const say = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
 
 const problemHref = (locale: Locale, p: Pick<RankedProblem, "id" | "kind">) =>
-  p.kind === "community" ? `/${locale}/community/${p.id}` : `/${locale}/problems/${p.id}`;
+  p.kind === "community" ? localePath(locale, `/community/${p.id}`) : localePath(locale, `/problems/${p.id}`);
 
 /** Five rows shaped like RankedList's while it loads: the place, then bars for the title, the counts and the sum. */
 function RankedLoading({ money }: { money: boolean }) {
@@ -131,7 +132,7 @@ export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
         <h2 className="font-display text-2xl font-bold">{copy.attention.title}</h2>
         <p className="mt-1 text-muted-foreground">{copy.attention.body}</p>
         <div className="mt-5">{top.kind === "ready" ? <RankedList rows={top.data.problems} locale={locale} copy={copy} money={false} /> : <RankedLoading money={false} />}</div>
-        <More to={`/${locale}/problems?sort=top`}>{copy.attention.all}</More>
+        <More to={localePath(locale, "/problems?sort=top")}>{copy.attention.all}</More>
       </div>
       <div>
         <h2 className="font-display text-2xl font-bold">{copy.prizes.title}</h2>
@@ -146,8 +147,8 @@ export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
           )}
         </div>
         <div className="flex flex-wrap gap-x-6">
-          <More to={`/${locale}/problems?sort=bounty`}>{copy.prizes.all}</More>
-          <More to={`/${locale}/prizes`}>{copy.prizes.prizesLink}</More>
+          <More to={localePath(locale, "/problems?sort=bounty")}>{copy.prizes.all}</More>
+          <More to={localePath(locale, "/prizes")}>{copy.prizes.prizesLink}</More>
         </div>
       </div>
     </section>
@@ -167,7 +168,7 @@ export function HomeLeaders({ copy, locale }: { copy: Copy; locale: Locale }) {
         <div>
           <h2 className="font-display text-2xl font-bold">{c.title}</h2>
           <p className="mt-2 text-muted-foreground">{c.body}</p>
-          <More to={`/${locale}/leaderboard`}>{c.all}</More>
+          <More to={localePath(locale, "/leaderboard")}>{c.all}</More>
         </div>
         {state.kind === "loading" ? (
           <LeadersLoading />
@@ -183,7 +184,7 @@ export function HomeLeaders({ copy, locale }: { copy: Copy; locale: Locale }) {
                   <AvatarFallback>{row.handle.slice(0, 1).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <Link to={`/${locale}/u/${encodeURIComponent(row.handle)}`} className="block truncate font-semibold hover:underline hover:underline-offset-4">
+                  <Link to={localePath(locale, `/u/${encodeURIComponent(row.handle)}`)} className="block truncate font-semibold hover:underline hover:underline-offset-4">
                     {row.handle}
                   </Link>
                   <p className="text-xs text-muted-foreground">{say(c.proved, { proved: row.proved })}</p>

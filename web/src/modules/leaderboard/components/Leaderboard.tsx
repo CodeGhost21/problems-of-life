@@ -5,6 +5,7 @@ import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableH
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { localePath } from "@/shared/i18n";
 
 // With pol (data/clean/answer-intake.json), rows come from the API in the browser (LeaderboardLive).
 // While answers arrive as pull requests the table stays empty, as before.
@@ -20,8 +21,8 @@ interface LeaderboardProps {
 export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.points, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
   const sorts: [LeaderboardSort, string, string][] = [
-    ["firstProofs", copy.sort.firstProofs, `/${locale}/leaderboard`],
-    ["points", copy.sort.points, `/${locale}/leaderboard?sort=points`],
+    ["firstProofs", copy.sort.firstProofs, localePath(locale, "/leaderboard")],
+    ["points", copy.sort.points, localePath(locale, "/leaderboard?sort=points")],
   ];
   const pol = answerIntake === "pol";
   const highlights = useHighlights();

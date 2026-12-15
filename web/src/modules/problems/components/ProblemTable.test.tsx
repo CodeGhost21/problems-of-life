@@ -39,13 +39,13 @@ describe("ProblemTable", () => {
   it("puts the status strip beside the title, in the same cell", async () => {
     const { container } = await render(table([row({})]));
     const cell = container.querySelector("tbody td:first-child")!;
-    expect(cell.querySelector("a[href='/en/problems/dark-matter']")).not.toBeNull();
+    expect(cell.querySelector("a[href='/problems/dark-matter']")).not.toBeNull();
     expect(cell.querySelector("[aria-hidden], svg, span")).not.toBeNull();
     expect(cell.firstElementChild?.className).toContain("flex");
   });
 
   it("starts every row with an upvote that carries the count, in place of the votes column", async () => {
-    const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set(["p2"]) };
+    const vote = { copy: en.votes, loginHref: "/login", voted: new Set(["p2"]) };
     const { container } = await render(
       <ProblemTable rows={[row({ votes: 3 }), row({ id: "p2", votes: 8 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live vote={vote} />,
     );
@@ -61,7 +61,7 @@ describe("ProblemTable", () => {
   it("sends the vote for a problem still being stated, by its id", async () => {
     const fetch = fakeApi({ "POST /api/votes": () => json(200, { id: "dark-matter", votes: 4, voted: true }) });
     vi.stubGlobal("fetch", fetch);
-    const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set<string>() };
+    const vote = { copy: en.votes, loginHref: "/login", voted: new Set<string>() };
     const { container } = await render(
       <ProblemTable rows={[row({ votes: 3 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live vote={vote} />,
     );
@@ -73,7 +73,7 @@ describe("ProblemTable", () => {
 });
 
 describe("ProblemTable while the numbers load", () => {
-  const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set<string>() };
+  const vote = { copy: en.votes, loginHref: "/login", voted: new Set<string>() };
   const pendingTable = (pending: { numbers?: boolean; votes?: boolean }, live = false) => (
     <ProblemTable rows={[row({ id: "still-loading", answers: 7, bountyCents: 50_000 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live={live} pending={pending} vote={vote} />
   );

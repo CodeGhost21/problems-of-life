@@ -24,7 +24,7 @@ const problem = {
 const routes = {
   "GET /api/bounties?problemId=c-0123456789ab": () => json(200, { problemId: id, totalCents: 2500, funders: [] }),
 };
-const view = <CommunityProblemView id={id} dict={en} locale="en" loginHref="/en/login" missing={<p>missing</p>} />;
+const view = <CommunityProblemView id={id} dict={en} locale="en" loginHref="/login" missing={<p>missing</p>} />;
 
 describe("CommunityProblemView", () => {
   it("shows the problem, its body as safe Markdown, its votes and its bounty", async () => {

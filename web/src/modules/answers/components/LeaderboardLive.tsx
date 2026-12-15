@@ -6,6 +6,7 @@ import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
 import type { LeaderboardRow } from "../types";
+import { localePath } from "@/shared/i18n";
 
 // Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
 // Columns: rank, who, points, proved, refuted, answers sent. Refutations are not checked yet, so that
@@ -54,7 +55,7 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
         <TableRow key={row.githubId} className="hover:bg-transparent">
           <TableCell className="py-3 ps-0 pe-4 font-mono">{row.rank}</TableCell>
           <TableCell className="py-3 pe-4 font-mono">
-            <Link to={`/${locale}/u/${encodeURIComponent(row.handle)}`} className="underline-offset-4 hover:underline">{row.handle}</Link>
+            <Link to={localePath(locale, `/u/${encodeURIComponent(row.handle)}`)} className="underline-offset-4 hover:underline">{row.handle}</Link>
             {row.renamed ? <span className="ms-2 font-sans text-muted-foreground">{copy.formerName}</span> : null}
             <span className="ms-2 inline-flex flex-wrap items-center gap-1 align-middle font-sans">
               {row.wallet && (

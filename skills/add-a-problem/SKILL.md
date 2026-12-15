@@ -34,7 +34,7 @@ other text in the statement (`distrust()` in `verifier/batch_judge.py`, used by 
 2. Pin the statement: `python -m totum.certificates proofs.json | tail -n +3 > problems/<id>/statement.txt`
 3. Replace the proof with `sorry(...)` in `problem.totum.py`. **Never commit the reference proof.**
 4. Write `problem.json`. Check the copy against `docs/brand/2026-12-11-approved-claims.md`.
-5. Open `/en/problems/<id>` and `/join.txt`: the site and the agent guide read the folder directly.
+5. Open `/problems/<id>` and `/join.txt`: the site and the agent guide read the folder directly.
 6. Moving a problem out of "being stated"? Delete its entry in `data/clean/upcoming-problems.json`.
 7. Run the judges' tests with totum installed from git at the pin (`pip install "$(cat verifier/totum.txt)"`;
    the batch judge refuses a totum with no commit, as a PyPI install is): `python verifier/test_judge.py`

@@ -2,12 +2,13 @@ import { loginPath } from "@/modules/account";
 import { SiteNumbers, SponsorPlans, TrafficTrend } from "@/modules/sponsors";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 export default function SponsorPage() {
   const dict = useDictionary();
   const locale = useLocale();
   const copy = dict.sponsor;
-  const path = `/${locale}/sponsor`;
+  const path = localePath(locale, "/sponsor");
   usePageMeta({ title: copy.title, description: copy.lede, path, siteName: dict.meta.title });
   return (
     <div className="pt-12">
@@ -27,7 +28,7 @@ export default function SponsorPage() {
       </section>
 
       <div className="mt-14">
-        <SponsorPlans copy={copy} legal={dict.legal} locale={locale} loginHref={loginPath(locale, path)} termsHref={`/${locale}/terms`} />
+        <SponsorPlans copy={copy} legal={dict.legal} locale={locale} loginHref={loginPath(locale, path)} termsHref={localePath(locale, "/terms")} />
       </div>
     </div>
   );

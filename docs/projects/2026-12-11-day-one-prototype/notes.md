@@ -250,3 +250,10 @@ These dated entries keep the old name.
 - Closing: once an answer is merged, other open answers to that problem are closed; a later answer
   to a solved problem is closed with its verdict.
 - Not done: credit. It needs the backend API to report to.
+
+## 2026-12-15: language in the query, not the path
+
+- `/en/problems` is now `/problems`. The language is `?lang=` (none means English); `localePath()` in
+  `web/src/shared/i18n/paths.ts` builds every link. Old `/en/...` addresses redirect client-side.
+- Static pages, cards and the sitemap are written without the prefix (`dist/join/index.html`, `cards/join.jpg`).
+- Backend and nginx: `/share/` and any `/en/...` rules still need the plain paths; check `pol-golang-backend`.

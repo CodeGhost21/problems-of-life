@@ -10,6 +10,7 @@ import { newTab } from "@/shared/site";
 import { orderAchievements, shareUrl, xIntent } from "../lib/profile";
 import type { Profile, ProfileStats } from "../types";
 import { AchievementCard } from "./AchievementCard";
+import { localePath } from "@/shared/i18n";
 
 interface ProfileViewProps {
   profile: Profile;
@@ -43,7 +44,7 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
   const achievements = orderAchievements(p.achievements);
   const earned = achievements.filter((a) => a.tier > 0).length;
   const statsLine = say(copy.statsLine, { proved: p.stats.proved, firstProofs: p.stats.firstProofs, sent: p.stats.sent });
-  const problemHref = (id: string) => `/${locale}/problems/${id}`;
+  const problemHref = (id: string) => localePath(locale, `/problems/${id}`);
   const creditLabel = (credit: string | null) =>
     credit === "first_proof" ? copy.firstProof : credit === "also_proved" ? copy.alsoProved : null;
 

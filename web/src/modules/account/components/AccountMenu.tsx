@@ -17,6 +17,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { dashboardPath, loginPath } from "../lib/login-links";
 import { useSession } from "../lib/use-session";
 import { SignOutForm } from "./SignOutForm";
+import { localePath } from "@/shared/i18n";
 
 interface AccountMenuProps {
   copy: Pick<Dictionary["account"], "signIn" | "signOut" | "dashboard" | "profile" | "wallet" | "menu">;
@@ -65,10 +66,10 @@ export function AccountMenu({ copy, locale }: AccountMenuProps) {
           <Link to={dashboardPath(locale)}>{copy.dashboard}</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to={`/${locale}/u/${encodeURIComponent(user.login)}`}>{copy.profile}</Link>
+          <Link to={localePath(locale, `/u/${encodeURIComponent(user.login)}`)}>{copy.profile}</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to={`/${locale}/wallet`}>{copy.wallet}</Link>
+          <Link to={localePath(locale, "/wallet")}>{copy.wallet}</Link>
         </DropdownMenuItem>
         <SignOutForm locale={locale}>
           <DropdownMenuItem asChild>

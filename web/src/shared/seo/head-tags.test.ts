@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { cardPath, fullTitle, headTags, shortDescription } from "./head-tags";
 
-const page = { title: "Join", description: "How to send an answer.", path: "/en/join", siteName: "Problems of Life" };
+const page = { title: "Join", description: "How to send an answer.", path: "/join", siteName: "Problems of Life" };
 
 describe("head tags", () => {
   it("name each page's own share picture", () => {
-    expect(cardPath("/en")).toBe("/cards/en.jpg");
-    expect(cardPath("/en/problems/escape-for-good")).toBe("/cards/en/problems/escape-for-good.jpg");
+    expect(cardPath("/problems/escape-for-good")).toBe("/cards/problems/escape-for-good.jpg");
     expect(cardPath("/")).toBe("/cards/home.jpg");
   });
 
@@ -17,8 +16,8 @@ describe("head tags", () => {
 
   it("give the page's URL, picture and description to search engines and link previews", () => {
     const html = headTags(page, "https://problemsoflife.xyz").join("\n");
-    expect(html).toContain('<link rel="canonical" href="https://problemsoflife.xyz/en/join" />');
-    expect(html).toContain('<meta property="og:image" content="https://problemsoflife.xyz/cards/en/join.jpg" />');
+    expect(html).toContain('<link rel="canonical" href="https://problemsoflife.xyz/join" />');
+    expect(html).toContain('<meta property="og:image" content="https://problemsoflife.xyz/cards/join.jpg" />');
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(html).toContain('<meta property="og:type" content="article" />');
     expect(html).toContain('<meta property="og:title" content="Join" />');

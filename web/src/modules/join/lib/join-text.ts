@@ -36,7 +36,7 @@ export function joinText(dict: Dictionary, locale: string, intake: AnswerIntake 
       `  theorem: ${p.theorem}`,
       `  file to change: problems/${p.id}/problem.totum.py`,
       `  pinned statement: problems/${p.id}/statement.txt`,
-      `  page: ${siteUrl}/${locale}/problems/${p.id}`,
+      `  page: ${siteUrl}/problems/${p.id}`,
     );
   }
   if (open.length === 0) lines.push(`- ${dict.problems.empty}`);

@@ -7,6 +7,7 @@ import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { UpcomingProblem } from "../types";
 import { newTab } from "@/shared/site";
+import { localePath } from "@/shared/i18n";
 
 interface UpcomingDetailProps {
   problem: UpcomingProblem;
@@ -28,7 +29,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
   const copy = dict.stated;
   return (
     <article className="pt-8">
-      <Link to={`/${locale}/problems?source=stated`} className="text-sm underline underline-offset-4">
+      <Link to={localePath(locale, "/problems?source=stated")} className="text-sm underline underline-offset-4">
         {copy.back}
       </Link>
 
@@ -182,7 +183,7 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
               </li>
             )}
             <li>
-              <Link to={`/${locale}/join`} className="underline underline-offset-4">
+              <Link to={localePath(locale, "/join")} className="underline underline-offset-4">
                 {copy.where.help}
               </Link>
             </li>

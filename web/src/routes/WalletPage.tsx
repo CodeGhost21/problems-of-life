@@ -2,12 +2,13 @@ import { loginPath, SignedInOnly } from "@/modules/account";
 import { WalletPanel } from "@/modules/wallet";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 export default function WalletPage() {
   const dict = useDictionary();
   const locale = useLocale();
   const copy = dict.wallet;
-  const path = `/${locale}/wallet`;
+  const path = localePath(locale, "/wallet");
   usePageMeta({ title: copy.title, description: copy.lede, path, siteName: dict.meta.title, noindex: true });
   return (
     <SignedInOnly locale={locale} checking={copy.checking}>

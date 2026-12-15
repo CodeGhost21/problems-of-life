@@ -13,7 +13,7 @@ export interface Rendered {
 }
 
 /** Renders a node inside a memory router (so Link works) and waits for its first effects. */
-export async function render(node: ReactNode, path = "/en"): Promise<Rendered> {
+export async function render(node: ReactNode, path = "/"): Promise<Rendered> {
   const container = document.createElement("div");
   document.body.appendChild(container);
   let root: Root;

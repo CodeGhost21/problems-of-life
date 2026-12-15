@@ -1,5 +1,5 @@
-import { createBrowserRouter, Navigate, useParams } from "react-router";
-import { negotiateLocale } from "@/shared/i18n";
+import { createBrowserRouter, Navigate, useLocation, useParams } from "react-router";
+import { hasLocale } from "@/shared/i18n";
 import ErrorPage from "./routes/ErrorPage";
 import GlobalNotFound from "./routes/GlobalNotFound";
 import LangLayout from "./routes/LangLayout";
@@ -9,22 +9,18 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => ({
   lazy: async () => ({ Component: (await load()).default }),
 });
 
-/** "/" goes to the best language for the browser (navigator.languages). */
-function RootRedirect() {
-  return <Navigate to={`/${negotiateLocale(navigator.languages)}`} replace />;
-}
-
-/** "/u/<handle>", the short link printed on share cards, goes to the profile in the browser's language. */
-function ProfileRedirect() {
-  const { handle = "" } = useParams();
-  return <Navigate to={`/${negotiateLocale(navigator.languages)}/u/${encodeURIComponent(handle)}`} replace />;
+/** An old "/problems?x#y" address: the same page without the language prefix. */
+function LegacyLocaleRedirect() {
+  const { lang = "", "*": rest = "" } = useParams();
+  const { search, hash } = useLocation();
+  if (!hasLocale(lang)) return <GlobalNotFound />;
+  return <Navigate to={`/${rest}${search}${hash}`} replace />;
 }
 
 export const router = createBrowserRouter([
-  { path: "/", element: <RootRedirect /> },
-  { path: "/u/:handle", element: <ProfileRedirect /> },
+  { path: "/:lang/*", element: <LegacyLocaleRedirect /> },
   {
-    path: "/:lang",
+    path: "/",
     element: <LangLayout />,
     children: [
       {

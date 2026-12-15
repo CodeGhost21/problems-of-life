@@ -2,14 +2,15 @@ import { Link } from "react-router";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl, totumUrl } from "@/shared/site";
+import { localePath } from "@/shared/i18n";
 
 /** How checking works, what a pass proves, and where to read further. */
 export function Research({ copy, locale }: { copy: Dictionary["research"]; locale: Locale }) {
   const reading = [
     { ...copy.reading.totum, href: totumUrl, external: true },
     { ...copy.reading.protocol, href: `${repoUrl}/blob/main/docs/answer-protocol.md`, external: true },
-    { ...copy.reading.stated, href: `/${locale}/problems#being-stated`, external: false },
-    { ...copy.reading.worth, href: `/${locale}/problems#worth-solving`, external: false },
+    { ...copy.reading.stated, href: localePath(locale, "/problems#being-stated"), external: false },
+    { ...copy.reading.worth, href: localePath(locale, "/problems#worth-solving"), external: false },
   ];
   return (
     <div className="pt-12">

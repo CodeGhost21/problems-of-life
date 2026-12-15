@@ -8,6 +8,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
 import type { Problem } from "../types";
 import { StatusMark } from "./StatusMark";
+import { localePath } from "@/shared/i18n";
 
 interface ProblemPiecesProps {
   problem: Problem;
@@ -49,7 +50,7 @@ export function ProblemPieces({ problem, pieces, dict, locale }: ProblemPiecesPr
         </div>
         {by && (
           <p className="mt-2 text-sm text-muted-foreground">
-            <Link to={`/${locale}/u/${encodeURIComponent(by.by)}`} className="underline underline-offset-4">
+            <Link to={localePath(locale, `/u/${encodeURIComponent(by.by)}`)} className="underline underline-offset-4">
               {say(copy.by, { handle: by.by })}
             </Link>
             {by.pr !== null && (
@@ -70,7 +71,7 @@ export function ProblemPieces({ problem, pieces, dict, locale }: ProblemPiecesPr
               <StatusMark status={piece.status} label={dict.status[piece.status]} />
             </span>
             <div className="min-w-0">
-              <Link to={`/${locale}/problems/${piece.id}`} className="font-semibold hover:underline hover:underline-offset-4">{piece.title}</Link>
+              <Link to={localePath(locale, `/problems/${piece.id}`)} className="font-semibold hover:underline hover:underline-offset-4">{piece.title}</Link>
               {piece.gap && <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{piece.gap}</p>}
               {piece.pieces.total > 0 && (
                 <p className="mt-1 text-xs font-semibold text-litmus">{say(copy.progress, piece.pieces)}</p>

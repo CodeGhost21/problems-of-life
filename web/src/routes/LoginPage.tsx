@@ -2,12 +2,13 @@ import { LoginPanel } from "@/modules/account";
 import { SignInTerms } from "@/modules/legal";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 export default function LoginPage() {
   const dict = useDictionary();
   const locale = useLocale();
   const copy = dict.account.login;
-  usePageMeta({ title: copy.title, description: copy.lede, path: `/${locale}/login`, siteName: dict.meta.title, noindex: true });
+  usePageMeta({ title: copy.title, description: copy.lede, path: localePath(locale, "/login"), siteName: dict.meta.title, noindex: true });
   return (
     <div className="mx-auto max-w-md py-20 sm:py-28">
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>

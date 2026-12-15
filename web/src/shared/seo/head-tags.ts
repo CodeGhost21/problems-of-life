@@ -7,7 +7,7 @@ export interface PageHead {
   /** The page's own title; the site name follows it. The home page uses the site name alone. */
   title: string;
   description: string;
-  /** The page's path, e.g. /en/join. */
+  /** The page's path, e.g. /join. */
   path: string;
   siteName: string;
   /** Keep the page out of search results (login, dashboard). */
@@ -19,7 +19,7 @@ export interface PageHead {
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
-/** The page's share picture: /cards/en.jpg, /cards/en/problems/escape-for-good.jpg. */
+/** The page's share picture: /cards/home.jpg, /cards/problems/escape-for-good.jpg. */
 export const cardPath = (path: string): string => `/cards${path.replace(/\/+$/, "") || "/home"}.jpg`;
 
 /** The document title: "Join | Problems of Life", or the site name alone. */

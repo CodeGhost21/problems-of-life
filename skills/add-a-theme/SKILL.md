@@ -11,4 +11,4 @@ The header's sun button switches between them. A third theme needs a picker agai
    `web/index.html`, and give `ThemeSwitcher` a way to reach it.
 4. Add its labels under `theme` in every dictionary in `web/src/shared/i18n/dictionaries/`.
 5. Check text contrast: body text 4.5:1, large text and strips 3:1, against `--paper` and `--surface`.
-6. Open `/en/design-system`, pick the theme, reload: the choice and the colours must both stay.
+6. Open `/design-system`, pick the theme, reload: the choice and the colours must both stay.

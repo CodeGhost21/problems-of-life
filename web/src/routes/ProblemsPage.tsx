@@ -5,6 +5,7 @@ import { fetchRanked } from "@/modules/ranking";
 import { useApiData } from "@/shared/api";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 export default function ProblemsPage() {
   const dict = useDictionary();
@@ -14,7 +15,7 @@ export default function ProblemsPage() {
   usePageMeta({
     title: dict.problems.title,
     description: dict.problems.lede,
-    path: `/${locale}/problems`,
+    path: localePath(locale, "/problems"),
     siteName: dict.meta.title,
   });
   // Votes, answers, bounties and the hot score for up to 200 problems. The table works without them.

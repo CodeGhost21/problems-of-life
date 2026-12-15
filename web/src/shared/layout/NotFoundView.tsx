@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { LitmusStrip } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
+import { localePath } from "@/shared/i18n";
 
 /** The 404 body: an undipped strip, what happened, and where to go. */
 export function NotFoundView({ copy, locale }: { copy: Dictionary["notFound"]; locale: Locale }) {
@@ -14,15 +15,15 @@ export function NotFoundView({ copy, locale }: { copy: Dictionary["notFound"]; l
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.lede}</p>
         <ul className="mt-8 space-y-3">
           <li>
-            <Link to={`/${locale}/problems`} className="font-medium underline underline-offset-4">
+            <Link to={localePath(locale, "/problems")} className="font-medium underline underline-offset-4">
               {copy.back}
             </Link>
           </li>
           <li>
-            <Link to={`/${locale}/research#how`} className="underline underline-offset-4">{copy.how}</Link>
+            <Link to={localePath(locale, "/research#how")} className="underline underline-offset-4">{copy.how}</Link>
           </li>
           <li>
-            <Link to={`/${locale}/design-system`} className="underline underline-offset-4">{copy.designSystem}</Link>
+            <Link to={localePath(locale, "/design-system")} className="underline underline-offset-4">{copy.designSystem}</Link>
           </li>
         </ul>
       </div>

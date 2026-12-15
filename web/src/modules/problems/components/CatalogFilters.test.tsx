@@ -26,7 +26,7 @@ function Filters() {
   const query = parseCatalogQuery(raw);
   return (
     <>
-      <CatalogFilters query={query} facets={catalogFacets(rows, query)} narrowed={isCatalogNarrowed(query)} action="/en/problems" copy={en.problems.catalog} topics={en.problems.topic} />
+      <CatalogFilters query={query} facets={catalogFacets(rows, query)} narrowed={isCatalogNarrowed(query)} action="/problems" copy={en.problems.catalog} topics={en.problems.topic} />
       <Where />
     </>
   );
@@ -37,31 +37,31 @@ const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
 
 describe("CatalogFilters", () => {
   it("narrows the list after a pause in typing, not on every key", async () => {
-    const { container } = await render(<Filters />, "/en/problems");
+    const { container } = await render(<Filters />, "/problems");
     await type(container.querySelector("input[type=search]"), "dopa");
     await wait(SEARCH_DELAY_MS - 50);
-    expect(where(container)).toBe("/en/problems");
+    expect(where(container)).toBe("/problems");
     await wait(60);
-    expect(where(container)).toBe("/en/problems?q=dopa");
+    expect(where(container)).toBe("/problems?q=dopa");
   });
 
   it("empties the search with its clear button and lets the URL follow", async () => {
-    const { container } = await render(<Filters />, "/en/problems?q=dopa");
+    const { container } = await render(<Filters />, "/problems?q=dopa");
     expect((container.querySelector("input[type=search]") as HTMLInputElement).value).toBe("dopa");
     await click(container.querySelector(`button[aria-label="${en.problems.catalog.clearSearch}"]`));
     await wait(SEARCH_DELAY_MS + 10);
-    expect(where(container)).toBe("/en/problems");
+    expect(where(container)).toBe("/problems");
     expect((container.querySelector("input[type=search]") as HTMLInputElement).value).toBe("");
   });
 
   it("names each filter with its choice, and offers Clear filters only when one narrows the list", async () => {
-    const plain = await render(<Filters />, "/en/problems");
+    const plain = await render(<Filters />, "/problems");
     expect(plain.container.querySelector(`[aria-label="${en.problems.catalog.status}: ${en.problems.catalog.any}"]`)).not.toBeNull();
     expect(plain.container.textContent).not.toContain(en.problems.catalog.clear);
     plain.unmount();
-    const narrowed = await render(<Filters />, "/en/problems?status=stated");
+    const narrowed = await render(<Filters />, "/problems?status=stated");
     const status = narrowed.container.querySelector(`[aria-label="${en.problems.catalog.status}: ${en.problems.catalog.statuses.stated}"]`);
     expect(status?.className).toContain("text-litmus");
-    expect(narrowed.container.querySelector("a[href='/en/problems']")?.textContent).toBe(en.problems.catalog.clear);
+    expect(narrowed.container.querySelector("a[href='/problems']")?.textContent).toBe(en.problems.catalog.clear);
   });
 });

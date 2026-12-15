@@ -18,14 +18,14 @@ describe("llms.txt", () => {
     const start = text.split("## ")[1];
     expect(start.split("\n").find((l) => l.startsWith("- "))).toContain(`${siteUrl}/join.txt`);
     for (const page of ["problems", "submit", "join", "leaderboard", "prizes", "sponsor", "research"]) {
-      expect(text).toContain(`${siteUrl}/en/${page})`);
+      expect(text).toContain(`${siteUrl}/${page})`);
     }
     expect(text).toContain("https://discord.tinyhumans.ai/");
   });
 
   it("lists every open problem and no closed one", () => {
     for (const p of getProblems()) {
-      expect(text.includes(`/en/problems/${p.id})`)).toBe(p.status === "open");
+      expect(text.includes(`/problems/${p.id})`)).toBe(p.status === "open");
     }
   });
 });

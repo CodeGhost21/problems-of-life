@@ -167,7 +167,7 @@ describe("PayoutsSection", () => {
   for (const banner of ["done", "refresh"] as const) {
     it(`says so when Stripe sends the solver back with ?payouts=${banner}`, async () => {
       vi.stubGlobal("fetch", fakeApi({ "GET /api/payouts/account": () => json(200, { status: "pending", country: "US", requirementsDue: 1 }), "GET /api/payouts/mine": mine() }));
-      const { container } = await render(section(), `/en/dashboard?payouts=${banner}`);
+      const { container } = await render(section(), `/dashboard?payouts=${banner}`);
       await settle();
       expect(container.textContent).toContain(copy.banners[banner]);
       expect(container.textContent).toContain("1 item left to fill in.");

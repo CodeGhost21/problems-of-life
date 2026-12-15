@@ -71,7 +71,7 @@ jobs:
 
       - name: Check the live site
         run: |
-          for path in /en /en/problems /llms.txt; do
+          for path in / /problems /llms.txt; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "https://problemsoflife.xyz$path")
             echo "$path $code"
             [ "$code" = 200 ] || exit 1

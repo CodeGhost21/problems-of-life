@@ -34,7 +34,7 @@ const field = (root: HTMLElement, label: string) =>
   [...root.querySelectorAll("dt")].find((dt) => dt.textContent === label)?.nextElementSibling?.textContent ?? null;
 
 const panel = (discoverSolana: () => Promise<SolanaWallet[]> = async () => []) => (
-  <WalletPanel copy={en.wallet} locale="en" loginHref="/en/login" discoverSolana={discoverSolana} />
+  <WalletPanel copy={en.wallet} locale="en" loginHref="/login" discoverSolana={discoverSolana} />
 );
 
 const linkRoutes = {
@@ -209,7 +209,7 @@ describe("WalletPanel", () => {
 describe("WalletPanel while it loads", () => {
   it("shows the wallet box in outline, and the checking words only for screen readers", async () => {
     vi.stubGlobal("fetch", neverAnswers());
-    const { container } = await render(<WalletPanel copy={en.wallet} locale="en" loginHref="/en/login" />);
+    const { container } = await render(<WalletPanel copy={en.wallet} locale="en" loginHref="/login" />);
     const view = loadingView(container);
     expect(view.skeletons).toBeGreaterThan(0);
     expect(view.status).toBe(en.wallet.checking);

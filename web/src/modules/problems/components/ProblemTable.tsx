@@ -11,6 +11,7 @@ import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { CatalogRow, RowStatus } from "../lib/catalog";
 import { StatusMark } from "./StatusMark";
+import { localePath } from "@/shared/i18n";
 
 export type CatalogCopy = Dictionary["problems"]["catalog"];
 
@@ -39,7 +40,7 @@ interface ProblemTableProps {
 }
 
 export const problemHref = (locale: Locale, row: Pick<CatalogRow, "id" | "source">): string =>
-  row.source === "community" ? `/${locale}/community/${row.id}` : `/${locale}/problems/${row.id}`;
+  row.source === "community" ? localePath(locale, `/community/${row.id}`) : localePath(locale, `/problems/${row.id}`);
 
 export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pending = {}, compact = false, vote }: ProblemTableProps) {
   const number = new Intl.NumberFormat(locale);

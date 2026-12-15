@@ -4,11 +4,12 @@ import { usePools } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 import { siteUrl } from "@/shared/site";
+import { localePath } from "@/shared/i18n";
 
 export default function LandingPage() {
   const dict = useDictionary();
   const locale = useLocale();
-  usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: `/${locale}`, siteName: dict.meta.title, imageAlt: dict.meta.shareTitle });
+  usePageMeta({ title: dict.meta.title, description: dict.home.lede, path: localePath(locale, "/"), siteName: dict.meta.title, imageAlt: dict.meta.shareTitle });
   const pools = usePools();
   return (
     <>

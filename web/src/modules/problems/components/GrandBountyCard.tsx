@@ -10,6 +10,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { GrandBountyView } from "../lib/grand-bounties";
 import { BountyOrb } from "./bounty-orb/BountyOrb";
 import { StatusMark } from "./StatusMark";
+import { localePath } from "@/shared/i18n";
 
 const icons: Record<string, LucideIcon> = {
   cancer: Microscope,
@@ -55,7 +56,7 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
   const motion = `grand-icon grand-icon-${motions[b.id] ?? "focus"}`;
   // Staggered, so the cards do not all move in step.
   const stagger = { animationDelay: `${-((index * 0.7) % 3.6)}s` };
-  const pieceHref = (id: string) => `/${locale}/problems/${id}`;
+  const pieceHref = (id: string) => localePath(locale, `/problems/${id}`);
   const listed = b.found.some((piece) => piece.kind === "listed");
   const money =
     b.poolCents === null ? null : b.poolCents > 0 ? (
@@ -73,7 +74,7 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
           </span>
         </BountyOrb>
         <h3 className="mt-2 font-display text-xl leading-tight font-bold">
-          <Link to={`/${locale}/bounties#${b.id}`} className="after:absolute after:inset-0">{b.title}</Link>
+          <Link to={localePath(locale, `/bounties#${b.id}`)} className="after:absolute after:inset-0">{b.title}</Link>
         </h3>
         <p className="mt-2 flex-1 text-sm text-muted-foreground">{b.tagline}</p>
         <p className="mt-4 text-xs font-semibold text-litmus">{say(copy.progress, { proved: b.proved, total: b.found.length })}</p>

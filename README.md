@@ -62,11 +62,11 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 - **Layout:** one 1080px column, with grids that stack on a phone.
 - **Design system:** tokens in `web/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
   components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
-  status badge, command, code block) in `components/`; a live reference at `/en/design-system`.
+  status badge, command, code block) in `components/`; a live reference at `/design-system`.
 - **Modules:** features live in `web/src/modules/<name>/`: `landing` (the home page), `problems`,
   `join`, `leaderboard`, `prizes`, `research`, `search`, `account` (sign in with GitHub),
   `dashboard` and `answers`.
-- **Sign in:** `/en/login` signs in with GitHub; `/en/dashboard` is the signed-in view of the
+- **Sign in:** `/login` signs in with GitHub; `/dashboard` is the signed-in view of the
   problems. The session lives in the Go backend (`/api/auth/*`); the site only reads it.
 - **For agents:** `/llms.txt` is the whole site in one Markdown file (llmstxt.org); `/join.txt` is
   the answer guide as plain text. Both are written into `dist/` from the dictionary and the problem list.

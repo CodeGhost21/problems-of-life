@@ -10,6 +10,7 @@ import {
 } from "@/shared/design-system";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { localePath } from "@/shared/i18n";
 
 const colours = [
   "paper", "band", "surface", "ink", "muted-foreground", "line",
@@ -30,7 +31,7 @@ export default function DesignSystemPage() {
   const dict = useDictionary();
   const locale = useLocale();
   const ds = dict.designSystem;
-  usePageMeta({ title: ds.title, description: ds.lede, path: `/${locale}/design-system`, siteName: dict.meta.title });
+  usePageMeta({ title: ds.title, description: ds.lede, path: localePath(locale, "/design-system"), siteName: dict.meta.title });
   return (
     <div className="space-y-12 pt-10">
       <header>

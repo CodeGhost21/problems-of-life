@@ -3,7 +3,7 @@ import type { CommunityProblem, NewCommunityProblem } from "../types";
 
 /**
  * One community problem. Approved ones are public, read through apiUrl(). A pending one is visible
- * only to its author and admins, which takes the cookie: after a public 404, ask the site's origin.
+ * only to its author, which takes the cookie: after a public 404, ask the site's origin.
  */
 export async function fetchCommunityProblem(id: string): Promise<ApiResult<CommunityProblem>> {
   const path: `/api/${string}` = `/api/community/problems/${encodeURIComponent(id)}`;

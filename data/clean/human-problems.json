@@ -427,6 +427,122 @@
         "thermodynamics"
       ],
       "sources": []
+    },
+    {
+      "id": "frozen-pipe-pressure",
+      "title": "Why a pipe bursts when the water in it freezes",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Say how much pressure freezing water makes, so a plumber's rule of thumb becomes a number.",
+      "claim": "Water is denser than ice, so freezing in a closed length of pipe has to expand by about 9% or push. From the bulk modulus of ice and that volume change, compute the pressure a fully constrained plug reaches, and compare it with the burst pressure of copper pipe.",
+      "matters": "Every winter in every country that freezes, and the damage is done by a volume change of a few percent.",
+      "doesNotProve": "That any pipe bursts. A real pipe is rarely sealed at both ends, and where the ice plug forms decides everything.",
+      "programs": [
+        "phases",
+        "solids",
+        "thermodynamics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "road-salt-limit",
+      "title": "Why road salt stops working on the coldest nights",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "goal": "Give a road authority the temperature below which its salt is useless, and the one that replaces it.",
+      "claim": "Compute the freezing point depression of water against dissolved sodium chloride across its whole range, find the eutectic near -21 degrees, and show no amount of it helps below that. Do the same for calcium chloride and show its eutectic is far lower.",
+      "matters": "Winter road budgets and the grit in the bin both rest on this curve, and it is a single colligative property.",
+      "doesNotProve": "That any road is safe. Ice on a road is a surface, traffic and temperature history, not a phase diagram.",
+      "programs": [
+        "solutions",
+        "phases",
+        "thermodynamics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "radon-in-a-room",
+      "title": "How much radon builds up in a room that is not ventilated",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Turn a radon reading into the ventilation rate that would bring it down, instead of a yes or no.",
+      "claim": "Radon-222 has a half-life of 3.82 days, so a room reaches a steady level where what seeps in balances what decays and what is carried out. Compute that level for a stated entry rate and air change rate, and compute the air change rate that halves it.",
+      "matters": "Indoor radon runs from about 10 to more than 10,000 becquerel per cubic metre, and WHO puts it among the leading causes of lung cancer, at 3% to 14% of cases depending on the country.",
+      "reachNote": "WHO estimates radon causes 3% to 14% of all lung cancers in a country, with indoor levels from 10 to over 10,000 Bq/m³ (WHO, Jan 2023).",
+      "doesNotProve": "Any risk to anyone. What a concentration does to a lung is biology and epidemiology, and neither is in this claim.",
+      "programs": [
+        "decay",
+        "isotopes",
+        "gases",
+        "diffusion"
+      ],
+      "needsApproval": true,
+      "sources": [
+        {
+          "label": "WHO: radon and health",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/radon-and-health"
+        }
+      ]
+    },
+    {
+      "id": "forever-chemicals-bond",
+      "title": "Why the forever chemicals are forever",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Show, from the bond alone, why one family of molecules outlasts everything we throw at it.",
+      "claim": "Compute the dissociation energy of a carbon-fluorine bond and compare it with carbon-hydrogen and carbon-chlorine. Put the largest into an Arrhenius rate at environmental temperature and compute the half-life it implies, and show it runs to geological time.",
+      "matters": "The same bond strength that makes these molecules useful in a pan or a jacket is what keeps them in water and soil afterwards.",
+      "doesNotProve": "What they do in a body, or how they move through an environment. Both are outside totum's map, and the second is not even chemistry.",
+      "programs": [
+        "molecules",
+        "barriers",
+        "reaction heats",
+        "kinetics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "sunburn-time",
+      "title": "How many minutes of this sun it takes to burn",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn the UV index on a phone into minutes, and say what a sun protection factor does to them.",
+      "claim": "One unit of UV index is 25 milliwatts per square metre of erythemally weighted ultraviolet, and a standard erythemal dose is 100 joules per square metre. Compute the time to one dose at index 3, 8 and 11, and show how an attenuating layer of a stated factor multiplies it.",
+      "matters": "The index is published everywhere and almost nobody can convert it into a time, which is the only form anyone can act on.",
+      "doesNotProve": "That anyone burns or does not. Skin differs, and what ultraviolet does to it is biology.",
+      "programs": [
+        "light",
+        "photon scattering",
+        "optics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "noise-dose",
+      "title": "Why three decibels halves the time you can listen safely",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Make a volume setting and a listening time into one number that can be compared.",
+      "claim": "Sound level is logarithmic, so every 3 decibels doubles the power. Taking equal energy as the rule, compute the exposure time that matches 8 hours at 85 decibels, for 88, 91, 94 and 100 decibels, and show the last is minutes.",
+      "matters": "Over 1.5 billion people live with hearing loss, and WHO put more than a billion aged 12 to 35 at risk from recreational sound alone.",
+      "reachNote": "Over 1.5 billion people live with hearing loss, and over a billion aged 12 to 35 are at risk from recreational noise (WHO, March 2022).",
+      "doesNotProve": "That any ear is damaged. Equal energy is a convention for comparing exposures, and what sound does to hearing is physiology.",
+      "programs": [
+        "waves",
+        "oscillations"
+      ],
+      "sources": [
+        {
+          "label": "WHO: over one billion at risk of hearing loss",
+          "url": "https://news.un.org/en/story/2022/03/1113182"
+        }
+      ]
     }
   ],
   "efforts": {

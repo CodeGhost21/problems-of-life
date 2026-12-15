@@ -543,6 +543,264 @@
           "url": "https://news.un.org/en/story/2022/03/1113182"
         }
       ]
+    },
+    {
+      "id": "heat-pump-ceiling",
+      "title": "The most heat a heat pump could ever move for a unit of electricity",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Give a ceiling no heat pump can pass, so a quoted efficiency can be judged instead of believed.",
+      "claim": "Compute the Carnot coefficient of performance for heating a room to 21 degrees from outside air at 7, at -5 and at -15, and show the ceiling falls steeply as it gets colder. Show that a quoted performance of 3 sits well under the ceiling at all three.",
+      "matters": "Heating is the largest single use of energy in a cold-country home, and every policy that replaces a boiler rests on this ratio.",
+      "doesNotProve": "What any unit achieves. Real machines lose to compressors, defrosting and the weather, and sit far below the ceiling.",
+      "programs": [
+        "thermodynamics",
+        "heat flow",
+        "gases"
+      ],
+      "sources": []
+    },
+    {
+      "id": "ammonia-equilibrium",
+      "title": "Why making fertiliser needs such brutal heat and pressure",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Show from the equilibrium alone why ammonia is made at 450 degrees and 200 bar and not somewhere gentler.",
+      "claim": "For nitrogen and hydrogen going to ammonia, compute the heat of reaction and the equilibrium fraction at 25 degrees and 1 bar, then at 450 degrees and 1 bar, then at 450 degrees and 200 bar. Show the temperature that makes it fast is the one that ruins the yield, and that pressure is what buys it back.",
+      "matters": "Synthetic nitrogen feeds a large share of the world, and this one equilibrium sets what it costs in energy.",
+      "doesNotProve": "What any plant yields. Catalysts, recycling and heat recovery decide a real process, and none is in this claim.",
+      "programs": [
+        "equilibrium",
+        "reaction heats",
+        "gases",
+        "thermodynamics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "pulse-oximeter-two-colours",
+      "title": "How a clip on a finger reads oxygen with two colours of light",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Open up the one instrument that went from hospitals to living rooms, and show the optics it rests on.",
+      "claim": "Take Beer and Lambert's law at 660 and 940 nanometres through a layer of stated thickness and absorbance. Compute the absorbance at each, form the ratio of the pulsing part to the steady part at both, and compute the ratio of those ratios.",
+      "matters": "The device became a household object, and almost nobody using one knows it is reading a ratio of two absorbances.",
+      "doesNotProve": "Anyone's oxygen saturation. Turning that ratio into a percentage rests on how haemoglobin absorbs, which is biology, and on a calibration measured in people.",
+      "programs": [
+        "light",
+        "optics",
+        "photon scattering"
+      ],
+      "sources": []
+    },
+    {
+      "id": "gas-leak-flammable-limit",
+      "title": "How much gas has to escape before a kitchen can catch",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn 'there is a smell of gas' into a volume, and a ventilation rate that keeps it below the limit.",
+      "claim": "Balance the complete combustion of methane and of propane, and compute the air needed for each. From the lower flammable limit by volume, compute the litres of each gas that bring a kitchen of a stated size to that limit, and the leak rate that reaches it in an hour.",
+      "matters": "Bottled and piped gas are in billions of kitchens, and the safety margin is a volume fraction nobody computes.",
+      "doesNotProve": "That any room ignites. Mixing is uneven, a real leak pools, and ignition needs a source.",
+      "programs": [
+        "conservation",
+        "gases",
+        "molecules"
+      ],
+      "sources": []
+    },
+    {
+      "id": "shock-current-not-voltage",
+      "title": "Why it is the current that matters in an electric shock, not the voltage",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Replace 'volts are dangerous' with the number that actually decides it.",
+      "claim": "Take a body as a resistance of about 100 kilohm dry and about 1 kilohm when wet. Compute the current through it at 120 and at 230 volts in both states, and compare each with the milliamp at which muscles stop letting go.",
+      "matters": "Every wiring rule, every earth leakage breaker and every bathroom socket regulation is downstream of this one division.",
+      "doesNotProve": "What a shock does to anyone. The path through a body, the duration and the heart's rhythm decide that, and they are physiology.",
+      "programs": [
+        "circuits",
+        "electrostatics",
+        "currents"
+      ],
+      "sources": []
+    },
+    {
+      "id": "arsenic-speciation",
+      "title": "Why arsenic has to be oxidised before a filter can catch it",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Explain, in chemistry, why a filter that should work sometimes does nothing at all.",
+      "claim": "Compute the fractions of arsenite and arsenate present across pH 6 to 9 from their acid constants, and show that at drinking-water pH the arsenite is uncharged while the arsenate carries a charge. Compute the oxidation potential needed to take one to the other.",
+      "matters": "Arsenic is naturally high in the groundwater of ten countries WHO names, across four continents. The uncharged form slips through the adsorbents that catch the charged one.",
+      "reachNote": "WHO names high natural groundwater arsenic in Argentina, Bangladesh, Cambodia, Chile, China, India, Mexico, Pakistan, the United States and Viet Nam (WHO, Dec 2022).",
+      "doesNotProve": "That any filter works or any water is safe. Adsorption onto a real medium is measured, not computed here.",
+      "programs": [
+        "acids",
+        "oxidation",
+        "solutions",
+        "electrochemistry"
+      ],
+      "sources": [
+        {
+          "label": "WHO: arsenic",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/arsenic"
+        }
+      ]
+    },
+    {
+      "id": "fluoride-narrow-window",
+      "title": "The narrow band between too little fluoride and too much",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Put numbers on a public health decision that is argued about almost entirely without them.",
+      "claim": "Compute the solubility of fluorite and of fluorapatite across pH, and the dissolved fluoride each holds at equilibrium. Compare those with the concentration WHO sets as a guideline limit, and show which minerals can hold groundwater above it.",
+      "matters": "Natural groundwater in many regions sits above the limit on its own, and the same ion is added elsewhere because there is too little.",
+      "doesNotProve": "What any concentration does to teeth or bones. Both the benefit and the harm are measured in people.",
+      "programs": [
+        "solutions",
+        "equilibrium",
+        "acids"
+      ],
+      "sources": []
+    },
+    {
+      "id": "indoor-co2-ventilation",
+      "title": "What the carbon dioxide reading in a room is really telling you",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn a number on a cheap sensor into the air change rate that would bring it down.",
+      "claim": "With people breathing out carbon dioxide at a stated rate into a room of a stated volume, compute the steady concentration for air change rates from 0.5 to 6 per hour, starting from outdoor air near 420 ppm. Compute the time constant to reach it, and the rate needed to hold the room under 1000 ppm.",
+      "matters": "The reading is a proxy for how much of the air in a room has already been through someone's lungs, which is why it was watched so closely in classrooms and offices.",
+      "doesNotProve": "Anything about infection or alertness. Both are measured in people, and this is a mass balance on one gas.",
+      "programs": [
+        "gases",
+        "conservation",
+        "diffusion"
+      ],
+      "sources": []
+    },
+    {
+      "id": "wall-heat-loss",
+      "title": "What a cold wall costs, in watts and then in fuel",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Make an insulation decision arithmetic instead of a sales pitch.",
+      "claim": "From the conductivities and thicknesses of a wall's layers, compute its U-value, then the watts it loses per square metre at a stated temperature difference. Compute the same wall with 100 mm of insulation added, and the energy saved over a heating season.",
+      "matters": "Heating and cooling buildings is one of the largest uses of energy anywhere, and this is the sum underneath every retrofit.",
+      "doesNotProve": "A bill. Real walls have bridges, gaps and draughts, and behaviour moves a bill more than fabric does.",
+      "programs": [
+        "heat flow",
+        "solids",
+        "thermodynamics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "braking-distance-squares",
+      "title": "Why a small increase in speed makes a large increase in stopping distance",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Show why speed limits move in small steps and stopping distances in large ones.",
+      "claim": "From kinetic energy and a stated coefficient of friction, compute the braking distance at 30, 50, 70 and 100 km/h, add a reaction distance for a stated reaction time, and show the total grows with the square of the speed while the speed grows in steps.",
+      "matters": "Road traffic killed 1.19 million people in the most recent count, and it is the leading killer of people aged 5 to 29.",
+      "reachNote": "Road traffic deaths were 1.19 million a year, the leading killer of people aged 5 to 29 (WHO, Dec 2023).",
+      "doesNotProve": "Whether any crash happens or anyone is hurt. Tyres, road, load and attention decide a real stop.",
+      "programs": [
+        "mechanics",
+        "moving bodies",
+        "interacting bodies"
+      ],
+      "sources": [
+        {
+          "label": "WHO: global status report on road safety 2023",
+          "url": "https://www.who.int/publications/i/item/9789240086517"
+        }
+      ]
+    },
+    {
+      "id": "iodised-salt-keeps",
+      "title": "How much iodine is left in the salt by the time it is eaten",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Compute the loss between the factory and the pot, which is where a fortification programme succeeds or fails.",
+      "claim": "Take the loss of iodate from salt as a rate that rises with temperature and with humidity by Arrhenius. Compute the fraction remaining after three, six and twelve months at a warm humid storage condition and at a cool dry one, and the extra dose at packing that would offset the worse case.",
+      "matters": "An estimated 1.88 billion people are at risk of insufficient iodine intake, and iodised salt is the main answer to it.",
+      "reachNote": "An estimated 1.88 billion people are at risk of insufficient iodine intake (WHO).",
+      "doesNotProve": "That anyone gets enough iodine. Intake depends on how much salt a person eats, which is not chemistry.",
+      "programs": [
+        "kinetics",
+        "oxidation",
+        "solutions"
+      ],
+      "sources": [
+        {
+          "label": "WHO: universal salt iodization",
+          "url": "https://iris.who.int/server/api/core/bitstreams/3205d93b-c3bc-4daf-8b07-ef76276387aa/content"
+        }
+      ]
+    },
+    {
+      "id": "battery-thermal-runaway",
+      "title": "The temperature at which a lithium cell stops cooling down",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Find the point where a warming cell makes heat faster than it can lose it, which is the moment it is no longer recoverable.",
+      "claim": "Take a cell's self-heating as an Arrhenius rate and its cooling as proportional to the gap to its surroundings. Compute both across temperature and find where the curves cross for a stated cell size and cooling. Show how the crossing moves when the surface area is halved.",
+      "matters": "Lithium cells are in phones, bikes, cars and storage rooms, and the difference between a hot cell and a fire is which of two curves is steeper.",
+      "doesNotProve": "That any cell is safe. A real runaway involves several reactions, gas and mechanical failure, and this is two curves.",
+      "programs": [
+        "kinetics",
+        "thermodynamics",
+        "heat flow"
+      ],
+      "sources": []
+    },
+    {
+      "id": "ultrasound-depth-against-detail",
+      "title": "Why a clearer scan cannot also be a deeper one",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Show the trade a sonographer makes every time they change a probe.",
+      "claim": "With sound at about 1540 metres per second in tissue, compute the wavelength at 2, 5 and 12 megahertz, and the best resolution each allows. Compute the attenuation over 10 centimetres at each frequency from a stated loss per centimetre per megahertz, and show detail and depth pull against each other.",
+      "matters": "Ultrasound is the imaging that reaches places other imaging does not, and this trade decides what it can see.",
+      "doesNotProve": "What any scan shows. Interpreting an image is clinical, and the tissue in front of a probe is not uniform.",
+      "programs": [
+        "waves",
+        "optics",
+        "oscillations"
+      ],
+      "sources": []
+    },
+    {
+      "id": "defibrillator-energy",
+      "title": "What is inside the two hundred joules of a defibrillator",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Open up the number printed on a machine now kept in shopping centres and airports.",
+      "claim": "For a capacitor storing energy as half the capacitance times the voltage squared, compute the voltage a 150 microfarad capacitor must reach for 200 joules. Compute the peak current into a stated load, and the time constant of the discharge.",
+      "matters": "These machines are now in public buildings everywhere, and the energy on the dial is one line of capacitor physics.",
+      "doesNotProve": "That any shock restarts any heart. What current does to heart muscle is physiology, and the waveform that works was found by trial.",
+      "programs": [
+        "circuits",
+        "electrostatics",
+        "currents"
+      ],
+      "sources": []
     }
   ],
   "efforts": {

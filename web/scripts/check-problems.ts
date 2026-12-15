@@ -92,7 +92,28 @@ for (const bounty of bounties) {
   assert.ok(bounty.doesNotShow.length > 0, `grand bounty ${bounty.id}: "doesNotShow" is empty`);
 }
 
+// The hand-written problems carry an effort and a reach, both from the lists the file itself defines,
+// and a reach that cites a figure has to carry a source to cite it from.
+const human = JSON.parse(readFileSync(path.join(root, "data/clean/human-problems.json"), "utf8")) as {
+  efforts: Record<string, string>;
+  reaches: Record<string, string>;
+  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string }[];
+};
+const efforts = Object.keys(human.efforts);
+const reaches = Object.keys(human.reaches);
+assert.ok(efforts.length > 0 && reaches.length > 0, "data/clean/human-problems.json: efforts and reaches must be defined");
+for (const entry of human.problems) {
+  const where = `human problem ${entry.id}`;
+  assert.ok(entry.effort && efforts.includes(entry.effort), `${where}: effort must be one of ${efforts.join(", ")}`);
+  assert.ok(entry.reach && reaches.includes(entry.reach), `${where}: reach must be one of ${reaches.join(", ")}`);
+  // A band with a figure on it has to say where the figure came from.
+  if (entry.reachNote) assert.ok((entry.sources ?? []).length > 0, `${where}: reachNote cites a figure but the entry has no source`);
+  // Every one of them is shown only as the claim under it, and every claim says where it stops.
+  assert.ok((entry.claim ?? "").length > 0, `${where}: no claim`);
+  assert.ok((entry.doesNotProve ?? "").length > 0, `${where}: no "does not prove"`);
+}
+
 // The gap reader itself.
 assert.deepEqual(sorries(`a() and sorry("one piece") and sorry('it\\'s two')`), ["one piece", "it's two"]);
 
-console.log(`problem checks: ok (${problems.size} problems, ${children.size} reductions)`);
+console.log(`problem checks: ok (${problems.size} problems, ${children.size} reductions, ${human.problems.length} human problems)`);

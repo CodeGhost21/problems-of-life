@@ -158,6 +158,7 @@
       "source": "Source",
       "effort": "Effort",
       "reach": "People reached",
+      "use": "What it is for",
       "shape": "Pieces",
       "sort": "Sort",
       "statuses": {
@@ -220,6 +221,10 @@
         "100k-10m": "A city · 100k–10M",
         "10m-1b": "A large country · 10M–1B",
         "1b-plus": "Most of humanity · 1B+"
+      },
+      "uses": {
+        "decides": "Changes a decision",
+        "explains": "Explains something"
       }
     },
     "load": {

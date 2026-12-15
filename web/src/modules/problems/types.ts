@@ -19,6 +19,10 @@ export type Effort = (typeof efforts)[number];
 export const reaches = ["1k-100k", "100k-10m", "10m-1b", "1b-plus"] as const;
 export type Reach = (typeof reaches)[number];
 
+/** What a problem is for: an answer that moves a decision, or one that explains something. */
+export const uses = ["decides", "explains"] as const;
+export type Use = (typeof uses)[number];
+
 /** A listed problem: one folder in problems/<id>/, the same files the GitHub Action checks. */
 export interface Problem {
   id: string;
@@ -102,6 +106,13 @@ export interface UpcomingProblem {
    * toast problem buys is the principle, not the toast.
    */
   playful?: boolean;
+  /**
+   * The decision that changes if the claim is proved, and who makes it. Knowing a number does not
+   * move what money and infrastructure decide, so a problem that cannot name one is not pretending:
+   * it carries `explanatory` instead.
+   */
+  lever?: string;
+  explanatory?: boolean;
 }
 
 /**

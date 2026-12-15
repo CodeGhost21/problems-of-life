@@ -86,6 +86,28 @@ describe("the problem catalogue", () => {
     expect(facets.reach.find((c) => c.value === "1b-plus")?.count).toBe(1);
   });
 
+  it("separates problems whose answer changes a decision from those that only explain", () => {
+    const rows = buildCatalog(
+      [],
+      [
+        stated("salt", { lever: "Which salt a highway authority buys." }),
+        stated("mri", { explanatory: true }),
+        stated("toast", { explanatory: true, playful: true }),
+        stated("unjudged"),
+      ],
+      null,
+    );
+    const pick = (use: "decides" | "explains" | "all") =>
+      selectCatalog(rows, { ...blankCatalogQuery, use }).rows.map((row) => row.id);
+
+    expect(pick("decides")).toEqual(["salt"]);
+    expect(pick("explains")).toEqual(["mri", "toast"]);
+    expect(pick("all")).toHaveLength(4);
+    // A problem nobody has judged is neither, so it does not pad either answer.
+    expect(pick("decides")).not.toContain("unjudged");
+    expect(pick("explains")).not.toContain("unjudged");
+  });
+
   it("carries effort and reach through the URL, and leaves them out at their default", () => {
     expect(toCatalogSearch({ ...blankCatalogQuery, effort: "easy", reach: "10m-1b" })).toBe("?effort=easy&reach=10m-1b");
     expect(toCatalogSearch(blankCatalogQuery)).toBe("");

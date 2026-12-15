@@ -97,6 +97,9 @@ export function CatalogFilters({ query, facets, narrowed, action, copy, topics }
         {worth(facets.reach) && (
           <FacetSelect label={copy.reach} value={query.reach} choices={facets.reach} labels={copy.reaches} anyLabel={copy.any} onPick={(reach) => go({ reach } as Partial<CatalogQuery>)} />
         )}
+        {worth(facets.use) && (
+          <FacetSelect label={copy.use} value={query.use} choices={facets.use} labels={copy.uses} anyLabel={copy.any} onPick={(use) => go({ use } as Partial<CatalogQuery>)} />
+        )}
         {facets.shape[2].count > 0 && (
           <FacetSelect label={copy.shape} value={query.shape} choices={facets.shape} labels={copy.shapes} anyLabel={copy.shapes.all} onPick={(shape) => go({ shape } as Partial<CatalogQuery>)} />
         )}

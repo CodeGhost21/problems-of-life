@@ -4,7 +4,7 @@
 //
 // Built for thousands of rows: one pass to filter, one sort, and only one page is ever rendered.
 
-import { efforts, reaches, topics, type Effort, type Problem, type Reach, type Topic, type UpcomingProblem } from "../types";
+import { efforts, reaches, topics, uses, type Effort, type Problem, type Reach, type Topic, type UpcomingProblem, type Use } from "../types";
 
 /** Where a problem stands. `stated`: it cannot be answered yet (no statement the verifier can check). */
 export const rowStatuses = ["open", "proved", "refuted", "stated"] as const;
@@ -51,6 +51,8 @@ export interface CatalogRow {
   effort: Effort | null;
   /** How many people it would bear on, as a band. Null where we have not judged it. */
   reach: Reach | null;
+  /** Whether answering it moves a decision, or only explains. Null where we have not judged it. */
+  use: Use | null;
   parent: string | null;
   pieces: { total: number; proved: number };
   votes: number;
@@ -96,6 +98,7 @@ export function buildCatalog(
       field: null,
       effort: null,
       reach: null,
+      use: null,
       parent: problem.parent,
       pieces: problem.pieces,
     }));
@@ -113,6 +116,7 @@ export function buildCatalog(
       field: problem.field ?? null,
       effort: problem.effort ?? null,
       reach: problem.reach ?? null,
+      use: (problem.lever ? "decides" : problem.explanatory ? "explains" : null) as Use | null,
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
@@ -130,6 +134,7 @@ export function buildCatalog(
       field: null,
       effort: null,
       reach: null,
+      use: null,
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
@@ -157,13 +162,14 @@ export interface CatalogQuery {
   source: Or<Source>;
   effort: Or<Effort>;
   reach: Or<Reach>;
+  use: Or<Use>;
   shape: Shape;
   sort: CatalogSort;
   /** 1-based. Clamped to the last page when the rows are known. */
   page: number;
 }
 
-export const blankCatalogQuery: CatalogQuery = { q: "", status: any, topic: any, source: any, effort: any, reach: any, shape: "all", sort: "hot", page: 1 };
+export const blankCatalogQuery: CatalogQuery = { q: "", status: any, topic: any, source: any, effort: any, reach: any, use: any, shape: "all", sort: "hot", page: 1 };
 
 export type RawQuery = Record<string, string | string[] | undefined>;
 
@@ -184,6 +190,7 @@ export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
     source: oneOf<Or<Source>>(first(raw, "source"), sources, any),
     effort: oneOf<Or<Effort>>(first(raw, "effort"), efforts, any),
     reach: oneOf<Or<Reach>>(first(raw, "reach"), reaches, any),
+    use: oneOf<Or<Use>>(first(raw, "use"), uses, any),
     shape: oneOf(first(raw, "shape"), shapes, "all"),
     sort: oneOf(first(raw, "sort"), catalogSorts, "hot"),
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 100_000) : 1,
@@ -199,6 +206,7 @@ export function toCatalogSearch(query: CatalogQuery): string {
   if (query.source !== any) params.set("source", query.source);
   if (query.effort !== any) params.set("effort", query.effort);
   if (query.reach !== any) params.set("reach", query.reach);
+  if (query.use !== any) params.set("use", query.use);
   if (query.shape !== "all") params.set("shape", query.shape);
   if (query.sort !== "hot") params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
@@ -214,12 +222,13 @@ export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
   query.source !== any ||
   query.effort !== any ||
   query.reach !== any ||
+  query.use !== any ||
   query.shape !== "all";
 
 /** Lower case, accents removed, so "Erdos" finds "Erdős" and "ESCAPE" finds "escape". */
 export const fold = (text: string): string => text.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-type Field = "status" | "topic" | "source" | "effort" | "reach" | "shape";
+type Field = "status" | "topic" | "source" | "effort" | "reach" | "use" | "shape";
 
 function matcher(query: CatalogQuery, except?: Field) {
   const words = fold(query.q).split(/\s+/).filter(Boolean);
@@ -234,6 +243,7 @@ function matcher(query: CatalogQuery, except?: Field) {
     // A row we have not judged is not a match for a chosen band: it is unknown, not "every band".
     if (except !== "effort" && query.effort !== any && row.effort !== query.effort) return false;
     if (except !== "reach" && query.reach !== any && row.reach !== query.reach) return false;
+    if (except !== "use" && query.use !== any && row.use !== query.use) return false;
     if (except !== "shape" && query.shape === "whole" && row.parent) return false;
     if (except !== "shape" && query.shape === "pieces" && !row.parent) return false;
     return true;
@@ -298,6 +308,7 @@ export interface CatalogFacets {
   source: CatalogChoice<Source>[];
   effort: CatalogChoice<Effort>[];
   reach: CatalogChoice<Reach>[];
+  use: CatalogChoice<Use>[];
   shape: { value: Shape; count: number }[];
 }
 
@@ -321,6 +332,7 @@ export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogF
     source: count("source", sources, (row) => row.source),
     effort: count("effort", efforts, (row) => row.effort),
     reach: count("reach", reaches, (row) => row.reach),
+    use: count("use", uses, (row) => row.use),
     shape: [
       { value: "all", count: shapePool.length },
       { value: "whole", count: shapePool.filter((row) => !row.parent).length },

@@ -97,7 +97,7 @@ for (const bounty of bounties) {
 const human = JSON.parse(readFileSync(path.join(root, "data/clean/human-problems.json"), "utf8")) as {
   efforts: Record<string, string>;
   reaches: Record<string, string>;
-  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string; playful?: boolean; matters?: string }[];
+  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string; playful?: boolean; matters?: string; lever?: string; explanatory?: boolean }[];
 };
 const efforts = Object.keys(human.efforts);
 const reaches = Object.keys(human.reaches);
@@ -113,6 +113,13 @@ for (const entry of human.problems) {
   assert.ok((entry.doesNotProve ?? "").length > 0, `${where}: no "does not prove"`);
   // A playful problem still has to say why it is worth anyone's time, or it is only a joke.
   if (entry.playful) assert.ok((entry.matters ?? "").length > 40, `${where}: playful, but says nothing about why it matters`);
+  // Every problem answers one question: if it were proved, what decision changes, and whose? An entry
+  // that cannot name one says so rather than implying it. Knowing a number does not move what money
+  // and infrastructure decide, and the list is worth less if it pretends otherwise.
+  assert.ok(
+    Boolean(entry.lever) !== Boolean(entry.explanatory),
+    `${where}: needs either a "lever" (the decision an answer changes) or "explanatory": true, and not both`,
+  );
 }
 
 // The gap reader itself.

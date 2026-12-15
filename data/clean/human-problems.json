@@ -1,5 +1,5 @@
 {
-  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. `effort` is what answering it takes; `reach` is how many people a solved claim would bear on, as a band. A band with a `reachNote` was looked up and is sourced; a band without one is our own estimate. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
+  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. `effort` is what answering it takes; `reach` is how many people a solved claim would bear on, as a band, sourced where it carries a `reachNote` and our estimate where it does not. `lever` is the decision that changes if the claim is proved, and who makes it; an entry with no lever carries `explanatory: true` instead of pretending to one. Knowing a number does not move what money and infrastructure decide. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
   "kind": "worth-solving",
   "problems": [
     {
@@ -26,7 +26,8 @@
           "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
         }
       ],
-      "reachNote": "1.2 billion people use tobacco, and it kills more than 7 million a year, including over 1.6 million non-smokers (WHO, 26 June 2026)."
+      "reachNote": "1.2 billion people use tobacco, and it kills more than 7 million a year, including over 1.6 million non-smokers (WHO, 26 June 2026).",
+      "lever": "A regulator caps the pH a pouch may be buffered to, which caps how fast it delivers. That is how the rule is already written in some places."
     },
     {
       "id": "alcohol-zero-order",
@@ -47,7 +48,8 @@
           "label": "WHO: alcohol",
           "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol"
         }
-      ]
+      ],
+      "lever": "The per-hour figure in drink-driving guidance, and when a hospital judges someone sober enough to discharge."
     },
     {
       "id": "dopamine-charge-at-blood-ph",
@@ -63,7 +65,8 @@
         "acids",
         "molecules"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "nernst-resting-potential",
@@ -79,7 +82,8 @@
         "electrochemistry",
         "solutions"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "heavy-hydrogen-slows-a-drug",
@@ -95,7 +99,8 @@
         "barriers",
         "kinetics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "A medicinal chemist decides whether deuterating a position is worth the synthesis, before doing it."
     },
     {
       "id": "isotope-half-life-and-dose",
@@ -113,7 +118,8 @@
         "nuclear_reactions"
       ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "lever": "Which isotope a centre buys, and how long a patient must stay away from others afterwards."
     },
     {
       "id": "compton-dose-in-tissue",
@@ -130,7 +136,8 @@
         "light"
       ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "lever": "The beam energy chosen for imaging against treatment, and the shielding that follows from it."
     },
     {
       "id": "mri-listening-frequency",
@@ -147,7 +154,8 @@
         "spin",
         "angular_momentum"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "cold-chain-potency",
@@ -163,7 +171,8 @@
         "kinetics",
         "barriers"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "A pharmacist decides to use or discard a batch after a temperature excursion, instead of guessing."
     },
     {
       "id": "oxygen-diffusion-limit",
@@ -180,7 +189,8 @@
         "fluids"
       ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "ors-osmolarity",
@@ -203,7 +213,8 @@
           "label": "The Lancet: 50 years of oral rehydration therapy",
           "url": "https://www.thelancet.com/journals/lancet/article/PIIS0140-67361831488-0/abstract"
         }
-      ]
+      ],
+      "lever": "The recipe itself. WHO lowered the osmolarity of the standard formula in 2003 on this reasoning, and every manufacturer followed."
     },
     {
       "id": "chlorine-free-at-ph",
@@ -226,7 +237,8 @@
           "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
           "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
         }
-      ]
+      ],
+      "lever": "A treatment operator adjusts pH, or raises the dose to compensate, on a reading they already take."
     },
     {
       "id": "open-fire-carbon-monoxide",
@@ -254,7 +266,8 @@
           "label": "GBD 2021: carbon monoxide poisoning mortality",
           "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(23)00185-8/fulltext"
         }
-      ]
+      ],
+      "lever": "The minimum vent area a stove or a kitchen must have for a given fuel rate, which is what a cookstove standard specifies. The fire itself is an economic problem, not a chemical one, and this claim does not touch it."
     },
     {
       "id": "pressure-cooker-boiling-point",
@@ -271,7 +284,8 @@
         "thermodynamics",
         "gases"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Sterilisation times at altitude, which is why an autoclave in a highland clinic needs a different setting from one at sea level."
     },
     {
       "id": "lead-pipe-solubility",
@@ -294,7 +308,8 @@
           "label": "UNICEF and Pure Earth: The toxic truth",
           "url": "https://www.unicef.org/reports/toxic-truth-childrens-exposure-to-lead-pollution-2020"
         }
-      ]
+      ],
+      "lever": "Whether to dose orthophosphate and at what pH. This is the decision that was got wrong in Flint."
     },
     {
       "id": "cold-battery",
@@ -311,7 +326,8 @@
         "electrochemistry",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Pack sizing and the cut-off voltage a designer sets, so a cold device reports charge left instead of dying."
     },
     {
       "id": "desalination-least-energy",
@@ -334,7 +350,8 @@
           "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
           "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
         }
-      ]
+      ],
+      "lever": "Judging a plant's quoted energy per cubic metre. A bid under the floor is wrong, and can be rejected on sight."
     },
     {
       "id": "bleach-and-ammonia",
@@ -352,7 +369,8 @@
         "molecules",
         "gases"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "What a label has to say, and the ventilation a cleaning protocol requires."
     },
     {
       "id": "wet-bulb-limit",
@@ -376,7 +394,8 @@
           "label": "The Lancet Planetary Health: workability and survivability under extreme heat",
           "url": "https://www.thelancet.com/journals/lanplh/article/PIIS2542-5196(18)30240-7/fulltext"
         }
-      ]
+      ],
+      "lever": "The threshold at which an occupational standard stops outdoor work, and the shift pattern around it."
     },
     {
       "id": "solar-panel-hot",
@@ -393,7 +412,8 @@
         "solids",
         "electron gas"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Array and inverter sizing, which is wrong by this factor if the rating temperature is used."
     },
     {
       "id": "dive-gas-at-depth",
@@ -410,7 +430,8 @@
         "solutions",
         "phases"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "The dive plan. A diver sets a maximum depth for a mix before entering the water."
     },
     {
       "id": "oxygen-cylinder-duration",
@@ -426,7 +447,8 @@
         "gases",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Whether a cylinder lasts a transfer, decided by a paramedic at the moment of loading."
     },
     {
       "id": "frozen-pipe-pressure",
@@ -443,7 +465,8 @@
         "solids",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Where insulation or trace heating goes, and which runs can be left."
     },
     {
       "id": "road-salt-limit",
@@ -460,7 +483,8 @@
         "phases",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Which salt a highway authority buys for its climate, and the night it must switch."
     },
     {
       "id": "radon-in-a-room",
@@ -485,7 +509,8 @@
           "label": "WHO: radon and health",
           "url": "https://www.who.int/news-room/fact-sheets/detail/radon-and-health"
         }
-      ]
+      ],
+      "lever": "The ventilation rate a remediation has to achieve to pass, rather than a yes or no on a test."
     },
     {
       "id": "forever-chemicals-bond",
@@ -503,7 +528,8 @@
         "reaction heats",
         "kinetics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "The temperature a destruction technology must reach to break the bond, which decides whether an incinerator is enough."
     },
     {
       "id": "sunburn-time",
@@ -520,7 +546,8 @@
         "photon scattering",
         "optics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "The minutes a public advisory prints next to the index, instead of a colour."
     },
     {
       "id": "noise-dose",
@@ -542,7 +569,8 @@
           "label": "WHO: over one billion at risk of hearing loss",
           "url": "https://news.un.org/en/story/2022/03/1113182"
         }
-      ]
+      ],
+      "lever": "The limit a venue is held to, and the cap a phone sets on itself."
     },
     {
       "id": "heat-pump-ceiling",
@@ -559,7 +587,8 @@
         "heat flow",
         "gases"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Judging a quoted performance, and sizing for the coldest day rather than the average one."
     },
     {
       "id": "ammonia-equilibrium",
@@ -577,7 +606,8 @@
         "gases",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Judging a claim about low-energy or green ammonia, by what the equilibrium already costs."
     },
     {
       "id": "pulse-oximeter-two-colours",
@@ -594,7 +624,8 @@
         "optics",
         "photon scattering"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "gas-leak-flammable-limit",
@@ -611,7 +642,8 @@
         "gases",
         "molecules"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Where a detector goes, the level it alarms at, and the ventilation a gas installation needs."
     },
     {
       "id": "shock-current-not-voltage",
@@ -628,7 +660,8 @@
         "electrostatics",
         "currents"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "The trip current of a residual current device, and the zoning rules for sockets near water."
     },
     {
       "id": "arsenic-speciation",
@@ -652,7 +685,8 @@
           "label": "WHO: arsenic",
           "url": "https://www.who.int/news-room/fact-sheets/detail/arsenic"
         }
-      ]
+      ],
+      "lever": "Whether a plant oxidises before filtering. Skip it and the filter passes the arsenic straight through."
     },
     {
       "id": "fluoride-narrow-window",
@@ -669,7 +703,8 @@
         "equilibrium",
         "acids"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Whether a source needs defluoridation, or supplementing, which is the same decision in two directions."
     },
     {
       "id": "indoor-co2-ventilation",
@@ -686,7 +721,8 @@
         "conservation",
         "diffusion"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "The air change rate a classroom or office is built and commissioned to."
     },
     {
       "id": "wall-heat-loss",
@@ -703,7 +739,8 @@
         "solids",
         "thermodynamics"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Whether a retrofit pays back, and which wall to do first."
     },
     {
       "id": "braking-distance-squares",
@@ -726,7 +763,8 @@
           "label": "WHO: global status report on road safety 2023",
           "url": "https://www.who.int/publications/i/item/9789240086517"
         }
-      ]
+      ],
+      "lever": "A speed limit, especially the one outside a school, argued from stopping distance."
     },
     {
       "id": "iodised-salt-keeps",
@@ -749,7 +787,8 @@
           "label": "WHO: universal salt iodization",
           "url": "https://iris.who.int/server/api/core/bitstreams/3205d93b-c3bc-4daf-8b07-ef76276387aa/content"
         }
-      ]
+      ],
+      "lever": "The iodine added at packing, and whether the packaging has to be sealed, for a given climate."
     },
     {
       "id": "battery-thermal-runaway",
@@ -766,7 +805,8 @@
         "thermodynamics",
         "heat flow"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Cell spacing and cooling in a battery room, and the temperature an alarm trips at."
     },
     {
       "id": "ultrasound-depth-against-detail",
@@ -783,7 +823,8 @@
         "optics",
         "oscillations"
       ],
-      "sources": []
+      "sources": [],
+      "lever": "Which probe a sonographer picks before starting, for the depth they need."
     },
     {
       "id": "defibrillator-energy",
@@ -800,7 +841,8 @@
         "electrostatics",
         "currents"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "tumbling-toast",
@@ -823,7 +865,8 @@
           "label": "Matthews, Tumbling toast, Murphy's Law and the fundamental constants (Eur. J. Phys., 1995)",
           "url": "https://doi.org/10.1088/0143-0807/16/4/005"
         }
-      ]
+      ],
+      "explanatory": true
     },
     {
       "id": "walking-coffee-resonance",
@@ -847,7 +890,8 @@
           "label": "Mayer and Krechetnikov, Walking with coffee: why does it spill? (Phys. Rev. E, 2012)",
           "url": "https://journals.aps.org/pre/abstract/10.1103/PhysRevE.85.046117"
         }
-      ]
+      ],
+      "explanatory": true
     },
     {
       "id": "microwave-measures-light",
@@ -866,7 +910,8 @@
         "electromagnetism",
         "maxwell"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "falling-cat-twist",
@@ -885,7 +930,8 @@
         "mechanics",
         "least action"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "shaken-fizzy-drink",
@@ -904,7 +950,8 @@
         "phases",
         "surfaces"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "paper-folding-limit",
@@ -922,7 +969,8 @@
         "mechanics",
         "matter"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "popcorn-pressure-vessel",
@@ -941,7 +989,8 @@
         "solids",
         "gases"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "spinning-coin-rattle",
@@ -960,7 +1009,8 @@
         "oscillations",
         "chaos"
       ],
-      "sources": []
+      "sources": [],
+      "explanatory": true
     }
   ],
   "efforts": {

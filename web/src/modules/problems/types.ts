@@ -96,6 +96,12 @@ export interface UpcomingProblem {
   reach?: Reach;
   /** The figure the band rests on, with its source. Absent when the band is our own estimate. */
   reachNote?: string;
+  /**
+   * Funny on the surface, serious underneath: toast, a spinning coin, a cup of coffee. The claim is
+   * checked like any other, and the reach is set honestly, which is usually small — what a solved
+   * toast problem buys is the principle, not the toast.
+   */
+  playful?: boolean;
 }
 
 /**

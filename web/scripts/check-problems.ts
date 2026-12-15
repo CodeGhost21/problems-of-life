@@ -97,7 +97,7 @@ for (const bounty of bounties) {
 const human = JSON.parse(readFileSync(path.join(root, "data/clean/human-problems.json"), "utf8")) as {
   efforts: Record<string, string>;
   reaches: Record<string, string>;
-  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string }[];
+  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string; playful?: boolean; matters?: string }[];
 };
 const efforts = Object.keys(human.efforts);
 const reaches = Object.keys(human.reaches);
@@ -111,6 +111,8 @@ for (const entry of human.problems) {
   // Every one of them is shown only as the claim under it, and every claim says where it stops.
   assert.ok((entry.claim ?? "").length > 0, `${where}: no claim`);
   assert.ok((entry.doesNotProve ?? "").length > 0, `${where}: no "does not prove"`);
+  // A playful problem still has to say why it is worth anyone's time, or it is only a joke.
+  if (entry.playful) assert.ok((entry.matters ?? "").length > 40, `${where}: playful, but says nothing about why it matters`);
 }
 
 // The gap reader itself.

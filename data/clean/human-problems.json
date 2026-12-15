@@ -801,6 +801,166 @@
         "currents"
       ],
       "sources": []
+    },
+    {
+      "id": "tumbling-toast",
+      "title": "Why toast lands butter-side down, and what that says about the universe",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Settle an argument about Murphy's law with angular momentum, and then follow where the answer leads.",
+      "claim": "Toast slides off a table and begins to turn about its edge. From the torque of its overhang, compute the rotation it completes falling from 75 cm, and show it is near half a turn, so the face that started up lands down. Compute the table height that would give it a full turn instead.",
+      "matters": "The answer is not that toast is unlucky. It is that a table is about the height it is because a person is about the height they are, and a person's height is set by how strong chemical bonds are against gravity. A taller table would let the toast turn all the way round. Murphy's law, here, is a statement about the fundamental constants.",
+      "doesNotProve": "That anything else goes wrong when it can. One tumbling object is not a law of nature, however satisfying the arithmetic.",
+      "programs": [
+        "turning bodies",
+        "mechanics",
+        "moving bodies"
+      ],
+      "sources": [
+        {
+          "label": "Matthews, Tumbling toast, Murphy's Law and the fundamental constants (Eur. J. Phys., 1995)",
+          "url": "https://doi.org/10.1088/0143-0807/16/4/005"
+        }
+      ]
+    },
+    {
+      "id": "walking-coffee-resonance",
+      "title": "Why a cup of coffee spills and a glass of wine does not",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "playful": true,
+      "goal": "Find the frequency a mug of liquid wants to slosh at, and compare it with the frequency of a walk.",
+      "claim": "Compute the lowest sloshing frequency of liquid in an upright cylinder of a stated radius and depth. Show it lands between 1 and 3 hertz for a mug, which is the range a person walks at, and compute the radius that would move it clear of walking.",
+      "matters": "The same resonance moves in ships' tanks, road tankers and rocket stages, where a sloshing load has capsized vessels and thrown launches off course. A mug is the cheapest place to study it.",
+      "doesNotProve": "Whether anyone spills. A hand is a controller, and people adjust their grip and their gait without noticing.",
+      "programs": [
+        "waves",
+        "fluids",
+        "oscillations",
+        "flowing fluid"
+      ],
+      "sources": [
+        {
+          "label": "Mayer and Krechetnikov, Walking with coffee: why does it spill? (Phys. Rev. E, 2012)",
+          "url": "https://journals.aps.org/pre/abstract/10.1103/PhysRevE.85.046117"
+        }
+      ]
+    },
+    {
+      "id": "microwave-measures-light",
+      "title": "Measuring the speed of light with a bar of chocolate",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Get a fundamental constant out of a kitchen appliance, to three significant figures.",
+      "claim": "A microwave oven holds a standing wave, so the hot spots sit half a wavelength apart. From a measured spacing of melted patches and the oven's stated frequency of 2.45 gigahertz, compute the speed of light. Compute the spacing the oven's frequency implies, and the error a 2 mm mistake in the measurement would cause.",
+      "matters": "Anyone can measure a constant of nature with a ruler and something that melts. It is also the reason the plate turns: without it, the food cooks in stripes.",
+      "doesNotProve": "That any oven heats evenly, or that the standing wave is as simple as one dimension. A real cavity has modes in three.",
+      "programs": [
+        "light",
+        "waves",
+        "electromagnetism",
+        "maxwell"
+      ],
+      "sources": []
+    },
+    {
+      "id": "falling-cat-twist",
+      "title": "How a cat turns over in mid-air without pushing on anything",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Show that a body with no angular momentum at all can still end up facing the other way.",
+      "claim": "Model the animal as two cylinders that can bend and twist relative to one another. With the total angular momentum held at zero throughout, compute the net rotation after one closed cycle of shape changes, and show it is not zero.",
+      "matters": "This is how an astronaut turns around with nothing to push against, and how a satellite points itself without spending fuel. The rotation left over after a closed loop of shape changes is a geometric phase, and the cat is its clearest demonstration.",
+      "doesNotProve": "That any cat lands safely. A real animal is not two cylinders, and whether it is hurt is biology.",
+      "programs": [
+        "geometric phase",
+        "turning bodies",
+        "mechanics",
+        "least action"
+      ],
+      "sources": []
+    },
+    {
+      "id": "shaken-fizzy-drink",
+      "title": "Why shaking a fizzy drink makes it explode, and why tapping it does not help",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "playful": true,
+      "goal": "Separate how much gas is dissolved, which shaking does not change, from how easily it can leave, which is the whole story.",
+      "claim": "By Henry's law, compute the carbon dioxide dissolved at the bottling pressure and at 1 bar, and the volume of gas that wants to leave a stated can. Compute the pressure inside a bubble of a given radius from surface tension, and show why a tiny bubble needs a huge pressure to grow, so gas leaves at existing surfaces rather than from nowhere.",
+      "matters": "The same law is why a diver who surfaces too fast is in danger: gas dissolved at pressure has to come out slowly or it comes out as bubbles. A can is the harmless version of the same arithmetic.",
+      "doesNotProve": "That tapping a can works or does not. What shaking leaves behind is a distribution of bubbles, and that is measured, not computed here.",
+      "programs": [
+        "solutions",
+        "gases",
+        "phases",
+        "surfaces"
+      ],
+      "sources": []
+    },
+    {
+      "id": "paper-folding-limit",
+      "title": "Why you cannot fold a piece of paper more than about seven times",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1k-100k",
+      "playful": true,
+      "goal": "Hold an exponential in your hands and find exactly where it stops you.",
+      "claim": "Each fold doubles the thickness and halves the usable length, and the paper at the fold must bend round the whole stack. From a stated sheet thickness, compute the length needed for 7, 10 and 12 folds, and the number of folds an A4 sheet allows.",
+      "matters": "Doubling is the hardest growth for people to feel, and this is the cheapest demonstration that exists: the thickness beats you long before the paper runs out.",
+      "doesNotProve": "That any particular sheet cannot be folded. Thin enough paper and a long enough roll change the answer, which is the point.",
+      "programs": [
+        "solids",
+        "mechanics",
+        "matter"
+      ],
+      "sources": []
+    },
+    {
+      "id": "popcorn-pressure-vessel",
+      "title": "A popcorn kernel is a pressure vessel, and it fails at 180 degrees",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Compute the pressure inside a kernel at the moment it bursts, from the water in it alone.",
+      "claim": "From the heat of vaporisation of water, compute the vapour pressure inside a sealed kernel at 150, 180 and 200 degrees. Show it passes 9 bar near 180, and compute the hull stress that pressure implies for a shell of a stated radius and thickness.",
+      "matters": "It is a boiler calculation on something you can eat, and the same arithmetic says when a pressure cooker, a hot water cylinder or a sealed can lets go.",
+      "doesNotProve": "That a kernel pops at any particular temperature. The hull's strength varies between kernels, which is why some never pop.",
+      "programs": [
+        "phases",
+        "thermodynamics",
+        "solids",
+        "gases"
+      ],
+      "sources": []
+    },
+    {
+      "id": "spinning-coin-rattle",
+      "title": "Why a spinning coin rattles faster and faster, then suddenly stops",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1k-100k",
+      "playful": true,
+      "goal": "Explain the sound every dropped coin makes, and find where the model predicts the impossible.",
+      "claim": "For a disc rolling on its rim at a small angle to the table, compute how the contact point's precession rate depends on that angle, and show it grows without bound as the angle goes to zero. Compute the time to reach zero angle under a stated rate of energy loss, and show it is finite.",
+      "matters": "A quantity going infinite in finite time is a model announcing its own limits, out loud, on a kitchen table. Knowing where a theory stops holding is the whole reason totum's library records a range for every law.",
+      "doesNotProve": "That anything is actually infinite. Air, surface roughness and the coin's own give take over near the end, and none of them is in the model.",
+      "programs": [
+        "turning bodies",
+        "mechanics",
+        "oscillations",
+        "chaos"
+      ],
+      "sources": []
     }
   ],
   "efforts": {

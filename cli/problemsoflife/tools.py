@@ -570,9 +570,9 @@ def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str)
 
 @tool("propose_problem", "Propose a problem for site review",
       "Send a drafted problem to the Problems of Life API with pol propose. The site keeps it private until "
-      "review approves it. Ask the person first and pass confirm: true only after they say yes. Set model_review "
-      "only if they agree to share the proposal title, body and tags with the configured model provider for automatic review. Run pol setup "
-      "once to configure the signing key.",
+      "review approves it. Every proposal's title, body and tags are read by the site's configured model provider "
+      "before a person reviews it: tell the person so, then pass confirm: true only after they say yes. model_review is kept "
+      "for older callers and changes nothing. Run pol setup once to configure the signing key.",
       {"folder": S, "confirm": B, "to": {"enum": ["site"]}, "model_review": B}, ["folder", "confirm"],
       read_only=False, open_world=True)
 def t_propose_problem(folder: str, confirm: bool, to: str = "site", model_review: bool = False) -> dict:

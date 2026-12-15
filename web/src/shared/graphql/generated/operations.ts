@@ -125,7 +125,7 @@ export type ProblemPointsQuery = { problemPoints: { budget: number, reviewed: bo
 export type ProblemsPageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type ProblemsPageQuery = { voteCounts: unknown, catalogSite: { totumVersion: string, intake: string, grandBounties: Array<unknown> | null, sources: Array<{ id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number }> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, answerable: boolean, topic: string, field: string, summary: string, tags: Array<string> | null, parent: string | null, source: { id: string, label: string, license: string } | null, pieces: { total: number, proved: number } | null }> | null } | null, rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number }> | null } | null };
+export type ProblemsPageQuery = { voteCounts: unknown, catalogSite: { totumVersion: string, intake: string, grandBounties: Array<unknown> | null, sources: Array<{ id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number }> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, answerable: boolean, topic: string, field: string, summary: string, tags: Array<string> | null, parent: string | null, source: { id: string, label: string, license: string } | null, pieces: { total: number, proved: number } | null }> | null } | null, rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number, reach: string | null }> | null } | null };
 
 export type ProfileQueryVariables = Exact<{
   handle: string;
@@ -148,7 +148,7 @@ export type RankedProblemsQueryVariables = Exact<{
 }>;
 
 
-export type RankedProblemsQuery = { rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number }> | null } | null };
+export type RankedProblemsQuery = { rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number, reach: string | null }> | null } | null };
 
 export type SearchSiteQueryVariables = Exact<{
   q: string;
@@ -211,10 +211,10 @@ export const CatalogSiteDocument: Operation<CatalogSiteQuery, CatalogSiteQueryVa
 export const GrandBountiesPageDocument: Operation<GrandBountiesPageQuery, GrandBountiesPageQueryVariables> = { id: "dc320d3cd5e6d5a8651c9c81741b16f44e0d87868d0dfef9db6f95701e9bc6f4", name: "GrandBountiesPage" };
 export const ProblemPageDocument: Operation<ProblemPageQuery, ProblemPageQueryVariables> = { id: "f9820a8a2ee7f88a7c14c1212e713b0912dccd50d4aa137f2f903d1fdef911a0", name: "ProblemPage" };
 export const ProblemPointsDocument: Operation<ProblemPointsQuery, ProblemPointsQueryVariables> = { id: "352b53b881f13222db1168108511270dbb1a47a86b98e12baf2039ba5427fe68", name: "ProblemPoints" };
-export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "8e7c20cd5c04580fc16a0b2396cf30d514c6597aac7542fcf49729c09c4f4752", name: "ProblemsPage" };
+export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "1a44cb64c3ee0040d1c3a02fa556ae939128ca663cc2f2a774baf37022302a2e", name: "ProblemsPage" };
 export const ProfileDocument: Operation<ProfileQuery, ProfileQueryVariables> = { id: "5280b2344180eae38dabdf49c9ff7cdcdbc32815b8098f6917238819dd70856b", name: "Profile" };
 export const ProblemVotesDocument: Operation<ProblemVotesQuery, ProblemVotesQueryVariables> = { id: "a9139379334fb67ed81e024c40e0203680cf7c9357615c162b14a80cdd058d66", name: "ProblemVotes" };
-export const RankedProblemsDocument: Operation<RankedProblemsQuery, RankedProblemsQueryVariables> = { id: "e4c9b86f0e15b1fe635cb2c4cd1875a40bf4848b64b4b3e7a8d084d972a277b3", name: "RankedProblems" };
+export const RankedProblemsDocument: Operation<RankedProblemsQuery, RankedProblemsQueryVariables> = { id: "c8de7808ef2ccb55ec38900227b40edf749ff58d17b1c7b4af71f8b8080039bb", name: "RankedProblems" };
 export const SearchSiteDocument: Operation<SearchSiteQuery, SearchSiteQueryVariables> = { id: "101a2a9426ff5718312ec0dda407b5ff7215d888270ed2cd99ce0fbe525f9c6a", name: "SearchSite" };
 export const SponsorListDocument: Operation<SponsorListQuery, SponsorListQueryVariables> = { id: "265405dd393659c5a07dec2df2b828d071c176c3f2a705ece8857cc6f2850105", name: "SponsorList" };
 export const SponsorPageDocument: Operation<SponsorPageQuery, SponsorPageQueryVariables> = { id: "c32b5205d20d15d7c6c45ebef7fefdaa9970dd1abaecc0e7bfc6484e9f823356", name: "SponsorPage" };

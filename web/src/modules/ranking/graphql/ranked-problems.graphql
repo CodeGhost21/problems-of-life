@@ -3,6 +3,6 @@ query RankedProblems($sort: String!, $limit: Int!, $offset: Int) {
   rankedProblems(sort: $sort, limit: $limit, offset: $offset) {
     total
     offset
-    problems { id kind title votes bountyCents answers createdAt score }
+    problems { id kind title votes bountyCents answers createdAt score reach }
   }
 }

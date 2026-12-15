@@ -33,6 +33,7 @@ export interface LiveStats {
   answers: number;
   createdAt: string;
   score: number;
+  reach?: string | null;
 }
 
 export interface CatalogRow {
@@ -143,6 +144,7 @@ export function buildCatalog(
     return {
       ...row,
       order,
+      reach: s?.reach === undefined ? row.reach : reaches.find((band) => band === s.reach) ?? null,
       votes: counts ? (counts.get(row.id) ?? 0) : (s?.votes ?? 0),
       bountyCents: s?.bountyCents ?? 0,
       answers: s?.answers ?? 0,
@@ -261,17 +263,16 @@ const compare: Record<Exclude<CatalogSort, "hot">, (a: CatalogRow, b: CatalogRow
   title: (a, b) => a.title.localeCompare(b.title) || a.order - b.order,
 };
 
-// Hot: the server's score first, rows it has no score for after them, then the built-in order. With the
-// API off no row has a score, so this is the built-in order.
+// Hot puts problems with checkable statements first, then follows the server's score and tie breaks.
 function sorter(sort: CatalogSort) {
   if (sort !== "hot") return compare[sort];
   return (a: CatalogRow, b: CatalogRow) => {
-    const x = a.score ?? null;
-    const y = b.score ?? null;
-    if (x !== null && y !== null && x !== y) return y - x;
-    if (x !== null && y === null) return -1;
-    if (x === null && y !== null) return 1;
-    return a.order - b.order;
+    const tier = Number(b.source === "listed" && !b.test) - Number(a.source === "listed" && !a.test);
+    if (tier) return tier;
+    if (a.score === null && b.score === null) return a.order - b.order;
+    if (a.score === null) return 1;
+    if (b.score === null) return -1;
+    return b.score - a.score || newest(b) - newest(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   };
 }
 

@@ -13,4 +13,5 @@ export interface RankedProblem {
   answers: number;
   createdAt: string;
   score: number;
+  reach?: string | null;
 }

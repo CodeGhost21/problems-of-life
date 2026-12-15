@@ -25,6 +25,7 @@ export function rankedFromGraph(row: GraphRanked): RankedProblem {
     answers: row.answers ?? 0,
     createdAt: row.createdAt ?? "",
     score: row.score ?? 0,
+    reach: row.reach,
   };
 }
 

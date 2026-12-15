@@ -155,7 +155,7 @@ describe("the problem catalogue", () => {
     const rows = buildCatalog(listed, [], [live("proved-one", { votes: 9, score: 5 }), live("test", { bountyCents: 5000, score: 1 })]);
     expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "top" }).rows[0].id).toBe("proved-one");
     expect(selectCatalog(rows, { ...blankCatalogQuery, sort: "bounty" }).rows[0].id).toBe("test");
-    expect(selectCatalog(rows, blankCatalogQuery).rows.map((row) => row.id)).toEqual(["proved-one", "test", "open-one", "piece-a"]);
+    expect(selectCatalog(rows, blankCatalogQuery).rows.map((row) => row.id)).toEqual(["proved-one", "open-one", "piece-a", "test"]);
     // With the API off, hot is the built-in order.
     expect(selectCatalog(buildCatalog(listed, [], null), blankCatalogQuery).rows[0].id).toBe("open-one");
   });

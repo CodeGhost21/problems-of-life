@@ -16,7 +16,7 @@ export type Effort = (typeof efforts)[number];
  * How many people a solved claim would bear on, as a band. Widest last, so the order reads as a
  * scale. A band is our estimate unless the problem carries a `reachNote`, which cites a figure.
  */
-export const reaches = ["1k-100k", "100k-10m", "10m-1b", "1b-plus"] as const;
+export const reaches = ["under-1k", "1k-100k", "100k-10m", "10m-1b", "1b-plus"] as const;
 export type Reach = (typeof reaches)[number];
 
 /** What a problem is for: an answer that moves a decision, or one that explains something. */

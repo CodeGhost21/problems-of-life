@@ -18,8 +18,8 @@ const ranked = (id: string, kind: RankedProblem["kind"], title: string, answers:
   score: 1,
 });
 const rest = {
-  1: [ranked("heavy-hydrogen-slows-a-drug", "repo", "Heavy hydrogen", 4)],
-  2: [ranked("c-0000000000ab", "community", "A question from the third page", 2)],
+  1: [{ ...ranked("heavy-hydrogen-slows-a-drug", "repo", "Heavy hydrogen", 4), reach: "10m-1b" }],
+  2: [{ ...ranked("c-0000000000ab", "community", "A question from the third page", 2), score: 100 }],
 } as Record<number, RankedProblem[]>;
 
 let fetch: ReturnType<typeof fakeApi>;
@@ -57,6 +57,17 @@ describe("ProblemsPage", () => {
     await settle();
     expect(rowOf(container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
     expect(rowOf(container, "A question from the third page")).toContain("Answers 2");
+  });
+
+  it("shows the estimated reach and puts a checkable problem above a higher-scoring community proposal", async () => {
+    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+    await settle();
+    const checkable = "Heavy hydrogen slows a drug";
+    const community = "A question from the third page";
+    const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
+    expect(rowOf(container, checkable)).toContain("Estimated reach · 10M–1B people");
+    expect(rowOf(container, community)).not.toContain("Estimated reach");
+    expect(rows.findIndex((row) => row.includes(checkable))).toBeLessThan(rows.findIndex((row) => row.includes(community)));
   });
 
   it("asks one query for the page, and only the ranking's further pages besides", async () => {

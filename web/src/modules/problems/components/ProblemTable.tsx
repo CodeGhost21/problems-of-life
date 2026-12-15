@@ -128,6 +128,7 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
                       <Chip tone={row.status}>{copy.statuses[row.status]}</Chip>
                       {row.topic && <Chip>{topics[row.topic] ?? row.topic}</Chip>}
                       {row.field && <Chip>{row.field}</Chip>}
+                      {row.reach && <Chip>{copy.reachBadge.replace("{range}", copy.reaches[row.reach])}</Chip>}
                       {row.test && <Chip>{copy.test}</Chip>}
                       {row.source === "community" && <Chip>{copy.community}</Chip>}
                       {row.parent && <span className="ms-1">{copy.pieceOf.replace("{title}", titleOf(row.parent))}</span>}

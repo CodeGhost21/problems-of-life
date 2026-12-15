@@ -10,7 +10,7 @@ release="$site/releases/$(date -u +%Y%m%dT%H%M%S.%NZ)"
 mkdir "$release"
 trap '[ -L "$site/current" ] && [ "$(readlink "$site/current")" = "$release" ] || rm -rf "$release"' EXIT
 tar -x --no-same-owner --no-same-permissions -C "$release"
-[ -f "$release/index.html" ] && [ -d "$release/assets" ] && [ -f "$release/en/index.html" ] \
+[ -f "$release/index.html" ] && [ -d "$release/assets" ] && [ -f "$release/join/index.html" ] \
   || { echo "not a built Problems of Life site (web/dist)" >&2; exit 1; }
 chmod -R a+rX "$release"
 ln -sfn "$release" "$site/current.next"

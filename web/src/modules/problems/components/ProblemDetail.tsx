@@ -20,7 +20,7 @@ interface ProblemDetailProps {
   /** Catalog summaries name the parent and pieces. */
   others: Problem[];
   totumVersion: string;
-  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes" | "proofs">;
+  dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes" | "proofs" | "codeViewer">;
   locale: Locale;
   loginHref: string;
   vote?: ReactNode;
@@ -143,7 +143,7 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
               <CodeBlock source={problem.statement} className="mb-4 max-h-[28rem]" />
             </details>
 
-            <ProofsSection state={proofs} copy={dict.proofs} labels={labels} locale={locale} profileHref={profileHref} />
+            <ProofsSection state={proofs} copy={dict.proofs} viewer={dict.codeViewer} locale={locale} profileHref={profileHref} />
 
             <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 sm:gap-8">
               {problem.doesNotProve && (

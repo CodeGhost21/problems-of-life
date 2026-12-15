@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { catalogSite } from "@/shared/testing/catalog-fixture";
-import { click, fakeApi, json, render } from "@/shared/testing/render";
+import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
 import { resetCatalogCache } from "../lib/catalog-api";
 import type { Problem } from "../types";
 import { ProblemDetail } from "./ProblemDetail";
@@ -102,5 +102,33 @@ it("shows an unpublished program message when S3 has no object", async () => {
   expect(container.querySelector("#files [role=alert]")?.textContent).toContain(en.problem.program.missing);
   expect(container.querySelector("#files > pre")).toBeNull();
   expect(container.querySelector("#files a")).toBeNull();
+  unmount();
+});
+
+it("shows a reduction's source in the code viewer: the plan starred, the parent's and each piece's program fetched when opened", async () => {
+  const fetch = fakeApi({
+    "GET /api/catalog/site": () => json(200, catalogSite),
+    "GET /api/catalog/parent/problem.totum.py": () => new Response("def parent():\n    return sorry('parent')"),
+    "GET /api/catalog/piece/problem.totum.py": () => new Response("def piece_program():\n    return sorry('one step')"),
+  });
+  vi.stubGlobal("fetch", fetch);
+  const { container, unmount } = await render(
+    <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
+    "/problems/parent?tab=reduction",
+  );
+  const items = [...container.querySelectorAll<HTMLElement>('#pieces [role="treeitem"]')];
+  expect(items.map((i) => i.dataset.path)).toEqual(["parent", "parent/reduction.totum.py", "parent/problem.totum.py", "piece", "piece/problem.totum.py"]);
+  expect(items[1].textContent).toContain(en.codeViewer.main);
+  expect(items[1].getAttribute("aria-selected")).toBe("true");
+  expect(container.querySelector('#pieces pre[data-file="parent/reduction.totum.py"]')?.textContent).toContain("sorry('one step')");
+  const programs = () => fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes("/problem.totum.py"));
+  expect(programs()).toEqual([]);
+
+  await click(items[4]);
+  await settle();
+  expect(container.querySelector('#pieces pre[data-file="piece/problem.totum.py"]')?.textContent).toContain("def piece_program():");
+  expect(programs().map((url) => new URL(url, "http://x").pathname)).toEqual(["/api/catalog/piece/problem.totum.py"]);
+  const raw = [...container.querySelectorAll<HTMLAnchorElement>("#pieces a")].find((a) => a.title === en.codeViewer.raw);
+  expect(new URL(raw!.href).pathname).toBe("/api/catalog/piece/problem.totum.py");
   unmount();
 });

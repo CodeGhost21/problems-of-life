@@ -57,8 +57,9 @@ export const filesOf = (row: ProofRow) => (row.files?.length ? row.files : [row.
 export const proofFilePath = (id: string, name: string) => `/api/submissions/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}` as const;
 export const proofZipPath = (id: string) => `/api/submissions/${encodeURIComponent(id)}/proof.zip` as const;
 
-/** One file of a proved answer, as text. */
-export function useProofFile(id: string, name: string): [Loaded<string>, () => void] {
-  const path = proofFilePath(id, name);
-  return useApiData(() => getPublicText(path), path);
+/** One file of a proved answer, as text. Throws when it cannot be read, for the code viewer's loader. */
+export async function loadProofFile(id: string, name: string): Promise<string> {
+  const result = await getPublicText(proofFilePath(id, name));
+  if (!result.ok) throw new Error(result.error.kind);
+  return result.data;
 }

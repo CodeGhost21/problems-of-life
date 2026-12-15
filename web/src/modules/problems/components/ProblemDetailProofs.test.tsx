@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { catalogSite } from "@/shared/testing/catalog-fixture";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
 import { resetCatalogCache } from "../lib/catalog-api";
 import type { Problem } from "../types";
 import { ProblemDetail } from "./ProblemDetail";
@@ -93,40 +92,43 @@ it("shows a long proof in full, numbered, with download links for the file and t
   expect(pre.textContent).toContain("x0 = 0");
   expect(pre.textContent).toContain("x59 = 59");
   expect(pre.querySelectorAll("[data-line]")).toHaveLength(60);
-  expect(pre.className).toContain("overflow-y-auto");
-  expect(container.querySelector("#proof")?.textContent).toContain(en.proofs.lines.replace("{count}", "60"));
+  expect(pre.className).toContain("overflow-auto");
+  expect(container.querySelector("#proof")?.textContent).toContain(en.codeViewer.lines.replace("{count}", "60"));
   const buttons = [...container.querySelectorAll("#proof button")].map((b) => b.textContent);
-  expect(buttons).toContain(en.proofs.download);
-  expect(buttons).toContain(en.join.copy);
+  expect(buttons).toContain(en.codeViewer.download);
+  expect(buttons).toContain(en.codeViewer.copy);
+  // One file: the viewer opens without its explorer, which a button shows.
+  expect(container.querySelector('#proof [role="tree"]')?.closest("aside")?.className).toContain("md:hidden");
   const zip = [...container.querySelectorAll<HTMLAnchorElement>("#proof a")].find((a) => a.textContent === en.proofs.zip);
   expect(new URL(zip!.href).pathname).toBe(`/api/submissions/${row(5, "", true).id}/proof.zip`);
   unmount();
 });
 
-it("shows one tab per file when a proof has several files", async () => {
+it("shows a proof's files in a tree, the entry file starred and open, the others fetched when opened", async () => {
   const multi = { ...row(5, "senamakel", true), files: [
     { name: "problem.totum.py", size: 10, sha256: "a".repeat(64) },
-    { name: "lemma.totum.py", size: 10, sha256: "b".repeat(64) },
+    { name: "lib/lemma.totum.py", size: 10, sha256: "b".repeat(64) },
   ] };
   const id = multi.id;
-  vi.stubGlobal("fetch", fakeApi({
+  const fetch = fakeApi({
     ...base,
     "GET /api/problems/mug/proofs": () => json(200, { problem: "mug", proofs: [multi] }),
     [`GET /api/submissions/${id}/files/problem.totum.py`]: () => new Response("main = 1"),
-    [`GET /api/submissions/${id}/files/lemma.totum.py`]: () => new Response("lemma = 2"),
-  }));
+    [`GET /api/submissions/${id}/files/lib%2Flemma.totum.py`]: () => new Response("lemma = 2"),
+  });
+  vi.stubGlobal("fetch", fetch);
   const { container, unmount } = await render(<ProblemDetail problem={problem} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />);
   await settle();
-  const tabs = [...container.querySelectorAll<HTMLElement>('#proof [role="tab"]')];
-  expect(tabs.map((t) => t.textContent)).toEqual(["problem.totum.py", "lemma.totum.py"]);
-  expect(container.querySelector('#proof [data-proof-file="problem.totum.py"] pre')?.textContent).toContain("main = 1");
-  await act(async () => {
-    tabs[1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
-    tabs[1].focus();
-    tabs[1].click();
-  });
+  const items = [...container.querySelectorAll<HTMLElement>('#proof [role="treeitem"]')];
+  expect(items.map((t) => t.dataset.path)).toEqual(["lib", "lib/lemma.totum.py", "problem.totum.py"]);
+  expect(items[2].getAttribute("aria-selected")).toBe("true");
+  expect(items[2].textContent).toContain(en.codeViewer.main);
+  expect(container.querySelector('#proof pre[data-file="problem.totum.py"]')?.textContent).toContain("main = 1");
+  expect(fetch.mock.calls.some(([url]) => String(url).includes("lemma"))).toBe(false);
+  await click(items[1]);
   await settle();
-  expect(container.querySelector('#proof [data-proof-file="lemma.totum.py"] pre')?.textContent).toContain("lemma = 2");
+  expect(container.querySelector('#proof pre[data-file="lib/lemma.totum.py"]')?.textContent).toContain("lemma = 2");
+  expect([...container.querySelectorAll("#proof [data-tab]")].map((t) => t.textContent)).toEqual(["problem.totum.py", "lemma.totum.py"]);
   unmount();
 });
 

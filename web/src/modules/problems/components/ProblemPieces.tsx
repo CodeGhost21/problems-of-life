@@ -1,20 +1,45 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
-import { CodeBlock } from "@/shared/design-system";
+import { getPublicText } from "@/shared/api";
+import { CodeViewer, type CodeFile } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab, repoUrl } from "@/shared/site";
+import { apiUrl, newTab, repoUrl } from "@/shared/site";
 import type { Problem } from "../types";
 import { StatusMark } from "./StatusMark";
 
 interface ProblemPiecesProps {
   problem: Problem;
   related: ReadonlyMap<string, Problem>;
-  dict: Pick<Dictionary, "status" | "problem">;
+  dict: Pick<Dictionary, "status" | "problem" | "codeViewer">;
   locale: Locale;
 }
 
 function progress(template: string, { proved, total }: Problem["pieces"]) {
   return template.replace("{proved}", String(proved)).replace("{total}", String(total));
+}
+
+const programPath = (id: string) => `/api/catalog/${encodeURIComponent(id)}/problem.totum.py` as const;
+
+/** A listed problem's program, fetched when its file is opened (answer-protocol section 10). */
+async function loadProgram(id: string): Promise<string> {
+  const result = await getPublicText(programPath(id));
+  if (!result.ok) throw new Error(result.error.kind);
+  return result.data;
+}
+
+/**
+ * The source of a reduction, one folder per problem: the parent's folder holds the plan,
+ * reduction.totum.py (the main file, starred), and the parent's own program; each piece's folder holds
+ * its program. The plan comes with the problem; each program is fetched when it is opened.
+ */
+export function reductionFiles(problem: Pick<Problem, "id" | "plan" | "children">): CodeFile[] {
+  const program = (id: string): CodeFile => ({ path: `${id}/problem.totum.py`, loader: () => loadProgram(id), rawHref: apiUrl(programPath(id)) });
+  return [
+    ...(problem.plan === null ? [] : [{ path: `${problem.id}/reduction.totum.py`, text: problem.plan, main: true }]),
+    program(problem.id),
+    ...problem.children.map(program),
+  ];
 }
 
 export function ProblemPieces({ problem, related, dict, locale }: ProblemPiecesProps) {
@@ -32,12 +57,18 @@ export function ProblemPieces({ problem, related, dict, locale }: ProblemPiecesP
     );
   }
 
+  return <ReductionPlan problem={problem} plan={problem.plan} related={related} dict={dict} locale={locale} />;
+}
+
+function ReductionPlan({ problem, plan, related, dict, locale }: ProblemPiecesProps & { plan: string }) {
+  const copy = dict.problem.pieces;
+  const files = useMemo(() => reductionFiles({ id: problem.id, plan, children: problem.children }), [problem.id, plan, problem.children]);
   const { proved, total } = problem.pieces;
   const percentage = total ? (proved / total) * 100 : 0;
   return (
     <div className="space-y-5">
       <p className="max-w-prose text-muted-foreground">{copy.planBody}</p>
-      <CodeBlock python source={problem.plan} className="max-h-[32rem]" />
+      <CodeViewer key={problem.id} files={files} copy={dict.codeViewer} label={copy.viewer} />
 
       {problem.children.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-line bg-surface">

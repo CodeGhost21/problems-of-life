@@ -247,3 +247,22 @@ ledger job, safer key and secret handling on the server, and backups that keep t
 - A server without the proofs route answers 404: the badge then comes from `firstProof` on the answers
   list and no code is shown (`modules/answers/lib/use-proofs.ts`).
 - `CodeBlock` takes `lineNumbers`.
+
+## 2026-12-15: proofs and reductions in a code viewer
+
+- `CodeViewer` (`web/src/shared/design-system/code-viewer/`): tabs for the open files, the path, the code
+  numbered in a fixed-height panel, and an explorer (folder tree, `role="tree"`, arrow keys) and a search
+  across every file on the right. Files are `{path, text | loader, size, sha256, main, language,
+  rawHref}`; each loader runs when its file is first opened, or when a search needs it. The main file is
+  starred and opens first. Copy, download, open raw, an `actions` slot and an expand toggle (Escape
+  leaves it). Below `md` the explorer is a drawer behind a "Files" button. `deepLink` reads and writes
+  `#file=<path>&L=<line>`; clicking a line number links to it. The pure parts (tree, search, hash) are in
+  `model.ts`.
+- Proofs use it in place of the per-file tabs. The first proof's viewer follows the page hash; each
+  "Also proved by" proof opens in its own viewer. The zip is the viewer's "Download all (.zip)". With one
+  file the explorer starts hidden (its toggle shows it): a tree of one file says nothing.
+- A parent's reduction tab shows its source in the viewer: `<parent>/reduction.totum.py` (the plan, from
+  the catalog detail, starred), `<parent>/problem.totum.py` and `<piece>/problem.totum.py` for each piece,
+  fetched from `GET /api/catalog/{id}/problem.totum.py` when opened. No new route.
+- Proof file names with folders are fetched as `/files/<encodeURIComponent(name)>`, so `lib/x.py` is sent
+  as `lib%2Fx.py`; the multi-file answers work decides how the API reads it.

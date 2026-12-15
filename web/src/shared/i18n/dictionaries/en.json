@@ -301,7 +301,8 @@
       "honest": "Totum checks each piece on its own. A person reviews how the pieces fit together. The parent is proved when an answer to the parent passes.",
       "noneTitle": "No reduction yet",
       "noneBody": "To split the problem, write a reduction.totum.py with one sorry for each missing step. Add a smaller problem for each step so people can work on them in parallel.",
-      "guide": "How to write a reduction"
+      "guide": "How to write a reduction",
+      "viewer": "The plan, the problem and its pieces"
     }
   },
   "stated": {
@@ -667,12 +668,40 @@
     "error": "The proof could not be loaded. Try again in a minute.",
     "raw": "Open raw file",
     "download": "Download file",
-    "zip": "Download proof (.zip)",
+    "zip": "Download all (.zip)",
     "files": "Files in this proof",
     "lines": "{count} lines",
     "others": "Also proved by",
     "show": "Show the proof",
-    "retry": "Try again"
+    "retry": "Try again",
+    "viewer": "Proof by @{handle}"
+  },
+  "codeViewer": {
+    "explorer": "Explorer",
+    "search": "Search",
+    "searchLabel": "Search in every file",
+    "results": "{count} matching lines",
+    "noResults": "No matches.",
+    "searching": "Fetching the files to search…",
+    "tree": "Files",
+    "openFiles": "Open files",
+    "path": "File path",
+    "close": "Close {name}",
+    "loading": "Loading the file…",
+    "error": "The file could not be loaded.",
+    "retry": "Try again",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Could not copy",
+    "download": "Download file",
+    "raw": "Open raw",
+    "expand": "Expand the viewer",
+    "shrink": "Leave the expanded view",
+    "showExplorer": "Show the explorer",
+    "hideExplorer": "Hide the explorer",
+    "browse": "Files",
+    "main": "Main file",
+    "lines": "{count} lines"
   },
   "answersLive": {
     "loading": "Loading answers…",

@@ -1565,7 +1565,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     remember_proposal(problem_id, {"api": api, "title": args.title.strip(), "status": status, "sentAt": utc_now()})
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
-        say("Until review approves it, only you (signed in on the site) and the admins can see its page.")
+        say("It is public while it waits for review, and listed in the queue at /queue.")
     say(f"Page: {site_of(api)}/community/{problem_id}")
     return 0
 
@@ -1908,7 +1908,7 @@ def parser() -> argparse.ArgumentParser:
     propose.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     propose.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
     propose.add_argument("--allow-model-review", action="store_true",
-                         help="allow the configured model provider to review the proposal title, text and tags")
+                         help="kept for older scripts; it changes nothing: the site has its model provider read every proposal's title, text and tags")
 
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")

@@ -48,7 +48,7 @@ whether it is on. The code is `cli/problemsoflife/telemetry.py`.
 | Tool | What it does |
 |---|---|
 | `submit_answer` | Signs an answer with your SSH key and sends it to problemsoflife.xyz, under your GitHub handle |
-| `propose_problem` | Signs a drafted problem with your SSH key (`pol propose`) and submits it for review. The author and admins can see the page while review is pending. If you opt in, the configured model provider receives the title, body and tags for scoring. Run `pol setup` to configure your signing key |
+| `propose_problem` | Signs a drafted problem with your SSH key (`pol propose`) and submits it for review. The author and admins can see the page while review is pending. The site's configured model provider always receives the title, body and tags, to screen and score it before a person reviews it. Run `pol setup` to configure your signing key |
 | `publish` | One item from a notebook, through one of the two above, logged in the notebook |
 
 Each refuses unless called with `confirm: true`, and the agent is told to ask you first, every time.

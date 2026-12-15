@@ -18,7 +18,6 @@ const root: Problem = {
   doesNotProve: "A larger claim.",
   source: "Reference",
   statement: "parent\n  given: x > 0",
-  program: "def parent():\n    return sorry('parent')",
   parent: null,
   gap: null,
   plan: "def piece():\n    return sorry('one step')",
@@ -35,6 +34,7 @@ afterEach(() => {
 it("opens each tab at its own URL and shows only the selected panel", async () => {
   vi.stubGlobal("fetch", fakeApi({
     "GET /api/catalog/site": () => json(200, catalogSite),
+    "GET /api/catalog/parent/problem.totum.py": () => new Response("def parent():\n    return sorry('parent')"),
     "GET /api/points/problems/parent": () => json(200, { budget: 100, reviewed: true }),
   }));
   const piece: Problem = { ...root, id: "piece", title: "First piece", parent: root.id, status: "proved" };
@@ -89,4 +89,18 @@ it("opens a linked tab directly and preserves the bounty return marker", async (
   expect(payment.container.querySelector("#contribute")).not.toBeNull();
   expect(payment.container.querySelector('a[href="/problems/parent?bounty=thanks&tab=problem"]')).not.toBeNull();
   payment.unmount();
+});
+
+it("shows an unpublished program message when S3 has no object", async () => {
+  vi.stubGlobal("fetch", fakeApi({
+    "GET /api/catalog/site": () => json(200, catalogSite),
+    "GET /api/catalog/parent/problem.totum.py": () => json(404, { error: "program_not_found" }),
+  }));
+  const { container, unmount } = await render(
+    <ProblemDetail problem={root} others={[]} dict={en} locale="en" totumVersion="0.4.0" loginHref="/login" />,
+  );
+  expect(container.querySelector("#files [role=alert]")?.textContent).toContain(en.problem.program.missing);
+  expect(container.querySelector("#files > pre")).toBeNull();
+  expect(container.querySelector("#files a")).toBeNull();
+  unmount();
 });

@@ -21,8 +21,6 @@ export interface Problem {
   source: string;
   /** statement.txt: what a passing certificate must state, line for line. */
   statement: string;
-  /** problem.totum.py as it is on the default branch. */
-  program: string;
   /**
    * Reductions (docs/reductions.md). `parent` is set on a piece: a smaller problem that fills one gap,
    * `gap`, of its parent's plan. `plan` is the parent's reduction.totum.py, `reduction` who wrote it,

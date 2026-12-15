@@ -15,7 +15,7 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 type Path = `/api/${string}`;
 
-async function read<T>(request: () => Promise<Response>): Promise<ApiResult<T>> {
+async function read<T>(request: () => Promise<Response>, decode = (response: Response): Promise<unknown> => response.json()): Promise<ApiResult<T>> {
   let response: Response;
   try {
     response = await request();
@@ -24,7 +24,7 @@ async function read<T>(request: () => Promise<Response>): Promise<ApiResult<T>> 
   }
   let body: unknown = null;
   try {
-    body = await response.json();
+    body = response.ok ? await decode(response) : await response.json();
   } catch {
     if (response.ok) return { ok: false, error: { kind: "network" } };
   }
@@ -42,6 +42,11 @@ async function read<T>(request: () => Promise<Response>): Promise<ApiResult<T>> 
 /** A public GET, through apiUrl(): no cookie, and it may be on another host. */
 export function getPublic<T>(path: Path): Promise<ApiResult<T>> {
   return read<T>(() => fetch(apiUrl(path), { cache: "no-store" }));
+}
+
+/** A public GET whose successful response is plain text. Errors still use the API's JSON shape. */
+export function getPublicText(path: Path): Promise<ApiResult<string>> {
+  return read<string>(() => fetch(apiUrl(path), { cache: "no-store" }), (response) => response.text());
 }
 
 /** A GET that needs the sign-in cookie: a relative path on the site's own origin. */

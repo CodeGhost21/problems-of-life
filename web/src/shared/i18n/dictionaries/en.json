@@ -234,7 +234,11 @@
     },
     "program": {
       "title": "problem.totum.py",
-      "body": "The problem is written in Totum Python. Each sorry marks a step that still needs a proof."
+      "body": "The problem is written in Totum Python. Each sorry marks a step that still needs a proof.",
+      "raw": "Open raw Python file",
+      "loading": "Loading the Python file…",
+      "error": "The Python file could not be loaded. Try again in a minute.",
+      "missing": "The Python file has not been published yet."
     },
     "answer": {
       "title": "Check and submit an answer",
@@ -260,7 +264,6 @@
       "funding": "Bounty and points",
       "vote": "Vote for this problem"
     },
-    "rawProgram": "Open raw Python file",
     "tabs": {
       "label": "Sections of this problem",
       "files": "Problem",

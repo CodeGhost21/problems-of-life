@@ -6,7 +6,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 interface FetchedProps<T> {
   state: Loaded<T>;
   reload: () => void;
-  copy: Dictionary["problems"]["load"];
+  copy: Pick<Dictionary["problems"]["load"], "loading" | "error" | "retry">;
   /** How many bars to draw while it loads. */
   rows?: number;
   /** Spacing round the loading bars and the error. */

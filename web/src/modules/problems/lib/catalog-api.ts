@@ -129,7 +129,7 @@ export function fetchCatalogSite(): Promise<ApiResult<CatalogSite>> {
 
 const topic = (value: string) => value as Topic;
 
-/** A listed problem from its summary. What only the detail has (statement, program, plan) is empty. */
+/** A listed problem from its summary. What only the detail has (statement and plan) is empty. */
 export function problemFromSummary(s: CatalogSummary): Problem {
   return {
     id: s.id,
@@ -142,7 +142,6 @@ export function problemFromSummary(s: CatalogSummary): Problem {
     doesNotProve: "",
     source: "",
     statement: "",
-    program: "",
     parent: s.parent,
     gap: null,
     plan: null,
@@ -161,7 +160,6 @@ export function problemFromDetail(d: CatalogDetail): Problem {
     doesNotProve: d.doesNotProve ?? "",
     source: d.origin ?? "",
     statement: (d.statement ?? "").trimEnd(),
-    program: (d.program ?? "").trimEnd(),
     gap: d.gap,
     plan: d.plan ? d.plan.trimEnd() : null,
     reduction: d.reduction,

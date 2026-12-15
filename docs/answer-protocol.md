@@ -427,5 +427,5 @@ admins until it is approved, then for everyone.
 
 `GET /api/catalog/{id}/problem.totum.py` returns the listed problem's raw Totum Python as
 `text/plain; charset=utf-8`. The server reads the published file from its private S3 bucket.
-Problems without an S3 copy use the program in the catalog. Unknown ids and problems without a
-published program return 404. This route needs no sign-in.
+Unknown ids and problems without a published program return 404. A server without program
+storage returns 503 `not_configured`. This route needs no sign-in.

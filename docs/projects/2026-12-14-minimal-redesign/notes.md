@@ -111,5 +111,4 @@ Asked for on review, in this order:
   and voting below the work.
 - Give Problem, Reduction, Contributors and Contribute their own tabs. Old section links open the
   matching tab. Bounty checkout returns to Contribute.
-- Link to the raw program through the catalog API. The API reads the published program from S3 or
-  serves the program already in the catalog.
+- Show the S3 program in the Problem tab and link to the same file through the catalog API.

@@ -21,7 +21,6 @@ const problem = (over: Partial<Problem> & Pick<Problem, "id">): Problem => ({
   doesNotProve: "",
   source: "",
   statement: "",
-  program: "",
   parent: null,
   gap: null,
   plan: null,

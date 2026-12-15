@@ -1,16 +1,17 @@
 import { useEffect, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { polCommands } from "@/modules/answers";
 import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { apiUrl, newTab, repoUrl } from "@/shared/site";
+import { newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/answer-commands";
 import { useAnswerIntake } from "../lib/use-catalog";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
+import { ProblemProgram } from "./ProblemProgram";
 import { ProblemPoints } from "./ProblemPoints";
 import { StatusMark } from "./StatusMark";
 
@@ -49,7 +50,6 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
   const commands = answerCommands("problem.totum.py", totumVersion);
   const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
-  const programUrl = apiUrl(`/api/catalog/${encodeURIComponent(problem.id)}/problem.totum.py`);
   const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr in:title,body,comments "${problem.id}"`)}`;
   const related = new Map(others.map((item) => [item.id, item]));
   const parentTitle = problem.parent && (related.get(problem.parent)?.title ?? problem.parent);
@@ -127,14 +127,7 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
       <div className="mt-7 sm:mt-9">
         {active === "problem" && (
           <section id="files" aria-labelledby="problem-program-heading" className="scroll-mt-28 md:scroll-mt-20">
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-              <h2 id="problem-program-heading" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.program.title}</h2>
-              <a {...newTab} href={programUrl} className={`inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground ${textLink}`}>
-                {copy.rawProgram}<ArrowUpRight aria-hidden size={15} />
-              </a>
-            </div>
-            <p className="mt-2 max-w-prose text-muted-foreground">{copy.program.body}</p>
-            <CodeBlock python source={problem.program} className="mt-4 max-h-[36rem]" />
+            <ProblemProgram key={problem.id} id={problem.id} copy={copy.program} retry={dict.problems.load.retry} />
 
             <details className="mt-3 rounded-lg border border-line bg-surface px-4 sm:px-5">
               <summary className="cursor-pointer py-3 text-sm font-semibold">{copy.statement.title}</summary>

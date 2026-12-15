@@ -72,7 +72,7 @@ describe("the catalog on the site's own types", () => {
 
   it("fills a listed problem from its detail", () => {
     const detail = { ...items[0], theorem: "it_never_comes_back", proves: "It never falls back.", origin: "A pipeline test.", statement: "s\n", program: "p\n", plan: "plan\n", gap: null, reduction: { by: "ravi", pr: 3, at: null }, children: ["a"], createdAt: null, sourceInfo: null } as CatalogDetail;
-    expect(problemFromDetail(detail)).toMatchObject({ theorem: "it_never_comes_back", proves: "It never falls back.", source: "A pipeline test.", statement: "s", program: "p", plan: "plan", children: ["a"], reduction: { by: "ravi" } });
+    expect(problemFromDetail(detail)).toMatchObject({ theorem: "it_never_comes_back", proves: "It never falls back.", source: "A pipeline test.", statement: "s", plan: "plan", children: ["a"], reduction: { by: "ravi" } });
   });
 
   it("reads a problem being stated from its entry, and the hand-written ones as the site always showed them", () => {

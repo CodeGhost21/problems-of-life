@@ -323,6 +323,28 @@ class DraftTest(Isolated):
         self.assertIn("sorry", result["error"])
 
 
+class ProposedProblemsTest(unittest.TestCase):
+    def test_lists_the_approved_ones(self):
+        with mock.patch.object(tools.pol, "read_own_proposals", return_value=None), \
+                mock.patch.object(net, "api_get", return_value={"problems": [{"id": "c-0123456789ab"}]}) as get:
+            result = tools.call("proposed_problems", {})
+        get.assert_called_once_with("/api/community/problems", status="approved", limit=25)
+        self.assertEqual(result["problems"][0]["id"], "c-0123456789ab")
+
+    def test_a_problem_that_is_not_public_says_so(self):
+        with mock.patch.object(tools.pol, "read_own_proposals", return_value=None), \
+                mock.patch.object(net, "api_get", side_effect=net.Offline("HTTP 404")):
+            result = tools.call("proposed_problems", {"id": "c-0123456789ab"})
+        self.assertIn("is not public", result["error"])
+
+    def test_the_authors_own_rejected_problem_is_read_with_its_note(self):
+        own = {"id": "c-0123456789ab", "status": "rejected", "note": "Too vague.", "reviewedAt": None}
+        with mock.patch.object(tools.pol, "read_own_proposals", return_value=[own]), \
+                mock.patch.object(net, "api_get", side_effect=net.Offline("HTTP 404")):
+            result = tools.call("proposed_problems", {"id": "c-0123456789ab"})
+        self.assertEqual(result["note"], "Too vague.")
+
+
 class LiteratureTest(unittest.TestCase):
     def fake(self, url: str, **_):
         name = {"ebi.ac.uk": "europepmc.json", "openalex": "openalex.json", "clinicaltrials": "clinicaltrials.json",

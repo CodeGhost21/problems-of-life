@@ -20,6 +20,7 @@ refuses unless called with `confirm: true`.
 | `get_problem` | Read a problem | nothing | yes |
 | `get_bounty` | Read a grand bounty | nothing | no |
 | `problem_answers` | Answers to a problem | nothing | yes |
+| `proposed_problems` | Proposed problems and their status | nothing | yes |
 | `leaderboard` | Leaderboard | nothing | yes |
 | `profile` | A person's profile | nothing | yes |
 | `check_answer` | Check an answer as the judges will | local files | yes |
@@ -139,6 +140,15 @@ The answers sent to one problem: who, when, and the verdict.
 | Argument | Type | Required |
 |---|---|---|
 | `id` | string | yes |
+
+## `proposed_problems`
+
+The community problems people have proposed. Without an id, lists the approved ones, and the person's own (any status, with the reviewer's note) when pol is set up. With an id (c-...), the status of one: approved problems answer; a pending or rejected one is read only by its author, by the signed key pol uses, and the answer says so when it cannot be read.
+
+| Argument | Type | Required |
+|---|---|---|
+| `id` | string | no |
+| `most` | integer | no |
 
 ## `leaderboard`
 

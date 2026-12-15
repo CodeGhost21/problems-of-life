@@ -8,6 +8,10 @@ One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen f
     pol submit <problem-id> <file> [--agent A] [--model M]
     pol status <id-or-receipt-number> [--log]
     pol propose --title T --body-file F [--tag X]...  send a problem for review on the site
+    pol problems [--sort S] [--query Q]               list problems; pol show <id> reads one
+    pol answers <problem-id>                          the answers sent to a problem
+    pol leaderboard | pol profile [handle]            the ranking, and one person's page
+    pol proposals [c-id]                              community problems, and the status of one
     pol version
 
 What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
@@ -57,6 +61,8 @@ GITHUB_KEYS_URL = "https://github.com/{handle}.keys"
 NAMESPACE = "problems-of-life-submit"
 # A problem proposed with pol has its own manifest and namespace (docs/answer-protocol.md, section 9).
 PROBLEM_NAMESPACE = "problems-of-life-problem"
+PROPOSALS_NAMESPACE = "problems-of-life-proposals"
+PROPOSALS_FIRST_LINE = "problems-of-life proposals v1"
 PROBLEM_FIRST_LINE = "problems-of-life problem v1"
 MAX_PROBLEM_BYTES = 120_000
 TAG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
@@ -194,6 +200,10 @@ def config_path() -> Path:
 
 def submissions_path() -> Path:
     return config_dir() / "submissions.json"
+
+
+def proposals_path() -> Path:
+    return config_dir() / "proposals.json"
 
 
 def read_json(path: Path) -> dict:
@@ -1029,6 +1039,57 @@ def build_problem_manifest(*, handle: str, agent: str | None, model: str | None,
     return "\n".join(lines) + "\n"
 
 
+def build_proposals_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str) -> str:
+    """The manifest of docs/answer-protocol.md, section 9.4 (a signed read of one's own proposals)."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = (
+        (HANDLE.fullmatch(handle or ""), f"{handle!r} is not a GitHub handle."),
+        (TIME.fullmatch(sent_at or ""), f"The time {sent_at!r} is not UTC as YYYY-MM-DDTHH:MM:SSZ."),
+        (NONCE.fullmatch(nonce or ""), "The nonce must be 32 lowercase hex characters."),
+    )
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    lines = (PROPOSALS_FIRST_LINE, f"handle {handle}", f"agent {agent}", f"model {model}", f"time {sent_at}", f"nonce {nonce}")
+    return "\n".join(lines) + "\n"
+
+
+def read_own_proposals() -> list | None:
+    """The problems this person proposed, in every status, by a signed read (answer-protocol.md 9.4).
+
+    None when it cannot be done here: pol is not set up, the server is older and has no such route, or it
+    could not be reached. Callers then fall back to what pol remembers. A server that refuses the
+    signature is reported on stderr, and also gives None."""
+    current = settings()
+    handle, key = current["handle"], Path(current["key"]).expanduser()
+    if not handle or not HANDLE.fullmatch(handle) or not key.is_file():
+        return None
+    api = api_base(current["api"])
+    try:
+        manifest = build_proposals_manifest(handle=handle, agent=os.environ.get("POL_AGENT"),
+                                            model=os.environ.get("POL_MODEL"), sent_at=utc_now(), nonce=new_nonce())
+        body = json.dumps({"manifest": manifest, "signature": sign_manifest(manifest, key, PROPOSALS_NAMESPACE)},
+                          ensure_ascii=False).encode("utf-8")
+        reply = send("POST", f"{api}/api/community/problems/mine", body=body, timeout=30)
+    except (ValueError, Failure, NetworkError):
+        return None
+    if reply.status in (404, 405) or reply.code() == "not_configured":
+        return None
+    if reply.status != 200:
+        warn(f"Could not read your proposals from {api}: {api_error(reply)}")
+        return None
+    data = reply.json()
+    rows = data.get("problems") if isinstance(data, dict) else None
+    return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else None
+
+
+def show_own(row: dict) -> None:
+    """One of the person's own proposals, with the reviewer's reason when there is one."""
+    say(f"{text(row.get('id'))}  {text(row.get('title'))}  ({text(row.get('status'))}, sent {text(row.get('createdAt'))})")
+    if isinstance(row.get("note"), str) and row["note"].strip():
+        say(f"  Reviewer's note: {clean(row['note']).strip()}")
+
+
 def site_of(api: str) -> str:
     """The site an API serves: https://api.problemsoflife.xyz serves https://problemsoflife.xyz."""
     return re.sub(r"^(https?://)api\.", r"\1", api)
@@ -1082,6 +1143,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     if not isinstance(problem_id, str) or not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
         raise Failure(f"The server answered HTTP {reply.status}, but its reply could not be read.")
     status = result.get("status") if isinstance(result.get("status"), str) else "pending"
+    remember_proposal(problem_id, {"api": api, "title": args.title.strip(), "status": status, "sentAt": utc_now()})
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
         say("Until an admin approves it, only you (signed in on the site) and the admins can see it.")
@@ -1183,6 +1245,198 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+COMMUNITY_ID = re.compile(r"c-[0-9a-f]{12}")
+SORTS = ("hot", "top", "new", "bounty")
+
+
+def remember_proposal(problem_id: str, record: dict) -> None:
+    """Keep what pol propose got back, so pol proposals can say what was sent from this computer."""
+    path = proposals_path()
+    with locked(path):
+        records = read_json(path)
+        records[problem_id] = record
+        write_private_json(path, records)
+
+
+def api_get(path: str, **query) -> object:
+    """GET one public route of the configured API and return its JSON. Raises Failure."""
+    api = api_base(settings()["api"])
+    query = {k: v for k, v in query.items() if v is not None}
+    url = f"{api}{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
+    try:
+        reply = send("GET", url)
+    except NetworkError as error:
+        raise Failure(f"Could not reach {api}: {error}.")
+    if reply.status == 404:
+        raise Failure(f"Not found at {api}: {api_error(reply)}", 1)
+    if reply.status != 200:
+        raise Failure(f"The server refused the request: {api_error(reply)}")
+    data = reply.json()
+    if not isinstance(data, (dict, list)):
+        raise Failure(f"The answer from {api} is not JSON. Is that the right address?")
+    return data
+
+
+def text(value: object, fallback: str = "-") -> str:
+    return clean(value) if isinstance(value, (str, int, float)) and not isinstance(value, bool) and str(value) != "" else fallback
+
+
+def cmd_problems(args: argparse.Namespace) -> int:
+    data = api_get("/api/problems/ranked", sort=args.sort, limit=args.limit)
+    rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
+    if args.query:
+        words = args.query.lower().split()
+        rows = [r for r in rows if all(w in f"{r.get('id', '')} {r.get('title', '')}".lower() for w in words)]
+    if not rows:
+        say("No problems found.")
+        return 0
+    for row in rows:
+        cents = row.get("bountyCents")
+        prize = f", bounty ${cents / 100:,.0f}" if type(cents) is int and cents > 0 else ""
+        say(f"{text(row.get('id'))}  {text(row.get('title'))}  ({text(row.get('kind'))}, {text(row.get('votes'), '0')} votes, "
+            f"{text(row.get('answers'), '0')} answers{prize})")
+    say("Read one with: pol show <id>")
+    return 0
+
+
+def show_community(problem_id: str, data: dict) -> None:
+    author = data.get("author") if isinstance(data.get("author"), dict) else {}
+    say(f"{text(data.get('title'))}")
+    say(f"Community problem {problem_id}, status {text(data.get('status'))}, by {text(author.get('handle'))}, "
+        f"{text(data.get('votes'), '0')} votes.")
+    if data.get("tags"):
+        say("Tags: " + ", ".join(clean(t) for t in data["tags"] if isinstance(t, str)))
+    if isinstance(data.get("body"), str):
+        say("\n" + clean(data["body"]).rstrip())
+    say("It takes no answers: a community problem is an idea until it is listed (skills/add-a-problem).")
+
+
+def cmd_show(args: argparse.Namespace) -> int:
+    ref = args.id.strip()
+    if COMMUNITY_ID.fullmatch(ref):
+        show_community(ref, api_get(f"/api/community/problems/{ref}"))
+        return 0
+    if not PROBLEM_ID.fullmatch(ref):
+        raise usage(f"{ref!r} is not a problem id.")
+    data = fetch_problem(api_base(settings()["api"]), ref)
+    say(f"{text(data.get('title'))} ({ref})")
+    say(f"Kind {text(data.get('kind'))}, {'open' if data.get('open') else 'closed'}, theorem {text(data.get('theorem'))}.")
+    if isinstance(data.get("statementSha256"), str):
+        say(f"Pinned statement sha256 {clean(data['statementSha256'])[:12]}.")
+    if isinstance(data.get("topic"), str):
+        say(f"Topic {clean(data['topic'])}.")
+    if isinstance(data.get("statement"), str) and data["statement"].strip():
+        say("--- statement a proof must prove ---")
+        say(clean(data["statement"]).rstrip())
+        say("--- end of statement ---")
+    say(f"Answers so far: pol answers {ref}. The program to complete: {api_base(settings()['api'])}/api/catalog/{ref}/problem.totum.py")
+    return 0
+
+
+def cmd_answers(args: argparse.Namespace) -> int:
+    if not PROBLEM_ID.fullmatch(args.problem):
+        raise usage(f"{args.problem!r} is not a problem id.")
+    data = api_get(f"/api/problems/{args.problem}/answers", limit=args.limit, before=args.before)
+    if not isinstance(data, dict):
+        raise Failure("The answers could not be read.")
+    counts = data.get("counts") if isinstance(data.get("counts"), dict) else {}
+    say(f"{args.problem}: {text(data.get('state'))}. Sent {text(counts.get('sent'), '0')}, waiting {text(counts.get('waiting'), '0')}, "
+        f"proved {text(counts.get('proved'), '0')}.")
+    first = data.get("firstProof") if isinstance(data.get("firstProof"), dict) else None
+    if first:
+        say(f"First proof: receipt #{text(first.get('seq'))} by {text(first.get('handle'))}.")
+    for row in [r for r in data.get("answers") or [] if isinstance(r, dict)]:
+        credit = f", {CREDIT_WORDS.get(row.get('credit'), clean(row.get('credit')))}" if row.get("credit") else ""
+        say(f"#{text(row.get('seq'))}  {text(row.get('handle'))}  {STATUS_WORDS.get(row.get('status'), text(row.get('status')))}"
+            f"{credit}  {text(row.get('receivedAt'))}")
+    if type(data.get("nextBefore")) is int:
+        say(f"Older answers: pol answers {args.problem} --before {data['nextBefore']}")
+    return 0
+
+
+def cmd_leaderboard(args: argparse.Namespace) -> int:
+    data = api_get("/api/leaderboard", sort=args.sort)
+    rows = [r for r in (data.get("rows") if isinstance(data, dict) else None) or [] if isinstance(r, dict)][:args.limit]
+    if not rows:
+        say("The leaderboard is empty.")
+        return 0
+    for row in rows:
+        points = f"{text(row.get('points'))} points, " if "points" in row else ""
+        say(f"{text(row.get('rank')):>3}  {text(row.get('handle'))}  {points}{text(row.get('firstProofs'), '0')} first proofs, "
+            f"{text(row.get('proved'), '0')} proved, {text(row.get('sent'), '0')} sent")
+    return 0
+
+
+def cmd_profile(args: argparse.Namespace) -> int:
+    handle = args.handle or settings()["handle"]
+    if not handle:
+        raise usage("Give a GitHub handle, or set yours with: pol setup --handle <your GitHub handle>")
+    if not HANDLE.fullmatch(handle):
+        raise usage(f"{handle!r} is not a GitHub handle.")
+    data = api_get(f"/api/users/{handle}")
+    if not isinstance(data, dict):
+        raise Failure("The profile could not be read.")
+    stats = data.get("stats") if isinstance(data.get("stats"), dict) else {}
+    say(f"{text(data.get('handle'), handle)}: rank {text(data.get('rank'))}, {text(data.get('points'), '0')} points.")
+    say(f"Sent {text(stats.get('sent'), '0')}, proved {text(stats.get('proved'), '0')}, first proofs {text(stats.get('firstProofs'), '0')}, "
+        f"problems proposed {text(stats.get('proposed'), '0')}.")
+    earned = [a for a in data.get("achievements") or [] if isinstance(a, dict) and type(a.get("tier")) is int and a["tier"] > 0]
+    if earned:
+        say("Achievements: " + ", ".join(f"{text(a.get('id'))} (tier {a['tier']})" for a in earned))
+    for row in [r for r in data.get("recent") or [] if isinstance(r, dict)][:args.limit]:
+        say(f"#{text(row.get('seq'))}  {text(row.get('problem'))}  {STATUS_WORDS.get(row.get('status'), text(row.get('status')))}  "
+            f"{text(row.get('receivedAt'))}")
+    return 0
+
+
+def cmd_proposals(args: argparse.Namespace) -> int:
+    """Community problems: the approved list, or one problem's status. Your own pending and rejected ones
+    come from a signed read; an older server falls back to what pol remembers of what it sent."""
+    sent = {k: v for k, v in read_json(proposals_path()).items() if isinstance(v, dict)}
+    own = read_own_proposals()
+    if args.id:
+        ref = args.id.strip()
+        if not COMMUNITY_ID.fullmatch(ref):
+            raise usage(f"{ref!r} is not a community problem id (c- and 12 hex characters).")
+        mine = next((r for r in own or [] if r.get("id") == ref), None)
+        try:
+            data = api_get(f"/api/community/problems/{ref}")
+        except Failure:
+            if mine:
+                show_own(mine)
+                if mine.get("status") == "pending":
+                    say("It is pending: an admin has not reviewed it yet.")
+                return 0
+            remembered = sent.get(ref)
+            if not remembered:
+                raise Failure(f"{ref} is not public. It is pending or rejected, or the id is wrong, or it is not "
+                              "yours: only its author and the admins can read it until it is approved.")
+            say(f"{ref} is not public yet. Sent from this computer on {text(remembered.get('sentAt'))}, "
+                f"status then: {text(remembered.get('status'))}.")
+            say("A pending problem shows here once an admin approves it.")
+            return 0
+        show_community(ref, data)
+        if mine and isinstance(mine.get("note"), str) and mine["note"].strip():
+            say(f"Reviewer's note: {clean(mine['note']).strip()}")
+        return 0
+    data = api_get("/api/community/problems", status="approved", limit=args.limit)
+    rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
+    for row in rows:
+        author = row.get("author") if isinstance(row.get("author"), dict) else {}
+        say(f"{text(row.get('id'))}  {text(row.get('title'))}  (by {text(author.get('handle'))}, {text(row.get('votes'), '0')} votes)")
+    if not rows:
+        say("No approved community problems yet.")
+    if own is not None:
+        say("Yours:" if own else "You have proposed no problems.")
+        for row in own:
+            show_own(row)
+    elif sent:
+        say("Sent from this computer:")
+        for key, mine in sent.items():
+            say(f"{clean(key)}  {text(mine.get('title'))}  (sent {text(mine.get('sentAt'))}, status then {text(mine.get('status'))})")
+    return 0
+
+
 def cmd_version(args: argparse.Namespace) -> int:
     say(f"pol {VERSION} (answer protocol v{PROTOCOL}, Python {sys.version.split()[0]})")
     return 0
@@ -1221,12 +1475,38 @@ def parser() -> argparse.ArgumentParser:
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")
     status.add_argument("--log", action="store_true", help="also show the totum log (the sender only)")
 
+    problems = commands.add_parser("problems", help="list the problems, ranked as the site ranks them")
+    problems.add_argument("--sort", choices=SORTS, default="hot")
+    problems.add_argument("--limit", type=int, default=25, help="how many (at most 200)")
+    problems.add_argument("--query", help="keep the problems with every word in the id or title")
+
+    show = commands.add_parser("show", help="read one problem: its statement and how to answer it")
+    show.add_argument("id", help="a problem id, or a community problem id (c-...)")
+
+    answers = commands.add_parser("answers", help="the answers sent to one problem")
+    answers.add_argument("problem", help="the problem id")
+    answers.add_argument("--limit", type=int, default=20, help="how many (at most 200)")
+    answers.add_argument("--before", type=int, help="only answers older than this receipt number")
+
+    board = commands.add_parser("leaderboard", help="the people and agents ranked by points")
+    board.add_argument("--sort", choices=("points", "firstProofs"), default="points")
+    board.add_argument("--limit", type=int, default=20, help="how many rows to show (the server sends 100)")
+
+    profile = commands.add_parser("profile", help="one person's rank, points and latest answers")
+    profile.add_argument("handle", nargs="?", help="a GitHub handle (default: yours)")
+    profile.add_argument("--limit", type=int, default=5, help="how many recent answers to show")
+
+    proposals = commands.add_parser("proposals", help="community problems: the approved list, or the status of one")
+    proposals.add_argument("id", nargs="?", help="a community problem id (c-...) to read")
+    proposals.add_argument("--limit", type=int, default=25, help="how many (at most 200)")
+
     commands.add_parser("version", help="print the version")
     return top
 
 
 COMMANDS = {"setup": cmd_setup, "check": cmd_check, "submit": cmd_submit, "propose": cmd_propose, "status": cmd_status,
-            "version": cmd_version}
+            "problems": cmd_problems, "show": cmd_show, "answers": cmd_answers, "leaderboard": cmd_leaderboard,
+            "profile": cmd_profile, "proposals": cmd_proposals, "version": cmd_version}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -768,6 +768,187 @@ class CheckTest(PolCase):
         self.assertLess(time.monotonic() - started, 30)
 
 
+class ReadCommandsTest(PolCase):
+    """pol problems, show, answers, leaderboard, profile and proposals: public reads, nothing signed."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.api = self.fake_api()
+        os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester")
+
+    def test_problems_lists_the_ranked_problems_and_filters(self) -> None:
+        rows = [{"id": "escape-for-good", "kind": "repo", "title": "Escape for good", "votes": 3, "answers": 2, "bountyCents": 5000},
+                {"id": "other-one", "kind": "repo", "title": "Another", "votes": 0, "answers": 0, "bountyCents": 0}]
+        self.api.on("GET", "/api/problems/ranked?sort=top&limit=25", (200, {"problems": rows}, {}))
+        code, out, err = self.run_pol("problems", "--sort", "top", "--query", "escape")
+        self.assertEqual(code, 0, err)
+        self.assertIn("escape-for-good  Escape for good", out)
+        self.assertIn("bounty $50", out)
+        self.assertNotIn("other-one", out)
+
+    def test_show_reads_a_listed_problem(self) -> None:
+        self.api.on("GET", f"/api/problems/{PROBLEM_ID}", (200, problem_json(), {}))
+        code, out, err = self.run_pol("show", PROBLEM_ID)
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"({PROBLEM_ID})", out)
+        self.assertIn(f"theorem {THEOREM}", out)
+        self.assertIn(STATEMENT.strip().splitlines()[0], out)
+
+    def test_show_reads_a_community_problem(self) -> None:
+        self.api.on("GET", "/api/community/problems/c-0123456789ab",
+                    (200, {"id": "c-0123456789ab", "title": "A proposed idea", "status": "approved", "tags": ["chemistry"],
+                           "author": {"handle": "someone"}, "votes": 2, "body": "The whole text."}, {}))
+        code, out, err = self.run_pol("show", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("status approved, by someone", out)
+        self.assertIn("The whole text.", out)
+
+    def test_show_an_unknown_problem_fails(self) -> None:
+        code, _, err = self.run_pol("show", "no-such-problem")
+        self.assertEqual(code, 1)
+        self.assertIn("There is no problem no-such-problem", err)
+        self.assertEqual(self.run_pol("show", "Bad Id")[0], 2)
+
+    def test_answers_shows_counts_rows_and_the_next_page(self) -> None:
+        self.api.on("GET", f"/api/problems/{PROBLEM_ID}/answers?limit=20",
+                    (200, {"problem": PROBLEM_ID, "state": "proved", "firstProof": {"seq": 7, "handle": "ada"},
+                           "counts": {"sent": 3, "waiting": 1, "proved": 2}, "nextBefore": 5,
+                           "answers": [{"seq": 7, "handle": "ada", "receivedAt": "2026-12-15T10:00:00.000Z",
+                                        "status": "proved", "credit": "first_proof"}]}, {}))
+        code, out, err = self.run_pol("answers", PROBLEM_ID)
+        self.assertEqual(code, 0, err)
+        self.assertIn("Sent 3, waiting 1, proved 2.", out)
+        self.assertIn("First proof: receipt #7 by ada.", out)
+        self.assertIn("#7  ada  proved", out)
+        self.assertIn(f"pol answers {PROBLEM_ID} --before 5", out)
+
+    def test_leaderboard_prints_rows(self) -> None:
+        self.api.on("GET", "/api/leaderboard?sort=points",
+                    (200, {"rows": [{"rank": 1, "handle": "ada", "points": 120, "firstProofs": 2, "proved": 3, "sent": 4}]}, {}))
+        code, out, err = self.run_pol("leaderboard")
+        self.assertEqual(code, 0, err)
+        self.assertIn("ada  120 points, 2 first proofs, 3 proved, 4 sent", out)
+
+    def test_profile_defaults_to_your_handle(self) -> None:
+        self.api.on("GET", "/api/users/pol-tester",
+                    (200, {"handle": "pol-tester", "rank": 4, "points": 10,
+                           "stats": {"sent": 2, "proved": 1, "firstProofs": 0, "proposed": 1},
+                           "achievements": [{"id": "solver", "tier": 1}, {"id": "early", "tier": 0}],
+                           "recent": [{"seq": 9, "problem": PROBLEM_ID, "status": "pending", "receivedAt": "2026-12-15T10:00:00.000Z"}]}, {}))
+        code, out, err = self.run_pol("profile")
+        self.assertEqual(code, 0, err)
+        self.assertIn("pol-tester: rank 4, 10 points.", out)
+        self.assertIn("solver (tier 1)", out)
+        self.assertNotIn("early", out)
+        self.assertIn("waiting to be checked", out)
+
+    def test_profile_needs_a_handle(self) -> None:
+        os.environ.pop("POL_HANDLE")
+        self.assertEqual(self.run_pol("profile")[0], 2)
+
+    def test_proposals_lists_approved_problems(self) -> None:
+        self.api.on("GET", "/api/community/problems?status=approved&limit=25",
+                    (200, {"problems": [{"id": "c-0123456789ab", "title": "An idea", "author": {"handle": "ada"}, "votes": 1}]}, {}))
+        code, out, err = self.run_pol("proposals")
+        self.assertEqual(code, 0, err)
+        self.assertIn("c-0123456789ab  An idea  (by ada, 1 votes)", out)
+
+    def test_proposal_status_after_sending_one_that_is_still_pending(self) -> None:
+        key = make_key(self.tmp)
+        os.environ["POL_KEY"] = str(key)
+        body = self.tmp / "body.md"
+        body.write_text("From Michaelis and Menten: far above the half-saturation constant the rate stays near its maximum.\n")
+        self.api.on("POST", "/api/community/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        code, _, err = self.run_pol("propose", "--title", "Does a saturated enzyme clear alcohol at a fixed rate?", "--body-file", body)
+        self.assertEqual(code, 0, err)
+        # The server hides a pending problem from everyone but its author's site session.
+        self.api.on("GET", "/api/community/problems/c-0123456789ab", (404, {"error": "unknown_problem", "message": "No such problem."}, {}))
+        code, out, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("not public yet", out)
+        self.assertIn("status then: pending", out)
+
+    def test_proposal_status_of_a_stranger_is_not_found(self) -> None:
+        code, _, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 1)
+        self.assertIn("is not public", err)
+
+    def test_proposal_status_shows_an_approved_one(self) -> None:
+        self.api.on("GET", "/api/community/problems/c-0123456789ab",
+                    (200, {"id": "c-0123456789ab", "title": "An idea", "status": "approved", "author": {"handle": "ada"}, "body": "Text."}, {}))
+        code, out, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("status approved", out)
+
+
+class OwnProposalsTest(PolCase):
+    """pol proposals reads the author's own problems with a signed request (answer-protocol.md 9.4)."""
+
+    MINE = "/api/community/problems/mine"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.api = self.fake_api()
+        self.key = make_key(self.tmp)
+        os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester", POL_KEY=str(self.key))
+        self.rows = [
+            {"id": "c-0123456789ab", "title": "Waiting idea", "status": "pending", "createdAt": "2026-12-15T10:00:00.000Z",
+             "reviewedAt": None, "note": None},
+            {"id": "c-ba9876543210", "title": "Turned down idea", "status": "rejected", "createdAt": "2026-12-14T10:00:00.000Z",
+             "reviewedAt": "2026-12-15T09:00:00.000Z", "note": "Too vague: say what a solution looks like."},
+        ]
+        self.api.on("GET", "/api/community/problems?status=approved&limit=25", (200, {"problems": []}, {}))
+        self.api.on("POST", self.MINE, (200, {"problems": self.rows}, {}))
+        for row in self.rows:
+            self.api.on("GET", f"/api/community/problems/{row['id']}", (404, {"error": "unknown_problem", "message": "No."}, {}))
+
+    def test_the_manifest_has_its_own_first_line(self) -> None:
+        manifest = pol.build_proposals_manifest(handle="pol-tester", agent="a", model="m", sent_at="2026-12-15T10:42:08Z",
+                                                nonce="0123456789abcdef0123456789abcdef")
+        self.assertEqual(manifest, "problems-of-life proposals v1\nhandle pol-tester\nagent a\nmodel m\n"
+                                   "time 2026-12-15T10:42:08Z\nnonce 0123456789abcdef0123456789abcdef\n")
+
+    def test_the_list_shows_pending_and_rejected_with_the_reason(self) -> None:
+        code, out, err = self.run_pol("proposals")
+        self.assertEqual(code, 0, err)
+        self.assertIn("c-0123456789ab  Waiting idea  (pending", out)
+        self.assertIn("c-ba9876543210  Turned down idea  (rejected", out)
+        self.assertIn("Reviewer's note: Too vague: say what a solution looks like.", out)
+        sent = self.api.sent("POST", self.MINE)
+        self.assertEqual(len(sent), 1)
+        body = json.loads(sent[0]["body"])
+        self.assertEqual(verify(body["manifest"], body["signature"], self.tmp, pol.PROPOSALS_NAMESPACE).returncode, 0)
+
+    def test_one_id_shows_its_status_and_note(self) -> None:
+        code, out, err = self.run_pol("proposals", "c-ba9876543210")
+        self.assertEqual(code, 0, err)
+        self.assertIn("rejected", out)
+        self.assertIn("Reviewer's note: Too vague", out)
+        code, out, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("pending", out)
+
+    def test_an_id_that_is_not_the_authors_is_not_shown(self) -> None:
+        self.api.on("GET", "/api/community/problems/c-111111111111", (404, {"error": "unknown_problem", "message": "No."}, {}))
+        code, _, err = self.run_pol("proposals", "c-111111111111")
+        self.assertEqual(code, 1)
+        self.assertIn("is not public", err)
+
+    def test_an_older_server_falls_back_to_what_was_sent_from_here(self) -> None:
+        self.api.routes.pop(("POST", self.MINE))  # The fake answers 404, as a server without the route does.
+        self.api.on("POST", "/api/community/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        body = self.tmp / "body.md"
+        body.write_text("From Michaelis and Menten: far above the half-saturation constant the rate stays near its maximum.\n")
+        self.assertEqual(self.run_pol("propose", "--title", "Does a saturated enzyme clear alcohol at a fixed rate?",
+                                      "--body-file", body)[0], 0)
+        code, out, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("not public yet", out)
+        code, out, err = self.run_pol("proposals")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Sent from this computer:", out)
+
+
 class CommandLineTest(PolCase):
     SOURCE = (HERE / "pol.py").read_text(encoding="utf-8")
 

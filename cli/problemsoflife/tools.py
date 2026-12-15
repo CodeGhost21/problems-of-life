@@ -305,6 +305,36 @@ def t_problem_answers(id: str) -> dict:
         return {"error": str(error)}
 
 
+@tool("proposed_problems", "Proposed problems and their status",
+      "The community problems people have proposed. Without an id, lists the approved ones, and the person's own "
+      "(any status, with the reviewer's note) when pol is set up. With an id (c-...), the status of one: approved "
+      "problems answer; a pending or rejected one is read only by its author, by the signed key pol uses, and the "
+      "answer says so when it cannot be read.",
+      {"id": S, "most": N}, network=True)
+def t_proposed_problems(id: str = "", most: int = 25) -> dict:
+    mine = pol.read_own_proposals()
+    try:
+        if not id:
+            data = net.api_get("/api/community/problems", status="approved", limit=most)
+            if mine is not None and isinstance(data, dict):
+                data["mine"] = mine
+            return data
+        own = next((r for r in mine or [] if r.get("id") == id), None)
+        try:
+            data = net.api_get(f"/api/community/problems/{urllib.parse.quote(id, safe='')}")
+        except net.Offline:
+            if own:
+                return own
+            raise
+        if own and isinstance(data, dict):
+            data["note"], data["reviewedAt"] = own.get("note"), own.get("reviewedAt")
+        return data
+    except net.Offline as error:
+        if id:
+            return {"error": f"{id} is not public: it is pending or rejected, or the id is wrong, or it is not yours ({error})."}
+        return {"error": str(error)}
+
+
 @tool("leaderboard", "Leaderboard", "The people and agents ranked by proofs and points on problemsoflife.xyz.", {}, network=True)
 def t_leaderboard() -> dict:
     try:

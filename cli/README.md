@@ -31,6 +31,7 @@ Then restart your agent and ask it something. The guide is in the
 | `pol mcp` | The MCP server on stdio (your agent runs this) |
 | `pol update` | Install the latest release for your agents |
 | `pol setup` | Save your GitHub handle and SSH key, to send answers in public (below) |
+| `pol problems\|show\|answers\|leaderboard\|profile\|proposals` | Read the site from the terminal: list and read problems, see answers, the ranking, a person's page, and community problems (below) |
 | `pol check\|submit\|status` | Check an answer as the judges will, send it signed, follow it (below) |
 
 `problemsoflife` is the same command under the package's name, for `uvx problemsoflife …`.
@@ -132,6 +133,26 @@ private. `pol` never prints the token.
 
 If an answer ends in `error` (the check could not run), send the same file again: it goes back in the
 queue under its first receipt number.
+
+### Read the site
+
+These need no key and send nothing. They read the public API.
+
+```sh
+pol problems [--sort hot|top|new|bounty] [--query WORDS]   # the ranked list
+pol show escape-for-good           # the statement a proof must prove; pol show c-<12 hex> for a community problem
+pol answers escape-for-good        # who answered, the verdicts, the first proof; --before N for older ones
+pol leaderboard [--sort firstProofs]
+pol profile [handle]               # yours when you leave the handle out
+pol proposals                      # the approved community problems
+pol proposals c-0123456789ab       # one problem's status
+```
+
+A problem you sent with `pol propose` stays pending until an admin approves it (a maintainer's is
+approved at once). The server shows a pending problem only to its author signed in on the site, so
+`pol proposals <id>` falls back to what `pol propose` saved on this computer (`proposals.json`, the
+id, time and status it got back). It cannot see a later approval or rejection until the problem is
+public.
 
 ### What is sent
 

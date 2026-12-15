@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { fullBleed, iconFiles, iconSvg, ico, maskable, png } from "./icons";
+import { badge, fullBleed, iconFiles, iconSvg, ico, maskable, png } from "./icons";
 
 describe("icons", () => {
   it("draws every icon from public/icon.svg at its stated size", async () => {
@@ -80,6 +80,18 @@ describe("icons", () => {
     expect(maskBounds.top).toBeGreaterThanOrEqual(50);
     expect(maskBounds.right).toBeLessThanOrEqual(462);
     expect(maskBounds.bottom).toBeLessThanOrEqual(462);
+  });
+
+  it("puts the mark on an opaque dark tile so it shows on any browser tab", async () => {
+    const files = await iconFiles();
+    for (const name of ["icon-192.png", "icon-512.png", "apple-touch-icon.png", "icon-maskable-512.png"]) {
+      const { data, info } = await sharp(files[name]).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      const at = (x: number, y: number) => [...data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)];
+      const mid = Math.floor(info.width / 2);
+      expect([name, at(mid, 4)]).toEqual([name, [0x15, 0x13, 0x1b, 255]]); // tile, not transparent
+    }
+    expect(files["favicon.svg"].toString()).toContain('fill="#ece8f4"');
+    expect(badge(iconSvg())).not.toContain("currentColor\"/>");
   });
 
   it("rejects an icon whose viewBox is not the expected 512 by 512 canvas", () => {

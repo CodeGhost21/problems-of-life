@@ -29,7 +29,7 @@ export function PointsModel({ copy, locale }: { copy: Dictionary["leaderboard"][
   };
 
   return (
-    <section id="points-model" aria-labelledby="points-model-title" className="mt-16 scroll-mt-8 border-t border-line pt-8">
+    <section id="points-model" aria-labelledby="points-model-title" className="mt-16 scroll-mt-28 border-t border-line pt-8 md:scroll-mt-16">
       <h2 id="points-model-title" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h2>
       <p className="mt-3 max-w-prose text-muted-foreground">{copy.summary}</p>
       <a href="/points-model.md" className="mt-3 inline-block font-semibold text-litmus underline underline-offset-4">{copy.documentation}</a>

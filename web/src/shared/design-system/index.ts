@@ -16,6 +16,7 @@ export {
 export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 export { Skeleton } from "./ui/skeleton";
 export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 
 // Ours, built on them where they fit.
 export { StatusBadge, type Status } from "./components/StatusBadge";

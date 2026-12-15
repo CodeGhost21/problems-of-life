@@ -510,6 +510,10 @@
       "detail": "Star with the GitHub account you use on the leaderboard. Your score gets an automatic bonus of +{points} while your star is active."
     },
     "pitch": "Prove it first. Get the credit for good.",
+    "tabs": {
+      "rankings": "Rankings",
+      "details": "How it works"
+    },
     "success": {
       "title": "What has been won so far",
       "people": "People who proved a problem",

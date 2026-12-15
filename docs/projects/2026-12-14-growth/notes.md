@@ -161,3 +161,10 @@ server checks stars by GitHub account ID. The site reads the bonus amount and to
 - Reducers share a root problem's pool. It grows by up to 5 points per distinct reducer and
   is capped at 10,000 points or 10% of the problem budget. The leaderboard publishes the
   rules and calculates current and next-reducer shares.
+
+## 2026-12-15: Leaderboard tabs
+
+- Rankings opens with the top three and the full leaderboard table. How it works holds the credit
+  rules, points calculator, totals, first proofs, paid prizes, and trophies and badges.
+- The TINY boost stays below the tabs. The How it works tab can be linked via
+  `/leaderboard?tab=details`. Existing links to `/leaderboard#points-model` open that tab too.

@@ -125,7 +125,7 @@ Every `503` and `429` carries `Retry-After`.
 ```json
 { "id": "…", "seq": 1042, "handle": "ravi-codes", "problem": "escape-for-good", "status": "not_proved",
   "receivedAt": "…", "judgedAt": "…",
-  "verdict": { "result": "not_proved", "reason": null, "provedInstead": null },
+  "verdict": { "result": "not_proved", "reason": null, "provedInstead": null, "hint": null },
   "credit": { "kind": "none", "provisional": false },
   "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" } }
 ```
@@ -133,6 +133,12 @@ Every `503` and `429` carries `Retry-After`.
 `verdict.reason` and `verdict.provedInstead` come from the private answer (the checker's words, the
 statement it proved instead), so they are `null` unless the request carries the receipt's read token as
 `Authorization: Bearer <readToken>`.
+
+`verdict.hint` is `null`, or `{ "category": "syntax" | "sorry_left" | "wrong_claim" | "timeout" | "other", "text": "<at most 300 characters>" }`:
+an advisory note a language model wrote about a failed answer, from the checker's reason and the end of the log. It is
+private like `reason` (only with the read token), it appears only when the server runs the optional triage
+pipeline, and it never changes the verdict: the Totum checker's result is the only truth. Clients must treat
+it as a hint, and may ignore it.
 
 `status` is one of `pending`, `claimed`, `proved`, `not_proved`, `error`. `credit.kind` is one of
 `first_proof`, `also_proved`, `duplicate_proof`, `pipeline_test`, `none`.
@@ -411,7 +417,7 @@ or the other way round. Keys follow 2.1.
 
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), the nonce, the content's size and sha256, then the
-problem's fields and the daily limit (5 a day per account, shared with the site).
+problem's fields and the daily limit (50 a day per account, shared with the site).
 
 ### 9.3 Response
 
@@ -428,7 +434,7 @@ admins until it is approved, then for everyone (at once, for a maintainer's).
 | 403 | `blocked` | The account may not send |
 | 409 | `nonce_reused` | The same nonce with another manifest |
 | 413 | `too_large` | Body over the limit |
-| 429 | `rate_limited` | Over 5 today, or too many requests from one address; `Retry-After` says when |
+| 429 | `rate_limited` | Over 50 today, or too many requests from one address; `Retry-After` says when |
 | 503 | `github_unavailable`, `busy`, `not_configured` | As in 2.3; `not_configured` when the server has no answers API or no database |
 
 ### 9.4 Reading your own proposals
@@ -466,12 +472,33 @@ nothing, and a copy of the request replayed inside the 15 minutes returns only w
 `200` with `{"problems": [...]}`: only the problems sent by the signing account, in every status, newest
 first, at most 200. Each item has the fields of `GET /api/community/problems` (`id`, `title`, `tags`,
 `author`, `votes`, `bountyCents`, `createdAt`, `status`) and two more: `reviewedAt` (ISO time, or `null` while
-pending) and `note` (the reviewer's reason as stored, or `null`). No other account's problem is ever in the
+pending) and `note` (the reviewer's reason as stored, or `null`). When the server runs the screening pipeline
+(9.5) an item also has `screening` and `formalization`. No other account's problem is ever in the
 list. Errors are those of 9.3 that apply before storing: 400 `bad_request`, `bad_manifest`; 401
 `bad_signature`, `unknown_key`, `stale_request`; 429 `rate_limited`; 503 `github_unavailable`, `busy`,
 `not_configured`.
 
 A client falls back, on `404` or `405` from an older server, to what it remembers of its own sends.
+
+### 9.5 Automatic screening
+
+A server may screen every new problem with language models and fixed rules before a person reads it. The
+text is untrusted and is only ever shown to a model as data; a model's reply never decides alone and never
+approves a problem unless the server's operator switched that on. Authors see the outcome on their own
+problems (this section's fields appear on `POST /api/community/problems/mine`, on the website's own
+`GET /api/community/problems?status=pending|rejected`, and on `GET /api/community/problems/{id}` for the author).
+They are omitted until the stage has run, and always when the server has no screening:
+
+```json
+"screening": { "verdict": "allow" | "review" | "block", "categories": ["profanity"], "reason": "<at most 200 characters>" },
+"formalization": { "status": "draft" | "ok" | "needs_work" }
+```
+
+`verdict` `block` also sets `status` to `rejected` with `note` `automatically declined: <categories>. ...`
+(`reviewedBy` is never shown to authors); ask a maintainer to read it again. `review` and `allow` leave the
+problem `pending` for a person. `categories` are among `profanity`, `hate`, `sexual`, `violence`, `spam`,
+`prompt_injection`, `personal_data`, `off_topic`, `low_quality`. Scores, model names and the formalization's draft are
+never in these fields. Both fields are advisory: only `status` says whether a problem is approved.
 
 ## 10. Reading the problem program
 

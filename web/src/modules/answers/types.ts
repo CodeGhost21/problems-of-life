@@ -36,7 +36,13 @@ export interface SubmissionStatusView {
   receivedAt: string;
   judgedAt: string | null;
   /** `reason` and `provedInstead` come from the private answer: only with the receipt's read token. */
-  verdict: { result: "proved" | "not_proved" | "error"; reason: string | null; provedInstead: string | null } | null;
+  verdict: {
+    result: "proved" | "not_proved" | "error";
+    reason: string | null;
+    provedInstead: string | null;
+    /** An advisory note from a language model (private, optional): never part of the verdict. */
+    hint?: { category: "syntax" | "sorry_left" | "wrong_claim" | "timeout" | "other"; text: string } | null;
+  } | null;
   credit: { kind: CreditKindName; provisional: boolean } | null;
   file: { name: string; size: number; sha256: string };
 }

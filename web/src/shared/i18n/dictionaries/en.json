@@ -912,7 +912,7 @@
       "title": "The title needs 8 to 140 characters.",
       "body": "The problem needs 40 to 20,000 characters.",
       "tags": "Use at most five tags.",
-      "limit": "You have sent five problems today. Try again tomorrow.",
+      "limit": "You have sent 50 problems today. Try again tomorrow.",
       "failed": "It was not sent. Try again in a minute.",
       "off": "Submitting problems is not open on this server yet."
     }

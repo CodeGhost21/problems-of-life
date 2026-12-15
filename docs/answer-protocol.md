@@ -20,6 +20,10 @@ ledger.yml (every 5 min) ◀── POST /api/ledger/reserve ──▶ commit to 
 
 ## 1. The manifest
 
+There are two manifest versions. Version 1 carries exactly one file; version 2 (1.1) carries one or
+more. Both stay valid: a server takes either, and a client may send version 1 whenever the answer is
+one file.
+
 UTF-8 text, `\n` line endings, these lines in this order, and a final `\n`. At most 4096 bytes.
 
 ```
@@ -45,6 +49,47 @@ file <name> <size in bytes> <sha256 of the file, lowercase hex>
 - `time` must be within 15 minutes of the server's clock. Retries of the same submission reuse the
   same manifest (same nonce and time): see 2.3.
 
+### 1.1 Version 2: several files
+
+An answer may be several files: the program that proves the theorem (the entry) and the programs it
+builds on with totum's `use`. UTF-8 text, `\n` line endings, these lines in this order, a final `\n`,
+at most 16,384 bytes.
+
+```
+problems-of-life submission v2
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every submission>
+problem <problem id> <statement sha256>
+entry <name of the entry file>
+file <name> <size in bytes> <sha256 of the file, lowercase hex>
+file <name> <size in bytes> <sha256 of the file, lowercase hex>
+…
+```
+
+- Lines 1 to 7 follow section 1, except the first line.
+- `file`: 1 to 32 lines, sorted by name (byte order; names are ASCII). Each file is 1–262,144 bytes,
+  and all of them together at most 524,288 bytes.
+- A name is a relative path: 1 to 8 parts joined by `/`, each part matching
+  `^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$`, at most 200 bytes in all, and the last part ending in
+  `.totum.py` (a `.chem.py` name is refused with the name to use instead, as in section 1). So `..`,
+  `.`, an empty part, a leading `/` and a `\` are all refused. Two names that differ only in case are
+  refused, and so is a name used both as a file and as a folder (`a.totum.py` and `a.totum.py/b.totum.py`).
+- `entry` names exactly one of the files: the program the checker runs. `pol` uses
+  `problem.totum.py` when there is one.
+- The answer's **files hash** (`filesHash`) is the SHA-256, lowercase hex, of the UTF-8 text
+  `problems-of-life files v2\n` followed by the manifest's `entry` line and every `file` line, each
+  with its `\n` (lines 8 to the end, as they are in the manifest). Two answers with the same files and
+  the same entry have the same files hash; it stands for the whole set wherever version 1 uses the
+  file's SHA-256 (duplicates in 2.3, the ledger in section 6).
+
+The checker lays every file out under its working folder by its name and runs the entry the way it runs
+a version 1 file (4.2). In the entry, `use("helpers")` reads `helpers.totum.py` beside it, and
+`use("lib/helpers")` reads `lib/helpers.totum.py`. totum checks a used program as it checks the entry:
+a `sorry` left in it counts against a claim that relies on it.
+
 ## 2. Signing and sending
 
 ### 2.1 Signature
@@ -62,14 +107,27 @@ so a handle that changed hands is never mistaken for its old owner.
 
 ### 2.2 Request
 
-`POST /api/submissions`, `Content-Type: application/json`, body at most 300,000 bytes:
+`POST /api/submissions`, `Content-Type: application/json`, body at most 1,000,000 bytes. With a
+version 1 manifest:
 
 ```json
 { "manifest": "<the manifest text>", "signature": "<the whole armored SSH signature>", "file": "<the file text>" }
 ```
 
-The file may be up to 262,144 bytes, but JSON escaping (`\n`, `\"`, `\u00XX`) can push a body past
-300,000 bytes before the file reaches its limit: check the encoded body, as `pol` does.
+With a version 2 manifest, `files` instead of `file` (a body with both, or with the one that does not
+match the manifest's version, is `bad_request`):
+
+```json
+{ "manifest": "<the manifest text>", "signature": "<the whole armored SSH signature>",
+  "files": [ { "name": "problem.totum.py", "text": "<the file text>" }, { "name": "lib/helpers.totum.py", "text": "…" } ] }
+```
+
+`files` holds each file of the manifest exactly once, in any order, and nothing else. Files are text:
+UTF-8 with no NUL character, as in version 1.
+
+The files may total 524,288 bytes, but JSON escaping (`\n`, `\"`, `\u00XX`) can push a body past
+1,000,000 bytes before they reach that limit: check the encoded body, as `pol` does. (Servers before
+version 2 took at most 300,000 bytes.)
 
 The server checks the manifest's time first, before any request to GitHub, so an old signed manifest
 sent again costs nothing; then the key, the problem, the file and the limits, all before the file is
@@ -79,6 +137,7 @@ stored.
 
 `202` for a new submission, `200` when it was already received (the same user sent the same nonce
 with the same manifest, or the same bytes to the same problem version: `"duplicate": "already_received"`).
+"The same bytes" is the same file SHA-256 for version 1, and the same files hash (1.1) for version 2.
 When those same bytes from the same user had ended in `error` (the check could not run), they go back in
 the queue under their first receipt and place in the order: `200` with `"duplicate": "requeued"`. This
 counts against the limits like a new answer.
@@ -98,6 +157,21 @@ counts against the limits like a new answer.
   "statusUrl": "https://problemsoflife.xyz/api/submissions/<id>"
 }
 ```
+
+A version 2 answer gets a receipt with `"v": 2`. It has no `file`; instead it has `entry`, `files`
+(every file, sorted by name) and `filesHash` (1.1):
+
+```json
+{ "v": 2, "seq": 1043, "id": "…", "handle": "ravi-codes", "githubId": 123,
+  "problem": "escape-for-good", "statementSha256": "…",
+  "entry": "problem.totum.py",
+  "files": [ { "name": "lib/helpers.totum.py", "size": 301, "sha256": "…" },
+             { "name": "problem.totum.py", "size": 612, "sha256": "…" } ],
+  "filesHash": "…",
+  "receivedAt": "2026-12-15T10:42:08.123Z", "sigDigest": "…" }
+```
+
+Receipts with `"v": 1` are unchanged and keep verifying.
 
 The receipt is signed over its canonical JSON (keys sorted, no spaces). The public key is at
 `GET /api/receipt-key`. Keep `readToken`: it unlocks `GET /api/submissions/{id}/log` (as
@@ -127,8 +201,14 @@ Every `503` and `429` carries `Retry-After`.
   "receivedAt": "…", "judgedAt": "…",
   "verdict": { "result": "not_proved", "reason": null, "provedInstead": null, "hint": null },
   "credit": { "kind": "none", "provisional": false },
-  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" } }
+  "file": { "name": "problem.totum.py", "size": 612, "sha256": "…" },
+  "entry": "problem.totum.py",
+  "files": [ { "name": "problem.totum.py", "size": 612, "sha256": "…" } ] }
 ```
+
+`files` lists every file of the answer, sorted by name (one for version 1), and `entry` names the one
+the checker runs. For version 2, `file` sums them up: the entry's name, the total size, and the files
+hash (1.1) as `sha256`. A client that reads only `file` still sees one line per answer.
 
 `verdict.reason` and `verdict.provedInstead` come from the private answer (the checker's words, the
 statement it proved instead), so they are `null` unless the request carries the receipt's read token as
@@ -191,16 +271,26 @@ problem that is no longer listed ends in `error`.
 
 An empty `answers` list means there is nothing to do: exit successfully.
 
+A version 2 answer (1.1) has `"file": null` and two more fields: `entry`, the name of the file to run,
+and `files`, one `{ "name", "url", "sha256", "size" }` per file, sorted by name. A runner from before
+version 2 finds no file, reports `infra: "download_failed"` with `"started": false`, and the answer goes
+back in the queue without counting as a try (4.4).
+
 ### 4.2 Running each answer (the runner, `verifier/sandbox/run_batch.py`)
 
 For every answer, at most `parallel` at a time:
 
-1. Download the file; refuse it (`infra: "hash_mismatch"`) unless its SHA-256 and size match.
+1. Download the file (every file, for version 2); refuse the answer (`infra: "hash_mismatch"`) unless
+   each SHA-256 and size match. A version 2 entry whose names break the rules of 1.1, or whose `entry`
+   is not one of them, is refused too (`infra: "download_failed"`): the server never sends one.
 2. Run it in its own container (`python:3.14-slim`, pinned by digest): no network, read-only root, no capabilities, user 65534, PID limit,
    memory limit, one CPU, `ulimit -t <cpuSeconds>`, `timeout -s KILL <wallSeconds>`, and a host
-   watchdog that runs `docker kill` 15 seconds after the wall limit. The answer is mounted read-only at
-   `/work/problem.totum.py`, whatever its name in the manifest; outputs go to a per-answer tmpfs
-   volume at `/out`: `totum --no-sorry --proofs /out/proofs.json /work/problem.totum.py > /out/run.log 2>&1`.
+   watchdog that runs `docker kill` 15 seconds after the wall limit. The answer's folder is mounted
+   read-only at `/work`. A version 1 answer is `/work/problem.totum.py`, whatever its name in the
+   manifest; a version 2 answer has each file at `/work/<name>` and runs `/work/<entry>`. Outputs go
+   to a per-answer tmpfs volume at `/out`:
+   `totum --no-sorry --proofs /out/proofs.json /work/<entry> > /out/run.log 2>&1`, where `<entry>` is
+   `problem.totum.py` for version 1.
 3. Read `/out/proofs.json` and `/out/run.log` as regular files only (never through a symlink), cut to
    `proofsBytes` and `logBytes`.
 4. Upload `proofs.json` (if any), `run.log`, then `meta.json` last, with the presigned POST forms.
@@ -364,7 +454,8 @@ which returns the next file (or the same one again if it was never acknowledged)
 
 It commits that exact content to branch `ledger` (creating the branch if needed) unless the file is
 already there, pushes, then calls `POST /api/ledger/ack` with `{ "ledgerSeq": 7, "commit": "<sha>" }`.
-The first line of each file names the previous file's SHA-256, so the files form a chain. Each entry's
+The first line of each file names the previous file's SHA-256, so the files form a chain. An entry's
+`file` is the answer file's SHA-256 for version 1, and its files hash (1.1) for version 2. Each entry's
 `checker` is the totum commit that answer was run and judged with (`null` when it could not be checked).
 An answer sent again after `error` gets a second entry with its new verdict.
 

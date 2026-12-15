@@ -21,9 +21,12 @@ COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, a
                ast.Eq: operator.eq, ast.NotEq: operator.ne}
 LIBRARY = {
     "interacting_bodies": {"body", "gravity", "spring", "energy_of_motion"},
-    "mechanics": {"kinetic_energy", "momentum", "work"},
+    "mechanics": {"fall_time", "kinetic_energy", "momentum", "work"},
     "orbits": {"orbit_period", "orbit_speed", "escape_speed", "two_body_period"},
+    "spacetime": {"interval"},
     "electrostatics": {"force", "potential_energy"},
+    "magnetism": {"field_of_wire", "field_in_coil", "force_on_charge", "circle_radius"},
+    "fluids": {"pressure_below", "floating_share", "flow_energy", "reynolds"},
     "gases": {"ideal_gas_volume"},
     "physical_qubits": {"turning_rate", "pulse_time"},
 }
@@ -39,12 +42,13 @@ def require(condition, message):
 
 
 class Goal:
-    def __init__(self, definitions):
+    def __init__(self, definitions, perturb=None):
         self.definitions = definitions
         self.values = {}
         self.constructs = set()
         self.names = set()
         self.forces = {}
+        self.perturb = perturb
 
     def get(self, name):
         require(name in self.definitions, "Define each name before it is used.")
@@ -108,12 +112,15 @@ class Goal:
                 program = string(node.args[0])
                 self.constructs.add(program)
                 return library.use(program)
-            if name in ("sqrt", "change"):
+            functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
+            if name in functions:
                 self.constructs.add(name)
-                return {"sqrt":sqrt, "change":prover.change}[name](*(self.read(arg) for arg in node.args))
+                return functions[name](*(self.read(arg) for arg in node.args))
             value = self.get(name)
-            require(id(value) in self.forces, "Only a force from a supported Totum model can be called by its variable.")
-            return value(*(self.read(arg) for arg in node.args))
+            force = self.forces.get(id(value))
+            require(force is not None, "Only a force from a supported Totum model can be called by its variable.")
+            result = value(*(self.read(arg) for arg in node.args))
+            return tuple(2 * component for component in result) if self.perturb == force else result
 
         require(isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name),
                 "Call a supported function on a named Totum library program.")
@@ -124,9 +131,12 @@ class Goal:
         name = node.func.attr
         require(name in LIBRARY.get(program, ()), "That library function is unavailable for open goals.")
         result = getattr(self.get(node.func.value.id), name)(*(self.read(arg) for arg in node.args))
-        self.constructs.add(f"{program}.{name}")
+        construct = f"{program}.{name}"
+        self.constructs.add(construct)
         if program == "interacting_bodies" and name in ("gravity", "spring"):
-            self.forces[id(result)] = result
+            self.forces[id(result)] = construct
+        elif self.perturb == construct:
+            return 2 * result
         return result
 
     def claims(self, nodes):
@@ -175,6 +185,7 @@ class Goal:
             require(start and goal and "within" in args, "Give the starting box, arrival goal and search interval.")
             _how_long(self.read(args["within"]), rates)
             _check_goal(goal)
+            require(len(assumptions) == len(given), "Put conditions on moving quantities in the starting box.")
             require(_has_a_state([*assumptions,*start],rates), "Give a consistent starting box for the motion.")
             followed = [*rates.values(), *(c.of for c in start + goal)]
 
@@ -228,9 +239,9 @@ def parse(program):
                 "Before the theorem, use one named assignment per line.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
-                and name not in {"unknown","exact","use","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi"},
+                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi"},
                 "Use distinct, plain variable names that do not shadow Totum constructs.")
-        require(all(ref.id in definitions or ref.id in {"unknown","exact","use","sqrt","change","pi"}
+        require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","pi"}
                     for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
                 "Define each formula before it is used.")
         definitions[name] = node.value
@@ -266,44 +277,17 @@ def check(program, topic):
     theorem, nodes, local, definitions, assumptions, call = parse(program)
     require(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","reaches"),
             "State the goal with show, lasts, happens or reaches.")
-    model = Goal(definitions)
-    # Top-level definitions run before the assumptions in a real Totum program.
-    for node in nodes:
-        model.get(node.targets[0].id)
-    given = model.claims(assumptions)
-    require(all(node.targets[0].id not in model.values for node in local),
-            "Define assumptions using the model variables above the theorem.")
-    require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
-    before = len(prover._now.given)
-    prover._now.given.extend(given)
-    try:
-        table, data, kind = goal_data(model, call, given)
-    finally:
-        del prover._now.given[before:]
     needed = {ref.id for ref in dependencies([*assumptions, call], definitions)
               if isinstance(ref, ast.Name) and ref.id in definitions}
     require(needed == definitions.keys(), "Remove unused model definitions.")
-    if topic == "astronomy":
-        rates = [call.args[-1]] if kind != "show" else [
-            node.args[1] for node in dependencies([call], definitions) if isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name) and node.func.id == "change" and len(node.args) == 2
-        ]
-        gravity = "interacting_bodies.gravity" in model.constructs and any(
-            uses_library(rate, definitions, "interacting_bodies", {"gravity"}) for rate in rates
-        )
-        analytical = kind == "show" and uses_library(call, definitions, "orbits",
-                                                        LIBRARY["orbits"])
-        require(gravity or analytical,
-                "Use Totum's interacting_bodies gravity model in the rates, or an orbits formula in an analytical goal.")
-    premises = list(data.get("given", ())) + list(data.get("start", ())) + list(data.get("throughout", ()))
-    require(kind == "reaches" or not premises or prover._a_case(premises) is not None,
-            "No consistent case was found for the assumptions and starting conditions.")
-    for field in ("given","always","start","throughout","goal"):
-        data[field] = [table.claim(claim) for claim in data.get(field, ())]
-    data["atoms"] = table.data()
+    model = Goal(definitions)
+    data = evaluate(model, nodes, local, assumptions, call)
     statement = canonical_goal(theorem, data)
     require(statement is not None, "Use supported exact formulas in the open goal.")
     require(len(statement.encode()) <= 16_384, "The rendered goal is too long.")
+    if topic == "astronomy":
+        check_astronomy(theorem, data, model, nodes, local, assumptions, call)
+    kind = call.func.id
     starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"",
                          "@theorem",f"def {theorem}():"])
     indent = "    "
@@ -317,6 +301,57 @@ def check(program, topic):
     if assumptions:
         constructs.add("given")
     return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
+
+
+def evaluate(model, nodes, local, assumptions, call):
+    # Top-level definitions run before the assumptions in a real Totum program.
+    for node in nodes:
+        model.get(node.targets[0].id)
+    given = model.claims(assumptions)
+    require(all(node.targets[0].id not in model.values for node in local),
+            "Define assumptions using the model variables above the theorem.")
+    require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
+    before = len(prover._now.given)
+    prover._now.given.extend(given)
+    try:
+        table, data, kind = goal_data(model, call, given)
+    finally:
+        del prover._now.given[before:]
+    premises = list(data.get("given", ())) + list(data.get("start", ())) + list(data.get("throughout", ()))
+    require(kind == "reaches" or not premises or prover._a_case(premises) is not None,
+            "No consistent case was found for the assumptions and starting conditions.")
+    for field in ("given", "always", "start", "throughout", "goal"):
+        data[field] = [table.claim(claim) for claim in data.get(field, ())]
+    data["atoms"] = table.data()
+    return data
+
+
+def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
+    """Require a selected physics result to change the symbolic target of the goal."""
+    kind = call.func.id
+    definitions = model.definitions
+    rate_nodes = [call.args[-1]] if kind != "show" else [
+        node.args[1] for node in dependencies([call], definitions) if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name) and node.func.id == "change" and len(node.args) == 2
+    ]
+    candidates = set()
+    if any(uses_library(rate, definitions, "interacting_bodies", {"gravity"}) for rate in rate_nodes):
+        candidates.add("interacting_bodies.gravity")
+    if kind == "show":
+        for program in ("orbits", "spacetime"):
+            candidates.update(f"{program}.{name}" for name in LIBRARY[program]
+                              if uses_library(call, definitions, program, {name}))
+    original = astronomy_target(theorem, data)
+    for candidate in sorted(candidates & model.constructs):
+        changed = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, call)
+        target = astronomy_target(theorem, changed)
+        if target is not None and original != target:
+            return
+    raise Invalid("Use Totum's gravity model in the rates, or an orbits or spacetime formula in the analytical goal.")
+
+
+def astronomy_target(theorem, data):
+    return canonical_goal(theorem, {**data, "given": [], "start": [], "throughout": []})
 
 
 def goal_data(model, call, given):
@@ -340,7 +375,11 @@ def main():
         result = {"error":str(error)}
     except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError):
         result = {"error":"Totum could not read the goal. Check the syntax, units and comparisons in the model."}
-    Path(sys.argv[2]).write_text(json.dumps({"lease":job["lease"],**result}),encoding="utf-8")
+    result = json.dumps({"lease": job["lease"], **result})
+    if sys.argv[2] == "-":
+        print(result)
+    else:
+        Path(sys.argv[2]).write_text(result, encoding="utf-8")
 
 
 if __name__ == "__main__":

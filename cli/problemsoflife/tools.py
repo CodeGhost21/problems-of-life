@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.parse
 from pathlib import Path
 from typing import Callable
@@ -21,9 +21,8 @@ from typing import Callable
 from . import catalog, literature, net, notebook, sandbox, search, totum_docs
 from ._pol import pol
 
-REPO = "tinyhumansai/problems-of-life"
 TOOLS: list[dict] = []
-NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")  # distrust() in verifier/batch_judge.py
+THEOREM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
 
 
 def tool(name: str, title: str, description: str, properties: dict, required: list[str] | None = None, *,
@@ -66,6 +65,16 @@ KIND_SCOPE = {"problem": "problems", "bounty": "bounties", "life": "life", "totu
               "totum_library": "totum_library", "community": "community", "person": "people", "notebook": "notebook"}
 
 
+def _live_problem_entries(query: str, most: int, trouble: dict) -> list[dict]:
+    try:
+        data = net.api_get("/api/catalog", q=query, limit=most)
+    except net.Offline as error:
+        trouble["problems"] = str(error)
+        return []
+    return [{"kind": "problem", "id": p["id"], "title": p["title"], "place": p.get("summary") or "",
+             "status": p.get("state"), "next": "get_problem"} for p in data.get("items", [])]
+
+
 def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
     out = []
     if "community" in scopes:
@@ -98,7 +107,7 @@ def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
 def t_search(query: str, scopes: list[str] | None = None, most: int = 15) -> dict:
     chosen = set(scopes or SCOPES)
     trouble: dict = {}
-    entries = [e for e in catalog.entries() if KIND_SCOPE.get(e["kind"]) in chosen]
+    entries = [e for e in catalog.entries() if KIND_SCOPE.get(e["kind"]) in chosen - {"problems"}]
     if "totum_docs" in chosen:
         docs, failed = totum_docs.entries()
         entries += docs
@@ -110,6 +119,8 @@ def t_search(query: str, scopes: list[str] | None = None, most: int = 15) -> dic
     hits, how = search.find(entries, query, most), "every word"
     if not hits:
         hits, how = search.loose(entries, query, most), "most words"
+    if "problems" in chosen:
+        hits = (_live_problem_entries(query, most, trouble) + hits)[:most]
     result = {"query": query, "matched": how, "hits": [{k: e.get(k) for k in ("kind", "id", "title", "status", "next")}
                                                        | {"about": e.get("place", "")[:240]} for e in hits]}
     if trouble:
@@ -225,69 +236,57 @@ def t_life_templates(query: str = "") -> dict:
 # --- The site: problems, bounties, answers, people. ---
 
 @tool("list_problems", "List open problems",
-      "Problems you or your agent can solve on problemsoflife.xyz, ranked as the site ranks them (hot, top), with "
-      "votes, answers and prize money. Needs the site: the problems live in its database.",
+      "Read the current rankings from the Problems of Life API, with votes, answers and prize money.",
       {"sort": {"enum": ["hot", "top"]}, "most": N}, network=True)
 def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
     try:
         data = net.api_get("/api/problems/ranked", sort=sort, limit=most)
-        rows = data.get("problems", [])
-        source = net.api()
     except net.Offline as error:
-        # Listed problems live in the site's database, so there is no copy to fall back on.
-        return {"error": f"The problem list needs the site: {error}", "being_stated": len(catalog.being_stated())}
-    for row in rows:
-        if row.get("kind") == "pipeline-test":
-            row["note"] = "A pipeline test: answers are checked but never merged and earn no credit."
-    return {"source": source, "problems": rows, "being_stated": len(catalog.being_stated()),
-            "hint": "get_problem gives the program to complete; check_answer checks it as the judges will."}
-
-
-def listed_problem(problem_id: str) -> dict | None:
-    """A listed problem from the site's database (GET /api/catalog/{id}), or None if it is not listed or
-    the site cannot be reached. Listed problems are no longer files in the repo."""
-    if not pol.PROBLEM_ID.fullmatch(problem_id):
-        return None
-    try:
-        detail = net.api_get(f"/api/catalog/{urllib.parse.quote(problem_id, safe='')}")
-    except net.Offline:
-        return None
-    if not isinstance(detail, dict) or not detail.get("program") or not detail.get("statement"):
-        return None  # being stated, or not a problem at all
-    return {**detail, "status": "listed", "url": f"{catalog.SITE}/problems/{problem_id}"}
+        return {"error": f"The problem list needs the site: {error}", "problems": []}
+    return {"source": net.api(), "problems": data.get("problems", []),
+            "hint": "get_problem reads the current program and tells you whether the problem can take answers."}
 
 
 @tool("get_problem", "Read a problem",
-      "Everything about one problem: for a listed one, the program to complete (problem.totum.py), the pinned "
-      "statement a proof must prove, what it proves and does not, and its answers so far; for one being stated, what "
-      "it is waiting for.",
+      "Read the site's current problem, including the Totum program, pinned statement, scope and reduction "
+      "when listed. Also reads the community record for a community ID that has yet to enter the catalog.",
       {"id": S}, ["id"], network=True)
 def t_get_problem(id: str) -> dict:
-    problem = listed_problem(id) or catalog.any_problem(id)
-    result: dict = {"id": id}
-    if problem:
-        result.update(problem)
-    else:
+    if not pol.PROBLEM_ID.fullmatch(id):
+        return {"error": "Give a problem ID in lowercase letters, digits and hyphens."}
+    try:
+        result = dict(net.api_get(f"/api/catalog/{id}"))
+    except net.Offline as catalog_error:
+        if not re.fullmatch(r"c-[0-9a-f]{12}", id):
+            metadata = catalog.any_problem(id)
+            return limits(dict(metadata)) if metadata and "program" not in metadata else {"error": str(catalog_error)}
         try:
-            result.update(net.api_get(f"/api/community/problems/{urllib.parse.quote(id, safe='')}"))
-            result["status"] = result.get("status", "community")
-        except net.Offline:
-            close = search.loose(catalog.entries(), id.replace("-", " "), 5)
-            return {"error": f"No problem {id!r}.", "did_you_mean": [c["id"] for c in close]}
-    if result.get("status") == "listed":
+            result = dict(net.api_get(f"/api/community/problems/{id}"))
+        except net.Offline as error:
+            return {"error": str(error)}
+        result.setdefault("status", "community")
+        return limits(result)
+
+    result.setdefault("url", f"{pol.site_of(net.api())}/problems/{id}")
+    if result.get("program") and (result.get("answerable") is False or result.get("kind") == "stated"):
+        result["status"] = "formalization incomplete"
+        result["how_to_answer"] = "Read the open obligations. Proof intake opens after an acceptance claim is pinned."
+        return limits(result, does_not_show=result.get("doesNotProve", ""))
+    result.setdefault("status", "being stated" if result.get("kind") == "stated" else "listed")
+    if result["status"] == "listed":
         try:
-            result["answers"] = net.api_get(f"/api/problems/{urllib.parse.quote(id, safe='')}/answers").get("counts")
+            result["answers"] = net.api_get(f"/api/problems/{id}/answers").get("counts")
         except net.Offline as error:
             result["answers"] = f"unavailable: {error}"
-        result["how_to_answer"] = ("Replace the sorry(...) line in the program with a proof, change nothing else, then "
-                                   "check_answer. A proof must hold for every case, with unknowns (totum_read "
-                                   "docs/specs/every-case.md).")
-    return limits(result, does_not_show=problem.get("doesNotProve", "") if problem else "")
+    if result.get("answerable") and result.get("state") == "open":
+        result["how_to_answer"] = ("Fill the proof hole while preserving the pinned goal. "
+                                   "Run check_answer, then submit_answer through pol.")
+    return limits(result, does_not_show=result.get("doesNotProve", ""))
 
 
 @tool("get_bounty", "Read a grand bounty",
       "The big goals the site pitches (solve cancer, brain tumours, a new drug, black holes, dark matter, a room-"
-      "temperature superconductor, fusion, turbulence). Each is shown as the checkable pieces under it, the status of "
+      "temperature superconductor, fusion, turbulence, the three-body problem). Each is shown as the checkable pieces under it, the status of "
       "each piece, and what a pass would not show. Without an id, lists them all.",
       {"id": S})
 def t_get_bounty(id: str = "") -> dict:
@@ -413,8 +412,8 @@ def totum_python() -> str | None:
     return lines[-1] if run.returncode == 0 and lines else None
 
 
-@tool("check_answer", "Check an answer as the judges will",
-      "Check an answer to a listed problem exactly as the judges do: run totum with --no-sorry, then check the proof's "
+@tool("check_answer", "Check an answer against the pinned statement",
+      "Check an answer you wrote. Review each source file, run Totum locally with --no-sorry, and check the proof's "
       "certificate against the pinned statement. Give the whole problem.totum.py with its sorry replaced, as a file "
       "path or as text. An answer can also be several files: the entry, which uses the others with use(\"helpers\") "
       "or use(\"lib/helpers\"). Give them as files (paths, folders or globs; names are relative to the folder given, "
@@ -477,7 +476,7 @@ def t_answer_status(ref: str, log: bool = False) -> dict:
 # --- New problems. ---
 
 @tool("draft_problem", "Draft a new problem",
-      "Write a new problem as a folder (<id>/problem.totum.py with its proof left as "
+      "Prepare a local draft for site review (problem.totum.py with its proof left as "
       "sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every "
       "case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back "
       "unfinished, resting on the sorry).",
@@ -488,7 +487,7 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
                     source: str = "", folder: str | None = None) -> dict:
     if not pol.PROBLEM_ID.fullmatch(id):
         return {"error": "The id is lowercase letters, digits and hyphens, up to 63 characters."}
-    if not NAME.fullmatch(theorem) or len(theorem) > 40:
+    if not THEOREM_NAME.fullmatch(theorem):
         return {"error": "The theorem's name is letters, digits and _, starting with a letter, at most 40 characters "
                          "(the judges refuse any other)."}
     if "sorry(" not in program or f"def {theorem}" not in program:
@@ -501,20 +500,83 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
             "source": source or "Proposed with the problemsoflife toolkit."}
     (target / "problem.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"folder": str(target), "check": {k: check.get(k) for k in ("verdict", "reason", "errors", "open_steps")},
-            "next": ["Write a reference proof outside the repo and check it with --no-sorry --proofs proofs.json.",
-                     "Pin the statement: python -m totum.certificates proofs.json | tail -n +3 > statement.txt (skills/add-a-problem).",
-                     "propose_problem with confirm: true once the person agrees to make it public."]}
+            "next": ["Show the person the goal, scope and local check before asking them to send it.",
+                     "Call propose_problem with confirm: true after approval. It sends the draft with pol propose.",
+                     "After the community statement is approved, use draft_formalization to check and prepare its open goal."]}
 
 
-@tool("propose_problem", "Propose a problem (public)",
-      "Send a drafted problem for review. to: \"site\" (the default) signs it with the person's key (pol propose; needs "
-      "pol setup) and sends it to problemsoflife.xyz, where it waits, seen by them and the admins, until an admin "
-      "approves it for the community list. to: \"github\", or the site when pol is not set up, opens an issue in "
-      "tinyhumansai/problems-of-life with its files, with gh when signed in, else a link that fills in the form. "
-      "Listing it as a problem that takes answers is still a pull request. Ask the person first, and pass confirm: true "
-      "only after they say yes.",
-      {"folder": S, "confirm": B, "to": {"enum": ["site", "github"]}}, ["folder", "confirm"], read_only=False, open_world=True)
+FORMALIZATION_TOPICS = ("physics", "chemistry", "astronomy", "quantum")
+FORMALIZE = """
+from importlib.metadata import version
+from pathlib import Path
+import runpy
+import sys
+
+checker, client, job, pin = sys.argv[1:]
+if version("totum") != pin:
+    sys.exit(1)
+sys.path[:0] = [str(Path(checker).parent), client]
+sys.argv = [checker, job, "-"]
+runpy.run_path(checker, run_name="__main__")
+"""
+
+
+@tool("draft_formalization", "Check and prepare a community formalization",
+      "Render a declarative Totum goal for an approved community problem with the pinned checker. "
+      "Returns the proposed statement, its scope, and the payload for the signed-in problem page. Nothing is sent. "
+      "Use for an open claim, with one of show, lasts, happens or reaches in place of a proof hole.",
+      {"problem_id": S, "program": S, "scope": S, "topic": {"enum": list(FORMALIZATION_TOPICS)}},
+      ["problem_id", "program", "scope", "topic"])
+def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str) -> dict:
+    if not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
+        return {"error": "Give the approved community problem's ID."}
+    if topic not in FORMALIZATION_TOPICS:
+        return {"error": "Choose physics, chemistry, astronomy or quantum."}
+    if not program.strip() or len(program.encode("utf-8")) > 16_384 or "\0" in program:
+        return {"error": "Give a nonempty UTF-8 Totum goal up to 16 KiB."}
+    scope = scope.strip()
+    if not 20 <= len(scope) <= 2000:
+        return {"error": "Describe the model and its scope in 20 to 2000 characters."}
+    checker = Path(__file__).parent / "data/formalization/formalize.py"
+    if not checker.is_file():
+        checker = Path(__file__).resolve().parents[2] / "verifier/formalize.py"
+    python = totum_python()
+    if not python or not checker.is_file():
+        return {"error": "The pinned goal checker is unavailable. " + sandbox.install_help()}
+    payload = {"program": program, "scope": scope, "topic": topic}
+    with tempfile.TemporaryDirectory(prefix="pol-goal-") as folder:
+        job = Path(folder) / "job.json"
+        job.write_text(json.dumps({"lease": "local", **payload}), encoding="utf-8")
+        try:
+            run = subprocess.run(
+                [python, "-I", "-c", FORMALIZE, str(checker), str(Path(pol.__file__).resolve().parent),
+                 str(job), catalog.totum_version()],
+                cwd=folder, stdin=subprocess.DEVNULL, capture_output=True, timeout=20,
+            )
+            if run.returncode == 0:
+                result = json.loads(run.stdout)
+            else:
+                return {"error": "The local goal checker failed. Verify the Totum pin with pol doctor."}
+        except subprocess.TimeoutExpired:
+            return {"error": "The local goal checker went over its time limit."}
+        except (OSError, ValueError):
+            return {"error": "The local goal checker could not return a result."}
+    result.pop("lease", None)
+    if "error" in result:
+        return result
+    return {**result, "payload": payload, "page": f"{pol.site_of(net.api())}/community/{problem_id}",
+            "next": "Review the proposed goal with the person, then use Formalize this statement on the signed-in page."}
+
+
+@tool("propose_problem", "Propose a problem for site review",
+      "Send a drafted problem to the Problems of Life API with pol propose. The site keeps it in review until "
+      "an admin approves it. Ask the person first and pass confirm: true only after they say yes. Run pol setup "
+      "once to configure the signing key.",
+      {"folder": S, "confirm": B, "to": {"enum": ["site"]}}, ["folder", "confirm"],
+      read_only=False, open_world=True)
 def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
+    if to != "site":
+        return {"sent": False, "reason": "Send proposals through the Problems of Life site with pol propose."}
     where = Path(folder).expanduser().resolve()
     try:
         meta = json.loads((where / "problem.json").read_text(encoding="utf-8"))
@@ -522,42 +584,26 @@ def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
     except (OSError, ValueError) as error:
         return {"error": f"{where} is not a drafted problem: {error}"}
     statement = (where / "statement.txt").read_text(encoding="utf-8") if (where / "statement.txt").is_file() else ""
-    title = f"Problem proposal: {meta.get('title', where.name)}"
+    title = str(meta.get("title") or where.name).strip()
+    title = title if len(title) >= 8 else f"Problem: {title}"
+    title = title if len(title) <= 140 else title[:139] + "…"
     body = "\n".join([
         f"Proposed id: `{where.name}`", "", f"**Proves:** {meta.get('proves', '')}", "",
         f"**Does not prove:** {meta.get('doesNotProve', '')}", "", "`problem.json`", "```json", json.dumps(meta, indent=2), "```", "",
         "`problem.totum.py`", "```python", program.rstrip(), "```", "",
-        *(["`statement.txt`", "```text", statement.rstrip(), "```"] if statement else ["No pinned statement yet: it needs a reference proof (skills/add-a-problem)."]),
+        *(["`statement.txt`", "```text", statement.rstrip(), "```"] if statement else ["Open goal for review. The formal statement will be pinned before answers are accepted."]),
         "", "Sent with the problemsoflife toolkit."])
     if confirm is not True:
-        where_to = "for review on problemsoflife.xyz, under their GitHub handle" if to == "site" else "public on GitHub"
         return {"sent": False, "title": title, "body": body,
-                "reason": f"Not sent: this sends the problem {where_to}. Show the person the text, ask, then call again with confirm: true."}
-    fallback = ""
-    if to == "site":
-        sent = _propose_on_site(where, meta, body)
-        if sent.get("sent") or sent.get("final"):
-            sent.pop("final", None)
-            return sent
-        fallback = sent["reason"]
-    if shutil.which("gh"):
-        run = subprocess.run(["gh", "issue", "create", "-R", REPO, "--title", title, "--body", body],
-                             stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
-        if run.returncode == 0:
-            return {"sent": True, "issue": run.stdout.decode().strip(), **({"note": fallback} if fallback else {})}
-    url = f"https://github.com/{REPO}/issues/new?" + urllib.parse.urlencode({"title": title, "body": body[:6000]})
-    return {"sent": False, "open_this": url,
-            "reason": (fallback + " " if fallback else "") + "gh is not signed in here: open the link to file it yourself."}
+                "reason": "This sends the draft to the site for review. Show the person the text and ask them before sending."}
+    return _propose_on_site(where, title, meta, body)
 
 
-def _propose_on_site(where: Path, meta: dict, body: str) -> dict:
-    """pol propose with the draft. sent, or final (refused for a reason GitHub would not fix), or a reason to fall back."""
+def _propose_on_site(where: Path, title: str, meta: dict, body: str) -> dict:
+    """Submit a draft with the signed proposal API."""
     current = pol.settings()
     if not current.get("handle") or not Path(current["key"]).expanduser().is_file():
         return {"sent": False, "reason": "pol is not set up here (run pol setup), so the site could not be used."}
-    title = str(meta.get("title") or where.name).strip()
-    title = title if len(title) >= 8 else f"Problem: {title}"
-    title = title if len(title) <= 140 else title[:139] + "…"
     if len(body) > 20_000:
         return {"sent": False, "reason": "The draft is over the site's 20,000 characters."}
     proposal = where / "proposal.md"
@@ -571,9 +617,7 @@ def _propose_on_site(where: Path, meta: dict, body: str) -> dict:
         page = re.search(r"Page: (\S+)", run["output"])
         return {"sent": True, "id": found.group(1), "page": page.group(1) if page else None, "output": run["output"],
                 "note": "Pending: only the person (signed in on the site) and the admins see it until an admin approves it."}
-    if "does not take proposed problems yet" in run["output"]:
-        return {"sent": False, "reason": "The site does not take signed problems yet."}
-    return {"sent": False, "final": True, "output": run["output"], "reason": "pol propose refused it; see output."}
+    return {"sent": False, "output": run["output"], "reason": "The signed proposal did not return a receipt."}
 
 
 # --- The private notebook. ---
@@ -623,7 +667,7 @@ def t_publish(goal: str, kind: str, confirm: bool, problem_id: str = "", file: s
         result = t_propose_problem(folder, confirm)
     if result.get("sent"):
         notebook.log(goal, {"event": "published", "kind": kind, "problem_id": problem_id or folder,
-                            "result": {k: result.get(k) for k in ("issue", "id", "page", "output") if result.get(k)}})
+                            "result": {k: result.get(k) for k in ("id", "page", "output") if result.get(k)}})
     return result
 
 

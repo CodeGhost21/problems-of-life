@@ -97,6 +97,47 @@ def escapes():
         self.assertIn("interacting_bodies.gravity",result["constructs"])
         self.assertIn("v changes at the rate",result["statement"])
 
+    def test_decorative_orbit_formula_does_not_define_a_goal(self):
+        program = """from totum import *
+orbits = use("orbits")
+pull = unknown("G M", "m^3 s^-2")
+radius = unknown("R", "m")
+speed = unknown("v", "m/s")
+@theorem
+def anything():
+    with given(pull > 0, radius > 0):
+        escape = orbits.escape_speed(pull, radius)
+        return show(speed + escape - escape > 0)
+"""
+        with self.assertRaisesRegex(Invalid, "gravity model"):
+            check(program, "astronomy")
+
+    def test_spacetime_can_define_an_analytical_goal(self):
+        program = """from totum import *
+spacetime = use("spacetime")
+t = unknown("t", "s")
+x = unknown("x", "m")
+@theorem
+def signals_can_cross():
+    with given(t > 0):
+        return show(spacetime.interval([t, x]) > 0)
+"""
+        result = check(program, "astronomy")
+        self.assertIn("spacetime.interval", result["constructs"])
+        self.assertIn("t", result["statement"])
+        self.assertIn("x", result["statement"])
+
+    def test_reaches_keeps_conditions_on_moving_quantities_in_the_start(self):
+        program = """from totum import *
+x = unknown("x")
+@theorem
+def arrival():
+    with given(x < 0):
+        return reaches([(x, 1)], start=[x == 0], goal=[x == 1], within=2)
+"""
+        with self.assertRaisesRegex(Invalid, "moving quantities in the starting box"):
+            check(program, "physics")
+
     def test_two_body_acceleration_uses_gravity_in_the_certificate_goal(self):
         program = """from totum import *
 raw = use("interacting_bodies")

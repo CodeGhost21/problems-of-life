@@ -24,10 +24,16 @@ Exit code 0 if every reduction checked is sound, 1 otherwise.
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cli"))
+from pol import ProgramRefused, review_program
+
 PLAN = "reduction.totum.py"
+PROBLEM = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+THEOREM = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
 
 
 def load_problems(problems: Path) -> dict[str, dict]:
@@ -50,6 +56,13 @@ def check_one(parent: str, problems: Path, metas: dict[str, dict]) -> list[str]:
     if not plan.is_file():
         return [f"{parent}: has pieces ({', '.join(sorted(pieces))}) but no {PLAN}"] if pieces else []
 
+    if plan.is_symlink():
+        return [f"{parent}/{PLAN}: use a regular plan file"]
+    try:
+        review_program(plan.read_text(encoding="utf-8"))
+    except (ProgramRefused, UnicodeError) as error:
+        return [f"{parent}/{PLAN}: {error}"]
+
     forget()
     result = check_once(plan)
     errors = [f"{parent}/{PLAN}:{p.line}: {p.message}" for p in result.problems]
@@ -62,18 +75,31 @@ def check_one(parent: str, problems: Path, metas: dict[str, dict]) -> list[str]:
     names = {t.name for t in result.theorems}
     if theorem not in names:
         wrong.append(f"{parent}/{PLAN}: does not define the problem's theorem {theorem!r}")
+    open_steps = set(result.unproved)
     open_gaps = [gap.why for gap in result.unproved]
+    gap_claims = {gap.claim for gap in open_steps}
+    if f"theorem '{theorem}'" in gap_claims or len(gap_claims) != len(open_steps):
+        wrong.append(f"{parent}/{PLAN}: put each gap in its own theorem, separate from the parent")
     if not open_gaps:
         wrong.append(f"{parent}/{PLAN}: has no sorry(...), so it breaks nothing down")
     if len(set(open_gaps)) != len(open_gaps):
         wrong.append(f"{parent}/{PLAN}: two gaps have the same text, so a piece could not say which it fills")
     rests_on = next((e for e in result.evidence if e.claim == f"theorem '{theorem}'"), None)
-    resting = {gap.why for gap in rests_on.sorry} if rests_on else set()
-    for why in sorted(set(open_gaps) - resting):
-        wrong.append(f"{parent}/{PLAN}: the gap {why!r} is open but {theorem} does not use it")
+    resting = set(rests_on.sorry) if rests_on else set()
+    for gap in sorted(open_steps - resting, key=lambda gap: gap.why):
+        wrong.append(f"{parent}/{PLAN}: the gap {gap.why!r} is open but {theorem} does not use it")
+    for gap in sorted((gap for gap in resting if Path(gap.file).resolve() != plan.resolve()), key=lambda gap: gap.why):
+        wrong.append(f"{parent}/{PLAN}: the parent also relies on the external gap {gap.why!r}")
 
     filled = {}
     for child, gap in sorted(pieces.items()):
+        theorem_name = metas[child].get("theorem")
+        pin = problems / child / "statement.txt"
+        lines = pin.read_text(encoding="utf-8").strip().splitlines() if pin.is_file() and not pin.is_symlink() else []
+        if not isinstance(theorem_name, str) or not THEOREM.fullmatch(theorem_name) or (
+            len(lines) < 2 or lines[0] != theorem_name
+        ):
+            wrong.append(f"{child}: pin a formal statement headed by the piece's theorem")
         if gap not in open_gaps:
             wrong.append(f"{child}: fills the gap {gap!r}, which the plan of {parent} does not have")
         elif gap in filled:
@@ -86,10 +112,39 @@ def check_one(parent: str, problems: Path, metas: dict[str, dict]) -> list[str]:
     return wrong
 
 
+def invalid_links(metas: dict[str, dict]) -> list[str]:
+    """Find missing parents and cycles before executing any plan."""
+    wrong = []
+    finished = set()
+    for child in sorted(metas):
+        path = {}
+        current = child
+        while current not in finished and current in metas:
+            if current in path:
+                cycle = list(path)[path[current]:] + [current]
+                wrong.append("parent cycle: " + " -> ".join(cycle))
+                break
+            path[current] = len(path)
+            parent = metas[current].get("parent")
+            if parent is None:
+                break
+            if not isinstance(parent, str) or not PROBLEM.fullmatch(parent) or parent not in metas:
+                wrong.append(f"{current}: parent must name a listed problem")
+                break
+            current = parent
+        finished.update(path)
+    return wrong
+
+
 def main(argv: list[str]) -> int:
     root = Path(os.environ.get("POL_REPO_ROOT") or Path(__file__).resolve().parent.parent)
     problems = root / "problems"
     metas = load_problems(problems)
+    invalid = invalid_links(metas)
+    if invalid:
+        for error in invalid:
+            print(f"error: {error}", file=sys.stderr)
+        return 1
     parents = argv or sorted(
         {meta["parent"] for meta in metas.values() if isinstance(meta.get("parent"), str)}
         | {pid for pid in metas if (problems / pid / PLAN).is_file()}

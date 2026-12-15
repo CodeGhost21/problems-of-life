@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 from pathlib import Path
 
 from .paths import repo_root
@@ -100,6 +101,10 @@ def any_problem(problem_id: str) -> dict | None:
     for group in (life_templates(), being_stated()):
         if problem_id in group:
             return group[problem_id]
+    registered = _json(clean_dir() / "grand-bounties.json").get("databaseProblems", [])
+    if problem_id in registered and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", problem_id):
+        return {"id": problem_id, "status": "needs site", "url": f"{SITE}/problems/{problem_id}",
+                "from": "Problems of Life", "note": "The live statement and its formalization status are in the site's database."}
     return None
 
 

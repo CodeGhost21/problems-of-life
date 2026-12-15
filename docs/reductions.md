@@ -11,7 +11,7 @@ with raw physics.
 |---|---|
 | `problems/<parent>/reduction.totum.py` | The plan: the parent's theorem, by the same name, written as `a() and b()`, where `a` and `b` are smaller theorems that each end in `sorry("<what is still to be shown>")`. |
 | `problems/<parent>/problem.json` | Adds `"reduction": {"by": "<github handle>", "pr": <number>, "at": "YYYY-MM-DD"}`. |
-| `problems/<piece>/` | An ordinary problem (`skills/add-a-problem/`): a formal claim, a pinned `statement.txt`, a `problem.totum.py` with one `sorry`. Its `problem.json` adds `"parent": "<parent id>"` and `"gap": "<the exact text of the sorry it fills>"`. |
+| `problems/<piece>/` | An ordinary problem (`skills/maintainers/add-a-problem/`): a formal claim, a pinned `statement.txt`, a `problem.totum.py` with one `sorry`. Its `problem.json` adds `"parent": "<parent id>"` and `"gap": "<the exact text of the sorry it fills>"`. |
 
 The parent keeps its own `problem.totum.py` and pinned statement, so it can still be answered whole. A
 piece can be broken down again; parents never go round in a loop.
@@ -23,7 +23,8 @@ piece can be broken down again; parents never go round in a loop.
   theorem; `reduction.by` is set.
 - `verifier/check_reduction.py` (the `test` workflow, with the pinned totum): the plan runs; the parent's
   theorem rests on every open gap and on nothing else that is open; gaps and pieces match one for one.
-  Running a plan runs contributor code, so it runs only in the read-only `test` job.
+  It also checks for missing parents, cycles, external gaps, and missing child statements. CI
+  reviews the plan's source before running it with the pinned Totum in the read-only `test` job.
 
 ## What is not checked
 

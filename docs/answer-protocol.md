@@ -287,7 +287,10 @@ For every answer, at most `parallel` at a time:
 1. Download the file (every file, for version 2); refuse the answer (`infra: "hash_mismatch"`) unless
    each SHA-256 and size match. A version 2 entry whose names break the rules of 1.1, or whose `entry`
    is not one of them, is refused too (`infra: "download_failed"`): the server never sends one.
-2. Run it in its own container (`python:3.14-slim`, pinned by digest): no network, read-only root, no capabilities, user 65534, PID limit,
+2. Review every exact UTF-8 source file as Python syntax. Allow the public Totum module and a small set of
+   standard-library math modules. A refused program has exit code 1, a source diagnostic and
+   `started: false`. It counts as a rejected submission.
+3. Run it in its own container (`python:3.14-slim`, pinned by digest): no network, read-only root, no capabilities, user 65534, PID limit,
    memory limit, one CPU, `ulimit -t <cpuSeconds>`, `timeout -s KILL <wallSeconds>`, and a host
    watchdog that runs `docker kill` 15 seconds after the wall limit. The answer's folder is mounted
    read-only at `/work`. A version 1 answer is `/work/problem.totum.py`, whatever its name in the
@@ -295,9 +298,9 @@ For every answer, at most `parallel` at a time:
    to a per-answer tmpfs volume at `/out`:
    `totum --no-sorry --proofs /out/proofs.json /work/<entry> > /out/run.log 2>&1`, where `<entry>` is
    `problem.totum.py` for version 1.
-3. Read `/out/proofs.json` and `/out/run.log` as regular files only (never through a symlink), cut to
+4. Read `/out/proofs.json` and `/out/run.log` as regular files only (never through a symlink), cut to
    `proofsBytes` and `logBytes`.
-4. Upload `proofs.json` (if any), `run.log`, then `meta.json` last, with the presigned POST forms.
+5. Upload `proofs.json` (if any), `run.log`, then `meta.json` last, with the presigned POST forms.
 
 `meta.json`, written by the runner, never by the answer:
 
@@ -447,6 +450,12 @@ pol guide, and an answer sent as a pull request is not run: `judge-answer.yml` (
 API takes pol answers to pipeline tests only (a real problem gets 409 `send_as_pull_request`), so pol can
 be tried end to end before it is announced without opening a second way in.
 
+The legacy PR runner reads the workflow and verifier from the base branch. It passes one regular
+answer file at the event's head commit into the same offline gVisor container used by pol.
+A separate job checks the certificate against the pinned statement and reports the result.
+A passing certificate qualifies the proof for source review before executable Python enters the catalog.
+Runner diagnostics remain in the workflow artifact. The verdict comment contains fixed status text.
+
 ## 6. The public record
 
 `ledger.yml` runs every 5 minutes on `main` (or, with internal workers, 4.5, a worker does the same with its `WORKER_TOKEN`). With an OIDC token it calls `POST /api/ledger/reserve`,
@@ -513,7 +522,7 @@ Read-only, public, for the site. `pol` and the runners do not use them.
 A person's agent can send a problem for the site's community list without a browser: `pol propose`
 signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
 by its author and the admins, until an admin approves or rejects it. It is not a listed problem and
-takes no answers; listing one is still a pull request into `problems/` (`skills/add-a-problem/`).
+takes no answers; listing one is still a pull request into `problems/` (`skills/maintainers/add-a-problem/`).
 
 A maintainer skips that wait. Every member of the `tinyhumansai` GitHub organization is a maintainer, and
 so is any login the server's operators add. The server finds the signer's GitHub login from the key
@@ -763,7 +772,9 @@ The trusted `formalize.yml` workflow claims drafts with
 and a lease. It returns `{lease, theorem, statement, starter, constructs, error}` to
 `POST /api/formalizations/{id}/result`. Set `error` for invalid drafts.
 The statement is rendered from Totum's goal representation. The worker reads
-the submission as syntax and never evaluates it as a Python program.
+the submission as syntax inside an offline gVisor container. The worker runs the pinned Totum library
+to construct the goal. The astronomy check requires the chosen library formula to contribute to the
+symbolic rates or conclusion.
 
 Reviewers approve a checked draft against the original text, including its
 assumptions, units, and scope. An approved draft has a catalog bundle for the

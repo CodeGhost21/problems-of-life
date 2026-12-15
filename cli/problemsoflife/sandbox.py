@@ -9,7 +9,6 @@ a program from doing by accident what the person did not ask for.
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import os
@@ -25,10 +24,6 @@ from . import catalog
 from ._pol import pol
 from .paths import cache_dir
 
-ALLOWED_MODULES = {"totum", "math", "fractions", "itertools", "functools", "random", "statistics"}
-REFUSED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars", "getattr", "setattr",
-                 "delattr", "input", "breakpoint", "help", "memoryview", "exit", "quit"}
-MAX_PROGRAM_BYTES = 262_144
 WALL_SECONDS = 120
 CPU_SECONDS = 90
 MEMORY_MB = 2048
@@ -48,32 +43,8 @@ sys.exit(main())
 """
 
 
-class Refused(Exception):
-    """The program was not run, and this says why."""
-
-
-def review(program: str) -> None:
-    """Read the program without running it, and refuse what a totum program has no need of."""
-    if len(program.encode("utf-8")) > MAX_PROGRAM_BYTES:
-        raise Refused(f"The program is over {MAX_PROGRAM_BYTES // 1024} KB.")
-    try:
-        tree = ast.parse(program)
-    except SyntaxError as error:
-        raise Refused(f"line {error.lineno}: it is not Python: {error.msg}.") from None
-    for node in ast.walk(tree):
-        line = getattr(node, "lineno", "?")
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] not in ALLOWED_MODULES:
-                    raise Refused(f"line {line}: import {alias.name} is not allowed. totum gives a program its words "
-                                  f"without imports; the others allowed are {', '.join(sorted(ALLOWED_MODULES - {'totum'}))}.")
-        elif isinstance(node, ast.ImportFrom):
-            if node.level or (node.module or "").split(".")[0] not in ALLOWED_MODULES:
-                raise Refused(f"line {line}: from {node.module or '.'} import … is not allowed.")
-        elif isinstance(node, ast.Name) and (node.id in REFUSED_NAMES or node.id.startswith("__")):
-            raise Refused(f"line {line}: {node.id} is not allowed in a program checked here.")
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
-            raise Refused(f"line {line}: .{node.attr} is not allowed in a program checked here.")
+Refused = pol.ProgramRefused
+review = pol.review_program
 
 
 def totum_command() -> tuple[list[str], str]:

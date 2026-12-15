@@ -76,7 +76,7 @@ describe("the catalog on the site's own types", () => {
   });
 
   it("fills a listed problem from its detail", () => {
-    const detail = { ...items[0], theorem: "it_never_comes_back", proves: "It never falls back.", origin: "A pipeline test.", statement: "s\n", program: "p\n", plan: "plan\n", gap: null, reduction: { by: "ravi", pr: 3, at: null }, children: ["a"], createdAt: null, sourceInfo: null } as CatalogDetail;
+    const detail = { ...items[0], theorem: "it_never_comes_back", proves: "It never falls back.", origin: "A pipeline test.", statement: "s\n", program: "p\n", plan: "plan\n", gap: null, reduction: { by: "ravi", at: null }, children: ["a"], createdAt: null, sourceInfo: null } as CatalogDetail;
     expect(problemFromDetail(detail)).toMatchObject({ theorem: "it_never_comes_back", proves: "It never falls back.", source: "A pipeline test.", statement: "s", plan: "plan", children: ["a"], reduction: { by: "ravi" } });
   });
 
@@ -88,8 +88,8 @@ describe("the catalog on the site's own types", () => {
   });
 
   it("reads a problem page's catalogItem in the REST shape, nulls as REST left them out", () => {
-    const d = detailFromGraph({ ...items[0], tags: null, theorem: "t", proves: null, doesNotProve: null, origin: null, statement: "s", statementSha256: null, plan: null, gap: null, reduction: { by: "ravi", pr: null, at: null }, children: null, createdAt: null, entry: null, credit: null, sourceInfo: null, votes: 0, bounty: null, points: null, programFile: null, answers: null, proofs: null } as unknown as Parameters<typeof detailFromGraph>[0]);
-    expect(d).toMatchObject({ tags: [], theorem: "t", statement: "s", children: [], reduction: { by: "ravi", pr: null, at: null } });
+    const d = detailFromGraph({ ...items[0], tags: null, theorem: "t", proves: null, doesNotProve: null, origin: null, statement: "s", statementSha256: null, plan: null, gap: null, reduction: { by: "ravi", at: null }, children: null, createdAt: null, entry: null, credit: null, sourceInfo: null, votes: 0, bounty: null, points: null, programFile: null, answers: null, proofs: null } as unknown as Parameters<typeof detailFromGraph>[0]);
+    expect(d).toMatchObject({ tags: [], theorem: "t", statement: "s", children: [], reduction: { by: "ravi", at: null } });
     expect(d.proves).toBeUndefined();
   });
 

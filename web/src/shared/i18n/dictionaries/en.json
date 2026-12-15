@@ -298,7 +298,6 @@
       "title": "Reduction",
       "list": "Smaller problems",
       "progress": "{proved} of {total} pieces proved",
-      "pr": "Pull request #{pr}",
       "planBody": "In reduction.totum.py, each sorry marks a gap that someone can work on as a smaller problem.",
       "honest": "Totum checks each piece on its own. A person reviews how the pieces fit together. The parent is proved when an answer to the parent passes.",
       "noneTitle": "No reduction yet",

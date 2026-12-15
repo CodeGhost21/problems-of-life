@@ -40,7 +40,6 @@ type ProblemLimits {
 
 type Reduction {
   by: String!
-  pr: Int
   at: String
 }
 

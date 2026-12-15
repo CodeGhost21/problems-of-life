@@ -50,10 +50,9 @@ export interface Problem {
   pieces: { total: number; proved: number };
 }
 
-/** Who broke a problem down, in which pull request, and when. From the parent's problem.json. */
+/** Who broke a problem down, and when. */
 export interface Reduction {
   by: string;
-  pr: number | null;
   at: string | null;
 }
 

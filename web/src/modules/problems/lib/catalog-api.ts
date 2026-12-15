@@ -110,7 +110,7 @@ export function detailFromGraph(d: GraphDetail): CatalogDetail {
     program: opt(d.programFile),
     plan: d.plan,
     gap: d.gap,
-    reduction: d.reduction ? { by: d.reduction.by, pr: d.reduction.pr ?? null, at: d.reduction.at ?? null } satisfies Reduction : null,
+    reduction: d.reduction ? { by: d.reduction.by, at: d.reduction.at ?? null } satisfies Reduction : null,
     children: d.children ?? [],
     createdAt: d.createdAt,
     entry: (d.entry ?? undefined) as Record<string, unknown> | undefined,

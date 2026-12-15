@@ -22,7 +22,7 @@ const root: Problem = {
   parent: null,
   gap: null,
   plan: "def piece():\n    return sorry('one step')",
-  reduction: { by: "reducer", pr: 42, at: null },
+  reduction: { by: "reducer", at: null },
   children: ["piece"],
   pieces: { total: 1, proved: 1 },
 };
@@ -65,8 +65,7 @@ it("opens each tab at its own URL and shows only the selected panel", async () =
   expect(panelIds()).toEqual(["answers"]);
   expect(current()).toBe(en.problem.tabs.answers);
   expect(container.querySelector('#answers a[href="/u/reducer"]')?.textContent).toBe("@reducer");
-  expect(container.querySelector('#answers a[href$="/pull/42"]')).not.toBeNull();
-  expect(container.querySelector('#answers a[href*="/pulls?"]')).toBeNull();
+  expect(container.querySelector('#answers a[href*="/pull"]')).toBeNull();
   await click(container.querySelector('article nav a[href="/?tab=contribute"]'));
   expect(panelIds()).toEqual(["contribute"]);
   expect(current()).toBe(en.problem.tabs.contribute);

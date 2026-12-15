@@ -90,7 +90,6 @@ type CatalogPieces {
 
 type CatalogReduction {
   by: String!
-  pr: Int
   at: String
 }
 

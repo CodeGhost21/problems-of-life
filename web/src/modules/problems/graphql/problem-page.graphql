@@ -28,7 +28,7 @@ query ProblemPage($id: ID!) {
     statementSha256
     plan
     gap
-    reduction { by pr at }
+    reduction { by at }
     children
     createdAt
     entry

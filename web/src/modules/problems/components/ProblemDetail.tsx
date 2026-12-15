@@ -5,7 +5,6 @@ import { polCommands, ProofsSection, ProvedByBadge, useProofs } from "@/modules/
 import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/answer-commands";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
@@ -172,11 +171,6 @@ export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, 
                   @{reduction.by}
                 </Link>
                 <span className="text-muted-foreground">{copy.contributors.reduced}</span>
-                {reduction.pr !== null && (
-                  <a {...newTab} href={`${repoUrl}/pull/${reduction.pr}`} className={`text-muted-foreground ${textLink}`}>
-                    {copy.pieces.pr.replace("{pr}", String(reduction.pr))}
-                  </a>
-                )}
               </div>
             )}
             <AnswersTable problemId={problem.id} copy={copy.answers} liveCopy={dict.answersLive} votesCopy={dict.votes} locale={locale} loginHref={loginHref} />

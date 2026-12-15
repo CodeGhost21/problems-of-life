@@ -93,7 +93,7 @@ Open, for an owner:
 ## 2026-12-15: 0.2.0, and the repo names only totum
 
 - The toolkit is 0.2.0: `propose_problem` sends to the site with `pol propose`, and `pol` (1.1.0) reads the
-  totum spec from the API's `totum` field. The API also still sends it as `litmas` for pol 1.0.0, which
+  totum spec from the API's `totum` field. The API also still sends it under the old field name for pol 1.0.0, which
   the 0.1.0 wheel carries.
 - As the owner asked, this public repo no longer names the private API server's repository or totum's old
   name. The runner, the judge and `judge.yml` read `totum`; the judge takes only `tinyhumansai/totum`.

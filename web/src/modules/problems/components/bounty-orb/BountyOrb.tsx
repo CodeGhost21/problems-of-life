@@ -1,7 +1,8 @@
 // A grand bounty's living 3D object: a morphing glossy blob with a moving decoration (orb-config.ts).
-// three.js is fetched only when the card comes near the screen, and the loop runs only while the canvas
-// is on screen and the tab is showing. Until the first frame is drawn, and wherever WebGL is missing or
-// fails, the card's own badge (children) shows instead. With reduced motion it draws one still frame.
+// three.js is fetched as soon as a card mounts (cards are only on the home and bounties pages), and the
+// loop runs only while the canvas is on screen and the tab is showing. Until the first frame is drawn the
+// space stays empty, then the orb fades in: no icon flashes first. Only where WebGL is missing or fails
+// does the card's own badge (children) show. With reduced motion it draws one still frame.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { orbConfig, type OrbToken } from "./orb-config";
@@ -25,7 +26,7 @@ interface BountyOrbProps {
   size: keyof typeof frames;
   /** Classes for the orb's frame (not used by the fallback). */
   className?: string;
-  /** The fallback: shown while three.js loads, and instead of the orb when WebGL is not there. */
+  /** The fallback, shown instead of the orb only when WebGL is missing or fails. */
   children: ReactNode;
 }
 
@@ -80,7 +81,6 @@ export function BountyOrb({ id, seed, size, className = "", children }: BountyOr
     const load = async () => {
       if (loading) return;
       loading = true;
-      fetcher?.disconnect();
       try {
         const { createOrb } = await import("./orb-scene");
         if (stopped) return;
@@ -96,16 +96,7 @@ export function BountyOrb({ id, seed, size, className = "", children }: BountyOr
       }
     };
 
-    // Fetch three a little before the card scrolls in; run only while it is actually showing.
-    const fetcher =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(
-            (entries) => {
-              if (entries.some((e) => e.isIntersecting)) void load();
-            },
-            { rootMargin: "300px" },
-          );
+    // Fetch three at once, so the orb is there as the page settles; run only while it is showing.
     const watcher =
       typeof IntersectionObserver === "undefined"
         ? null
@@ -113,9 +104,8 @@ export function BountyOrb({ id, seed, size, className = "", children }: BountyOr
             onScreen = entries.some((e) => e.isIntersecting);
             sync();
           });
-    fetcher?.observe(canvas);
     watcher?.observe(canvas);
-    if (!fetcher) void load();
+    void load();
 
     document.addEventListener("visibilitychange", sync);
     // The theme can change while the page is open: reread the colours, and redraw a still frame.
@@ -128,7 +118,6 @@ export function BountyOrb({ id, seed, size, className = "", children }: BountyOr
 
     return () => {
       stopped = true;
-      fetcher?.disconnect();
       watcher?.disconnect();
       theme.disconnect();
       document.removeEventListener("visibilitychange", sync);
@@ -141,7 +130,6 @@ export function BountyOrb({ id, seed, size, className = "", children }: BountyOr
   const ready = phase === "ready";
   return (
     <span aria-hidden className={`relative grid shrink-0 place-items-center ${frames[size]} ${className}`}>
-      <span className={`transition-[opacity,visibility] duration-500 ${ready ? "invisible opacity-0" : "opacity-100"}`}>{children}</span>
       <canvas ref={canvasRef} data-orb={id} className={`absolute inset-0 size-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />
     </span>
   );

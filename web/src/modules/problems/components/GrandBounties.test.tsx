@@ -40,8 +40,9 @@ describe("GrandBounties", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
-    // While three.js loads, each orb waits in its frame with the badge inside.
+    // While three.js loads, each orb waits in its empty frame: no icon flashes before the 3D.
     expect(container.querySelectorAll("canvas[data-orb]")).toHaveLength(4);
+    expect(container.querySelectorAll(".grand-badge")).toHaveLength(0);
     await vi.waitFor(
       async () => {
         await settle();

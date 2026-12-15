@@ -286,9 +286,10 @@ with the same bodies (4.1 to 4.4, section 6). Only three things differ:
   `off` it takes no such token, so a leaked value does nothing there. A wrong or missing token is 401
   `bad_token`. Production refuses to start with `CHECK_BACKEND=local` and no `WORKER_TOKEN`.
 - **Claim.** The body is `{ "batchId": "next" }`: the server binds the oldest open `local` batch to the
-  caller and answers as in 4.1. With none open, `batchId` is `null` and `answers` is empty. A
-  specific batch UUID is also taken, for a worker that lost its first response; only `local` batches
-  can be claimed this way. No GitHub run is checked.
+  caller and answers as in 4.1, and two workers never get the same batch. With none open, `batchId` is
+  `null` and `answers` is empty. A batch UUID is also taken, but only for a `local` batch that is still
+  open; a claim is never repeated (the workers share one token, so there is no run to recognise): a worker
+  that lost its response leaves the batch to its deadline (4.4). No GitHub run is checked.
 - **Judge.** `judge-inputs` and `verdicts` take the same token and need no run: any holder of the token
   may judge any claimed `local` batch. A worker that never gets as far as sending verdicts is handled
   as in 4.4: the batch's deadline passes and its answers go back in the queue.

@@ -124,3 +124,19 @@ Open, for an owner:
   available while the API request runs.
 - The answer protocol documents repository and problem filters and how to search a retained
   private submission with its receipt read token.
+
+## 2026-12-15: answers of several files (toolkit 0.3.0, pol 1.2.0)
+
+- `pol check` and `pol submit` take several paths: files, folders (every `*.totum.py` under them,
+  skipping hidden folders and `__pycache__`) and quoted globs, with `--entry` and `--root`. Names are
+  relative to the one folder given, `--root`, or the entry's folder. The entry is `--entry`, else
+  `problem.totum.py`, else the first file given.
+- Several files go as manifest version 2 (docs/answer-protocol.md 1.1): `entry`, then one `file` line
+  each, and `files` in the body, checked against 1,000,000 bytes. The name rules (`..`, absolute,
+  backslash, case, file and folder, 32 files, 524,288 bytes, `.chem.py`) are checked before signing.
+  One file still goes as version 1, so a server from before version 2 takes it.
+- `pol check` lays the files out by name and runs the entry, as the checker will. `pol status` lists
+  an answer's files and marks the entry. The receipt check reads `filesHash` from a version 2 receipt.
+- MCP: `check_answer`, `submit_answer` and `publish` take `files` (paths) and `entry`; `file` still works.
+- `cli/test_pol.py` `ManifestV2Test.test_the_shared_vector` holds a fixed manifest and its files hash
+  (`0ae2ed79…362f`); the Go server's tests mirror it.

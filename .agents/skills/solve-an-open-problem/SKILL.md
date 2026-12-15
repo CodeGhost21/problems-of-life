@@ -12,6 +12,8 @@ metadata:
 2. Read `docs/specs/every-case.md` with `totum_read`: an answer proves its theorem for every case,
    with unknowns.
 3. Replace the `sorry(...)` and nothing else. `check_answer` until it is proved.
+   Helpers can go in files of their own, loaded with `use("helpers")`: then pass the folder as
+   `files` (details below).
 4. Ask the person, then `submit_answer` with `confirm: true`. `answer_status` follows it.
 5. No problem fits? `draft_problem`, and with their yes, `propose_problem`.
 

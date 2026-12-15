@@ -13,4 +13,11 @@
    handle and the SSH key listed on their GitHub account).
 5. `answer_status` with the receipt number follows it through the sandboxed check and the judge.
 
+An answer can be several files: the entry (`problem.totum.py`, with its `sorry(...)` replaced) and
+helper programs it loads with `use("helpers")` (for `helpers.totum.py` beside it) or
+`use("lib/helpers")` (for `lib/helpers.totum.py`). Keep them in one folder and pass `files: ["<folder>"]`
+to `check_answer` and `submit_answer` (every `*.totum.py` under it goes, named by its path in the
+folder), with `entry` if the entry is not `problem.totum.py`. At most 32 files, 512 KiB in all. A `sorry`
+left in a helper counts against the proof.
+
 A pipeline-test problem is checked but never merged and earns no credit. Say so if you pick one.

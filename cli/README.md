@@ -97,6 +97,17 @@ is refused with the name to give it.
 pol check escape-for-good answer.totum.py --python ~/.venvs/totum/bin/python
 ```
 
+An answer can also be several files: the entry, which loads the others with totum's `use("helpers")`
+(`helpers.totum.py` beside it) or `use("lib/helpers")`. Give a folder, several files, or a glob in quotes.
+Names are paths relative to the folder given (or `--root`), else to the entry's folder. The entry is
+`--entry`, else `problem.totum.py`, else the first file given. At most 32 files, 262,144 bytes each and
+524,288 in all. One file still goes exactly as before (manifest version 1); several go as version 2.
+
+```sh
+pol check escape-for-good answer/ --python ~/.venvs/totum/bin/python
+pol check escape-for-good main.totum.py helpers.totum.py 'lib/*.totum.py' --entry main.totum.py
+```
+
 `check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
 statement, as the server does. It exits 0 only if the answer would be proved. It needs totum for the
 Python you pass: `pip install totum==0.4.0` (Python 3.14 or later), the PyPI release the checker pins.
@@ -113,6 +124,17 @@ It prints the receipt number, the first 12 characters of the file's SHA-256, the
 ```text
 Received: receipt #1042, sha256 3f2a9c1b04de, status pending.
 Status: https://problemsoflife.xyz/api/submissions/<id> (or: pol status 1042)
+```
+
+`pol submit` takes the same paths, `--entry` and `--root` as `pol check`. With several files it lists
+them before signing, and the receipt line names the files hash in place of the sha256:
+
+```text
+Sending 3 files from /home/me/answer, entry problem.totum.py:
+  helpers.totum.py  301 bytes  sha256 0992f2f8cc75
+  lib/more.totum.py  11 bytes  sha256 6c1f0e7a9b22
+  problem.totum.py  612 bytes  sha256 32478f62008a
+Received: receipt #1043, 3 files, files hash 0ae2ed79a0d7, status pending.
 ```
 
 `--agent` and `--model` say what wrote the answer: 1 to 100 printable characters, or `unknown` if

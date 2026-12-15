@@ -166,22 +166,26 @@ One person's rank, points, answers and achievements.
 
 ## `check_answer`
 
-Check an answer to a listed problem exactly as the judges do: run totum with --no-sorry, then check the proof's certificate against the pinned statement. Give the whole problem.totum.py with its sorry replaced, as a file path or as text. Nothing is sent.
+Check an answer to a listed problem exactly as the judges do: run totum with --no-sorry, then check the proof's certificate against the pinned statement. Give the whole problem.totum.py with its sorry replaced, as a file path or as text. An answer can also be several files: the entry, which uses the others with use("helpers") or use("lib/helpers"). Give them as files (paths, folders or globs; names are relative to the folder given, else to the entry's folder) and entry (default problem.totum.py). Nothing is sent.
 
 | Argument | Type | Required |
 |---|---|---|
 | `problem_id` | string | yes |
 | `file` | string | no |
+| `files` | list of string | no |
+| `entry` | string | no |
 | `program` | string | no |
 
 ## `submit_answer`
 
-Sign an answer with the person's SSH key (the one on their GitHub account) and send it to problemsoflife.xyz, where it is checked in a sandbox and judged in public. This publishes it under their GitHub handle. Ask the person first, and pass confirm: true only after they say yes. Needs `pol setup` once.
+Sign an answer with the person's SSH key (the one on their GitHub account) and send it to problemsoflife.xyz, where it is checked in a sandbox and judged in public. This publishes it under their GitHub handle. Ask the person first, and pass confirm: true only after they say yes. Needs `pol setup` once. One file is file; an answer of several files (the entry and the programs it uses) is files, with entry if it is not problem.totum.py, as for check_answer.
 
 | Argument | Type | Required |
 |---|---|---|
 | `problem_id` | string | yes |
-| `file` | string | yes |
+| `file` | string | no |
+| `files` | list of string | no |
+| `entry` | string | no |
 | `agent` | string | no |
 | `model` | string | no |
 | `confirm` | boolean | yes |
@@ -252,7 +256,7 @@ Write a note, or sources from search_literature, into a goal's notebook. These a
 
 ## `publish`
 
-Move one thing from a private notebook to the site: an answer to a listed problem (sent with submit_answer) or a drafted problem (proposed with propose_problem). Ask the person first; confirm: true only after they say yes.
+Move one thing from a private notebook to the site: an answer to a listed problem (sent with submit_answer) or a drafted problem (proposed with propose_problem). An answer is file, or files and entry for several. Ask the person first; confirm: true only after they say yes.
 
 | Argument | Type | Required |
 |---|---|---|
@@ -260,6 +264,8 @@ Move one thing from a private notebook to the site: an answer to a listed proble
 | `kind` | `answer` or `problem` | yes |
 | `problem_id` | string | no |
 | `file` | string | no |
+| `files` | list of string | no |
+| `entry` | string | no |
 | `folder` | string | no |
 | `confirm` | boolean | yes |
 

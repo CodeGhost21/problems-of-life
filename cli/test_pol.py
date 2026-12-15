@@ -254,6 +254,188 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(len(text.splitlines()), 8)
 
 
+class ManifestV2Test(unittest.TestCase):
+    """Manifest version 2 and the files hash (docs/answer-protocol.md 1.1). The vector below is mirrored by the
+    Go server's tests: change both together."""
+
+    HELPERS = b"def double(x):\n    return 2 * x\n"
+    PROBLEM = b'from totum import *\nuse("lib/helpers")\n'
+    VECTOR_MANIFEST = (
+        "problems-of-life submission v2\n"
+        "handle pol-tester\n"
+        "agent test-agent\n"
+        "model test-model\n"
+        "time 2026-12-15T10:42:08Z\n"
+        "nonce 0123456789abcdef0123456789abcdef\n"
+        "problem escape-for-good cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\n"
+        "entry problem.totum.py\n"
+        "file lib/helpers.totum.py 32 0992f2f8cc75665f6907a881df9b42e292cff1e392bc7679e2f4cbd325a698d9\n"
+        "file problem.totum.py 39 32478f62008a4186bfecd9ce34b32ece1b42fcace60d9ac45d0c9002857f629c\n"
+    )
+    VECTOR_FILES_HASH = "0ae2ed79a0d7742b2c4fb783efe185c12a4b1cf83cd4ac150662cc69e5b0362f"
+
+    def rows(self) -> list:
+        # Given out of order: the manifest sorts them.
+        return [(name, len(data), hashlib.sha256(data).hexdigest())
+                for name, data in (("problem.totum.py", self.PROBLEM), ("lib/helpers.totum.py", self.HELPERS))]
+
+    def manifest(self, **changes) -> str:
+        fields = dict(handle="pol-tester", agent="test-agent", model="test-model", sent_at="2026-12-15T10:42:08Z",
+                      nonce="0123456789abcdef0123456789abcdef", problem=PROBLEM_ID, statement_sha256="cd" * 32,
+                      entry="problem.totum.py", files=self.rows())
+        return pol.build_manifest_v2(**{**fields, **changes})
+
+    def test_the_shared_vector(self) -> None:
+        self.assertEqual(self.manifest(), self.VECTOR_MANIFEST)
+        self.assertEqual(pol.files_hash("problem.totum.py", self.rows()), self.VECTOR_FILES_HASH)
+        # By hand: the head line, then manifest lines 8 to the end, exactly as they are.
+        tail = "".join(self.VECTOR_MANIFEST.splitlines(keepends=True)[7:])
+        self.assertEqual(hashlib.sha256(("problems-of-life files v2\n" + tail).encode()).hexdigest(), self.VECTOR_FILES_HASH)
+
+    def test_the_files_hash_depends_on_the_entry_and_every_file(self) -> None:
+        rows = self.rows()
+        self.assertNotEqual(pol.files_hash("lib/helpers.totum.py", rows), self.VECTOR_FILES_HASH)
+        changed = [(n, s, "ef" * 32 if n.startswith("lib") else h) for n, s, h in rows]
+        self.assertNotEqual(pol.files_hash("problem.totum.py", changed), self.VECTOR_FILES_HASH)
+        self.assertEqual(pol.files_hash("problem.totum.py", list(reversed(rows))), self.VECTOR_FILES_HASH)
+
+    def test_files_are_sorted_by_bytes(self) -> None:
+        rows = [(name, 1, "ab" * 32) for name in ("problem.totum.py", "a/b.totum.py", "a.totum.py", "Z.totum.py", "_x.totum.py")]
+        lines = [line.split()[1] for line in self.manifest(files=rows).splitlines() if line.startswith("file ")]
+        self.assertEqual(lines, ["Z.totum.py", "_x.totum.py", "a.totum.py", "a/b.totum.py", "problem.totum.py"])
+
+    def test_name_rules(self) -> None:
+        good = ["problem.totum.py", "lib/helpers.totum.py", "A_b-c.1.totum.py", "_x.totum.py",
+                "/".join(["d"] * 7) + "/x.totum.py", "a" * 91 + ".totum.py"]
+        for name in good:
+            with self.subTest(name=name):
+                self.assertIsNone(pol.name_problem(name))
+        bad = {"../x.totum.py": "'..'", "./x.totum.py": "'.'", "/abs/x.totum.py": "absolute", "lib\\x.totum.py": "backslash",
+               "lib//x.totum.py": "empty", "x.py": "'.totum.py'", "-x.totum.py": "starts with", ".hidden.totum.py": "starts with",
+               "a b.totum.py": "letters", "/".join(["d"] * 8) + "/x.totum.py": "the most is 8",
+               "/".join(["d" * 40] * 5) + "/x.totum.py": "over 200 bytes", "a" * 101 + ".totum.py": "1 to 100",
+               "old.chem.py": "rename 'old.chem.py' to 'old.totum.py'", "": "empty", "lib/": "empty"}
+        for name, says in bad.items():
+            with self.subTest(name=name):
+                self.assertIn(says, pol.name_problem(name) or "")
+
+    def test_names_together(self) -> None:
+        for names, says in ((["a.totum.py", "A.totum.py"], "differ only in case"),
+                            (["a.totum.py", "a.totum.py"], "differ only in case"),
+                            (["lib.totum.py", "lib.totum.py/b.totum.py"], "both as a file and as a folder"),
+                            (["x/Lib.totum.py", "x/lib.totum.py/deep/c.totum.py"], "both as a file and as a folder"),
+                            ([f"f{i}.totum.py" for i in range(33)], "1 to 32 files"), ([], "1 to 32 files")):
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError, says):
+                pol.check_names(names)
+        pol.check_names([f"f{i}.totum.py" for i in range(32)])
+        pol.check_names(["a.totum.py", "a/b.totum.py", "lib/a.totum.py", "lib/b/c.totum.py"])
+
+    def test_rejects_bad_fields(self) -> None:
+        for changes, says in (({"entry": "missing.totum.py"}, "not one of the files"),
+                              ({"files": [("problem.totum.py", 0, "ab" * 32)]}, "1 to"),
+                              ({"files": [("problem.totum.py", pol.MAX_FILE_BYTES + 1, "ab" * 32)]}, "1 to"),
+                              ({"files": [("problem.totum.py", pol.MAX_FILE_BYTES, "ab" * 32),
+                                          ("b.totum.py", pol.MAX_FILE_BYTES, "ab" * 32),
+                                          ("c.totum.py", 1, "ab" * 32)]}, "at most 524,288"),
+                              ({"files": [("problem.totum.py", 5, "AB" * 32)]}, "sha256"),
+                              ({"handle": "-x"}, "GitHub handle"), ({"nonce": "x"}, "nonce")):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, says):
+                self.manifest(**changes)
+        # The largest total passes.
+        self.manifest(files=[("problem.totum.py", pol.MAX_FILE_BYTES, "ab" * 32), ("b.totum.py", pol.MAX_FILE_BYTES, "ab" * 32)])
+
+    def test_the_receipt_digest_reads_both_versions(self) -> None:
+        self.assertEqual(pol.receipt_digest({"v": 1, "file": {"sha256": "ab" * 32}}), "ab" * 32)
+        self.assertEqual(pol.receipt_digest({"v": 2, "filesHash": "cd" * 32, "files": []}), "cd" * 32)
+        self.assertIsNone(pol.receipt_digest({"v": 2, "file": {"sha256": "ab" * 32}}))
+
+
+class CollectTest(PolCase):
+    """Which files pol check and pol submit take, their names and the entry."""
+
+    def tree(self, *names: str, text: str = "x = 1\n") -> Path:
+        root = self.tmp / "answer"
+        for name in names:
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding="utf-8")
+        return root
+
+    def names(self, answer) -> list:
+        return [f.name for f in answer.files]
+
+    def test_a_folder_gives_every_program_under_it(self) -> None:
+        root = self.tree("problem.totum.py", "helpers.totum.py", "lib/more.totum.py", "notes.md",
+                         ".hidden/secret.totum.py", "__pycache__/x.totum.py", "lib/.dot.totum.py")
+        answer = pol.collect_answer([str(root)])
+        self.assertEqual(self.names(answer), ["helpers.totum.py", "lib/more.totum.py", "problem.totum.py"])
+        self.assertEqual((answer.entry, answer.root, answer.several), ("problem.totum.py", root, True))
+
+    def test_files_are_named_from_the_entrys_folder(self) -> None:
+        root = self.tree("main.totum.py", "helpers.totum.py", "lib/more.totum.py")
+        answer = pol.collect_answer([str(root / "main.totum.py"), str(root / "helpers.totum.py"), str(root / "lib")])
+        self.assertEqual(answer.entry, "main.totum.py", "the first file given")
+        self.assertEqual(self.names(answer), ["helpers.totum.py", "lib/more.totum.py", "main.totum.py"])
+        answer = pol.collect_answer([str(root / "helpers.totum.py"), str(root / "main.totum.py")], entry="main.totum.py")
+        self.assertEqual(answer.entry, "main.totum.py")
+
+    def test_a_quoted_glob_is_expanded(self) -> None:
+        root = self.tree("problem.totum.py", "a.totum.py", "lib/b.totum.py")
+        answer = pol.collect_answer([str(root / "**" / "*.totum.py")], root=str(root))
+        self.assertEqual(self.names(answer), ["a.totum.py", "lib/b.totum.py", "problem.totum.py"])
+        self.assertEqual(answer.entry, "problem.totum.py")
+        with self.assertRaisesRegex(pol.Failure, "matches no file"):
+            pol.collect_answer([str(root / "*.nothing.py")])
+
+    def test_the_entry_in_a_folder_and_root(self) -> None:
+        root = self.tree("a.totum.py", "lib/b.totum.py", "lib/problem.totum.py")
+        answer = pol.collect_answer([str(root)], entry="lib/b.totum.py")
+        self.assertEqual(answer.entry, "lib/b.totum.py")
+        with self.assertRaisesRegex(pol.Failure, "--entry"):
+            pol.collect_answer([str(root)], entry="nope.totum.py")
+        # No problem.totum.py at the top of the folder: one deeper is still found.
+        self.assertEqual(pol.collect_answer([str(root)]).entry, "lib/problem.totum.py")
+        (root / "lib" / "problem.totum.py").unlink()
+        with self.assertRaisesRegex(pol.Failure, "--entry"):
+            pol.collect_answer([str(root)])
+
+    def test_a_file_outside_the_root_is_refused(self) -> None:
+        root = self.tree("sub/problem.totum.py", "other.totum.py")
+        with self.assertRaisesRegex(pol.Failure, "is not inside"):
+            pol.collect_answer([str(root / "sub" / "problem.totum.py"), str(root / "other.totum.py")])
+        answer = pol.collect_answer([str(root / "sub" / "problem.totum.py"), str(root / "other.totum.py")], root=str(root))
+        self.assertEqual((answer.entry, self.names(answer)), ("sub/problem.totum.py", ["other.totum.py", "sub/problem.totum.py"]))
+
+    def test_names_that_break_the_rules_are_refused(self) -> None:
+        for names, says in ((["problem.totum.py", "A.totum.py", "a.totum.py"], "differ only in case"),
+                            (["problem.totum.py", "my file.totum.py"], "letters, digits"),
+                            (["problem.totum.py", "old.chem.py"], "rename 'old.chem.py' to 'old.totum.py'"),
+                            ([f"f{i}.totum.py" for i in range(33)], "at most 32")):
+            with self.subTest(names=names):
+                shutil.rmtree(self.tmp / "answer", ignore_errors=True)
+                root = self.tree(*names)
+                if sys.platform == "darwin" and "A.totum.py" in names and len(list(root.iterdir())) < len(names):
+                    continue  # a case-insensitive disk keeps one of the two
+                with self.assertRaisesRegex(pol.Failure, says):
+                    pol.collect_answer([str(root)])
+
+    def test_the_total_size_is_limited(self) -> None:
+        root = self.tree("problem.totum.py", "b.totum.py", "c.totum.py", text="x" * pol.MAX_FILE_BYTES)
+        with self.assertRaisesRegex(pol.Failure, "524,288"):
+            pol.collect_answer([str(root)])
+
+    def test_a_nul_is_refused(self) -> None:
+        root = self.tree("problem.totum.py", "b.totum.py")
+        (root / "b.totum.py").write_bytes(b"x = 1\x00\n")
+        with self.assertRaisesRegex(pol.Failure, "NUL"):
+            pol.collect_answer([str(root)])
+
+    def test_one_file_stays_version_1(self) -> None:
+        root = self.tree("lib/My Answer.totum.py")
+        answer = pol.collect_answer([str(root)])
+        self.assertFalse(answer.several)
+        self.assertEqual((answer.entry, self.names(answer)), ("problem.totum.py", ["problem.totum.py"]))
+
+
 @needs_ssh
 class SigningTest(PolCase):
     def test_signature_verifies(self) -> None:
@@ -528,6 +710,104 @@ class SubmitTest(PolCase):
             self.assertIn(words, err)
         self.assertEqual(self.posts(), [])
 
+    def several(self) -> Path:
+        """An answer folder: problem.totum.py uses helpers beside it and lib/more."""
+        folder = self.tmp / "several"
+        (folder / "lib").mkdir(parents=True)
+        (folder / "problem.totum.py").write_text('from totum import *\nuse("helpers")\nuse("lib/more")\n', encoding="utf-8")
+        (folder / "helpers.totum.py").write_text("def double(x):\n    return 2 * x\n", encoding="utf-8")
+        (folder / "lib" / "more.totum.py").write_text("HALF = 0.5\n", encoding="utf-8")
+        return folder
+
+    def receipt_v2(self, folder: Path) -> tuple:
+        rows = [(name, (folder / name).stat().st_size, hashlib.sha256((folder / name).read_bytes()).hexdigest())
+                for name in ("helpers.totum.py", "lib/more.totum.py", "problem.totum.py")]
+        receipt = {"v": 2, "seq": 1043, "id": SUBMISSION_ID, "handle": "pol-tester", "githubId": 1, "problem": PROBLEM_ID,
+                   "statementSha256": STATEMENT_SHA, "entry": "problem.totum.py",
+                   "files": [{"name": n, "size": s, "sha256": h} for n, s, h in rows],
+                   "filesHash": pol.files_hash("problem.totum.py", rows),
+                   "receivedAt": "2026-12-15T10:42:08.123Z", "sigDigest": "0" * 64}
+        return self.receipt(seq=1043, receipt=receipt), rows
+
+    def test_several_files_go_as_version_2(self) -> None:
+        folder = self.several()
+        reply, rows = self.receipt_v2(folder)
+        self.api.on("POST", "/api/submissions", (202, reply, {}))
+        code, out, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("does not match", err)
+        files_hash = pol.files_hash("problem.totum.py", rows)
+        self.assertEqual(out.splitlines()[:4], [f"Sending 3 files from {folder}, entry problem.totum.py:",
+                                                f"  helpers.totum.py  {rows[0][1]} bytes  sha256 {rows[0][2][:12]}",
+                                                f"  lib/more.totum.py  {rows[1][1]} bytes  sha256 {rows[1][2][:12]}",
+                                                f"  problem.totum.py  {rows[2][1]} bytes  sha256 {rows[2][2][:12]}"])
+        self.assertIn(f"Received: receipt #1043, 3 files, files hash {files_hash[:12]}, status pending.", out)
+        [post] = self.posts()
+        body = json.loads(post["body"])
+        self.assertEqual(set(body), {"manifest", "signature", "files"})
+        self.assertEqual(body["files"], [{"name": n, "text": (folder / n).read_text(encoding="utf-8")} for n, _, _ in rows])
+        lines = body["manifest"].split("\n")
+        self.assertEqual(lines[0], "problems-of-life submission v2")
+        self.assertEqual(lines[6:], [f"problem {PROBLEM_ID} {STATEMENT_SHA}", "entry problem.totum.py",
+                                     *[f"file {n} {s} {h}" for n, s, h in rows], ""])
+        check = verify(body["manifest"], body["signature"], self.tmp)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        record = self.saved()[SUBMISSION_ID]
+        self.assertEqual((record["sha256"], record["entry"], record["files"]),
+                         (files_hash, "problem.totum.py", [n for n, _, _ in rows]))
+
+    def test_a_receipt_for_other_files_is_flagged(self) -> None:
+        folder = self.several()
+        reply, _ = self.receipt_v2(folder)
+        reply["receipt"]["filesHash"] = "ef" * 32
+        self.api.on("POST", "/api/submissions", (202, reply, {}))
+        code, _, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 0, err)
+        self.assertIn("The receipt does not match the answer that was sent.", err)
+
+    def test_one_file_in_a_folder_still_goes_as_version_1(self) -> None:
+        folder = self.tmp / "one"
+        folder.mkdir()
+        shutil.copy(self.answer, folder / "answer.totum.py")
+        self.api.on("POST", "/api/submissions", (202, self.receipt(), {}))
+        code, out, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("Sending", out)
+        body = json.loads(self.posts()[0]["body"])
+        self.assertEqual(set(body), {"manifest", "signature", "file"})
+        self.assertTrue(body["manifest"].startswith("problems-of-life submission v1\n"))
+
+    def test_bad_names_are_refused_before_signing(self) -> None:
+        folder = self.several()
+        (folder / "my helpers.totum.py").write_text("x = 1\n", encoding="utf-8")
+        code, out, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 1)
+        self.assertIn("'my helpers.totum.py': each part of a name is 1 to 100 letters", err)
+        self.assertEqual((self.api.requests, out), ([], ""), "nothing is asked or sent")
+
+    def test_version_2_request_over_its_body_limit(self) -> None:
+        # Each file is under the limit, but JSON writes each line break as two bytes: over 1,000,000 bytes.
+        folder = self.several()
+        for name in ("problem.totum.py", "helpers.totum.py"):
+            (folder / name).write_bytes(b"\n" * 250_000)
+        (folder / "lib" / "more.totum.py").write_bytes(b"\n" * 20_000)
+        code, _, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 1)
+        self.assertRegex(err, r"Not sent: as JSON the request is 1,0\d\d,\d{3} bytes, and the server takes at most 1,000,000\. ")
+        self.assertEqual(self.posts(), [])
+
+    def test_version_2_body_between_the_two_limits_is_sent(self) -> None:
+        folder = self.several()
+        (folder / "helpers.totum.py").write_bytes(b"x" * pol.MAX_FILE_BYTES)
+        (folder / "lib" / "more.totum.py").write_bytes(b"y" * 200_000)
+        reply, _ = self.receipt_v2(folder)
+        self.api.on("POST", "/api/submissions", (202, reply, {}))
+        code, _, err = self.run_pol("submit", PROBLEM_ID, folder)
+        self.assertEqual(code, 0, err)
+        [post] = self.posts()
+        self.assertGreater(len(post["body"]), pol.MAX_BODY_BYTES)
+        self.assertLessEqual(len(post["body"]), pol.MAX_BODY_V2_BYTES)
+
 
 @needs_ssh
 class ProposeTest(PolCase):
@@ -699,6 +979,26 @@ class StatusTest(PolCase):
         self.assertIn("Reason: The proof is valid, but it proves a different statement", out)
         self.assertIn(f"What it proves instead:\n  {THEOREM}\n    x > 0\n", out)
 
+    def test_an_answer_of_several_files_lists_them(self) -> None:
+        files = [{"name": "helpers.totum.py", "size": 1200, "sha256": "ab" * 32},
+                 {"name": "problem.totum.py", "size": 612, "sha256": "cd" * 32}]
+        status = {**self.STATUS, "entry": "problem.totum.py", "files": files,
+                  "file": {"name": "problem.totum.py", "size": 1812, "sha256": "ef" * 32}}
+        self.api.on("GET", f"/api/submissions/{SUBMISSION_ID}", self.status_reply(status))
+        code, out, err = self.run_pol("status", "1042")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Files (2, entry problem.totum.py):\n"
+                      f"  helpers.totum.py  1,200 bytes  sha256 {'ab' * 6}\n"
+                      f"  problem.totum.py  612 bytes  sha256 {'cd' * 6}  (entry)\n", out)
+
+    def test_an_answer_of_one_file_shows_no_file_list(self) -> None:
+        status = {**self.STATUS, "entry": "problem.totum.py",
+                  "files": [{"name": "problem.totum.py", "size": 612, "sha256": "cd" * 32}]}
+        self.api.on("GET", f"/api/submissions/{SUBMISSION_ID}", self.status_reply(status))
+        code, out, err = self.run_pol("status", "1042")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("Files", out)
+
     def test_unknown_receipt_number(self) -> None:
         code, _, err = self.run_pol("status", "77")
         self.assertEqual(code, 1)
@@ -738,6 +1038,39 @@ class CheckTest(PolCase):
         self.assertEqual(code, 1)
         self.assertIn(f"~/.venvs/totum/bin/pip install {TOTUM}", err)
         self.assertIn("--python ~/.venvs/totum/bin/python", err)
+
+    @unittest.skipUnless(os.name == "posix", "uses a shell script as a Python")
+    def test_several_files_are_laid_out_as_the_checker_lays_them_out(self) -> None:
+        # A stand-in Python: it says totum is there, and for the run it writes down where it ran and what it saw.
+        seen = self.tmp / "seen.json"
+        fake = self.tmp / "fake_python.py"
+        fake.write_text(
+            "import json, os, sys\n"
+            "code = sys.argv[2]\n"
+            "if 'totum.cli import main' in code:\n"
+            "    files = sorted(os.path.relpath(os.path.join(t, n), '.') for t, _, ns in os.walk('.') for n in ns)\n"
+            f"    json.dump({{'cwd': os.getcwd(), 'argv': sys.argv[3:], 'files': files}}, open({str(seen)!r}, 'w'))\n"
+            "    sys.exit(1)\n"
+            "print(json.dumps({'ok': True}))\n", encoding="utf-8")
+        python = self.tmp / "python"
+        python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(fake))} "$@"\n', encoding="utf-8")
+        python.chmod(0o755)
+        folder = self.tmp / "answer"
+        (folder / "lib").mkdir(parents=True)
+        for name in ("main.totum.py", "helpers.totum.py", "lib/more.totum.py"):
+            (folder / name).write_text("x = 1\n", encoding="utf-8")
+        code, out, err = self.run_pol("check", PROBLEM_ID, folder, "--entry", "main.totum.py", "--python", python)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn(f"Running totum on main.totum.py (3 files in {folder})", out)
+        ran = json.loads(seen.read_text(encoding="utf-8"))
+        self.assertEqual(ran["files"], ["helpers.totum.py", "lib/more.totum.py", "main.totum.py"])
+        self.assertEqual(ran["argv"][-1], os.path.join(ran["cwd"], "main.totum.py"))
+        self.assertIn("--no-sorry", ran["argv"])
+        # One file runs alone as problem.totum.py, whatever its name, as before.
+        code, out, err = self.run_pol("check", PROBLEM_ID, folder / "main.totum.py", "--python", python)
+        self.assertEqual(code, 1, out + err)
+        ran = json.loads(seen.read_text(encoding="utf-8"))
+        self.assertEqual(ran["files"], ["problem.totum.py"])
 
     def test_real_totum(self) -> None:
         if not self.totum:

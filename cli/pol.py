@@ -4,8 +4,9 @@
 One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen from OpenSSH 8.1 or newer.
 
     pol setup [--handle H] [--key PATH] [--api URL]   save your settings, check your key is on GitHub
-    pol check <problem-id> <file> [--python PATH]     run totum on an answer, as the checker will
-    pol submit <problem-id> <file> [--agent A] [--model M]
+    pol check <problem-id> <path>... [--entry NAME] [--root DIR] [--python PATH]
+                                                      run totum on an answer, as the checker will
+    pol submit <problem-id> <path>... [--entry NAME] [--root DIR] [--agent A] [--model M]
     pol status <id-or-receipt-number> [--log]
     pol propose --title T --body-file F [--tag X]...  send a problem for review on the site
     pol problems [--sort S] [--query Q]               list problems; pol show <id> reads one
@@ -15,7 +16,9 @@ One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen f
     pol version
 
 What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
-sha256), its SSH signature, and the answer file. The private key never leaves this computer:
+sha256), its SSH signature, and the answer file. An answer of several files (a path may be a file, a
+folder or a quoted glob) goes as manifest version 2: the entry the checker runs, then every file's name,
+size and sha256. The private key never leaves this computer:
 ssh-keygen signs here. pol propose sends the problem's title, text and tags with a manifest of its own.
 The format is docs/answer-protocol.md in tinyhumansai/problems-of-life.
 
@@ -29,6 +32,7 @@ import argparse
 import base64
 import contextlib
 import email.utils
+import glob
 import hashlib
 import http.client
 import json
@@ -53,8 +57,8 @@ from pathlib import Path
 if sys.version_info < (3, 9):
     sys.exit("pol needs Python 3.9 or newer.")
 
-VERSION = "1.1.0"
-PROTOCOL = 1
+VERSION = "1.2.0"
+PROTOCOL = 2  # the newest manifest pol writes; one file still goes as version 1
 DEFAULT_API = "https://api.problemsoflife.xyz"
 DEFAULT_KEY = "~/.ssh/id_ed25519"
 GITHUB_KEYS_URL = "https://github.com/{handle}.keys"
@@ -67,11 +71,16 @@ PROBLEM_FIRST_LINE = "problems-of-life problem v1"
 MAX_PROBLEM_BYTES = 120_000
 TAG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 FIRST_LINE = "problems-of-life submission v1"
+FIRST_LINE_V2 = "problems-of-life submission v2"
+FILES_HASH_HEAD = "problems-of-life files v2\n"  # what the files hash starts with (docs/answer-protocol.md, 1.1)
+DEFAULT_ENTRY = "problem.totum.py"
 
 # The grammar of docs/answer-protocol.md, section 1. Always used with fullmatch.
 HANDLE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 PROBLEM_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
 FILE_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\.totum\.py")
+# A version 2 name (1.1): 1 to 8 of these parts joined by /, at most 200 bytes, ending in .totum.py.
+NAME_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._-]{0,99}")
 OLD_SUFFIX = ".chem.py"  # what programs ended in before totum 3ae335d, which refuses it
 HEX64 = re.compile(r"[0-9a-f]{64}")
 NONCE = re.compile(r"[0-9a-f]{32}")
@@ -80,8 +89,15 @@ SUBMISSION_ID = re.compile(r"[A-Za-z0-9_-]{1,100}")
 RECEIPT_NUMBER = re.compile(r"[0-9]{1,15}")
 
 MAX_FILE_BYTES = 262_144
-MAX_BODY_BYTES = 300_000  # the most the server takes in one request (docs/answer-protocol.md, 2.2): 413 above
+MAX_BODY_BYTES = 300_000  # the most a server takes for one file (docs/answer-protocol.md, 2.2): 413 above
 MAX_MANIFEST_BYTES = 4096
+# Version 2, several files (docs/answer-protocol.md, 1.1 and 2.2).
+MAX_FILES = 32
+MAX_TOTAL_BYTES = 524_288
+MAX_NAME_BYTES = 200
+MAX_NAME_PARTS = 8
+MAX_MANIFEST_V2_BYTES = 16_384
+MAX_BODY_V2_BYTES = 1_000_000
 MAX_LABEL = 100
 MAX_REPLY_BYTES = 16 * 1024 * 1024
 RETRY_DELAYS = (1, 3, 9)  # seconds to wait before each retry of the same request
@@ -517,13 +533,256 @@ def build_manifest(*, handle: str, agent: str | None, model: str | None, sent_at
     return text
 
 
+def renamed(name: str) -> str:
+    """A name ending in the old .chem.py, with .totum.py in its place."""
+    return name[: -len(OLD_SUFFIX)] + ".totum.py"
+
+
+def name_problem(name: str) -> str | None:
+    """Why a version 2 file name breaks the rules of docs/answer-protocol.md 1.1, or None."""
+    if not isinstance(name, str) or not name:
+        return "A file name is empty."
+    if "\\" in name:
+        return f"{name!r} has a backslash: names use / between folders."
+    if name.startswith("/"):
+        return f"{name!r} is an absolute path: names are relative to the answer's folder."
+    if len(name.encode("utf-8")) > MAX_NAME_BYTES:
+        return f"{name!r} is over {MAX_NAME_BYTES} bytes long."
+    parts = name.split("/")
+    if len(parts) > MAX_NAME_PARTS:
+        return f"{name!r} is {len(parts)} folders deep; the most is {MAX_NAME_PARTS} parts."
+    for part in parts:
+        if part in ("", ".", ".."):
+            return f"{name!r} has an empty, '.' or '..' part."
+        if not NAME_PART.fullmatch(part):
+            return (f"{name!r}: each part of a name is 1 to 100 letters, digits, '.', '_' or '-', and starts with a "
+                    "letter, digit or '_'.")
+    if name.endswith(OLD_SUFFIX):
+        return f"Programs end in '.totum.py' now: rename {name!r} to {renamed(name)!r}."
+    if not name.endswith(".totum.py"):
+        return f"{name!r} does not end in '.totum.py'."
+    return None
+
+
+def check_names(names: list[str]) -> None:
+    """Raise ValueError unless the names make a version 2 answer: 1 to 32 of them, each allowed, no two the
+    same ignoring case, and none used both as a file and as a folder (docs/answer-protocol.md 1.1)."""
+    if not 1 <= len(names) <= MAX_FILES:
+        raise ValueError(f"An answer is 1 to {MAX_FILES} files; this one is {len(names)}.")
+    for name in names:
+        why = name_problem(name)
+        if why:
+            raise ValueError(why)
+    seen: dict[str, str] = {}
+    for name in names:
+        other = seen.setdefault(name.lower(), name)
+        if other != name or names.count(name) > 1:
+            raise ValueError(f"{other!r} and {name!r} differ only in case (or are the same): every name must differ.")
+    folders = {name.lower().rsplit("/", 1)[0] for name in names if "/" in name}
+    folders = {"/".join(folder.split("/")[:end]) for folder in folders for end in range(1, folder.count("/") + 2)}
+    for name in names:
+        if name.lower() in folders:
+            raise ValueError(f"{name!r} is used both as a file and as a folder.")
+
+
+def files_lines(entry: str, files: list[tuple[str, int, str]]) -> str:
+    """The manifest's entry line and file lines (sorted by name, byte order), each ending in a line break."""
+    rows = sorted(files, key=lambda row: row[0].encode("utf-8"))
+    return f"entry {entry}\n" + "".join(f"file {name} {size} {sha256}\n" for name, size, sha256 in rows)
+
+
+def files_hash(entry: str, files: list[tuple[str, int, str]]) -> str:
+    """The answer's files hash (docs/answer-protocol.md 1.1): SHA-256 of the head line, the entry line and the
+    file lines, as they are in the manifest."""
+    return hashlib.sha256((FILES_HASH_HEAD + files_lines(entry, files)).encode("utf-8")).hexdigest()
+
+
+def build_manifest_v2(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
+                      problem: str, statement_sha256: str, entry: str, files: list[tuple[str, int, str]]) -> str:
+    """The version 2 manifest of docs/answer-protocol.md, section 1.1: files are (name, size, sha256).
+    Raises ValueError when a field breaks its rule."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = (
+        (HANDLE.fullmatch(handle or ""), f"{handle!r} is not a GitHub handle."),
+        (TIME.fullmatch(sent_at or ""), f"The time {sent_at!r} is not UTC as YYYY-MM-DDTHH:MM:SSZ."),
+        (NONCE.fullmatch(nonce or ""), "The nonce must be 32 lowercase hex characters."),
+        (PROBLEM_ID.fullmatch(problem or ""), f"{problem!r} is not a problem id."),
+        (HEX64.fullmatch(statement_sha256 or ""), "The statement sha256 must be 64 lowercase hex characters."),
+    )
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    check_names([name for name, _, _ in files])
+    for name, size, sha256 in files:
+        if not (type(size) is int and 1 <= size <= MAX_FILE_BYTES):
+            raise ValueError(f"{name} must be 1 to {MAX_FILE_BYTES:,} bytes.")
+        if not HEX64.fullmatch(sha256 or ""):
+            raise ValueError(f"The sha256 of {name} must be 64 lowercase hex characters.")
+    total = sum(size for _, size, _ in files)
+    if total > MAX_TOTAL_BYTES:
+        raise ValueError(f"The files come to {total:,} bytes; an answer may be at most {MAX_TOTAL_BYTES:,}.")
+    if entry not in [name for name, _, _ in files]:
+        raise ValueError(f"The entry {entry!r} is not one of the files.")
+    head = (FIRST_LINE_V2, f"handle {handle}", f"agent {agent}", f"model {model}", f"time {sent_at}",
+            f"nonce {nonce}", f"problem {problem} {statement_sha256}")
+    text = "\n".join(head) + "\n" + files_lines(entry, files)
+    if len(text.encode("utf-8")) > MAX_MANIFEST_V2_BYTES:
+        raise ValueError(f"The manifest is over {MAX_MANIFEST_V2_BYTES:,} bytes.")
+    return text
+
+
+class AnswerFile:
+    """One file of an answer: where it is here, its name in the answer, and its bytes."""
+
+    def __init__(self, path: Path, name: str, data: bytes, text: str) -> None:
+        self.path, self.name, self.data, self.text = path, name, data, text
+        self.size, self.sha256 = len(data), hashlib.sha256(data).hexdigest()
+
+
+class Answer:
+    """What pol check and pol submit work on: one file (sent as version 1) or several (version 2)."""
+
+    def __init__(self, files: list[AnswerFile], entry: str, root: Path) -> None:
+        self.files = sorted(files, key=lambda f: f.name.encode("utf-8"))
+        self.entry, self.root = entry, root
+
+    @property
+    def several(self) -> bool:
+        return len(self.files) > 1
+
+    def rows(self) -> list[tuple[str, int, str]]:
+        return [(f.name, f.size, f.sha256) for f in self.files]
+
+    def files_hash(self) -> str:
+        return files_hash(self.entry, self.rows())
+
+
+_GLOB = re.compile(r"[*?\[]")
+_SKIP_FOLDERS = {"__pycache__"}
+
+
+def _program_files(folder: Path) -> list[Path]:
+    """Every *.totum.py under a folder (and *.chem.py, so it is refused with its new name), skipping hidden
+    folders and __pycache__."""
+    found = []
+    for top, folders, names in os.walk(folder):
+        folders[:] = sorted(d for d in folders if not d.startswith(".") and d not in _SKIP_FOLDERS)
+        found += [Path(top) / n for n in sorted(names)
+                  if not n.startswith(".") and (n.endswith(".totum.py") or n.endswith(OLD_SUFFIX))]
+    return found
+
+
+def _absolute(path: str | Path) -> Path:
+    return Path(os.path.abspath(os.path.expanduser(str(path))))
+
+
+def collect_answer(paths: list[str], entry: str | None = None, root: str | None = None) -> Answer:
+    """The answer's files from the command line: files, folders (every *.totum.py under them) and globs.
+
+    Names are paths relative to a root: --root, else the folder when one folder is given, else the folder of
+    the entry. The entry is --entry, else problem.totum.py, else the first file given. Raises Failure, with
+    nothing read beyond what it needs, when a rule of docs/answer-protocol.md 1.1 is broken."""
+    if not paths:
+        raise usage("Give the answer: a file, a folder, or a glob in quotes.")
+    found: list[Path] = []
+    folders: list[Path] = []
+    first_file: Path | None = None
+    for given in paths:
+        path = _absolute(given)
+        if path.is_dir():
+            folders.append(path)
+            programs = _program_files(path)
+            if not programs:
+                raise Failure(f"{given} has no *.totum.py file in it.")
+            found += programs
+        elif not path.exists() and _GLOB.search(str(given)):
+            matches = sorted(glob.glob(os.path.expanduser(str(given)), recursive=True))
+            matched = [_absolute(m) for m in matches if Path(m).is_file()]
+            if not matched:
+                raise Failure(f"{given} matches no file.")
+            found += matched
+        else:
+            found.append(path)  # read_answer says if it is missing
+            first_file = first_file or path
+    unique: list[Path] = []
+    for path in found:
+        if path not in unique:
+            unique.append(path)
+    if len(unique) > MAX_FILES:
+        raise Failure(f"That is {len(unique)} files; an answer may be at most {MAX_FILES}.")
+
+    if root:
+        base: Path | None = _absolute(root)
+        if not base.is_dir():
+            raise usage(f"--root {root} is not a folder.")
+    elif len(folders) == 1 and len(paths) == 1:
+        base = folders[0]
+    else:
+        base = None
+
+    def relative(path: Path, to: Path) -> str | None:
+        try:
+            return path.relative_to(to).as_posix()
+        except ValueError:
+            return None
+
+    chosen: Path | None = None
+    if entry:
+        candidates = [_absolute(entry)] + ([base / entry] if base else [])
+        exact = [p for p in unique if p in candidates]
+        named = [p for p in unique if base and relative(p, base) == entry] or [p for p in unique if p.name == entry]
+        matches = exact or named
+        if len(matches) != 1:
+            listed = ", ".join(str(p) for p in unique[:5])
+            raise usage(f"--entry {entry} is {'not one of' if not matches else 'more than one of'} the files: {listed}"
+                        + (" …" if len(unique) > 5 else "."))
+        chosen = matches[0]
+    elif base and base / DEFAULT_ENTRY in unique:
+        chosen = base / DEFAULT_ENTRY
+    else:
+        defaults = [p for p in unique if p.name == DEFAULT_ENTRY]
+        shallowest = min((len(p.parts) for p in defaults), default=0)
+        defaults = [p for p in defaults if len(p.parts) == shallowest]
+        if len(defaults) == 1 and (base is None or relative(defaults[0], base) is not None):
+            chosen = defaults[0]
+        elif first_file is not None:
+            chosen = first_file
+        elif len(unique) == 1:
+            chosen = unique[0]
+        else:
+            raise usage(f"Say which file the checker runs, with --entry <name>. No {DEFAULT_ENTRY} was found.")
+    base = base or chosen.parent
+
+    if len(unique) == 1:  # One file: version 1, exactly as before.
+        data, text = read_answer(str(unique[0]))
+        return Answer([AnswerFile(unique[0], file_name_for(str(unique[0])), data, text)], file_name_for(str(unique[0])), base)
+    names = {}
+    for path in unique:
+        name = relative(path, base)
+        if name is None:
+            raise Failure(f"{path} is not inside {base}, the answer's folder. Give the folder that holds every file "
+                          "with --root.")
+        names[path] = name
+    try:
+        check_names(list(names.values()))
+    except ValueError as error:
+        raise Failure(f"{error} Nothing was sent or checked.")
+    files, total = [], 0
+    for path in unique:
+        data, text = read_answer(str(path))
+        total += len(data)
+        if total > MAX_TOTAL_BYTES:
+            raise Failure(f"The files come to over {MAX_TOTAL_BYTES:,} bytes, the most an answer may be.")
+        files.append(AnswerFile(path, names[path], data, text))
+    return Answer(files, names[chosen], base)
+
+
 def read_answer(path: str) -> tuple[bytes, str]:
     """The answer's bytes and text. It must be UTF-8 and 1 to 262,144 bytes, and not named *.chem.py."""
     name = os.path.basename(path)
     if name.endswith(OLD_SUFFIX):
         # As totum itself says: it refuses the old suffix, so the checker would too.
-        new = name[: -len(OLD_SUFFIX)] + ".totum.py"
-        raise Failure(f"Programs end in '.totum.py' now: rename {name!r} to {new!r}. "
+        raise Failure(f"Programs end in '.totum.py' now: rename {name!r} to {renamed(name)!r}. "
                       "Write `from totum import *` in place of `from chemlean import *`, or drop that line.")
     too_large = f"{path} is over {MAX_FILE_BYTES:,} bytes, the most an answer may be."
     try:
@@ -542,9 +801,12 @@ def read_answer(path: str) -> tuple[bytes, str]:
     if len(data) > MAX_FILE_BYTES:
         raise Failure(too_large)
     try:
-        return data, data.decode("utf-8")
+        text = data.decode("utf-8")
     except UnicodeDecodeError as error:
         raise Failure(f"{path} is not UTF-8 text (the byte at offset {error.start} is not).")
+    if "\x00" in text:
+        raise Failure(f"{path} has a NUL character (at offset {data.index(0)}): an answer is text.")
+    return data, text
 
 
 def ssh_keygen() -> str:
@@ -793,7 +1055,10 @@ def cmd_check(args: argparse.Namespace) -> int:
     problem_id = args.problem
     if not PROBLEM_ID.fullmatch(problem_id):
         raise usage(f"{problem_id!r} is not a problem id: lowercase letters, digits and hyphens.")
-    data, _ = read_answer(args.file)
+    answer = collect_answer(args.paths, args.entry, args.root)
+    shown_paths = " ".join(shlex.quote(p) for p in args.paths)
+    again = shown_paths + "".join(f" --{flag} {shlex.quote(value)}" for flag, value in
+                                  (("entry", args.entry), ("root", args.root)) if value)
     api = api_base(settings()["api"])
     problem = fetch_problem(api, problem_id)
     theorem, statement = problem.get("theorem"), problem.get("statement")
@@ -810,7 +1075,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         judge_dir.mkdir()
         found = probe(python, judge_dir)
         if not found.get("ok"):
-            warn(install_help(python, spec, problem_id, args.file, found.get("error")))
+            warn(install_help(python, spec, problem_id, again, found.get("error")))
             return 1
         pinned_commit = re.search(r"@([0-9a-f]{7,40})$", spec)
         installed = found.get("commit")
@@ -820,17 +1085,29 @@ def cmd_check(args: argparse.Namespace) -> int:
         if problem.get("open") is False:
             warn(f"Problem {problem_id} is not taking answers now. Checking anyway.")
 
-        # The checker runs the answer alone, as problem.totum.py: a copy here does the same.
-        answer, proofs, log = answer_dir / "problem.totum.py", answer_dir / "proofs.json", work / "run.log"
-        answer.write_bytes(data)
-        say(f"Running totum on {args.file} for {problem_id} (theorem {clean(theorem)}).")
+        # The checker runs one file alone, as problem.totum.py, and lays several out by their names and runs the
+        # entry (docs/answer-protocol.md 4.2): a copy here does the same. Outputs go beside the answer's folder.
+        proofs, log = work / "proofs.json", work / "run.log"
+        if answer.several:
+            for one in answer.files:
+                (answer_dir / one.name).parent.mkdir(parents=True, exist_ok=True)
+                (answer_dir / one.name).write_bytes(one.data)
+            entry = answer_dir / answer.entry
+            say(f"Running totum on {answer.entry} ({len(answer.files)} files in {answer.root}) for {problem_id} "
+                f"(theorem {clean(theorem)}).")
+            shown_entry = answer.entry
+        else:
+            entry = answer_dir / "problem.totum.py"
+            entry.write_bytes(answer.files[0].data)
+            say(f"Running totum on {shown_paths} for {problem_id} (theorem {clean(theorem)}).")
+            shown_entry = shown_paths
         started = time.monotonic()
         code, cpu, peak = run_limited(
-            [python, "-c", RUN_TOTUM, "--no-sorry", "--proofs", str(proofs), str(answer)],
+            [python, "-c", RUN_TOTUM, "--no-sorry", "--proofs", str(proofs), str(entry)],
             cwd=answer_dir, output=log, wall_seconds=limits["wallSeconds"],
         )
         seconds = time.monotonic() - started
-        output = clean(tail(log)).replace(str(answer), args.file).replace(str(answer_dir) + os.sep, "").rstrip()
+        output = clean(tail(log)).replace(str(entry), shown_entry).replace(str(answer_dir) + os.sep, "").rstrip()
         if output:
             say("totum said:\n" + _indented(output))
         say(f"It took {seconds:.1f} s" + (f" and {cpu:.1f} CPU seconds" if cpu is not None else "")
@@ -841,7 +1118,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         def verdict(proved: bool, reason: str) -> int:
             say(("Proved: " if proved else "Not proved: ") + reason)
             if proved:
-                say(f"Send it with: pol submit {problem_id} {shlex.quote(args.file)}")
+                say(f"Send it with: pol submit {problem_id} {again}")
             return 0 if proved else 1
 
         if code is None:
@@ -927,7 +1204,7 @@ def cmd_submit(args: argparse.Namespace) -> int:
     key = Path(current["key"]).expanduser()
     if not key.is_file():
         raise Failure(f"There is no private key at {key}. Run pol setup --key <your private key>.")
-    data, text = read_answer(args.file)
+    answer = collect_answer(args.paths, args.entry, args.root)
     load_submissions()  # Stop now, before sending, if the file that keeps read tokens cannot be read.
 
     problem = fetch_problem(api, problem_id)
@@ -937,18 +1214,33 @@ def cmd_submit(args: argparse.Namespace) -> int:
     if problem.get("open") is False:
         raise Failure(f"Problem {problem_id} is not taking answers now. Nothing was sent.")
 
-    sha256 = hashlib.sha256(data).hexdigest()
+    fields = dict(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
+                  problem=problem_id, statement_sha256=statement_sha256)
     try:
-        manifest = build_manifest(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
-                                  problem=problem_id, statement_sha256=statement_sha256,
-                                  name=file_name_for(args.file), size=len(data), sha256=sha256)
+        if answer.several:  # docs/answer-protocol.md 1.1: several files go as version 2
+            sha256 = answer.files_hash()
+            manifest = build_manifest_v2(**fields, entry=answer.entry, files=answer.rows())
+        else:  # one file goes as version 1, as it always has, so a server from before version 2 takes it
+            one = answer.files[0]
+            sha256 = one.sha256
+            manifest = build_manifest(**fields, name=one.name, size=one.size, sha256=sha256)
     except ValueError as error:
         raise Failure(f"Could not write the manifest: {error}")
+    if answer.several:
+        say(f"Sending {len(answer.files)} files from {answer.root}, entry {answer.entry}:")
+        for one in answer.files:
+            say(f"  {one.name}  {one.size:,} bytes  sha256 {one.sha256[:12]}")
     signature = sign_manifest(manifest, key)
-    body = json.dumps({"manifest": manifest, "signature": signature, "file": text}, ensure_ascii=False).encode("utf-8")
-    if len(body) > MAX_BODY_BYTES:  # JSON writes a line break, tab, quote or backslash as two bytes
+    if answer.several:
+        payload = {"manifest": manifest, "signature": signature,
+                   "files": [{"name": one.name, "text": one.text} for one in answer.files]}
+        limit = MAX_BODY_V2_BYTES
+    else:
+        payload, limit = {"manifest": manifest, "signature": signature, "file": answer.files[0].text}, MAX_BODY_BYTES
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    if len(body) > limit:  # JSON writes a line break, tab, quote or backslash as two bytes
         raise Failure(f"Not sent: as JSON the request is {len(body):,} bytes, and the server takes at most "
-                      f"{MAX_BODY_BYTES:,}. Each line break, tab, quote or backslash in the answer counts twice.")
+                      f"{limit:,}. Each line break, tab, quote or backslash in the answer counts twice.")
     try:
         reply = send("POST", f"{api}/api/submissions", body=body, timeout=60)
     except NetworkError as error:
@@ -971,8 +1263,8 @@ def cmd_submit(args: argparse.Namespace) -> int:
     seq = result.get("seq") if type(result.get("seq")) is int else None
     status = result.get("status") if isinstance(result.get("status"), str) else "pending"
     receipt = result.get("receipt") if isinstance(result.get("receipt"), dict) else {}
-    receipt_file = receipt.get("file") if isinstance(receipt.get("file"), dict) else {}
-    if receipt and (receipt_file.get("sha256") != sha256 or receipt.get("problem") != problem_id):
+    if receipt and (receipt_digest(receipt) != sha256 or receipt.get("problem") != problem_id
+                    or (answer.several and receipt.get("entry") != answer.entry)):
         warn("The receipt does not match the answer that was sent. Keep this output and tell the maintainers.")
     token = result.get("readToken") if isinstance(result.get("readToken"), str) else None
     record = {
@@ -980,6 +1272,8 @@ def cmd_submit(args: argparse.Namespace) -> int:
         "receivedAt": receipt.get("receivedAt"), "api": api,
         "receipt": receipt or None, "receiptSignature": result.get("receiptSignature"),
     }
+    if answer.several:  # sha256 is then the files hash, as the ledger has it
+        record.update(entry=answer.entry, files=[one.name for one in answer.files])
     status_url = result.get("statusUrl")
     if not isinstance(status_url, str) or not status_url.startswith(("https://", "http://")):
         status_url = f"{api}/api/submissions/{submission_id}"
@@ -993,9 +1287,18 @@ def cmd_submit(args: argparse.Namespace) -> int:
         say(f"Sent again: receipt #{number} is back in the queue (it had no verdict).")
     else:
         word = "Already received" if reply.status == 200 else "Received"
-        say(f"{word}: receipt #{number}, sha256 {sha256[:12]}, status {clean(status)}.")
+        what = f"{len(answer.files)} files, files hash" if answer.several else "sha256"
+        say(f"{word}: receipt #{number}, {what} {sha256[:12]}, status {clean(status)}.")
     say(f"Status: {clean(status_url)}" + (f" (or: pol status {seq})" if seq is not None else ""))
     return 0
+
+
+def receipt_digest(receipt: dict) -> str | None:
+    """What a receipt says was sent: the file's sha256 (version 1) or the files hash (version 2, 2.3)."""
+    if receipt.get("v") == 2:
+        return receipt.get("filesHash") if isinstance(receipt.get("filesHash"), str) else None
+    file = receipt.get("file") if isinstance(receipt.get("file"), dict) else {}
+    return file.get("sha256") if isinstance(file.get("sha256"), str) else None
 
 
 def problem_content(title: str, body: str, tags: list[str]) -> str:
@@ -1188,6 +1491,16 @@ def show_status(submission_id: str, data: dict) -> str:
         say("The reason is shown only to the sender (the read token from the receipt).")
     if instead.strip():
         say("What it proves instead:\n" + _indented(clean(normal(instead))))
+    files = [f for f in data.get("files") or [] if isinstance(f, dict)] if isinstance(data.get("files"), list) else []
+    if len(files) > 1:  # an answer of several files (docs/answer-protocol.md, 3): name each, mark the entry
+        entry = data.get("entry") if isinstance(data.get("entry"), str) else None
+        say(f"Files ({len(files)}" + (f", entry {clean(entry)}" if entry else "") + "):")
+        for one in files:
+            size = one.get("size") if type(one.get("size")) is int else None
+            sha = one.get("sha256") if isinstance(one.get("sha256"), str) else ""
+            mark = "  (entry)" if entry and one.get("name") == entry else ""
+            say(f"  {text(one.get('name'))}" + (f"  {size:,} bytes" if size is not None else "")
+                + (f"  sha256 {clean(sha[:12])}" if sha else "") + mark)
     credit = data.get("credit") if isinstance(data.get("credit"), dict) else None
     if credit:
         words = CREDIT_WORDS.get(credit.get("kind"), clean(credit.get("kind")))
@@ -1454,13 +1767,21 @@ def parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("check", help="run totum on an answer here, the way the checker will")
     check.add_argument("problem", help="the problem id, such as escape-for-good")
-    check.add_argument("file", help="the answer: the whole problem.totum.py with its sorry replaced")
+    check.add_argument("paths", nargs="+", metavar="path",
+                       help="the answer: the whole problem.totum.py with its sorry replaced; or several files, "
+                            "folders or quoted globs, with the programs it uses")
+    check.add_argument("--entry", help=f"the file the checker runs (default {DEFAULT_ENTRY}, else the first file)")
+    check.add_argument("--root", help="the folder names are relative to (default: the folder given, else the entry's)")
     check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.4.0 "
                        "(default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")
     submit.add_argument("problem", help="the problem id, such as escape-for-good")
-    submit.add_argument("file", help="the answer: the whole problem.totum.py with its sorry replaced")
+    submit.add_argument("paths", nargs="+", metavar="path",
+                        help="the answer: the whole problem.totum.py with its sorry replaced; or several files, "
+                             "folders or quoted globs, with the programs it uses (sent as manifest version 2)")
+    submit.add_argument("--entry", help=f"the file the checker runs (default {DEFAULT_ENTRY}, else the first file)")
+    submit.add_argument("--root", help="the folder names are relative to (default: the folder given, else the entry's)")
     submit.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     submit.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
 

@@ -332,6 +332,42 @@ class SendingTest(Isolated):
         self.assertFalse(result["sent"])
         pol.assert_not_called()
 
+    def test_submit_passes_several_files_and_the_entry_to_pol(self):
+        said = {"exit": 0, "output": "Received: receipt #7, 2 files, files hash abc, status pending."}
+        with mock.patch.object(tools, "_pol", return_value=said) as pol:
+            result = tools.call("submit_answer", {"problem_id": "escape-for-good", "files": ["answer", "x/*.totum.py"],
+                                                  "entry": "main.totum.py", "confirm": True})
+        self.assertTrue(result["sent"])
+        args = pol.call_args.args[0]
+        self.assertEqual(args[:2], ["submit", "escape-for-good"])
+        self.assertEqual(args[2], str(Path("answer").resolve()))
+        self.assertEqual(args[3:], ["x/*.totum.py", "--entry", "main.totum.py"], "a glob is left for pol to expand")
+
+    def test_submit_keeps_one_file_and_needs_one_of_the_two(self):
+        with mock.patch.object(tools, "_pol", return_value={"exit": 0, "output": ""}) as pol:
+            tools.call("submit_answer", {"problem_id": "escape-for-good", "file": "a.totum.py", "confirm": True})
+            self.assertEqual(pol.call_args.args[0], ["submit", "escape-for-good", str(Path("a.totum.py").resolve())])
+            result = tools.call("submit_answer", {"problem_id": "escape-for-good", "confirm": True})
+        self.assertFalse(result["sent"])
+        self.assertIn("files", result["error"])
+        self.assertEqual(pol.call_count, 1)
+
+    def test_publish_passes_files_through(self):
+        tools.call("start_goal", {"goal": "g"})
+        with mock.patch.object(tools, "_pol", return_value={"exit": 0, "output": "Received"}) as pol:
+            result = tools.call("publish", {"goal": "g", "kind": "answer", "problem_id": "escape-for-good",
+                                            "files": ["answer"], "entry": "lib/main.totum.py", "confirm": True})
+        self.assertTrue(result["sent"])
+        self.assertEqual(pol.call_args.args[0][-2:], ["--entry", "lib/main.totum.py"])
+
+    def test_check_passes_several_files_and_the_entry_to_pol(self):
+        with mock.patch.object(tools, "totum_python", return_value="/usr/bin/python3"), \
+                mock.patch.object(tools, "_pol", return_value={"exit": 0, "output": "Proved"}) as pol:
+            result = tools.call("check_answer", {"problem_id": "escape-for-good", "files": ["answer"], "entry": "main.totum.py"})
+        self.assertTrue(result["proved"])
+        self.assertEqual(pol.call_args.args[0], ["check", "escape-for-good", str(Path("answer").resolve()),
+                                                 "--entry", "main.totum.py", "--python", "/usr/bin/python3"])
+
     def test_every_tool_that_sends_needs_confirm_and_says_so(self):
         sending = [t for t in tools.TOOLS if t["sends"]]
         self.assertEqual({t["name"] for t in sending}, {"submit_answer", "propose_problem", "publish"})

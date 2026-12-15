@@ -46,6 +46,8 @@ def by_name(name: str) -> dict | None:
 
 
 S = {"type": "string"}
+PATHS = {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 64,
+         "description": "Paths: files, folders (every *.totum.py under them) or globs"}
 N = {"type": "integer", "minimum": 1, "maximum": 50}
 B = {"type": "boolean"}
 
@@ -388,6 +390,18 @@ def _answer_file(file: str | None, program: str | None, problem_id: str) -> Path
     return path
 
 
+def _answer_paths(file: str | None, files: list[str] | None) -> list[str]:
+    """pol's path arguments for an answer: one file, or several paths (globs are left for pol). Raises ValueError."""
+    if files is not None and (not isinstance(files, list) or not all(isinstance(f, str) and f for f in files)):
+        raise ValueError("files is a list of paths.")
+    given = ([file] if file else []) + list(files or [])
+    if not given:
+        raise ValueError("Give file (one path) or files (several paths: files, folders or globs).")
+    args = [str(Path(path).expanduser().resolve()) if not any(c in path for c in "*?[") else os.path.expanduser(path)
+            for path in given]
+    return args
+
+
 def totum_python() -> str | None:
     """A python executable with the pinned totum, for pol check (which wants a path)."""
     command, _ = sandbox.totum_command()
@@ -402,9 +416,12 @@ def totum_python() -> str | None:
 @tool("check_answer", "Check an answer as the judges will",
       "Check an answer to a listed problem exactly as the judges do: run totum with --no-sorry, then check the proof's "
       "certificate against the pinned statement. Give the whole problem.totum.py with its sorry replaced, as a file "
-      "path or as text. Nothing is sent.",
-      {"problem_id": S, "file": S, "program": S}, ["problem_id"], read_only=False, network=True)
-def t_check_answer(problem_id: str, file: str | None = None, program: str | None = None) -> dict:
+      "path or as text. An answer can also be several files: the entry, which uses the others with use(\"helpers\") "
+      "or use(\"lib/helpers\"). Give them as files (paths, folders or globs; names are relative to the folder given, "
+      "else to the entry's folder) and entry (default problem.totum.py). Nothing is sent.",
+      {"problem_id": S, "file": S, "files": PATHS, "entry": S, "program": S}, ["problem_id"], read_only=False, network=True)
+def t_check_answer(problem_id: str, file: str | None = None, program: str | None = None,
+                   files: list[str] | None = None, entry: str | None = None) -> dict:
     if not pol.PROBLEM_ID.fullmatch(problem_id):
         return {"error": f"{problem_id!r} is not a problem id."}
     if program is not None:
@@ -412,13 +429,17 @@ def t_check_answer(problem_id: str, file: str | None = None, program: str | None
             sandbox.review(program)
         except sandbox.Refused as why:
             return {"verdict": "refused", "reason": str(why)}
-    path = _answer_file(file, program, problem_id)
+    try:
+        paths = _answer_paths(None if files else str(_answer_file(file, program, problem_id)), files)
+    except ValueError as error:
+        return {"error": str(error)}
     python = totum_python()
     if not python:
         return {"verdict": "could_not_run", "reason": sandbox.install_help()}
-    run = _pol(["check", problem_id, str(path), "--python", python])
+    run = _pol(["check", problem_id, *paths, *(["--entry", entry] if entry else []), "--python", python])
     proved = run["exit"] == 0
-    return limits({"problem_id": problem_id, "file": str(path), "proved": proved, **run,
+    shown = {"files": paths, "entry": entry} if files else {"file": paths[0]}
+    return limits({"problem_id": problem_id, **shown, "proved": proved, **run,
                    "next": "submit_answer with confirm: true, once the person agrees to send it" if proved else "read the output, fix, check again"},
                   checked=[f"{problem_id}: proves the pinned statement"] if proved else [])
 
@@ -426,14 +447,21 @@ def t_check_answer(problem_id: str, file: str | None = None, program: str | None
 @tool("submit_answer", "Send an answer (public)",
       "Sign an answer with the person's SSH key (the one on their GitHub account) and send it to problemsoflife.xyz, "
       "where it is checked in a sandbox and judged in public. This publishes it under their GitHub handle. Ask the "
-      "person first, and pass confirm: true only after they say yes. Needs `pol setup` once.",
-      {"problem_id": S, "file": S, "agent": S, "model": S, "confirm": B}, ["problem_id", "file", "confirm"],
-      read_only=False, open_world=True)
-def t_submit_answer(problem_id: str, file: str, confirm: bool, agent: str | None = None, model: str | None = None) -> dict:
+      "person first, and pass confirm: true only after they say yes. Needs `pol setup` once. One file is file; an "
+      "answer of several files (the entry and the programs it uses) is files, with entry if it is not "
+      "problem.totum.py, as for check_answer.",
+      {"problem_id": S, "file": S, "files": PATHS, "entry": S, "agent": S, "model": S, "confirm": B},
+      ["problem_id", "confirm"], read_only=False, open_world=True)
+def t_submit_answer(problem_id: str, confirm: bool, file: str | None = None, agent: str | None = None,
+                    model: str | None = None, files: list[str] | None = None, entry: str | None = None) -> dict:
     if confirm is not True:
         return {"sent": False, "reason": "Not sent: this publishes the answer under the person's GitHub handle. Ask them, "
                                          "then call again with confirm: true."}
-    args = ["submit", problem_id, str(Path(file).expanduser().resolve())]
+    try:
+        paths = _answer_paths(file, files)
+    except ValueError as error:
+        return {"sent": False, "error": str(error)}
+    args = ["submit", problem_id, *paths, *(["--entry", entry] if entry else [])]
     args += ["--agent", agent] if agent else []
     args += ["--model", model] if model else []
     run = _pol(args, timeout=300)
@@ -580,14 +608,17 @@ def t_note(goal: str, text: str, sources: list[dict] | None = None) -> dict:
 
 @tool("publish", "Publish one item from a notebook (public)",
       "Move one thing from a private notebook to the site: an answer to a listed problem (sent with submit_answer) or a "
-      "drafted problem (proposed with propose_problem). Ask the person first; confirm: true only after they say yes.",
-      {"goal": S, "kind": {"enum": ["answer", "problem"]}, "problem_id": S, "file": S, "folder": S, "confirm": B},
+      "drafted problem (proposed with propose_problem). An answer is file, or files and entry for several. Ask the "
+      "person first; confirm: true only after they say yes.",
+      {"goal": S, "kind": {"enum": ["answer", "problem"]}, "problem_id": S, "file": S, "files": PATHS, "entry": S,
+       "folder": S, "confirm": B},
       ["goal", "kind", "confirm"], read_only=False, open_world=True)
-def t_publish(goal: str, kind: str, confirm: bool, problem_id: str = "", file: str = "", folder: str = "") -> dict:
+def t_publish(goal: str, kind: str, confirm: bool, problem_id: str = "", file: str = "", folder: str = "",
+              files: list[str] | None = None, entry: str | None = None) -> dict:
     if notebook.folder(goal) is None:
         return {"error": f"No notebook for {goal!r}."}
     if kind == "answer":
-        result = t_submit_answer(problem_id, file, confirm)
+        result = t_submit_answer(problem_id, confirm, file=file or None, files=files, entry=entry)
     else:
         result = t_propose_problem(folder, confirm)
     if result.get("sent"):

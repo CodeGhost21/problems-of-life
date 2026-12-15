@@ -37,7 +37,7 @@ const named = (root: HTMLElement, label: string) => buttons(root).find((b) => b.
 describe("OnboardingFlow", () => {
   it("opens on a welcome for the signed-in handle", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     expect(container.querySelector("h1")?.textContent).toBe("You are in, @ravi");
     expect(container.textContent).toContain("Step 1 of 4");
@@ -45,7 +45,7 @@ describe("OnboardingFlow", () => {
 
   it("walks to the agent step, which has the prompt for an agent with the handle in it", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     await click(named(container, en.onboarding.next));
     await settle();
@@ -56,7 +56,7 @@ describe("OnboardingFlow", () => {
 
   it("lets the wallet step be skipped, and ends on the first-problem step", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome?step=wallet");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome?step=wallet");
     await settle();
     expect(container.textContent).toContain(en.onboarding.optional);
     await click(named(container, en.onboarding.skipStep));
@@ -67,7 +67,7 @@ describe("OnboardingFlow", () => {
 
   it("tells the server when the person skips setup, then goes to the dashboard", async () => {
     const api = signedIn(fresh, { "POST /api/onboarding/complete": () => json(200, { completedAt: "2026-12-15T09:00:00.000Z", agentLinkedAt: null }) });
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     await click(named(container, en.onboarding.skipAll));
     await settle();
@@ -76,7 +76,7 @@ describe("OnboardingFlow", () => {
 
   it("says so when the server has already seen the agent send a signed answer", async () => {
     signedIn({ completedAt: null, agentLinkedAt: "2026-12-14T10:00:00.000Z" });
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome?step=agent");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome?step=agent");
     await settle();
     expect(container.querySelector('[role="status"]')?.textContent).toContain("Your agent is linked");
   });

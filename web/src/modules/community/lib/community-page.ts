@@ -6,7 +6,7 @@ import { fetchOwnCommunityProblem } from "./community-api";
 
 /** GraphQL's community problem as the module's: a tag list that came back null is empty. */
 export function communityFromGraph(problem: NonNullable<CommunityPageQuery["communityProblem"]>): CommunityProblem {
-  return { ...problem, tags: problem.tags ?? [], status: problem.status as CommunityStatus };
+  return { ...problem, tags: problem.tags ?? [], status: problem.status as CommunityStatus, formalProblemId: problem.formalProblemId ?? undefined };
 }
 
 /**
@@ -24,7 +24,9 @@ export function useCommunityProblem(id: string): Loaded<CommunityProblem> {
   }, [data, id, query.errors]);
 
   const item = fieldState(query, (d) => d.communityProblem, "communityProblem");
-  const notFound = item.kind === "error" && item.error.kind === "http" && item.error.status === 404;
+  // Old servers may not have the new persisted query until the backend deploy lands.
+  const notFound = item.kind === "error" && item.error.kind === "http" &&
+    (item.error.status === 404 || item.error.code === "persisted_query_not_found");
   const [own, setOwn] = useState<{ id: string; state: Loaded<CommunityProblem> } | null>(null);
 
   useEffect(() => {

@@ -991,7 +991,28 @@
     "tags": "Tags",
     "loading": "Loading the problem…",
     "unavailable": "This problem could not be loaded just now. Try again in a minute.",
-    "off": "Community problems are not open on this server."
+    "off": "Community problems are not open on this server.",
+    "discussion": "Read the community statement",
+    "formalization": {
+      "title": "Formalize this statement",
+      "prompt": "Upload a .totum.py goal. Use Totum’s model for the system, give assumptions and units, and state what must be shown. For orbital problems, use Totum’s built-in gravity or orbit model.",
+      "guide": "Read the guide and supported Totum models",
+      "file": "Totum program",
+      "fileError": "Choose a .totum.py file up to 16 KiB.",
+      "scope": "Model and scope",
+      "scopeHint": "Explain the relevant Totum library, what the assumptions mean, and which part of the original claim the goal covers.",
+      "topic": "Topic",
+      "topics": { "physics": "Physics", "astronomy": "Astronomy", "chemistry": "Chemistry", "quantum": "Quantum" },
+      "submit": "Send for checking",
+      "sending": "Sending…",
+      "received": "Draft received. Once Totum checks the goal, a reviewer can compare it with the community statement.",
+      "signIn": "Sign in with GitHub to submit",
+      "error": "The draft could not be sent. Check the file and try again.",
+      "limited": "You have reached the daily draft limit.",
+      "drafts": "Your formalizations",
+      "open": "Open the formal problem",
+      "status": { "queued": "Waiting for Totum", "checked": "Ready for review", "invalid": "Needs changes", "approved": "Approved for publication", "rejected": "Declined" }
+    }
   },
   "submit": {
     "title": "Submit a problem",

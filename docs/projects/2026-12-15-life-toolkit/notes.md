@@ -140,3 +140,10 @@ Open, for an owner:
 - MCP: `check_answer`, `submit_answer` and `publish` take `files` (paths) and `entry`; `file` still works.
 - `cli/test_pol.py` `ManifestV2Test.test_the_shared_vector` holds a fixed manifest and its files hash
   (`0ae2ed79…362f`); the Go server's tests mirror it.
+
+## 2026-12-15 — Community formalizations
+
+Approved community statements now have a formalization draft form. The scheduled worker checks
+open goals at the Totum pin and records the library and proof constructs for reviewers. The
+review prepares a catalog entry that an admin publishes through the catalog API. The add-a-problem and solver skills give examples of choosing physical
+models, including the interacting-bodies library for orbital claims.

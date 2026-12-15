@@ -18,3 +18,18 @@ metadata:
 5. No problem fits? `draft_problem`, and with their yes, `propose_problem`.
 
 Details: `../problems-of-life/references/solve-and-send.md`.
+
+## Formalize a community statement
+
+Find the original statement and identify the system, interactions, units, start conditions, and
+observable that the claim asks about. With `totum_list` and `totum_read`, read the matching library
+programs and the proof rule at the pinned Totum version. For gravitating bodies, start with
+`motion/interacting_bodies.totum.py`, `motion/orbits.totum.py`, and the examples
+`every_case.totum.py` and `follow_an_orbit.totum.py`. Derive rates from the model's forces and
+velocities. Choose `lasts` for an invariant, `happens` for eventual arrival, or `reaches` for
+arrival from a box of starts. For other domains, browse the relevant catalog folder, such as
+`fields/`, `bulk/`, or `particles/`.
+
+Tell the person which assumptions and scope the theorem encodes. If an approximation reduces the
+claim, make the narrower result explicit and discuss it before submitting. Once the person agrees,
+use **Formalize this statement** on the approved community page to upload the goal and its scope.

@@ -5,6 +5,7 @@ import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Alert, AlertDescription, Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { useCommunityProblem } from "../lib/community-page";
+import { FormalizationForm } from "./FormalizationForm";
 import { Markdown } from "./Markdown";
 import { localePath } from "@/shared/i18n";
 
@@ -65,7 +66,16 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
       <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
         <div className="space-y-8">
           <Markdown source={problem.body} />
-          <p className="max-w-prose border-s-4 border-line ps-4 text-sm text-muted-foreground">{copy.note}</p>
+          {problem.formalProblemId ? (
+            <Link to={localePath(locale, `/problems/${problem.formalProblemId}`)} className="underline underline-offset-4">
+              {copy.formalization.open}
+            </Link>
+          ) : (
+            <>
+              <p className="max-w-prose border-s-4 border-line ps-4 text-sm text-muted-foreground">{copy.note}</p>
+              {problem.status === "approved" && <FormalizationForm key={id} id={id} copy={copy.formalization} loginHref={loginHref} />}
+            </>
+          )}
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start">
           <BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={localePath(locale, "/terms")} />

@@ -48,6 +48,7 @@ except ModuleNotFoundError as missing:
           "3ae335d (2026-12-14), when the package was `chemlean`. This judge reads only `totum`. "
           "Nothing was judged.", file=sys.stderr)
     sys.exit(3)
+from goal_statement import GOAL_MARKER, render_goal
 from judge import MAX_LOG_CHARS, MAX_PROOFS_BYTES, normal, render
 
 META_BYTES = 65_536
@@ -277,7 +278,8 @@ def judge(answer: dict, folder: Path) -> dict:
         return done("not_proved", f"The proofs file is too large: over {MAX_PROOFS_BYTES:,} bytes.")
     path = folder / "proofs.json"
     path.write_bytes(proofs)
-    report = check_isolated(path, answer["theorem"])
+    open_goal = answer["pinned"].endswith(GOAL_MARKER)
+    report = check_isolated(path, answer["theorem"], open_goal) if open_goal else check_isolated(path, answer["theorem"])
     if report is None:
         return done("not_proved", "The certificate check went over its limits.")
     if "unreadable" in report:
@@ -340,9 +342,11 @@ def read_meta(body: bytes, answer: dict) -> dict | None:
 # --- The certificate check, in a child process. ---
 
 
-def check_isolated(path: Path, theorem: str) -> dict | None:
+def check_isolated(path: Path, theorem: str, open_goal: bool = False) -> dict | None:
     """Run --check-one in a child process. None if it went over its limits: killed, crashed or too slow."""
     command = [sys.executable, str(Path(__file__).resolve()), "--check-one", str(path), f"--theorem={theorem}"]
+    if open_goal:
+        command.append("--open-goal")
     try:
         child = subprocess.run(
             command,
@@ -387,7 +391,7 @@ def is_report(report: object) -> bool:
     return True
 
 
-def check_one(path: Path, theorem: str) -> int:
+def check_one(path: Path, theorem: str, open_goal: bool = False) -> int:
     """The child: check one proofs.json under hard limits and print a small JSON report.
 
     Prints {"unreadable": <error>} if the file cannot be read, {"untrusted": <reason>} if a theorem
@@ -402,7 +406,7 @@ def check_one(path: Path, theorem: str) -> int:
             problems = [problem[:MAX_PROBLEM_CHARS] for problem in checked.problems[:MAX_PROBLEMS]]
             report: dict = {"problems": problems, "found": []}
         else:
-            report = read_theorem(theorem, data, checked)
+            report = read_theorem(theorem, data, checked, open_goal)
     except MemoryError:
         raise  # Over the limit: the parent sees the crash.
     except Exception as error:  # Untrusted input: any failure to read it is a refusal, as in judge.py.
@@ -429,7 +433,7 @@ def lower(kind: int, soft: int, hard: int) -> None:
     resource.setrlimit(kind, (soft, hard))
 
 
-def read_theorem(theorem: str, data: dict, checked: certificates.Checked) -> dict:
+def read_theorem(theorem: str, data: dict, checked: certificates.Checked, open_goal: bool = False) -> dict:
     """The child's report on a file that checks: each theorem of this name, its text and fingerprint.
 
     If the text of any of them cannot be trusted, the report says why instead, and nothing else.
@@ -443,7 +447,8 @@ def read_theorem(theorem: str, data: dict, checked: certificates.Checked) -> dic
         if why is not None:
             return {"untrusted": why}
         if len(found) < MAX_FOUND:
-            text = render(name, shown)
+            goal = render_goal(name, data, entry) if open_goal else None
+            text = goal or render(name, shown)
             found.append(
                 {
                     "text": text[:MAX_TEXT_CHARS],
@@ -627,11 +632,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, help="where to write the verdicts (protocol 4.4)")
     parser.add_argument("--check-one", type=Path, metavar="PROOFS", help="used by the judge itself: check one proofs.json")
     parser.add_argument("--theorem", help="with --check-one: the theorem to look for")
+    parser.add_argument("--open-goal", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.check_one is not None:
         if args.theorem is None:
             parser.error("--check-one needs --theorem")
-        return check_one(args.check_one, args.theorem)
+        return check_one(args.check_one, args.theorem, args.open_goal)
     if args.inputs is None or args.out is None:
         parser.error("--inputs and --out are needed")
 

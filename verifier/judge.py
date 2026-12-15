@@ -20,6 +20,8 @@ from pathlib import Path
 
 from totum import certificates
 
+from goal_statement import GOAL_MARKER, render_goal
+
 MAX_PROOFS_BYTES = 5_000_000
 MAX_LOG_CHARS = 3_000
 ANSWER_FILE = re.compile(r"^problems/([a-z0-9][a-z0-9-]{0,62})/problem\.totum\.py$")
@@ -107,7 +109,10 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
             "with unknowns, so that its proof can be written down. A theorem that only returns True shows nothing."
         )
         return result
-    if not any(normal(text) == pinned for text in found):
+    candidates = found
+    if pinned.endswith(GOAL_MARKER):
+        candidates = [render_goal(theorem, data, entry) for entry, (theorem, _) in pairs if theorem == name]
+    if not any(text is not None and normal(text) == pinned for text in candidates):
         result["reason"] = "The proof is valid, but it proves a different statement from the one pinned for this problem."
         result["proved"] = found[0]
         return result

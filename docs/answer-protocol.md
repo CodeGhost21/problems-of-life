@@ -744,3 +744,29 @@ answer. Answer/proof views and answer workspaces return the same error; the raw
 catalog program remains available. It is absent from the answerable problem list. An admin can complete its
 formalization by replacing the marker with the actual pinned checker statement.
 The existing rule that statements with submissions are locked still applies.
+
+## Community formalizations
+
+A formalization proposes an open Totum goal for an approved community statement.
+A GitHub session sends `{program, scope, topic}` to
+`POST /api/community/problems/{id}/formalizations`. The program is UTF-8 text up
+to 16 KiB. The scope explains how the goal maps to the original text. The
+session can list its own submissions with GET at the same path. Draft programs
+and their results belong to their author and the review team.
+
+The trusted `formalize.yml` workflow claims drafts with
+`POST /api/formalizations/claim`. It receives zero or one draft, its Totum pin
+and a lease. It returns `{lease, theorem, statement, starter, constructs, error}` to
+`POST /api/formalizations/{id}/result`. Set `error` for invalid drafts.
+The statement is rendered from Totum's goal representation. The worker reads
+the submission as syntax and never evaluates it as a Python program.
+
+Reviewers approve a checked draft against the original text, including its
+assumptions, units, and scope. An approved draft has a catalog bundle for the
+same community problem ID. An admin publishes it through the catalog API.
+
+New pins from an open goal end with `# Totum open goal v1`, indented like the
+statement body. The judge still checks the certificate before comparing its
+statement. For these pins, it orders the atoms by their symbolic descriptions
+before rendering, so proof-dependent atom numbering does not change the
+comparison. Existing problem pins use their original rendering.

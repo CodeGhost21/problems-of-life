@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { BountyPanel, BountyThanks } from "@/modules/bounties";
 import { isCommunityId } from "@/modules/community";
@@ -22,7 +22,7 @@ export default function ProblemPage() {
   const { pathname, search } = useLocation();
   const [params] = useSearchParams();
   const community = isCommunityId(id);
-  const [state, reload] = useProblemPage(community ? null : id);
+  const [state, reload] = useProblemPage(id);
   const detail = state.kind === "ready" ? state.data.detail : null;
 
   const found = detail
@@ -32,8 +32,8 @@ export default function ProblemPage() {
         : { title: dict.meta.title, description: dict.meta.description };
   usePageMeta({ ...found, path: localePath(locale, `/problems/${id}`), siteName: dict.meta.title });
 
-  if (community) return <Navigate to={localePath(locale, `/community/${id}${search}`)} replace />;
   if (state.kind === "error" && state.error.kind === "http" && state.error.status === 404) {
+    if (community) return <Navigate to={localePath(locale, `/community/${id}${search}`)} replace />;
     return <NotFoundView copy={dict.notFound} locale={locale} />;
   }
   const loginHref = loginPath(locale, pathname + search);
@@ -43,18 +43,21 @@ export default function ProblemPage() {
           if (d.kind === "stated") return <UpcomingDetail problem={upcomingFromDetail(d)} dict={dict} locale={locale} />;
           const problem = problemFromDetail(d);
           return (
-            <ProblemDetail
-              key={problem.id}
-              problem={problem}
-              others={others}
-              totumVersion={totumVersion}
-              dict={dict}
-              locale={locale}
-              loginHref={loginHref}
-              vote={<ProblemVote id={problem.id} copy={dict.votes} loginHref={loginHref} />}
-              bounty={<BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={localePath(locale, "/terms")} />}
-              banner={params.get("bounty") === "thanks" ? <BountyThanks text={dict.bounties.thanks} /> : null}
-            />
+            <>
+              {community && <Link className="text-sm underline underline-offset-4" to={localePath(locale, `/community/${id}`)}>{dict.community.discussion}</Link>}
+              <ProblemDetail
+                key={problem.id}
+                problem={problem}
+                others={others}
+                totumVersion={totumVersion}
+                dict={dict}
+                locale={locale}
+                loginHref={loginHref}
+                vote={<ProblemVote id={problem.id} copy={dict.votes} loginHref={loginHref} />}
+                bounty={<BountyPanel problemId={problem.id} locale={locale} copy={dict.bounties} legal={dict.legal} loginHref={loginHref} termsHref={localePath(locale, "/terms")} />}
+                banner={params.get("bounty") === "thanks" ? <BountyThanks text={dict.bounties.thanks} /> : null}
+              />
+            </>
           );
         }}
     </Fetched>

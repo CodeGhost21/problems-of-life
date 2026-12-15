@@ -1,5 +1,5 @@
 // Community problems. People submit them and
-// an admin approves them. They have no verifier: they are for discussion, votes and bounties.
+// an admin approves them. A published formalization links to the proof catalog.
 
 export type CommunityStatus = "pending" | "approved" | "rejected";
 
@@ -18,6 +18,7 @@ export interface CommunityProblemSummary {
 /** GET /api/community/problems/:id adds the Markdown body. */
 export interface CommunityProblem extends CommunityProblemSummary {
   body: string;
+  formalProblemId?: string;
 }
 
 /** POST /api/community/problems */
@@ -27,5 +28,23 @@ export interface NewCommunityProblem {
   tags: string[];
 }
 
-/** Community ids are "c-" and hex; repo problem ids never look like that. */
+/** Community ids keep this form after publication in the proof catalog. */
 export const isCommunityId = (id: string): boolean => /^c-[0-9a-f]+$/.test(id);
+
+export type FormalizationTopic = "physics" | "chemistry" | "astronomy" | "quantum";
+export type FormalizationStatus = "queued" | "invalid" | "checked" | "approved" | "rejected";
+
+export interface Formalization {
+  id: string;
+  status: FormalizationStatus;
+  theorem: string;
+  statement: string;
+  checkError: string;
+  note: string;
+}
+
+export interface NewFormalization {
+  program: string;
+  scope: string;
+  topic: FormalizationTopic;
+}

@@ -62,3 +62,31 @@ changes what counts as an answer, and a problem with answers keeps its statement
 
 The judges' tests keep their own copy of one problem in `verifier/fixtures/problems/escape-for-good/`. It is
 a test fixture, not a listed problem.
+
+## Model the system before writing the theorem
+
+Start from the source claim. List the bodies or substances, state variables, units, interactions,
+initial conditions, and exactly what must be shown. Read the relevant programs at the Totum
+commit in `verifier/totum.txt`. Use `totum_list` and `totum_read` if you have the toolkit.
+Open the program and its examples to see what it models and what its checks establish.
+Choose the model and proof rule separately.
+
+| Claim | Programs and proof rules to inspect |
+| --- | --- |
+| Motion under gravity | `motion/interacting_bodies.totum.py` for bodies and force between them, `motion/mechanics.totum.py` for quantities and laws, and `examples/every_case.totum.py` for rates and conserved quantities. Use `lasts` for invariants or `show(change(...))` for a conservation law. |
+| Orbit or encounter | `motion/orbits.totum.py` and `examples/follow_an_orbit.totum.py`. Use `reaches` for arrival from a box of starts and `happens` for an eventual goal with a decreasing quantity. Read the assumptions about the motion continuing. The search interval in `reaches` is a proof parameter. |
+| Field or wave | Read the relevant program under `fields/`, such as `maxwell.totum.py` or `charges_in_fields.totum.py`. State the field, couplings and boundary conditions before choosing a proof rule. |
+| Material, gas or reaction | Start with the relevant program under `bulk/` or the chemistry library. Specify phases, conserved quantities, units and the range in which the model applies. |
+| Quantum or particle system | Read the model under `information/`, `particles/`, or the relevant field program. Specify states, dynamics and the observable. |
+
+For an orbital claim, derive rates from positions, velocities and the modeled forces. Name any
+mass or parameter held fixed, and say how the claim handles collisions or zero separation. A
+finite run of a simulator can help develop the model. Keep the theorem about the required family
+of starts, with the assumptions and conclusion visible to the verifier.
+
+State what the result would establish and what the model leaves out in `proves` and
+`doesNotProve`. During review, trace the conclusion back to the equations and to the source.
+Check that changing or removing a relevant force, rate or condition would change the goal.
+If the model cannot express the original claim, describe the narrower claim explicitly and get
+agreement on the scope before listing it. Use [community formalizations](../../docs/community-formalizations.md)
+for drafts whose proof is still open.

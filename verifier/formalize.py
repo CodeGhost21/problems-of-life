@@ -1,0 +1,347 @@
+"""Read a declarative Totum goal and render its statement without attempting its proof."""
+
+import ast
+import json
+import operator
+import re
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+from totum import certificates, exact, library, pi, prover, sqrt, witness
+from totum.orbits import _check_goal, _has_a_state, _how_long
+from totum.errors import ChemError
+
+from goal_statement import canonical_goal
+
+NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
+DISPLAY_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
+ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
+               ast.Eq: operator.eq, ast.NotEq: operator.ne}
+LIBRARY = {
+    "interacting_bodies": {"body", "gravity", "spring", "energy_of_motion"},
+    "mechanics": {"kinetic_energy", "momentum", "work"},
+    "orbits": {"orbit_period", "orbit_speed", "escape_speed", "two_body_period"},
+    "electrostatics": {"force", "potential_energy"},
+    "gases": {"ideal_gas_volume"},
+    "physical_qubits": {"turning_rate", "pulse_time"},
+}
+
+
+class Invalid(ValueError):
+    pass
+
+
+def require(condition, message):
+    if not condition:
+        raise Invalid(message)
+
+
+class Goal:
+    def __init__(self, definitions):
+        self.definitions = definitions
+        self.values = {}
+        self.constructs = set()
+        self.names = set()
+        self.forces = {}
+
+    def get(self, name):
+        require(name in self.definitions, "Define each name before it is used.")
+        if name not in self.values:
+            self.values[name] = self.read(self.definitions[name])
+        return self.values[name]
+
+    def read(self, node):
+        if isinstance(node, ast.Name):
+            return pi if node.id == "pi" else self.get(node.id)
+        if isinstance(node, ast.Constant) and type(node.value) is int:
+            require(abs(node.value) <= 10**12, "Use exact numbers of at most 12 digits.")
+            return Fraction(node.value)
+        if isinstance(node, (ast.List, ast.Tuple)):
+            return tuple(self.read(one) for one in node.elts)
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
+            value, index = self.read(node.value), node.slice.value
+            require(isinstance(value, (list, tuple)) and type(index) is int and 0 <= index < len(value),
+                    "Select a vector component with its nonnegative integer index.")
+            return value[index]
+        if isinstance(node, ast.Attribute) and node.attr in ("mass", "place", "velocity"):
+            body = self.read(node.value)
+            require(hasattr(body, "place") and hasattr(body, "velocity"), "Use place, velocity or mass of a body.")
+            return getattr(body, node.attr)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -self.read(node.operand)
+        if isinstance(node, ast.BinOp):
+            left, right = self.read(node.left), self.read(node.right)
+            if isinstance(node.op, ast.Pow):
+                require(isinstance(right, Fraction) and right.denominator == 1 and 0 <= right <= 8,
+                        "Use whole powers from zero to eight.")
+                return left ** int(right)
+            if type(node.op) in ARITHMETIC:
+                return ARITHMETIC[type(node.op)](left, right)
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in COMPARISONS:
+            return COMPARISONS[type(node.ops[0])](self.read(node.left), self.read(node.comparators[0]))
+        if isinstance(node, ast.Call):
+            return self.call(node)
+        raise Invalid("Use named formulas, exact arithmetic, comparisons and supported Totum calls.")
+
+    def call(self, node):
+        require(not node.keywords, "Use positional arguments for formulas and library calls.")
+        if isinstance(node.func, ast.Name):
+            name = node.func.id
+            if name == "unknown":
+                require(1 <= len(node.args) <= 2, 'Write unknown("name", "unit"). Put bounds in given.')
+                words = [string(arg) for arg in node.args]
+                require(len(words[0]) <= 40 and DISPLAY_NAME.fullmatch(words[0]) and words[0] not in self.names,
+                        "Give each unknown its own plain name.")
+                self.names.add(words[0])
+                self.constructs.add(name)
+                return prover.unknown(*words)
+            if name == "exact":
+                require(len(node.args) == 1, "Give exact one decimal string.")
+                number = string(node.args[0])
+                require(re.fullmatch(r"-?[0-9]{1,12}(?:\.[0-9]{1,12})?", number), "Use a short exact decimal.")
+                return exact(number)
+            if name == "use":
+                require(len(node.args) == 1 and string(node.args[0]) in LIBRARY,
+                        "Choose an enabled Totum library program.")
+                program = string(node.args[0])
+                self.constructs.add(program)
+                return library.use(program)
+            if name in ("sqrt", "change"):
+                self.constructs.add(name)
+                return {"sqrt":sqrt, "change":prover.change}[name](*(self.read(arg) for arg in node.args))
+            value = self.get(name)
+            require(id(value) in self.forces, "Only a force from a supported Totum model can be called by its variable.")
+            return value(*(self.read(arg) for arg in node.args))
+
+        require(isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name),
+                "Call a supported function on a named Totum library program.")
+        module = self.definitions.get(node.func.value.id)
+        require(isinstance(module, ast.Call) and isinstance(module.func, ast.Name) and module.func.id == "use",
+                "Load the Totum program with use before calling its functions.")
+        program = string(module.args[0]) if len(module.args) == 1 else ""
+        name = node.func.attr
+        require(name in LIBRARY.get(program, ()), "That library function is unavailable for open goals.")
+        result = getattr(self.get(node.func.value.id), name)(*(self.read(arg) for arg in node.args))
+        self.constructs.add(f"{program}.{name}")
+        if program == "interacting_bodies" and name in ("gravity", "spring"):
+            self.forces[id(result)] = result
+        return result
+
+    def claims(self, nodes):
+        values = [self.read(node) for node in nodes]
+        require(all(isinstance(value, prover.Claim) for value in values),
+                "Write comparisons of unknowns. A constant or Boolean cannot state the goal.")
+        return values
+
+    def motion(self, call, given):
+        kind = call.func.id
+        count = 2 if kind == "happens" else 1
+        require(len(call.args) == count, f"Include the rates in {kind}.")
+        rates = prover._rates(self.read(call.args[-1]))
+        require(rates and any(rate.top for rate in rates.values()), "Define a motion with a nonzero rate.")
+        allowed = {
+            "lasts": {"always","never_falls","throughout","so"},
+            "happens": {"counts_down","by","throughout"},
+            "reaches": {"start","goal","within"},
+        }[kind]
+        args = {kw.arg:kw.value for kw in call.keywords}
+        require(len(args) == len(call.keywords) and args.keys() <= allowed, f"Use the supported {kind} arguments.")
+
+        def claims(word):
+            node = args.get(word, ast.List(elts=[]))
+            require(isinstance(node, (ast.List, ast.Tuple)), f"Give {word} as a list of comparisons.")
+            return self.claims(node.elts)
+
+        assumptions = [c for c in given if not prover._mentions(c.of, rates)]
+        throughout = claims("throughout")
+        start, conclusion, goal = [], [], []
+        if kind == "lasts":
+            strict, weak = claims("always"), claims("never_falls")
+            require(all(c.kind == ">" for c in strict) and all(c.kind == ">=" for c in weak),
+                    "Use strict comparisons in always and weak comparisons in never_falls.")
+            start = strict + weak
+            require(start, "Say what lasts in always or never_falls.")
+            conclusion = start + claims("so")
+            followed = [c.of for c in start]
+        elif kind == "happens":
+            require({"counts_down","by"} <= args.keys(), "Give a decreasing quantity and its minimum decrease rate.")
+            followed = [prover._formula(self.read(args[key])) for key in ("counts_down","by")]
+            require(all(value is not None for value in followed), "Give formulas for counts_down and by.")
+            goal = self.claims(call.args[:1])
+        else:
+            start, goal = claims("start"), claims("goal")
+            require(start and goal and "within" in args, "Give the starting box, arrival goal and search interval.")
+            _how_long(self.read(args["within"]), rates)
+            _check_goal(goal)
+            require(_has_a_state([*assumptions,*start],rates), "Give a consistent starting box for the motion.")
+            followed = [*rates.values(), *(c.of for c in start + goal)]
+
+        require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
+                "The conclusion must constrain at least one moving quantity.")
+        still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
+        table = witness._Table()
+        shown = prover.Shown(kind,tuple(assumptions),rates=rates,fixed=frozenset(still))
+        _, data = witness._motion(table,shown)
+        return table, {**data,"rule":kind,"given":assumptions,"start":start,"always":conclusion,
+                       "throughout":throughout,"goal":goal}
+
+
+def string(node):
+    require(isinstance(node, ast.Constant) and isinstance(node.value, str) and 0 < len(node.value) <= 100,
+            "Use a short quoted string.")
+    require(node.value.isascii() and node.value.isprintable(), "Use printable ASCII inside Totum strings.")
+    return node.value
+
+
+def parse(program):
+    root = ast.parse(program)
+    require(sum(1 for _ in ast.walk(root)) <= 600, "Keep the formal goal to at most 600 syntax nodes.")
+    nodes = root.body[:]
+    if nodes and isinstance(nodes[0], ast.ImportFrom):
+        header = nodes.pop(0)
+        require(header.module == "totum" and header.level == 0 and len(header.names) == 1
+                and header.names[0].name == "*", "Use from totum import *.")
+    require(nodes and isinstance(nodes[-1], ast.FunctionDef), "Finish with one @theorem.")
+    theorem = nodes.pop()
+    params = theorem.args
+    require(NAME.fullmatch(theorem.name) and not (params.posonlyargs or params.args or params.kwonlyargs
+            or params.vararg or params.kwarg or theorem.returns or theorem.type_params)
+            and len(theorem.decorator_list) == 1 and isinstance(theorem.decorator_list[0], ast.Name)
+            and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")
+    definitions = {}
+    body = theorem.body[:]
+    assumptions = []
+    if len(body) == 1 and isinstance(body[0], ast.With):
+        block = body[0]
+        require(len(block.items) == 1, "Use one with given block.")
+        item = block.items[0]
+        context = item.context_expr
+        require(item.optional_vars is None and isinstance(context, ast.Call) and isinstance(context.func, ast.Name)
+                and context.func.id == "given" and context.args and not context.keywords,
+                "Put explicit assumptions in with given(...).")
+        assumptions, body = context.args, block.body
+    local = body[:-1]
+    for node in [*nodes,*local]:
+        require(isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name),
+                "Before the theorem, use one named assignment per line.")
+        name = node.targets[0].id
+        require(NAME.fullmatch(name) and name not in definitions
+                and name not in {"unknown","exact","use","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi"},
+                "Use distinct, plain variable names that do not shadow Totum constructs.")
+        require(all(ref.id in definitions or ref.id in {"unknown","exact","use","sqrt","change","pi"}
+                    for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
+                "Define each formula before it is used.")
+        definitions[name] = node.value
+
+    require(body and isinstance(body[-1], ast.Return) and isinstance(body[-1].value, ast.Call),
+            "Return the formal goal directly from the theorem.")
+    return theorem.name, nodes, local, definitions, assumptions, body[-1].value
+
+
+def dependencies(nodes, definitions):
+    """Walk the goal and the assignments it actually uses."""
+    visited = set()
+    pending = list(nodes)
+    while pending:
+        for ref in ast.walk(pending.pop()):
+            yield ref
+            if isinstance(ref, ast.Name) and ref.id in definitions and ref.id not in visited:
+                visited.add(ref.id)
+                pending.append(definitions[ref.id])
+
+
+def uses_library(node, definitions, program, functions):
+    for part in dependencies([node], definitions):
+        if isinstance(part, ast.Attribute) and part.attr in functions and isinstance(part.value, ast.Name):
+            module = definitions.get(part.value.id)
+            if (isinstance(module, ast.Call) and isinstance(module.func, ast.Name) and module.func.id == "use"
+                    and len(module.args) == 1 and string(module.args[0]) == program):
+                return True
+    return False
+
+
+def check(program, topic):
+    theorem, nodes, local, definitions, assumptions, call = parse(program)
+    require(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","reaches"),
+            "State the goal with show, lasts, happens or reaches.")
+    model = Goal(definitions)
+    # Top-level definitions run before the assumptions in a real Totum program.
+    for node in nodes:
+        model.get(node.targets[0].id)
+    given = model.claims(assumptions)
+    require(all(node.targets[0].id not in model.values for node in local),
+            "Define assumptions using the model variables above the theorem.")
+    require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
+    before = len(prover._now.given)
+    prover._now.given.extend(given)
+    try:
+        table, data, kind = goal_data(model, call, given)
+    finally:
+        del prover._now.given[before:]
+    needed = {ref.id for ref in dependencies([*assumptions, call], definitions)
+              if isinstance(ref, ast.Name) and ref.id in definitions}
+    require(needed == definitions.keys(), "Remove unused model definitions.")
+    if topic == "astronomy":
+        rates = [call.args[-1]] if kind != "show" else [
+            node.args[1] for node in dependencies([call], definitions) if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name) and node.func.id == "change" and len(node.args) == 2
+        ]
+        gravity = "interacting_bodies.gravity" in model.constructs and any(
+            uses_library(rate, definitions, "interacting_bodies", {"gravity"}) for rate in rates
+        )
+        analytical = kind == "show" and uses_library(call, definitions, "orbits",
+                                                        LIBRARY["orbits"])
+        require(gravity or analytical,
+                "Use Totum's interacting_bodies gravity model in the rates, or an orbits formula in an analytical goal.")
+    premises = list(data.get("given", ())) + list(data.get("start", ())) + list(data.get("throughout", ()))
+    require(kind == "reaches" or not premises or prover._a_case(premises) is not None,
+            "No consistent case was found for the assumptions and starting conditions.")
+    for field in ("given","always","start","throughout","goal"):
+        data[field] = [table.claim(claim) for claim in data.get(field, ())]
+    data["atoms"] = table.data()
+    statement = canonical_goal(theorem, data)
+    require(statement is not None, "Use supported exact formulas in the open goal.")
+    require(len(statement.encode()) <= 16_384, "The rendered goal is too long.")
+    starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"",
+                         "@theorem",f"def {theorem}():"])
+    indent = "    "
+    if assumptions:
+        starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}):"
+        indent *= 2
+    for node in local:
+        starter += f"\n{indent}{ast.unparse(node)}"
+    starter += f"\n{indent}# Goal: return {ast.unparse(call)}\n{indent}return sorry(\"Prove the formal goal.\")\n"
+    constructs = {kind,*model.constructs}
+    if assumptions:
+        constructs.add("given")
+    return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
+
+
+def goal_data(model, call, given):
+    kind = call.func.id
+    if kind == "show":
+        require(len(call.args) == 1 and not call.keywords, "Give show one comparison.")
+        [goal] = model.claims(call.args)
+        require(prover._unknowns_in([goal.of]), "The conclusion must constrain an unknown.")
+        table = witness._Table()
+        data = {"rule":"numbers", "given":given, "always":[goal]}
+    else:
+        table, data = model.motion(call,given)
+    return table, data, kind
+
+
+def main():
+    job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    try:
+        result = check(job["program"],job["topic"])
+    except Invalid as error:
+        result = {"error":str(error)}
+    except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError):
+        result = {"error":"Totum could not read the goal. Check the syntax, units and comparisons in the model."}
+    Path(sys.argv[2]).write_text(json.dumps({"lease":job["lease"],**result}),encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

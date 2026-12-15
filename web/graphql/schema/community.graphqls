@@ -51,6 +51,7 @@ type CommunityProblemDetail {
   screening: Screening
   formalization: Formalization
   body: String!
+  formalProblemId: ID
 }
 
 type CommunityAuthor {

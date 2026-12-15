@@ -70,8 +70,12 @@ PROMPTS = {
         "description": "Turn an open question into a problem the site can list: a claim for every case, with unknowns.",
         "arguments": [{"name": "question", "description": "The open question", "required": True}],
         "text": "Question: {question}\n\nSearch whether it is already listed or being stated. If not, read totum_read "
-                "docs/specs/every-case.md, write the claim with unknowns and its proof as sorry, draft_problem, and show "
-                "me the draft. Ask me before propose_problem.",
+                "docs/specs/every-case.md and use totum_list and totum_read to pick the matching model and proof rule. "
+                "For orbital motion, read motion/interacting_bodies.totum.py and examples/follow_an_orbit.totum.py. "
+                "Derive rates from the model's forces and velocities. State units, starting conditions, and the "
+                "claim for every case. Show me how the model and conclusion match the original question. "
+                "For an approved community statement, prepare a formal goal for its Formalize this statement form. "
+                "For a new statement, use draft_problem and ask me before propose_problem.",
     },
 }
 

@@ -35,6 +35,7 @@ import email.utils
 import glob
 import hashlib
 import http.client
+import inspect
 import json
 import os
 import re
@@ -153,16 +154,75 @@ except Exception:
 print(json.dumps(found))
 """
 
+GOAL_MARKER = "\n  # Totum open goal v1"
+
+
+def canonical_goal(certificates, name, raw):
+    """Render a checked open-goal statement independent of proof atom numbering."""
+    from dataclasses import replace
+    from functools import lru_cache
+    import re
+
+    if raw["rule"] not in ("numbers", "lasts", "happens", "reaches") or raw.get("events"):
+        return None
+    statement = certificates._read_statement(raw)
+    atoms = statement.atoms
+    names = [atom.name for atom in atoms if atom.kind == "unknown"]
+    if (any(atom.above is not None for atom in atoms) or len(set(names)) != len(names)
+            or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*", name)
+                   or len(name) > 40 for name in names)):
+        return None
+
+    @lru_cache(maxsize=None)
+    def key(index):
+        atom = atoms[index]
+        if atom.kind in ("unknown", "pi"):
+            return (atom.kind, atom.name)
+        if atom.kind not in ("root", "inverse"):
+            raise ValueError("unsupported goal atom")
+        terms = tuple(sorted((tuple(sorted((key(n), p) for n, p in term)), value)
+                             for term, value in atom.of.items()))
+        return (atom.kind, terms)
+
+    try:
+        order = sorted(range(len(atoms)), key=key)
+    except (ValueError, RecursionError):
+        return None
+    by = {old: new for new, old in enumerate(order)}
+
+    def formula(poly):
+        return {tuple(sorted((by[n], p) for n, p in term)): value for term, value in poly.items()}
+
+    def claims(values):
+        return [(op, formula(poly)) for op, poly in values]
+
+    stable = replace(statement,
+                     atoms=[replace(atoms[n], of=formula(atoms[n].of)) for n in order],
+                     given=claims(statement.given), always=claims(statement.always),
+                     start=claims(statement.start), throughout=claims(statement.throughout),
+                     goal=claims(statement.goal), rates={by[n]: formula(v) for n, v in statement.rates.items()},
+                     fixed={by[n] for n in statement.fixed})
+    return name + "\n" + "\n".join("  " + line for line in certificates.in_words(stable)) + GOAL_MARKER
+
+
 # Checks proofs.json with totum's standalone certificate checker, as the judge does, and writes what
 # it found to a file: the problems, and each theorem with what it shows.
 CHECK_CERTIFICATE = """
 import json, sys
 from totum import certificates
 with open(sys.argv[1], encoding="utf-8") as source:
-    checked = certificates.check(json.load(source))
+    data = json.load(source)
+checked = certificates.check(data)
 theorems = [[str(name), [[str(line) for line in lines] for lines in shown]] for name, shown in checked.theorems]
 with open(sys.argv[2], "w", encoding="utf-8") as out:
-    json.dump({"problems": [str(problem) for problem in checked.problems], "theorems": theorems}, out)
+    goals = []
+    if sys.argv[3] and not checked.problems:
+        for entry, (name, _) in zip(data["theorems"], checked.theorems):
+            if len(entry["shows"]) == 1:
+                result = canonical_goal(certificates, name, data["statements"][entry["shows"][0]])
+                if result:
+                    goals.append(result)
+    json.dump({"problems": [str(problem) for problem in checked.problems], "theorems": theorems, "goals": goals}, out)
 """
 
 
@@ -1029,11 +1089,12 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
     return "\n".join(lines)
 
 
-def check_certificate(python: str, proofs: Path, folder: Path) -> tuple[dict | None, str]:
+def check_certificate(python: str, proofs: Path, folder: Path, open_goal: bool = False) -> tuple[dict | None, str]:
     """totum.certificates.check on proofs.json, in a process of its own, as the judge runs it.
     Returns what it found, or None and why it could not run."""
     result, output = folder / "checked.json", folder / "check.log"
-    code, cpu, _ = run_limited([python, "-c", CHECK_CERTIFICATE, str(proofs), str(result)], cwd=folder,
+    script = f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + CHECK_CERTIFICATE
+    code, cpu, _ = run_limited([python, "-c", script, str(proofs), str(result), "yes" if open_goal else ""], cwd=folder,
                                output=output, wall_seconds=CERTIFICATE_WALL_SECONDS)
     if code is None or (cpu is not None and cpu > CERTIFICATE_CPU_SECONDS):
         return None, f"Checking the certificate took too long: the judge stops after {CERTIFICATE_CPU_SECONDS} CPU seconds."
@@ -1129,7 +1190,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             return verdict(False, f"totum did not accept the answer (exit code {code}). Its output above says why.")
         if not proofs.is_file() or proofs.stat().st_size > limits["proofsBytes"]:
             return verdict(False, "No proofs file, or it is too large.")
-        checked, why = check_certificate(python, proofs, judge_dir)
+        open_goal = normal(statement).endswith(GOAL_MARKER)
+        checked, why = check_certificate(python, proofs, judge_dir, open_goal)
         if checked is None:
             return verdict(False, why)
         if checked["problems"]:
@@ -1140,7 +1202,8 @@ def cmd_check(args: argparse.Namespace) -> int:
             return verdict(False, f"The proofs file has no theorem named {theorem!r}. The answer must prove it for "
                            "every case, with unknowns, so that its proof can be written down. A theorem that only "
                            "returns True shows nothing.")
-        if not any(normal(text) == normal(statement) for text in shown):
+        candidates = checked["goals"] if open_goal else shown
+        if not any(normal(text) == normal(statement) for text in candidates):
             say("What the answer proves:\n" + _indented(clean(normal(shown[0]))))
             say("The pinned statement:\n" + _indented(clean(normal(statement))))
             return verdict(False, "The proof is valid, but it proves a different statement from the one pinned for this problem.")

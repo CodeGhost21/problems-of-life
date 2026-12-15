@@ -1,8 +1,11 @@
 import { Lock } from "lucide-react";
+import { useMemo } from "react";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { XIcon } from "@/shared/design-system";
+import { bannerSpec } from "../lib/banner-spec";
 import { progressOf, roman, shareUrl } from "../lib/profile";
-import type { Achievement } from "../types";
+import { shareLabels } from "../lib/share-labels";
+import type { Achievement, Profile } from "../types";
 import { AchievementIcon } from "./AchievementIcon";
 import { XShareDialog } from "./XShareDialog";
 
@@ -12,7 +15,7 @@ const say = (text: string, values: Record<string, string | number>) =>
 
 interface AchievementCardProps {
   achievement: Achievement;
-  handle: string;
+  profile: Profile;
   copy: Copy;
   locale: string;
   /** Only the owner's own page offers sharing; anyone's page could, but this keeps it personal. */
@@ -20,7 +23,9 @@ interface AchievementCardProps {
 }
 
 /** One trophy or badge: its mark, name, tier, what it takes, and how close the next tier is. */
-export function AchievementCard({ achievement: a, handle, copy, locale, shareable }: AchievementCardProps) {
+export function AchievementCard({ achievement: a, profile, copy, locale, shareable }: AchievementCardProps) {
+  const handle = profile.handle;
+  const banner = useMemo(() => bannerSpec(profile, copy, locale, a), [profile, copy, locale, a]);
   const item = copy.items[a.id];
   const earned = a.tier > 0;
   const tone = a.kind === "trophy" ? "text-litmus" : "text-proved";
@@ -57,7 +62,7 @@ export function AchievementCard({ achievement: a, handle, copy, locale, shareabl
           <p className="mt-2 text-xs text-muted-foreground">{date ? say(copy.achievements.earnedOn, { date }) : copy.achievements.maxed}</p>
         )}
         {earned && shareable && (
-          <XShareDialog text={say(copy.shareAchievement, { name })} url={shareUrl(handle, a.id)} title={name} labels={{ title: copy.shareDialogTitle, description: copy.shareDialogDescription, preview: copy.shareDialogPreview, characters: copy.shareCharacters }} trigger={
+          <XShareDialog text={say(copy.shareAchievement, { name })} url={shareUrl(handle, a.id)} banner={banner} labels={shareLabels(copy)} trigger={
             <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold underline-offset-4 hover:underline">
               <XIcon className="size-3.5" />{copy.achievements.share}
             </button>

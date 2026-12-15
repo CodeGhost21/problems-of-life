@@ -202,3 +202,18 @@ The owner chose the 1.5x GitHub-star multiplier on existing scores without launc
 Hot puts checkable problems first. Within each group it weighs upvotes, recency,
 distinct answer submitters and estimated population reach. The problems table
 shows the reach band where one is available.
+
+## 2026-12-15: Submit page replaces Bounties in the header
+
+- `headerPages` in `web/src/shared/site.ts` now lists `submit` instead of `bounties` (the /bounties route and footer link stay). `nav.submit` reads "Submit".
+- `/submit` is indexable and in `site-files.ts`. It pitches what a statement earns, from `docs/answer-protocol.md` section 9: 5 points on approval, 10 to a formalizer, a 0 to 100 quality score, the Proposer badge (tiers 1, 5, 20), votes and bounties. No "difficulty points" exist in the protocol, so the page does not claim any.
+
+## 2026-12-16: CPM on the sponsor page
+
+The title sponsor card shows $5,000 per 1,000 of the last 7 days' page views; the Sponsor card shows its
+monthly price (yearly: a ninth of the year over 12 months) per 1,000 of the last 30 days'. Only measured
+traffic (`source: "openpanel"`) counts: no CPM for sample data or zero views. The traffic trend has a
+7 day range. The API takes `days=7` and no longer drops today from OpenPanel's numbers.
+
+With fewer than 7 (or 30) days since the first page view, the card projects the daily average over the
+window and says it is an estimate, with the number of days measured (today counts as a whole day).

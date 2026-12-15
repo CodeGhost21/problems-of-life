@@ -75,3 +75,41 @@ describe("parseInline", () => {
     expect(parseInline("\\*not\\*")).toEqual([{ type: "text", text: "*not*" }]);
   });
 });
+
+describe("markdown lists", () => {
+  it("keeps a bullet's wrapped lines in the same item and the items in one list", () => {
+    const blocks = parseMarkdown("- **One.** first line\n  wrapped line\n- two\n  also wrapped\n  and again\n- three");
+    expect(blocks).toHaveLength(1);
+    const list = blocks[0];
+    expect(list.type).toBe("list");
+    if (list.type === "list") expect(list.items).toHaveLength(3);
+  });
+
+  it("keeps one list when blank lines separate the items", () => {
+    const blocks = parseMarkdown("- a\n\n- b\n\n- c");
+    expect(blocks).toHaveLength(1);
+  });
+
+  it("ends the list at a blank line followed by something else", () => {
+    const blocks = parseMarkdown("- a\n  b\n\nA paragraph.");
+    expect(blocks.map((b) => b.type)).toEqual(["list", "paragraph"]);
+  });
+});
+
+describe("bare addresses", () => {
+  it("turns a bare https address into a link and leaves the full stop out of it", () => {
+    expect(parseInline("see https://arxiv.org/abs/1, then (https://example.org/a).")).toEqual([
+      { type: "text", text: "see " },
+      { type: "link", href: "https://arxiv.org/abs/1", content: [{ type: "text", text: "https://arxiv.org/abs/1" }] },
+      { type: "text", text: ", then (" },
+      { type: "link", href: "https://example.org/a", content: [{ type: "text", text: "https://example.org/a" }] },
+      { type: "text", text: ")." },
+    ]);
+  });
+
+  it("does not link inside a link's own text", () => {
+    expect(parseInline("[https://a.test](https://b.test)")).toEqual([
+      { type: "link", href: "https://b.test", content: [{ type: "text", text: "https://a.test" }] },
+    ]);
+  });
+});

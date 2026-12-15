@@ -299,8 +299,11 @@ def t_get_bounty(id: str = "") -> dict:
     pieces = []
     for piece in bounty.get("pieces", []):
         p = catalog.any_problem(piece) or {}
+        # A piece the database owns has no entry in this repository: pass on its url and note, so the
+        # caller is pointed at the live problem rather than left with empty fields.
         pieces.append({"id": piece, "title": p.get("title"), "status": catalog.piece_status(piece), "claim": p.get("claim") or p.get("proves"),
-                       "programs": p.get("programs"), "doesNotProve": p.get("doesNotProve")})
+                       "programs": p.get("programs"), "doesNotProve": p.get("doesNotProve"),
+                       "url": p.get("url"), "note": p.get("note")})
     return limits({**{k: v for k, v in bounty.items() if k != "pieces"}, "pieces": pieces, "url": f"{catalog.SITE}/bounties#{id}",
                    "how_to_work_it": "start_goal with this bounty, then for each piece: find_laws, write a program, "
                                      "check_claim with the goal. Literature goes in with note."},

@@ -125,5 +125,5 @@ The site's half of bounty payouts through Stripe. No crypto payouts: a winner is
   `OnboardingRedirect`: an account not in that list goes to `/welcome` once. So an existing user on a new
   browser sees it once too. The server has no "first sign-in" field; if it gets one, use it instead.
 - "Linking an agent" has no server record: there is no API for it. The key check is the only signal. A real
-  link (agent seen, or first signed answer) would need a field on `GET /api/auth/session` or a new route in
-  pol-golang-backend; change `docs/answer-protocol.md` first.
+  link (agent seen, or first signed answer) would need a field on `GET /api/auth/session` or a new API route; change
+  `docs/answer-protocol.md` first.

@@ -33,14 +33,14 @@ describe("loadFresh", () => {
     expect(e.reload).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the error instead of reloading again within 30 seconds", async () => {
+  it("shows the error instead of reloading again within 60 seconds", async () => {
     const e = env();
     void loadFresh(stale, e);
     await Promise.resolve();
     e.advance(5_000);
     await expect(loadFresh(stale, e)).rejects.toThrow("dynamically imported module");
     expect(e.reload).toHaveBeenCalledTimes(1);
-    e.advance(30_000);
+    e.advance(60_000);
     expect(await settled(loadFresh(stale, e))).toBe("pending");
     expect(e.reload).toHaveBeenCalledTimes(2);
   });

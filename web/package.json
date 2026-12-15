@@ -2,6 +2,11 @@
   "name": "problems-of-life",
   "version": "0.1.0",
   "private": true,
+  "sideEffects": [
+    "*.css",
+    "./src/main.tsx",
+    "./src/shared/design-system/fonts.ts"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

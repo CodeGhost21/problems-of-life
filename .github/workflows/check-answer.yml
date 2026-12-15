@@ -1,80 +1,70 @@
-# Job one of two: run an answer. This job runs code from the pull request, so it has a read-only
-# token, no secrets, and a time limit. Nothing it produces is trusted: "Judge answer" checks it.
+# The base branch supplies the workflow and runner. The answer enters as one data blob.
 name: Check answer
 
 on:
-  pull_request:
+  pull_request_target:
     paths: ["problems/**"]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: check-answer-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  # totum (tinyhumansai/totum) v0.4.0, the commit of PyPI totum 0.4.0:
-  # --proofs and certificates.py (#102), plain unknown names only (#132, which closes a certificate
-  # forgery), the package and command `totum`, and programs named *.totum.py (*.chem.py is refused). It
-  # needs Python 3.14 or later. PyPI totum 0.3.0 still wants *.chem.py. Keep in step with
-  # verifier/totum.txt (the answers API and verify.yml read it) and verifier/totum-version.txt.
-  TOTUM: git+https://github.com/tinyhumansai/totum@f5708a7f9f13b90b3485c8284a8b93e84ce6865b
-
 jobs:
   run:
-    # A maintainer's change (title "[infra] ...", any case, such as adding a problem) is not an answer.
-    if: ${{ !startsWith(github.event.pull_request.title, '[infra]') }}
+    if: >-
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
+      (!startsWith(github.event.pull_request.title, '[infra]') ||
+       !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR: ${{ github.event.pull_request.number }}
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      # How answers arrive: data/clean/answer-intake.json as the base branch has it, never this pull
-      # request's copy. Once it says "pol", nothing here is run: Judge answer points the answer to pol.
       - name: How answers arrive
         id: intake
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: echo "via=$(git show "$BASE:data/clean/answer-intake.json" 2>/dev/null | jq -r '.via // empty' 2>/dev/null)" >> "$GITHUB_OUTPUT"
+        run: echo "via=$(jq -er '.via | select(. == "pol" or . == "pull-requests")' data/clean/answer-intake.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Install totum
-        if: steps.intake.outputs.via != 'pol'
-        # Downloads fail now and then: try three times. A failure here is ours, and Judge answer re-runs it.
+      - name: Set up sandbox
+        if: steps.intake.outputs.via == 'pull-requests'
+        run: .github/scripts/install-gvisor.sh
+
+      - name: Run the answer in the sandbox
+        if: steps.intake.outputs.via == 'pull-requests'
         run: |
-          python3 -m venv /tmp/totum
-          for i in 1 2 3; do /tmp/totum/bin/pip install --quiet "$TOTUM" && exit 0; sleep $((i * 15)); done; exit 1
-
-      - name: Run each changed problem
-        if: steps.intake.outputs.via != 'pol'
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          mkdir -p out
-          echo "$PR" > out/pr.txt
-          git diff --name-only "$BASE"...HEAD -- 'problems/*/problem.totum.py' > out/changed.txt
-          while read -r file; do
-            id=$(basename "$(dirname "$file")")
-            mkdir -p "out/$id"
-            set +e
-            timeout 1500 /tmp/totum/bin/totum --no-sorry --proofs "out/$id/proofs.json" "$file" > "out/$id/run.log" 2>&1
-            echo $? > "out/$id/exit.txt"
-            set -e
-            echo "$id: exit $(cat "out/$id/exit.txt")"
-          done < out/changed.txt
-
-      - name: Only the pull request number (answers arrive with pol)
-        if: steps.intake.outputs.via == 'pol'
-        env:
-          PR: ${{ github.event.pull_request.number }}
-        run: mkdir -p out && echo "$PR" > out/pr.txt
+          [[ "$PR" =~ ^[1-9][0-9]*$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "refs/pull/$PR/head"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$HEAD_SHA" ]]
+          mkdir -p "$RUNNER_TEMP/answer"
+          python3 verifier/sandbox/check_pr.py --base "$BASE_SHA" --head "$HEAD_SHA" \
+            --out "$RUNNER_TEMP/answer" --work "$RUNNER_TEMP/pol-pr"
+          touch "$RUNNER_TEMP/answer/checked"
 
       - uses: actions/upload-artifact@v7
+        if: steps.intake.outputs.via == 'pull-requests'
         with:
           name: answer
-          path: out/
+          path: ${{ runner.temp }}/answer/
           retention-days: 7
+
+  judge:
+    needs: run
+    uses: ./.github/workflows/judge-answer.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write

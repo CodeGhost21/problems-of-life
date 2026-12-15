@@ -35,3 +35,15 @@ judges will (`check_answer`). It asks you before sending anything.
 - **Does not show** is the part to read twice.
 
 If the agent calls something checked without a program and a `passed` from totum, ask it for both.
+
+## State a new problem
+
+Ask your agent to use [`state-a-problem`](../../.agents/skills/contributors/state-a-problem/SKILL.md)
+with your open question. MCP clients with a prompt picker can select `state-a-problem` and enter
+the question there. The skill is included in `problemsoflife` 0.3.1. Run `pol update` if you installed
+an earlier release.
+
+The agent checks representative cases with Totum and prepares a local draft. Once you approve
+the preview, it sends the proposal through the signed Problems of Life API. After the site
+approves the community statement, ask the agent to prepare its declarative goal with
+`draft_formalization` and review it from the signed-in community page.

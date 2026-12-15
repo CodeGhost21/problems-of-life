@@ -45,7 +45,7 @@ def problem(root: Path, pid: str, **extra) -> None:
     meta = {"title": pid, "topic": "chemistry", "theorem": extra.pop("theorem", "methane_burns_most"),
             "proves": "", "doesNotProve": "", "source": "", **extra}
     (folder / "problem.json").write_text(json.dumps(meta))
-    (folder / "statement.txt").write_text("")
+    (folder / "statement.txt").write_text(meta["theorem"] + "\n  a pinned claim\n")
     (folder / "problem.totum.py").write_text('from totum import *\n')
 
 
@@ -67,6 +67,15 @@ def sound(root: Path, plan: str = PLAN, gaps: tuple[str, ...] = (GAP_A, GAP_B)) 
         problem(root, f"methane-{i}", parent="methane", gap=gap, theorem=f"piece_{i}")
 
 
+def external_gap(root: Path) -> None:
+    plan = PLAN.replace("known = ", 'outside = use("outside")\nknown = ')
+    plan = plan.replace("return few_hydrogens() and burns_little()", "return few_hydrogens() and burns_little() and outside.open_piece()")
+    sound(root, plan=plan)
+    (root / "problems/methane/outside.totum.py").write_text(
+        '@theorem\ndef open_piece():\n    return sorry("outside assumption")\n'
+    )
+
+
 CASES = [
     ("a sound reduction passes", sound, 0, "methane: ok (2 pieces)"),
     ("a gap with no piece fails", lambda r: sound(r, gaps=(GAP_A,)), 1, "no piece fills the gap 'each carbon"),
@@ -80,6 +89,20 @@ CASES = [
     ("a plan that does not run fails", lambda r: sound(r, plan=PLAN + "\nundefined_name()\n"), 1, "error:"),
     ("pieces without a plan fail", lambda r: (problem(r, "methane"), problem(r, "methane-0", parent="methane", gap=GAP_A)), 1,
      "has pieces (methane-0) but no reduction.totum.py"),
+    ("a parent cannot depend on itself",
+     lambda r: problem(r, "loop", parent="loop", gap=GAP_A), 1, "parent cycle: loop -> loop"),
+    ("a two-piece parent cycle fails",
+     lambda r: (problem(r, "one", parent="two"), problem(r, "two", parent="one")), 1, "parent cycle"),
+    ("a gap left directly in the parent fails",
+     lambda r: sound(r, plan=PLAN.replace("return few_hydrogens() and burns_little()",
+                                         f"return few_hydrogens() and burns_little() and sorry({GAP_A!r})")),
+     1, "put each gap in its own theorem"),
+    ("an imported gap remains external", external_gap, 1, "relies on the external gap"),
+    ("a piece with an empty pin fails",
+     lambda r: (sound(r), (r / "problems/methane-0/statement.txt").write_text("")),
+     1, "pin a formal statement"),
+    ("a plan cannot import external modules", lambda r: sound(r, plan="import pathlib\n" + PLAN),
+     1, "import pathlib is not allowed"),
     ("nothing to check is fine", lambda r: problem(r, "alone"), 0, "no reductions to check"),
 ]
 

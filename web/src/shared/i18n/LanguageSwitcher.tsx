@@ -6,7 +6,7 @@ import { localePath } from "./paths";
 
 /**
  * The language picker: a translate symbol that opens the list of languages, each in its own name.
- * Picking one opens the same page in that language. Adding one is skills/add-a-language/.
+ * Picking one opens the same page in that language. Adding one is skills/maintainers/add-a-language/.
  */
 export function LanguageSwitcher({ current, label }: { current: Locale; label: string }) {
   const { pathname, search, hash } = useLocation();

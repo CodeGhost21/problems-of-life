@@ -40,7 +40,9 @@ docs and open research, and keep a private notebook. This skill says how to use 
 | To know what is known about an open question | `search`, `search_literature` | say what is sourced and what is unknown |
 | To work a big goal (cancer, a new drug, fusion) | `get_bounty`, `start_goal` | [research a big goal](references/research-a-big-goal.md) |
 | To solve a problem on the site | `list_problems`, `get_problem` | [solve and send](references/solve-and-send.md) |
-| To turn a question into a new problem | `search` (is it there already?) | `draft_problem`, then ask before `propose_problem` |
+| To break an open proof into pieces | `get_problem`, `totum_library` | [model, prove, and reduce](references/model-prove-reduce.md) |
+| To turn a question into a new problem | `search` | [state a problem](../state-a-problem/SKILL.md) |
+| To give an approved community statement a Totum goal | `draft_formalization` | [formalize a community problem](../formalize-a-community-problem/SKILL.md) |
 
 [Turn a question into a claim](references/turn-a-question-into-a-claim.md) shows how to go from words
 to a program. [Using totum's docs](references/using-totum-docs.md) shows where to look when totum

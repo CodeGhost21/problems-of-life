@@ -1,7 +1,7 @@
 // Two themes: dark (the default) and light. Each is a block in src/shared/design-system/tokens.css.
 // With no saved choice no attribute is set, and the page is dark.
 // index.html reads the saved choice from the cookie before first paint (keep its list in step).
-// To add one, see skills/add-a-theme/SKILL.md.
+// To add one, see skills/maintainers/add-a-theme/SKILL.md.
 export const themes = ["light", "dark"] as const;
 export type Theme = (typeof themes)[number];
 

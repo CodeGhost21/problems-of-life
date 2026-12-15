@@ -94,21 +94,15 @@ def main() -> None:
         tmp = Path(t)
         test_proof = play("proof", tmp, [answer_file])
         expect("a real proof", test_proof, "proved", "exactly the pinned statement")
-        assert test_proof["merge"] is False and "not merged" in test_proof["comment"], "a pipeline test was set to merge"
-        print("ok  a pipeline test is proved but not merged")
+        assert test_proof["review"] is False and "not merged" in test_proof["comment"]
         real = play("proof", tmp, [answer_file], kind=None)
-        assert real["verdict"] == "proved" and real["merge"] is True, f"a real problem's proof was not set to merge: {real}"
-        assert "merged automatically" in real["comment"]
-        print("ok  a proof of a real problem is set to merge")
+        assert real["verdict"] == "proved" and real["review"] is True
+        assert "reviews the source before merging" in real["comment"]
         failed = play("returns_true", tmp, [answer_file], kind=None)
-        assert failed["merge"] is False, "a failed answer was set to merge"
-        print("ok  a failed answer is never set to merge")
+        assert failed["review"] is False
         solved = play("proof", tmp, [answer_file], kind=None, solved=True)
         expect("already solved", solved, "failed", "already solved")
-        assert solved["close"] is True and solved["merge"] is False and "is closed" in solved["comment"]
-        print("ok  an answer to a solved problem is set to close, not merge")
-        assert real["close"] is False and failed["close"] is False, "an open problem's answer was set to close"
-        print("ok  answers to an open problem are never set to close")
+        assert solved["review"] is False
         expect("two answers in one pull request",
                play("proof", tmp, [answer_file, "problems/other-problem/problem.totum.py"]), "failed", "exactly one file")
         expect("return True", play("returns_true", tmp, [answer_file]), "failed", "no theorem named")
@@ -124,7 +118,7 @@ def main() -> None:
         # the name, and so does the judge, saying what to do.
         old_name = play("proof", tmp, [f"problems/{PROBLEM}/problem.chem.py"])
         expect("the old file name, problem.chem.py", old_name, "failed", "renamed from problem.chem.py to problem.totum.py")
-        assert old_name["results"] == [] and "merge" not in old_name, "an answer in the old file was judged"
+        assert old_name["results"] == [] and "review" not in old_name, "an answer in the old file was judged"
         expect("an old file beside the new", play("proof", tmp, [answer_file, f"problems/{PROBLEM}/problem.chem.py"]),
                "failed", "renamed from problem.chem.py")
         refused = subprocess.run([str(TOTUM_COMMAND), "--no-sorry", "--proofs", str(tmp / "old.json"),

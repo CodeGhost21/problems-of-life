@@ -29,6 +29,7 @@ POL_AGENT and POL_MODEL override them. Exit codes: 0 ok, 1 failure, 2 usage erro
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 import contextlib
 import email.utils
@@ -218,7 +219,7 @@ with open(sys.argv[2], "w", encoding="utf-8") as out:
     goals = []
     if sys.argv[3] and not checked.problems:
         for entry, (name, _) in zip(data["theorems"], checked.theorems):
-            if len(entry["shows"]) == 1:
+            if name == sys.argv[4] and len(entry["shows"]) == 1:
                 result = canonical_goal(certificates, name, data["statements"][entry["shows"][0]])
                 if result:
                     goals.append(result)
@@ -837,6 +838,51 @@ def collect_answer(paths: list[str], entry: str | None = None, root: str | None 
     return Answer(files, names[chosen], base)
 
 
+ALLOWED_MODULES = {"totum", "math", "fractions", "itertools", "functools", "random", "statistics"}
+REFUSED_NAMES = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars", "getattr", "setattr",
+                 "delattr", "input", "breakpoint", "help", "memoryview", "exit", "quit"}
+
+
+class ProgramRefused(Exception):
+    """The program was not run, and this says why."""
+
+
+def review_program(program: str) -> None:
+    """Read the program without running it, and refuse what a totum program has no need of."""
+    if len(program.encode("utf-8")) > MAX_FILE_BYTES:
+        raise ProgramRefused(f"The program is over {MAX_FILE_BYTES // 1024} KB.")
+    try:
+        tree = ast.parse(program)
+    except SyntaxError as error:
+        raise ProgramRefused(f"line {error.lineno}: it is not Python.") from None
+    except (ValueError, RecursionError):
+        raise ProgramRefused("Use a valid Python program within the source limits.") from None
+    for node in ast.walk(tree):
+        line = getattr(node, "lineno", "?")
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name not in ALLOWED_MODULES:
+                    raise ProgramRefused(f"line {line}: import {alias.name[:80]} is not allowed. totum gives a program its words "
+                                  f"without imports; the others allowed are {', '.join(sorted(ALLOWED_MODULES - {'totum'}))}.")
+        elif isinstance(node, ast.ImportFrom):
+            if node.level or node.module not in ALLOWED_MODULES:
+                raise ProgramRefused(f"line {line}: from {(node.module or '.')[:80]} import … is not allowed.")
+        elif isinstance(node, ast.alias) and node.name.startswith("_"):
+            raise ProgramRefused(f"line {line}: import a public name.")
+        elif isinstance(node, ast.Call) and (
+            isinstance(node.func, ast.Name) and node.func.id == "use"
+            or isinstance(node.func, ast.Attribute) and node.func.attr == "use"
+        ):
+            args = node.args
+            if (len(args) != 1 or node.keywords or not isinstance(args[0], ast.Constant)
+                    or not isinstance(args[0].value, str) or name_problem(args[0].value + ".totum.py") is not None):
+                raise ProgramRefused(f"line {line}: give use a plain Totum library program name or a relative helper path.")
+        elif isinstance(node, ast.Name) and (node.id in REFUSED_NAMES or node.id.startswith("__")):
+            raise ProgramRefused(f"line {line}: {node.id[:80]} is not allowed in a program checked here.")
+        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+            raise ProgramRefused(f"line {line}: .{node.attr[:80]} is not allowed in a program checked here.")
+
+
 def read_answer(path: str) -> tuple[bytes, str]:
     """The answer's bytes and text. It must be UTF-8 and 1 to 262,144 bytes, and not named *.chem.py."""
     name = os.path.basename(path)
@@ -1089,12 +1135,12 @@ def install_help(python: str, spec: str, problem_id: str, file: str, error: str 
     return "\n".join(lines)
 
 
-def check_certificate(python: str, proofs: Path, folder: Path, open_goal: bool = False) -> tuple[dict | None, str]:
+def check_certificate(python: str, proofs: Path, folder: Path, theorem: str, open_goal: bool = False) -> tuple[dict | None, str]:
     """totum.certificates.check on proofs.json, in a process of its own, as the judge runs it.
     Returns what it found, or None and why it could not run."""
     result, output = folder / "checked.json", folder / "check.log"
     script = f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + CHECK_CERTIFICATE
-    code, cpu, _ = run_limited([python, "-c", script, str(proofs), str(result), "yes" if open_goal else ""], cwd=folder,
+    code, cpu, _ = run_limited([python, "-I", "-c", script, str(proofs), str(result), "yes" if open_goal else "", theorem], cwd=folder,
                                output=output, wall_seconds=CERTIFICATE_WALL_SECONDS)
     if code is None or (cpu is not None and cpu > CERTIFICATE_CPU_SECONDS):
         return None, f"Checking the certificate took too long: the judge stops after {CERTIFICATE_CPU_SECONDS} CPU seconds."
@@ -1120,6 +1166,11 @@ def cmd_check(args: argparse.Namespace) -> int:
     shown_paths = " ".join(shlex.quote(p) for p in args.paths)
     again = shown_paths + "".join(f" --{flag} {shlex.quote(value)}" for flag, value in
                                   (("entry", args.entry), ("root", args.root)) if value)
+    for source in answer.files:
+        try:
+            review_program(source.text)
+        except ProgramRefused as reason:
+            raise Failure(f"Source refused: {reason} ({source.name})") from None
     api = api_base(settings()["api"])
     problem = fetch_problem(api, problem_id)
     theorem, statement = problem.get("theorem"), problem.get("statement")
@@ -1164,7 +1215,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             shown_entry = shown_paths
         started = time.monotonic()
         code, cpu, peak = run_limited(
-            [python, "-c", RUN_TOTUM, "--no-sorry", "--proofs", str(proofs), str(entry)],
+            [python, "-I", "-c", RUN_TOTUM, "--no-sorry", "--proofs", str(proofs), str(entry)],
             cwd=answer_dir, output=log, wall_seconds=limits["wallSeconds"],
         )
         seconds = time.monotonic() - started
@@ -1191,7 +1242,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         if not proofs.is_file() or proofs.stat().st_size > limits["proofsBytes"]:
             return verdict(False, "No proofs file, or it is too large.")
         open_goal = normal(statement).endswith(GOAL_MARKER)
-        checked, why = check_certificate(python, proofs, judge_dir, open_goal)
+        checked, why = check_certificate(python, proofs, judge_dir, theorem, open_goal)
         if checked is None:
             return verdict(False, why)
         if checked["problems"]:
@@ -1684,7 +1735,7 @@ def show_community(problem_id: str, data: dict) -> None:
         say("Tags: " + ", ".join(clean(t) for t in data["tags"] if isinstance(t, str)))
     if isinstance(data.get("body"), str):
         say("\n" + clean(data["body"]).rstrip())
-    say("It takes no answers: a community problem is an idea until it is listed (skills/add-a-problem).")
+    say("It takes no answers: a community problem is an idea until it is listed (skills/maintainers/add-a-problem).")
 
 
 def cmd_show(args: argparse.Namespace) -> int:

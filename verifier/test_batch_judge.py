@@ -436,6 +436,7 @@ def run_checks(tmp: Path, base: str) -> None:
     batch.add("meta.json of another answer", proof, meta={"submission": "0" * 32})
     batch.add("a log that is not ASCII", still_open, log=NOT_ASCII_LOG)
     batch.add("sorry left in", still_open)
+    batch.add("source refused", still_open, meta={"started": False})
     batch.add("timed out", proof, meta={"timedOut": True, "exitCode": 137}, log=long_log)
     batch.add("out of memory", proof, meta={"oomKilled": True, "exitCode": 137}, log=("😀" * 5_000).encode())
     batch.add("slow to check", proof, proofs=edited(proof["proofs"], slow))
@@ -512,6 +513,7 @@ def run_checks(tmp: Path, base: str) -> None:
     assert marked == ["the runner's setup failed"], f"ran: false belongs only to an answer that never started: {marked}"
     print("ok  ran: false only when this answer's own meta.json says started: false")
     expect(by_name, "sorry left in", "not_proved", "exit code 1")
+    expect(by_name, "source refused", "not_proved", "source review refused")
     assert "not finished" in by_name["sorry left in"]["logTail"], "the log tail should say what failed"
     tail = expect(by_name, "timed out", "not_proved", "ran out of time")["logTail"]
     assert tail == long_log.decode()[-3_000:] and marker not in tail, "logTail is not the last 3000 characters"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -70,10 +71,24 @@ def _toml_line(values: list[str]) -> str:
 def _codex(command: list[str], dry: bool) -> str:
     path = home() / ".codex" / "config.toml"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    block = f'[mcp_servers.{SERVER}]\ncommand = {json.dumps(command[0])}\nargs = {_toml_line(command[1:])}\nstartup_timeout_sec = 60\n'
+    header = f"[mcp_servers.{SERVER}]"
+    block = f'{header}\ncommand = {json.dumps(command[0])}\nargs = {_toml_line(command[1:])}\nstartup_timeout_sec = 60\n'
     if block in text:
         return f"ok {path}: already registered"
-    if f"[mcp_servers.{SERVER}]" in text:
+    # Replace only a released-package entry written by this installer.
+    managed = re.search(
+        rf'(?m)^{re.escape(header)}\ncommand = "uvx"\n'
+        r'args = \["--from", "problemsoflife@[0-9]+\.[0-9]+\.[0-9]+", "pol", "mcp"\]\n'
+        r'startup_timeout_sec = 60\n(?=\s*(?:\[|\Z))',
+        text,
+    )
+    if managed:
+        if dry:
+            return f"would update the pin in {path}"
+        copy = backup(path)
+        path.write_text(text[:managed.start()] + block + text[managed.end():], encoding="utf-8")
+        return f"updated the pin in {path} (backup {copy.name})"
+    if header in text:
         return f"skip {path}: it has a {SERVER} entry already; edit it by hand to: {block!r}"
     if dry:
         return f"would register in {path}"
@@ -108,8 +123,9 @@ def _skills(target: Path, dry: bool) -> str:
     for name in names:
         destination = target / name
         if destination.exists():
-            backup_dir = destination.with_name(f"{name}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
-            shutil.move(str(destination), backup_dir)
+            backups = target.parent / "skill-backups"
+            backups.mkdir(exist_ok=True)
+            shutil.move(str(destination), backups / f"{name}.bak-{time.time_ns()}")
         shutil.copytree(source / name, destination)
     return f"copied skills {', '.join(names)} to {target}"
 
@@ -122,7 +138,7 @@ def register(agent: str, source: str | None, dry: bool) -> list[str]:
     if agent == "codex":
         return [_codex(command, dry), _skills(h / ".codex" / "skills", dry)]
     if agent == "cursor":
-        return [_json_config(h / ".cursor" / "mcp.json", command, dry)]
+        return [_json_config(h / ".cursor" / "mcp.json", command, dry), _skills(h / ".cursor" / "skills", dry)]
     raise ValueError(agent)
 
 

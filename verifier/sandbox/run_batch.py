@@ -46,6 +46,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TypeVar
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cli"))
+from pol import ProgramRefused, review_program
+
 # python:3.14-slim, pinned to its multi-arch index digest (docker image inspect, RepoDigests), 2026-12-14.
 # totum 0.4.0 needs Python 3.14 or later: pip refuses to install it on 3.12.
 DEFAULT_IMAGE = "python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e"
@@ -78,7 +81,7 @@ BATCH_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 IMAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:@+-]{0,254}$")
 FIELD_NAME = re.compile(r"^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,128}$")
-TOTUM_SPEC = re.compile(r"^git\+https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9_.-]{1,100})@([0-9a-f]{40})$")
+TOTUM_SPEC = re.compile(r"git\+https://github\.com/tinyhumansai/totum@([0-9a-f]{40})")
 ENTRY_POINT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*):([A-Za-z_][A-Za-z0-9_]*)$")
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$")
 URL_TEXT = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://\S+")
@@ -424,16 +427,12 @@ class Sandbox:
 
 
 def totum_tarball(spec: object) -> str:
-    """git+https://github.com/<owner>/<repo>@<commit> as https://github.com/<owner>/<repo>/archive/<commit>.tar.gz.
-    The image has no git; pip installs the tarball of that commit the same way."""
-    match = TOTUM_SPEC.match(spec) if isinstance(spec, str) else None
+    """Require an exact commit of Totum before installing code in the setup container."""
+    match = TOTUM_SPEC.fullmatch(spec) if isinstance(spec, str) else None
     if not match:
-        raise SetupError("the claim's totum spec is not git+https://github.com/<owner>/<repo>@<40-hex commit>")
-    owner, repo, commit = match.groups()
-    repo = repo.removesuffix(".git")
-    if not repo.strip("."):
-        raise SetupError("the claim's totum spec names no repository")
-    return f"https://github.com/{owner}/{repo}/archive/{commit}.tar.gz"
+        raise SetupError("the claim's totum spec must pin a full commit of tinyhumansai/totum")
+    return f"https://github.com/tinyhumansai/totum/archive/{match[1]}.tar.gz"
+
 
 
 def ensure_totum(docker: Docker, image: str, spec: object) -> tuple[Path, bool]:
@@ -665,6 +664,17 @@ def fetch(entry: dict, work: Path, item: Item, docker: Docker) -> Path:
         raise Infra("download_failed", f"cannot store the file: {type(error).__name__}") from None
 
 
+def source_refusal(source: Path) -> bytes:
+    """Return the source diagnostic before running the exact bytes stored by the runner."""
+    try:
+        review_program(source.read_bytes().decode("utf-8"))
+    except UnicodeDecodeError:
+        return b"The answer must be UTF-8 text.\n"
+    except ProgramRefused as error:
+        return f"Source refused: {error}\n".encode()
+    return b""
+
+
 def store_answer(work: Path, name: str, data: bytes, docker: Docker, file: str = ANSWER_NAME) -> Path:
     """Write an answer 0644 as problem.totum.py (or `file`) in a new folder under work, and return the folder."""
     folder = work / f"{name}-{secrets.token_hex(4)}"
@@ -875,7 +885,11 @@ def finish(item: Item, box: Sandbox | None, setup_error: str, docker: Docker) ->
             raise item.infra
         if box is None:
             raise Infra("docker_error", "setup failed")  # the reason is in the setup line, once
-        ran = run_sandboxed(docker, box, item)
+        assert item.folder is not None
+        refusal = next((reason for source in sorted(item.folder.rglob("*.totum.py"))
+                        if (reason := source_refusal(source))), b"")
+        ran = (Ran(1, False, False, 0, b"", 0, refusal, len(refusal)) if refusal
+               else run_sandboxed(docker, box, item))
         meta.update(
             exitCode=ran.exit_code, timedOut=ran.timed_out, oomKilled=ran.oom_killed, wallMs=ran.wall_ms,
             proofsBytes=ran.proofs_size, logBytes=ran.log_size,  # full sizes; the uploads are cut
@@ -919,6 +933,8 @@ def line(outcome: Outcome) -> str:
     flags = [text for text, on in (("timed out", meta["timedOut"]), ("out of memory", meta["oomKilled"])) if on]
     if meta["infra"]:
         flags.append(f"infra {meta['infra']}")
+    elif not meta["started"]:
+        flags.append("source refused")
     text = f"{outcome.short:<8}  exit {code:>3}  {meta['wallMs']:>7} ms  {', '.join(flags) or 'ran'}"
     if outcome.note:
         text += f" ({outcome.note})"

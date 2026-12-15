@@ -754,8 +754,8 @@ to 16 KiB. The scope explains how the goal maps to the original text. The
 session can list its own submissions with GET at the same path. Draft programs
 and their results belong to their author and the review team.
 
-The trusted `formalize.yml` workflow claims drafts with
-`POST /api/formalizations/claim`. It receives zero or one draft, its Totum pin
+The internal worker claims drafts with
+`POST /api/formalizations/claim` and its `WORKER_TOKEN` (4.5). It receives zero or one draft, its Totum pin
 and a lease. It returns `{lease, theorem, statement, starter, constructs, error}` to
 `POST /api/formalizations/{id}/result`. Set `error` for invalid drafts.
 The statement is rendered from Totum's goal representation. The worker reads

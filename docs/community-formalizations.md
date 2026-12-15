@@ -38,7 +38,7 @@ interval from a mathematical deadline in the statement.
 
 ## Review and publish
 
-The `formalize.yml` workflow checks drafts in queue order with the deployed pin. The admin API
+The internal worker checks drafts in queue order with the deployed pin. The admin API
 lists checked drafts with their Totum constructs, source text, submitted program and pinned goal.
 Use the note to explain which library models the claim, how the rates and conditions represent that
 model, and whether the conclusion answers the intended question. A certificate checker cannot

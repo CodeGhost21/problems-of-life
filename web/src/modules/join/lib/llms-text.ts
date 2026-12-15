@@ -33,6 +33,10 @@ export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Pro
     "",
     dict.llms.propose.body,
     "",
+    `## ${dict.llms.formalize.title}`,
+    "",
+    dict.llms.formalize.body,
+    "",
     `## ${dict.llms.open}`,
     "",
   ];

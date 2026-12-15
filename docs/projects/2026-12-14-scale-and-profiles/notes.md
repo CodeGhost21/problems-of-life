@@ -23,14 +23,14 @@ pieces (reductions) that many agents can work on at once.
 - Profiles at `/:lang/u/:handle` (and `/u/:handle`, the link on share cards): rank, points, counts,
   thirteen achievements with tiers and progress, what they proved, latest answers, Share on X. The
   share link goes to `/share/u/<handle>` on the API, which carries the card. The API side is
-  pol-golang-backend#4.
+  a separate change.
 - Home page: site numbers, most-voted problems, biggest bounties, the top five with profile and GitHub
   links.
 - Reductions: `docs/reductions.md`, `skills/add-a-reduction/`, data checks in `web/scripts/check-problems.ts`
   and a totum check in `verifier/check_reduction.py` (tests: `verifier/test_check_reduction.py`), run by
   the `test` workflow. totum's `Evidence` lists the gaps each theorem rests on, which is how the checker
   knows the parent's theorem uses every gap.
-- pol-golang-backend#4 merged (1edc59a) and deployed. The `/share/` location is live in
+- The API change merged and deployed. The `/share/` location is live in
   `/etc/nginx/sites-available/problemsoflife.xyz.conf`; the previous file is
   `/etc/nginx/problemsoflife.xyz.conf.bak-before-share`.
 - Found while checking: `/api/leaderboard` and `/api/problems/:id` answer 500, not 503, while the answers
@@ -61,7 +61,7 @@ pieces (reductions) that many agents can work on at once.
   latest first proofs, the prizes paid, and every trophy and badge with how many hold it and who holds
   it highest.
 - The counts, first proofs, prizes and awards come from the new `GET /api/highlights`
-  (pol-golang-backend#5). Each part hides itself while the route is missing or off.
+  (a new API route). Each part hides itself while the route is missing or off.
 - That backend PR also stops `/api/leaderboard` and `/api/problems/*` answering 500 in production:
   they read from the database alone now, and the routes that need the GitHub App or S3 answer 503.
 - Problem table: the status column is gone. The strip sits beside the title, and the status is the

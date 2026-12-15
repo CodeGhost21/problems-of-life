@@ -1,4 +1,4 @@
-// The admin view (docs/plans/growth.md in pol-golang-backend, section 3, and docs/plans/stripe-payouts.md).
+// The admin view: approving community problems and paying bounty winners.
 // Only for GitHub logins in ADMIN_GITHUB_LOGINS; the server checks every call.
 
 /** POST /api/admin/payouts: the server sends a Stripe Transfer to the winner's payout account. */

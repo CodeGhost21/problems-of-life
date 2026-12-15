@@ -1,4 +1,4 @@
-// Bounty payouts through Stripe Connect (docs/plans/stripe-payouts.md in pol-golang-backend). A winner
+// Bounty payouts through Stripe Connect. A winner
 // has a Stripe Express account; an award is a Stripe Transfer to it, and Stripe pays their bank.
 
 /** GET /api/payouts/account. `none` until the solver starts setting up. */

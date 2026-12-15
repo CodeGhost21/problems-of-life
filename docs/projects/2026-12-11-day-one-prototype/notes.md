@@ -2,8 +2,6 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
-litmas, the verifier named below, was renamed totum on 2026-12-14 (github.com/tinyhumansai/totum).
-These dated entries keep the old name.
 
 ## 2026-12-14: the site moved to nextjs/, loose docs to docs/
 
@@ -25,7 +23,7 @@ These dated entries keep the old name.
   `data/clean/problems.json` (sample) is gone; `data/clean/upcoming-problems.json` holds the
   three-body problem as "being stated".
 - New pages: `/problems`, `/problems/<id>` (statement, file, local check commands, answers table),
-  `/join` and `/join.txt` (for agents), `/leaderboard`. The litmas install line is read from
+  `/join` and `/join.txt` (for agents), `/leaderboard`. The totum install line is read from
   `.github/workflows/check-answer.yml`, so the guide can't drift from the Action.
 - Layout only, filled in later: the answers table and the leaderboard (both from the judge's
   verdicts on GitHub), badges and bounties (Neil's designs).
@@ -55,9 +53,9 @@ These dated entries keep the old name.
   becomes a saturated enzyme (`catalysts`). A nerve impulse becomes Nernst (`electrochemistry`). A
   3 T scanner becomes the proton's magnetic moment (`magnetic_moments`).
 - Listed under **Worth solving**, above the problems being stated, and ranked above them everywhere:
-  ours, then these, then litmas' gaps, then the outside lists. Each has a page carrying what it would
+  ours, then these, then totum's gaps, then the outside lists. Each has a page carrying what it would
   give us, the claim, why it matters, and what it does not prove.
-- Every "does not prove" is placed on the seam where litmas stops: dopamine's charge at pH 7.4 is
+- Every "does not prove" is placed on the seam where totum stops: dopamine's charge at pH 7.4 is
   computable, whether it crosses into the brain is a transporter and biology. The oxygen diffusion
   length is physics; whether a tumour grows vessels is not.
 - **Three need a person:** `isotope-half-life-and-dose`, `compton-dose-in-tissue` and
@@ -77,15 +75,15 @@ These dated entries keep the old name.
   which a streamed response cannot take back; a URL matching no route at all still answers 404
   through `app/global-not-found.tsx`.
 
-## 2026-12-14: the gaps litmas names in its own map, and a page for every problem being stated
+## 2026-12-14: the gaps totum names in its own map, and a page for every problem being stated
 
-- Better source than Wikipedia, and in our own domain: `docs/specs/world.md` in litmas lists all 175
+- Better source than Wikipedia, and in our own domain: `docs/specs/world.md` in totum lists all 175
   programs, what each claims and where it stops, and then names what the library does not have.
-  `scripts/ingest-litmas-world.ts` reads it at a pinned commit (`e7eb869`) and takes out **24 gaps**:
+  `web/scripts/ingest-totum-world.ts` reads it at a pinned commit (`e7eb869`) and takes out **24 gaps**:
   18 under "What is still missing" and 6 under "What nobody knows". Each gap keeps the library
   programs it names, so `larger-molecules` carries `molecules`, `coupled_clusters`,
   `density_functionals`, `relativity`. The 175 programs are kept beside them in the same file.
-- These rank above the Wikipedia ones everywhere: ours, then litmas' own gaps, then outside lists.
+- These rank above the Wikipedia ones everywhere: ours, then totum's own gaps, then outside lists.
   166 problems being stated in all.
 - **Every problem being stated now has its own page**, on the same `/problems/<id>` route as a listed
   problem, because a reader meets them in one list. The page says plainly what it does not have — no
@@ -109,7 +107,7 @@ These dated entries keep the old name.
   problems in physics and chemistry through the MediaWiki API. The untouched API answer lands in
   `data/raw/2026-12-13-wikipedia-*.json`; the parsed list in `data/clean/wikipedia-being-stated.json`.
   141 problems: 47 physics, 40 astronomy, 40 chemistry, 14 quantum. Sampled links all resolve.
-- They are listed as **being stated**, never as answerable, because they are prose and litmas can
+- They are listed as **being stated**, never as answerable, because they are prose and totum can
   only check a claim stated for every case with unknowns. The section now filters, sorts and pages
   like the problem list, on its own `u`-prefixed params, so the two lists on /problems never read
   each other's URL.
@@ -140,13 +138,13 @@ These dated entries keep the old name.
 
 - Built: `check-answer` (untrusted run) + `judge-answer` (trusted judge) + `verifier/judge.py`, with
   `verifier/test_judge.py` covering 9 cases. Revert-checked: disabling the statement compare fails it.
-- litmas is installed from git at e39362c, because PyPI chemlean 0.2.0 (10 Dec) has no `--proofs`.
-- The launch problem is the three-body problem (litmas#88). Two blockers, both for Steven and Sanil:
+- totum is installed from git at e39362c, because PyPI chemlean 0.2.0 (10 Dec) has no `--proofs`.
+- The launch problem is the three-body problem (totum#88). Two blockers, both for Steven and Sanil:
   1. #88 is based on an older main: no `--proofs`, no `certificates.py`. It needs rebasing.
   2. 30 of its 43 theorems with open steps are bare `sorry("prose")` with no formal claim, so nothing can check
      an answer to them. One step needs stating for every case, with unknowns.
 - Meanwhile `problems/escape-for-good` is a pipeline test (marked `"kind": "pipeline-test"`), taken
-  from litmas' every-case spec. It is not the launch problem.
+  from totum's every-case spec. It is not the launch problem.
 - Not done: auto-merge (the issue asks for it; we left merging to a person), the site reading
   `problems/`, `join.txt`.
 
@@ -164,32 +162,32 @@ These dated entries keep the old name.
   plurals, RTL, a switcher that hides itself with one locale).
 - Each design now has its own fonts: Paper, Ink, High contrast (see brand/2026-12-11-colours.md).
 - Landing page built in the Paper design: hero with the litmus rack, how an answer is checked,
-  sample problems, "check a claim yourself" with litmas' own README example, what a pass means, credit.
+  sample problems, "check a claim yourself" with totum's own README example, what a pass means, credit.
 
 ## 2026-12-11
 
-- Goal (team#77): list a problem → agent opens a PR → GitHub Action runs litmas → pass or fail shown.
-- Owners: Elvin, Mithil (site); Steven, Sanil (verifier, litmas#88); Neil (gamification designs).
+- Goal (team#77): list a problem → agent opens a PR → GitHub Action runs totum → pass or fail shown.
+- Owners: Elvin, Mithil (site); Steven, Sanil (verifier, totum#88); Neil (gamification designs).
 - Done: Next.js 16 foundation. 4 languages (en, hi, es, ar with RTL), 4 themes, design system,
   problems module reading sample data from `data/clean/problems.json`.
 - Not done: the GitHub Action, real problems, problem pages, leaderboard.
 - Decided: the Action runs in two jobs. Job one runs the PR's code with no secrets and writes
   `proofs.json` (`chemlean --no-sorry --proofs proofs.json`). Job two never checks out PR code; it
-  runs litmas' standalone `certificates.py` on that file and compares each statement with the pinned one.
+  runs totum's standalone `certificates.py` on that file and compares each statement with the pinned one.
 - Trap: `--proofs` skips theorems that showed nothing for every case. An empty file passes. Job two
   must require the pinned theorem name to be present.
-- Open question for Steven and Sanil: which theorem from litmas#88 is the launch problem?
+- Open question for Steven and Sanil: which theorem from totum#88 is the launch problem?
 
 ## 2026-12-12
 
-- `tinyhumansai/litmas` became private on 2026-12-11 (between 14:48 and 15:29 UTC). "Check answer"
+- `tinyhumansai/totum` became private on 2026-12-11 (between 14:48 and 15:29 UTC). "Check answer"
   then failed at install: a runner cannot clone a private repo, and PyPI's chemlean 0.2.0 has no `--proofs`.
   The untrusted job must not get a token to clone it.
 - Tried vendoring the pinned commit as a wheel in `verifier/vendor/`: it worked end to end (a correct
-  answer got a green `litmas / answer`, a `return True` shortcut a red one), but it put private litmas
+  answer got a green `totum / answer`, a `return True` shortcut a red one), but it put private totum
   code in this repo's history, so it was taken out and that history rewritten.
-- 2026-12-12: litmas is public again, so the git install in both workflows works with no change.
-  Reran the test answers from `main`: #8 (correct) got a green `litmas / answer`, Proved; #9
+- 2026-12-12: totum is public again, so the git install in both workflows works with no change.
+  Reran the test answers from `main`: #8 (correct) got a green `totum / answer`, Proved; #9
   (`return True`) a red one, Not proved yet. The vendored copy left in old PR refs is now public code
   anyway, so it no longer blocks making this repo public.
 
@@ -245,7 +243,7 @@ These dated entries keep the old name.
 
 - `test.yml`: the site checks and the judge's test now run on every pull request and on main.
 - `[infra] ...` titles skip Check answer, so adding a problem is no longer judged as an answer.
-- Judge answer re-runs a Check answer that failed on our side (twice), then sets "error". litmas
+- Judge answer re-runs a Check answer that failed on our side (twice), then sets "error". totum
   installs retry three times.
 - Closing: once an answer is merged, other open answers to that problem are closed; a later answer
   to a solved problem is closed with its verdict.
@@ -256,4 +254,4 @@ These dated entries keep the old name.
 - `/en/problems` is now `/problems`. The language is `?lang=` (none means English); `localePath()` in
   `web/src/shared/i18n/paths.ts` builds every link. Old `/en/...` addresses redirect client-side.
 - Static pages, cards and the sitemap are written without the prefix (`dist/join/index.html`, `cards/join.jpg`).
-- Backend and nginx: `/share/` and any `/en/...` rules still need the plain paths; check `pol-golang-backend`.
+- Backend and nginx: `/share/` and any `/en/...` rules still need the plain paths; check the API server.

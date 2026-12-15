@@ -1,4 +1,4 @@
-// Sponsorships and the site's numbers (docs/plans/growth.md in pol-golang-backend, section 5).
+// Sponsorships and the site's numbers.
 
 /** sponsor: $1,000 a month or $9,000 a year. title: the one title slot, a week at a time, paid once. */
 export const plans = ["sponsor", "title"] as const;

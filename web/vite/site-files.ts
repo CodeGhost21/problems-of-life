@@ -111,7 +111,7 @@ export function siteFiles(): Plugin {
     },
 
     // `vite preview` answers every page with dist/index.html; send the page's own file when there is
-    // one, as the Go server does, so the preview shows the tags that production sends.
+    // one, as the API server does, so the preview shows the tags that production sends.
     configurePreviewServer(server) {
       const outDir = path.resolve(server.config.root, server.config.build.outDir);
       server.middlewares.use((req, _res, next) => {

@@ -1,7 +1,7 @@
 # Deploys the website, and only the website, to the server behind problemsoflife.xyz when web/ changes.
 # It builds web/dist here and sends it as a tar archive over SSH. The deploy key may only run deploy/deploy-site.sh there,
-# which unpacks it into a new release folder that nginx serves. The API (tinyhumansai/pol-golang-backend)
-# deploys on its own and is not touched. Until the three secrets below exist, the job says so and
+# which unpacks it into a new release folder that nginx serves. The API is a separate service: it
+# deploys on its own and is not touched here. Until the three secrets below exist, the job says so and
 # succeeds without deploying. See deploy/README.md.
 name: Deploy site
 

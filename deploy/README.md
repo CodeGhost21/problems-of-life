@@ -6,7 +6,7 @@ every push to main that changes `web/` and sends it to the server over SSH. ngin
 The build also reads `problems/` and `data/clean/`, but a change there alone does not redeploy: it
 goes out with the next change under `web/`, or with a manual run (Actions → Deploy site → Run workflow).
 
-The API is not deployed from here. It is `tinyhumansai/pol-golang-backend`, which deploys on its own;
+The API is not deployed from here. It is a separate service that deploys on its own;
 nginx sends `/api/` on problemsoflife.xyz, and all of api.problemsoflife.xyz, to it.
 
 ## On the server

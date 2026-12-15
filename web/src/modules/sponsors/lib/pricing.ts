@@ -1,6 +1,6 @@
 import type { Interval } from "../types";
 
-// The prices the server charges (Stripe prices by lookup key). Keep in step with pol-golang-backend.
+// The prices the server charges (Stripe prices by lookup key). Keep in step with the API server.
 const sponsorMonthCents = 100_000;
 
 /** The title sponsor's week, paid once. GET /api/sponsors/title says the same (priceCents). */

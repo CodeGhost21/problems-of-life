@@ -1,7 +1,7 @@
 # Growth: votes, bounties, community problems, sponsors, wallets
 
-The site's half of `docs/plans/growth.md` in `tinyhumansai/pol-golang-backend` (branch `growth`).
-The API is built there; this repository only calls it.
+The site's half of the growth plan: votes, bounties, ranking, community problems, sponsors, wallets.
+The API is built elsewhere; this repository only calls it.
 
 ## 2026-12-14: the site
 
@@ -39,7 +39,7 @@ Open questions for the backend contract:
 
 ## 2026-12-14: Sign-In With Solana
 
-The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (branch `siws`).
+The site's half of Sign in with Solana (SIWS).
 
 - `/:lang/wallet` connects a Solana wallet first. Discovery is the Wallet Standard
   (`@wallet-standard/app` `getWallets()`, the only new dependency): wallets with `standard:connect`,
@@ -60,7 +60,7 @@ The site's half of `docs/plans/siws.md` in `tinyhumansai/pol-golang-backend` (br
 
 ## 2026-12-14: Sponsor and Title plans, legal pages, traffic trend
 
-The site's half of branch `legal` in `tinyhumansai/pol-golang-backend` (`docs/plans/growth.md` section 5).
+The site's half of the sponsorship and legal pages.
 
 - Plans are Sponsor ($1,000 a month, $9,000 a year) and Title sponsor (one slot, a week paid once,
   $5,000). Pro and Max are gone. The page starts on card, monthly; stablecoin may pay by the month.
@@ -82,8 +82,7 @@ The site's half of branch `legal` in `tinyhumansai/pol-golang-backend` (`docs/pl
 
 ## 2026-12-14: payouts through Stripe
 
-The site's half of `docs/plans/stripe-payouts.md` in `tinyhumansai/pol-golang-backend` (branch
-`stripe-payouts`). No crypto payouts: a winner is paid in US dollars through Stripe Connect Express.
+The site's half of bounty payouts through Stripe. No crypto payouts: a winner is paid in US dollars through Stripe Connect Express.
 
 - New module `payouts`: the dashboard's Payouts card. `GET /api/payouts/account`; `none` shows a country
   select (`lib/countries.ts`: the United States first, then Stripe's Express countries by their name in

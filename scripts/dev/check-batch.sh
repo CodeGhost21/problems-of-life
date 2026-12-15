@@ -1,7 +1,7 @@
 #!/bin/bash
-# Development only. Plays verify.yml and judge.yml for one batch against the Go backend
-# (tinyhumansai/pol-golang-backend, default http://127.0.0.1:8080) started with its local check backend and
-# a DEV_WORKER_TOKEN (see that repo's README): claim, run every answer in Docker, judge,
+# Development only. Plays verify.yml and judge.yml for one batch against a local API server
+# (default http://127.0.0.1:8080) started with its local check backend and a DEV_WORKER_TOKEN:
+# claim, run every answer in Docker, judge,
 # send the verdicts. Needs Docker, and totum in a venv (Python 3.14 or later) for the judge. Install it
 # from git at the pin, not with `pip install totum`: the pin is the same code as the PyPI release in
 # verifier/totum-version.txt, but the judge reads the commit pip recorded, and a PyPI install has none.
@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 API=${API:-http://127.0.0.1:8080}
-: "${DEV_WORKER_TOKEN:?set DEV_WORKER_TOKEN to the value the Go backend uses}"
+: "${DEV_WORKER_TOKEN:?set DEV_WORKER_TOKEN to the value the API server uses}"
 PY=${TOTUM_PYTHON:-python3}
 
 # The backend gives batches the spec in verifier/totum.txt. Check the judge's totum before claiming,

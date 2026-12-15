@@ -28,7 +28,7 @@ export interface SolanaWindow {
   solana?: unknown;
 }
 
-/** The SIWS input the server sends for solana:signIn (docs/plans/siws.md in pol-golang-backend). */
+/** The SIWS input the server sends for solana:signIn. */
 export interface SiwsInput {
   domain: string;
   address: string;

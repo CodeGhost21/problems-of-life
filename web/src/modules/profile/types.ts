@@ -1,4 +1,4 @@
-// What GET /api/users/{handle} returns (pol-golang-backend docs/api.md, "Profiles").
+// What GET /api/users/{handle} returns.
 
 export const achievementIds = [
   "first-answer",

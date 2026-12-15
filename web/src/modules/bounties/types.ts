@@ -1,4 +1,4 @@
-// Bounties (docs/plans/growth.md in pol-golang-backend, section 1). Money is whole US cents.
+// Bounties. Money is whole US cents.
 
 export interface Funder {
   handle: string;

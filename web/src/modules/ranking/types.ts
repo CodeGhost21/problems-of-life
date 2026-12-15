@@ -1,4 +1,4 @@
-// The ranked problem list (docs/plans/growth.md in pol-golang-backend, section 2): repo problems and
+// The ranked problem list: repo problems and
 // approved community problems in one list, ordered by the server.
 
 export const rankSorts = ["hot", "top", "new", "bounty"] as const;

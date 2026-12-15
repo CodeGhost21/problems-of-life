@@ -6,7 +6,7 @@ import type { SiwsInput } from "./solana-wallets";
 
 export const fetchMyWallet = (): Promise<ApiResult<Wallet>> => getSession<Wallet>("/api/wallets/mine");
 
-/** Solana (docs/plans/siws.md): `input` for solana:signIn, `message` is the same as SIWS text. */
+/** Solana (SIWS): `input` for solana:signIn, `message` is the same as SIWS text. */
 export const requestSolanaChallenge = (address: string) =>
   postSession<{ chain: "solana"; nonce: string; input: SiwsInput; message: string }>("/api/wallets/challenge", { chain: "solana", address });
 

@@ -1,11 +1,13 @@
 import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
+import type { SearchResponse } from "@/modules/answers";
 import { fetchCatalogList, fetchCatalogSite, splitCatalog } from "@/modules/problems";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Skeleton } from "@/shared/design-system";
-import type { Locale } from "@/shared/i18n";
+import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { find } from "../lib/find";
+import { apiUrl } from "@/shared/site";
+import { find, most } from "../lib/find";
 import type { SearchEntry } from "../types";
 
 interface SiteSearchProps {
@@ -24,7 +26,15 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
-  const found = entries ? find(entries, query) : [];
+  const [indexed, setIndexed] = useState<{ query: string; results: SearchEntry[] } | null>(null);
+  const term = query.trim();
+  const local = entries ? find(entries, query) : [];
+  const canSearch = term.length >= 2 && [...term].length <= 300;
+  const remote = indexed?.query === term && term ? indexed.results : [];
+  const searching = canSearch && indexed?.query !== term;
+  const found = [...local.filter((entry) => entry.weight === 4), ...remote, ...local.filter((entry) => entry.weight !== 4)]
+    .filter((entry, i, all) => all.findIndex((other) => other.href === entry.href) === i)
+    .slice(0, most);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -49,6 +59,38 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
       })
       .catch(() => setFailed(true));
   }, [open, entries, dict, locale]);
+
+  useEffect(() => {
+    if (!open || !canSearch) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ q: term, limit: String(most) });
+        const response = await fetch(apiUrl(`/api/search?${params}`), { signal: controller.signal });
+        if (!response.ok) {
+          setIndexed({ query: term, results: [] });
+          return;
+        }
+        const { results } = await response.json() as SearchResponse;
+        const rows = results.flatMap(({ title, path, startLine, href, repository }) => {
+          const target = href.startsWith("https://github.com/") ? href
+            : /^\/(problems|community)\/[a-z0-9-]+(?:#files)?$/.test(href) ? localePath(locale, href)
+            : null;
+          if (!target) return [];
+          const place = path ? [repository, path.split("/").at(-1), startLine].filter(Boolean).join(" · ") : repository;
+          return [{ title, place, href: target, weight: 0 }];
+        });
+        if (!controller.signal.aborted) setIndexed({ query: term, results: rows });
+      } catch {
+        // The catalog and site pages are still searchable when the index cannot be reached.
+        if (!controller.signal.aborted) setIndexed({ query: term, results: [] });
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, canSearch, term, locale]);
 
   function move(step: number) {
     const next = Math.max(0, Math.min(found.length - 1, at + step));
@@ -119,8 +161,8 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
               <span className="text-sm text-muted-foreground">{place}</span>
             </Link>
           ))}
-          {failed && <p className="p-3 text-muted-foreground">{copy.unavailable}</p>}
-          {!failed && !entries && (
+          {failed && !found.length && !searching && <p className="p-3 text-muted-foreground">{copy.unavailable}</p>}
+          {!found.length && (searching || (!failed && !entries)) && (
             // Result rows in outline while the index loads: a title and its place, as each result has.
             <div aria-busy>
               <p role="status" className="sr-only">{copy.loading}</p>
@@ -132,7 +174,7 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
               ))}
             </div>
           )}
-          {entries && !found.length && <p className="p-3 text-muted-foreground">{copy.empty}</p>}
+          {entries && !found.length && !searching && <p className="p-3 text-muted-foreground">{copy.empty}</p>}
         </div>
       </DialogContent>
     </Dialog>

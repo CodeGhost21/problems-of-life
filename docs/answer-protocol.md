@@ -536,3 +536,21 @@ never in these fields. Both fields are advisory: only `status` says whether a pr
 `text/plain; charset=utf-8`. The server reads the published file from its private S3 bucket.
 Unknown ids and problems without a published program return 404. A server without program
 storage returns 503 `not_configured`. This route needs no sign-in.
+
+## 11. Search
+
+`GET /api/search?q=<query>` searches filed problems, approved community problems, public proofs,
+and configured public Python repositories. Optional filters are `repository=owner/repo`,
+`problem=<id>`, and `kind=problem|proof|solution|code`. `limit` defaults to 15 and accepts 1–30.
+Queries are required and can be up to 300 characters.
+
+To search a private `pol` answer, supply its ID as `submission=<id>` and send
+`Authorization: Bearer <readToken>` from its receipt. This searches only that submission. The
+answer is searchable while its file is retained. Public search never matches private answer code.
+
+The response is `{"mode":"hybrid","results":[...]}`. The mode is `keyword` when vector search
+is unavailable. Each result has `id`, `kind`, `repository`, `title`, `href`, nullable
+`problem`, `submission`, `path`, `startLine`, and `endLine`, and a `symbols` array.
+A symbol has `kind`, `name`, `scope`, and `line`. Lines are one-based. The index updates
+asynchronously. A caller can make 100 searches per five-minute window. A 429 response includes
+`Retry-After`. The endpoint requires MongoDB and is served without response caching.

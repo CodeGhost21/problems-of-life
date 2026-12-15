@@ -114,3 +114,20 @@ export interface ProblemView {
   totum: string;
   limits: { cpuSeconds: number; wallSeconds: number; memoryMb: number };
 }
+
+export interface SearchResponse {
+  mode: "hybrid" | "keyword";
+  results: {
+    id: string;
+    kind: "problem" | "proof" | "solution" | "code";
+    repository: string;
+    title: string;
+    href: string;
+    problem: string | null;
+    submission: string | null;
+    path: string | null;
+    startLine: number | null;
+    endLine: number | null;
+    symbols: { kind: string; name: string; scope: string; line: number }[];
+  }[];
+}

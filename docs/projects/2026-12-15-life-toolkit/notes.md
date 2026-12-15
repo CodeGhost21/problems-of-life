@@ -116,3 +116,11 @@ Open, for an owner:
   and forwards them. Until the API has those routes and keys, they are dropped there.
 - Off with `POL_TELEMETRY=0` or `DO_NOT_TRACK=1`, and when `CI` is set; `pol doctor` says which.
   `docs/reference/private-and-public.md` no longer says "no telemetry"; it lists what is sent and what never is.
+
+### 2026-12-15
+
+- The header search now adds results from `GET /api/search`, including Python symbols, reductions
+  and code in configured public repositories. The locally ranked site pages and catalog remain
+  available while the API request runs.
+- The answer protocol documents repository and problem filters and how to search a retained
+  private submission with its receipt read token.

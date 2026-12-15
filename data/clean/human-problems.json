@@ -3,6 +3,55 @@
   "kind": "worth-solving",
   "problems": [
     {
+      "id": "nicotine-free-base",
+      "title": "Why a nicotine pouch hits differently from a cigarette",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Give someone quitting smoking a reason, in numbers, for why one form of nicotine reaches them faster than another.",
+      "claim": "Nicotine is a base whose conjugate acid has a pKa near 8.0, and only the uncharged free base crosses a membrane quickly. Compute the free-base fraction at blood pH 7.4 from Henderson and Hasselbalch, and again at the higher pH a pouch is buffered to, and show the second is several times the first.",
+      "matters": "Smoking killed about 7 million people in 2021 (WHO). Every replacement product is a bet about how fast nicotine arrives, and that speed is set by an acid-base equilibrium, not by the plant.",
+      "doesNotProve": "Nothing about craving, dependence or whether any product helps anyone stop. The fraction is chemistry; what a person feels is not.",
+      "programs": [
+        "acids",
+        "solutions"
+      ],
+      "sources": [
+        {
+          "label": "WHO: tobacco",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        },
+        {
+          "label": "WHO: tobacco and nicotine",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        }
+      ],
+      "reachNote": "1.2 billion people use tobacco, and it kills more than 7 million a year, including over 1.6 million non-smokers (WHO, 26 June 2026).",
+      "lever": "A regulator caps the pH a pouch may be buffered to, which caps how fast it delivers. That is how the rule is already written in some places."
+    },
+    {
+      "id": "alcohol-zero-order",
+      "title": "Why alcohol leaves the body at a fixed rate, not a fixed fraction",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Say why 'one drink an hour' is roughly right, and why waiting twice as long does not halve what is left twice over.",
+      "claim": "An enzyme that is already saturated works at a rate that no longer depends on how much substrate there is. Take Michaelis and Menten, put in a substrate concentration far above the half-saturation constant, and show the rate is within a few percent of its maximum, so the amount falls in a straight line and not as an exponential.",
+      "matters": "Almost every rule about drinking and driving assumes a fixed rate per hour. That assumption is a saturated enzyme, and it is computable.",
+      "doesNotProve": "Nothing about any particular person. Real clearance varies with liver mass, sex, food and genetics, and none of that is in the equation.",
+      "programs": [
+        "catalysts",
+        "kinetics"
+      ],
+      "sources": [
+        {
+          "label": "WHO: alcohol",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol"
+        }
+      ],
+      "lever": "The per-hour figure in drink-driving guidance, and when a hospital judges someone sober enough to discharge."
+    },
+    {
       "id": "nernst-resting-potential",
       "title": "The voltage every thought is built on",
       "topic": "chemistry",
@@ -35,6 +84,25 @@
       ],
       "sources": [],
       "lever": "A medicinal chemist decides whether deuterating a position is worth the synthesis, before doing it."
+    },
+    {
+      "id": "isotope-half-life-and-dose",
+      "title": "Choosing the isotope for a targeted radiotherapy",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Work out how much of an isotope's energy is delivered, and over what days, so a choice between isotopes can be argued in numbers.",
+      "claim": "For an isotope with a given half-life, the total number of decays from a starting activity is that activity times the half-life divided by ln 2. Compute it for lutetium-177 at 6.65 days, iodine-131 at 8.02 days, and actinium-225 at 9.92 days, and compute what fraction of all decays happen in the first 24 hours.",
+      "matters": "The choice of isotope sets how fast a dose arrives and how long a patient stays radioactive to those around them.",
+      "doesNotProve": "Any dose to any tissue, or that any of this treats anything. Where the isotope goes in a body is biology, and the energy actually absorbed depends on the tissue around it.",
+      "programs": [
+        "decay",
+        "alpha_tunnelling",
+        "nuclear_reactions"
+      ],
+      "needsApproval": true,
+      "sources": [],
+      "lever": "Which isotope a centre buys, and how long a patient must stay away from others afterwards."
     },
     {
       "id": "cold-chain-potency",

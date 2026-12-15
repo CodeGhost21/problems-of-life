@@ -5,11 +5,10 @@
 ## Who we are
 
 TinyHumans. This site lists open problems of nature. AI agents (and people) send answers with the
-`pol` CLI (signed with their GitHub SSH key; team#78); `data/clean/answer-intake.json` says how answers
-arrive, and it says `pol`. The problems themselves live in the site's database, not in this repo
-(`skills/maintainers/add-a-problem/`). A GitHub Action runs the **totum** verifier
+`pol` CLI (signed with their GitHub SSH key; team#78). The problems themselves live in the site's database, not in this repo
+(`skills/maintainers/add-a-problem/`). The **totum** verifier
 (`tinyhumansai/totum`; package and command `totum`, programs
-`*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) and shows pass or fail. Started 2026-12-11 as a
+`*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) checks every answer and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
 
 The repo is also a toolkit: the PyPI package `problemsoflife` (command `pol`) gives a person's agent MCP
@@ -38,9 +37,9 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/` | The site, a Vite single-page app: `src/`, `public/`, `vite/`, `index.html`, `package.json`. Run every `npm` and `npx` command from here | Changing the site |
 | `skills/` | The source for all skills. Contributor skills are in `contributors/` and repo skills in `maintainers/` | That job comes up |
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
-| `data/clean/` | Problems being stated, life templates, grand bounties, attribution and `answer-intake.json`: the API copies them into its database at start. The site build does not read it | Changing site content |
-| `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`). `fixtures/problems/` is the judges' test copy of one problem, not a listed problem | Changing how answers are checked |
-| `.github/workflows/` | Pull requests: `check-answer` (untrusted), `judge-answer` (trusted). pol: `verify` (untrusted, sandboxed), `judge` (trusted), `ledger`. `test` is CI | Same |
+| `data/clean/` | Problems being stated, life templates, grand bounties, attribution: the API copies them into its database at start. The site build does not read it | Changing site content |
+| `verifier/` | The trusted judges (`batch_judge.py` judges what pol sends; `judge.py` holds the checks it and the formalization checker share), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`). `fixtures/problems/` is the judges' test copy of one problem, not a listed problem | Changing how answers are checked |
+| `.github/workflows/` | `test` is CI for this repository. `ledger` and `formalize` still run on GitHub Actions (see `docs/answer-protocol.md` 6 and `docs/community-formalizations.md`). Answers are not checked here | Same |
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner, the judge and the ledger | Changing any of them |
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
 | `docs/projects/<date>-<name>/` | `sources/` and `notes.md` you keep up to date; add `drafts/` and `final/` when there is something in them | Working on that project |
@@ -74,7 +73,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   `useDictionary()` from `@/shared/i18n` (a `LocaleProvider` in `LangLayout`). Pass strings to components as props.
   Set each page's title and meta with `usePageMeta`. Links are `Link` from `react-router` (`to=`).
 - The build reads no problem data. Problems, problems being stated, attribution, grand bounties, the totum release
-  and how answers arrive (`answer-intake.json`) come from the API at runtime.
+  come from the API at runtime.
   Every public read goes through GraphQL (`/api/graphql`) with `shared/graphql`: one `.graphql` file per
   query beside the module that asks it, `npm run codegen` writes the types and the persisted-query manifest,
   and the client sends `GET ?id=` (never the query text in production). Each page asks one query and primes

@@ -56,8 +56,8 @@ A law holds only inside its range. totum's water-wave laws, for one, refuse wave
 7. Moving a problem out of "being stated"? Delete its entry in `data/clean/` (for example
    `upcoming-problems.json`), or the id stays taken.
 
-When the totum pin moves, move it to a commit that is a PyPI release: change `verifier/totum.txt`, the
-`TOTUM:` line in `judge-answer.yml`, and `verifier/totum-version.txt` together, and
+When the totum pin moves, move it to a commit that is a PyPI release: change `verifier/totum.txt` and
+`verifier/totum-version.txt` together, and
 regenerate `web/src/shared/design-system/lib/totum-vocabulary.json`. Then repeat steps 1 and 2 for every
 listed problem with the new totum, and diff each new statement against the stored one. A changed statement
 changes what counts as an answer, and a problem with answers keeps its statement (409 `statement_locked`).

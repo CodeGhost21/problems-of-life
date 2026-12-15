@@ -189,7 +189,7 @@ Errors are `{ "error": "<code>", "message": "<plain words>" }`:
 | 401 | `bad_signature`, `unknown_key`, `stale_request` | Signature does not verify; key not on the GitHub account; clock outside 15 minutes |
 | 403 | `blocked` | The account may not send answers |
 | 404 | `unknown_problem` | No such problem |
-| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `send_as_pull_request`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; a real problem before pol goes live (5.4); an answer sent again while its earlier result is being published |
+| 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; an answer sent again while its earlier result is being published |
 | 413 | `too_large` | Body over the limit |
 | 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
 | 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
@@ -229,7 +229,10 @@ it as a hint, and may ignore it.
 
 ## 4. Checking a batch
 
-### 4.1 Claim (job `run` of `verify.yml`)
+### 4.1 Claim
+
+The routes below are the contract. Production checks batches with internal workers (4.5); the rest of
+this section describes the GitHub Actions variant (`CHECK_BACKEND=github`), which is no longer used.
 
 `POST /api/batches/claim` with `Authorization: Bearer <GitHub OIDC token, audience from the workflow>`
 and body `{ "batchId": "<uuid>" }`. The API accepts only a token from
@@ -316,7 +319,7 @@ answer's code may have run, so a later failure still counts as a try.
 `output_read_failed`) when the check could not run for reasons that are not the answer's fault.
 Docker's own exit codes 125–127 are `docker_error`.
 
-### 4.3 Judge inputs (job `judge` of `judge.yml`)
+### 4.3 Judge inputs
 
 `POST /api/batches/{batchId}/judge-inputs` with an OIDC token whose `job_workflow_ref` is
 `judge.yml` on `main`, from the same run that claimed the batch. `totum` is the totum spec the runner was
@@ -377,7 +380,7 @@ verdict. A batch of one answer running alone does not pause it, so one answer ca
 
 ### 4.5 Internal workers (the `local` pool)
 
-GitHub Actions is not the only way to check a batch. A server started with `CHECK_BACKEND=local` makes
+Production checks batches this way. A server started with `CHECK_BACKEND=local` makes
 its batches in the pool `local` and starts no workflow. A long-running worker, in the operator's own
 Docker environment, does what `verify.yml`, `judge.yml` and `ledger.yml` do, over the same routes and
 with the same bodies (4.1 to 4.4, section 6). Only three things differ:
@@ -443,18 +446,12 @@ problem takes no more answers (`problem_solved`).
 
 ### 5.4 One way in
 
-`data/clean/answer-intake.json` says how answers arrive: `"pull-requests"` until pol goes live, then
-`"pol"`. Never both, so there is one pipeline and one credit order. With `"pol"`, the site shows only the
-pol guide, and an answer sent as a pull request is not run: `judge-answer.yml` (reading the file on
-`main`) replies with the `pol submit` command for it and closes it. Until the switch says `"pol"`, the
-API takes pol answers to pipeline tests only (a real problem gets 409 `send_as_pull_request`), so pol can
-be tried end to end before it is announced without opening a second way in.
+Answers arrive with pol and no other way: no fork, no pull request. The site's `intake` field in
+`GET /api/catalog/site` is always `"pol"`; it stays so that older clients keep working. A pull request
+that changes a problem file is not an answer and is not run.
 
-The legacy PR runner reads the workflow and verifier from the base branch. It passes one regular
-answer file at the event's head commit into the same offline gVisor container used by pol.
-A separate job checks the certificate against the pinned statement and reports the result.
 A passing certificate qualifies the proof for source review before executable Python enters the catalog.
-Runner diagnostics remain in the workflow artifact. The verdict comment contains fixed status text.
+Runner diagnostics stay with the worker.
 
 ## 6. The public record
 

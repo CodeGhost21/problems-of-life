@@ -109,45 +109,22 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 `manifest.webmanifest`, `join.txt`). nginx serves it (`deploy/README.md`) and sends `/api/*` to the API
 server.
 
-### Sending an answer with pol (no pull request)
+### Sending an answer with pol
 
 `cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API. The
-API stores it, checks it in a batch on GitHub Actions (each answer in its own gVisor
-sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishes the verdict on branch
-`ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
+API stores it, checks it in a batch on an internal worker (each answer in its own gVisor
+sandbox), judges it without running it, and publishes the verdict on branch
+`ledger`. The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
 
 To play one batch against a local API server: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
 judges it, sends the verdicts).
 
-### How an answer was checked (pull requests, retired)
 
-Listed problems have left this repo, so this path no longer has anything to judge. It is kept for the
-record and for the judges' tests (`verifier/fixtures/problems/`).
+### Checks on code changes
 
-1. **Check answer** (`.github/workflows/check-answer.yml`) runs on the pull request. It runs the
-   answer with totum, with no secrets and a read-only token, and uploads `proofs.json` and the log.
-2. **Judge answer** (`judge-answer.yml`) runs from `main` afterwards. It never runs the answer's
-   code. It checks `proofs.json` with totum's standalone certificate checker and compares the proved
-   statement with the problem's `statement.txt` on `main`. Then it sets the `totum / answer` status and comments.
-3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
-   deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
-   request answers one problem and changes one file. Answers to a pipeline test are never merged.
-4. Once a problem is solved, Judge answer closes every other open answer to it, and closes any later
-   one with its verdict.
-
-Answers arrived this way until pol went live. One switch, `data/clean/answer-intake.json`, says which
-way is open. It says `"pol"`: the site shows only the pol guide, and Judge answer replies to an answer
-pull request with the `pol submit` command for it and closes it without running anything. Set back to
-`"pull-requests"`, the steps above apply again.
-
-If Check answer fails on our side (a runner or a download, not the answer), Judge answer runs it again,
-twice at most, then sets the status to "error" for a maintainer. A pull request titled `[infra] ...`
-(any case), such as one that adds a problem, is not an answer: it is not checked or judged.
-
-`judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
-default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy, the
-unit tests, the build, both judges'
-tests, pol's tests and the sandbox runner's. Run the judges' tests locally with totum installed:
-`python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
+**Test** (`.github/workflows/test.yml`) runs on every pull request to this repository and on `main`: types,
+lint, copy, the unit tests, the build, the judges' tests, pol's tests and the sandbox runner's. Run the
+judges' tests locally with totum installed: `python verifier/test_judge.py` and
+`python verifier/test_batch_judge.py`.
 
 Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.

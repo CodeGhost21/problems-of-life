@@ -1,5 +1,5 @@
 #!/bin/bash
-# Development only. Plays verify.yml and judge.yml for one batch against a local API server
+# Development only. Plays the internal worker for one batch against a local API server
 # (default http://127.0.0.1:8080) started with its local check backend and a DEV_WORKER_TOKEN:
 # claim, run every answer in Docker, judge,
 # send the verdicts. Needs Docker, and totum in a venv (Python 3.14 or later) for the judge. Install it
@@ -7,7 +7,7 @@
 # verifier/totum-version.txt, but the judge reads the commit pip recorded, and a PyPI install has none.
 #   python3 -m venv ~/.venvs/pol-totum && ~/.venvs/pol-totum/bin/pip install "$(cat verifier/totum.txt)"
 #   DEV_WORKER_TOKEN=... TOTUM_PYTHON=~/.venvs/pol-totum/bin/python scripts/dev/check-batch.sh
-# The judge refuses any totum but the one the batch ran with (the judge inputs name it), as judge.yml does.
+# The judge refuses any totum but the one the batch ran with (the judge inputs name it).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 API=${API:-http://127.0.0.1:8080}

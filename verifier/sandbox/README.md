@@ -1,6 +1,6 @@
 # The answer runner
 
-`run_batch.py` is job `run` of `verify.yml`. It reads a claimed batch (protocol 4.1 in
+`run_batch.py` is the runner of the internal check worker (`cmd/worker` in pol-golang-backend). It reads a claimed batch (protocol 4.1 in
 `docs/answer-protocol.md`), runs each answer in its own container, and uploads `proofs.json`,
 `run.log` and `meta.json` (protocol 4.2). It runs untrusted code, so it holds no secrets. Nothing it
 uploads is trusted: the judge reads the outputs as data and never runs an answer.
@@ -30,8 +30,7 @@ an answer or a log: the Actions log is public.
 
 The runner checks the UTF-8 source before launch. Its syntax review permits Totum and a short
 list of standard-library math modules. `use` takes a library name or a relative helper path. Container isolation still applies
-to every program that passes review. The legacy PR runner uses the same source review and
-runtime, and the community formalization worker interprets declarative goals in the offline runtime.
+to every program that passes review. The community formalization worker interprets declarative goals in the offline runtime.
 
 ## What it does
 

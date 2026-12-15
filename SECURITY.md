@@ -20,7 +20,7 @@ that writes these programs can already run commands on your computer. Treat a pr
 else as you would any code: read it first.
 
 The site's judges are separate and stricter. Answers sent with `pol` are run in a gVisor sandbox with
-no secrets (`verify.yml`), and judged without being run (`judge.yml`). See
+no secrets, and judged without being run. See
 [docs/answer-protocol.md](docs/answer-protocol.md).
 
 ## Text from outside

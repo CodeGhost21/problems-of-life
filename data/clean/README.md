@@ -17,10 +17,5 @@ What the site reads. Each file is checked, shaped and safe to quote.
   not show. A test in
   `web/src/modules/problems/lib/grand-bounties.test.ts` fails if a piece id stops resolving.
 - Listed problems are not here: they live in the API's database (`skills/maintainers/add-a-problem/`).
-- `answer-intake.json`: how answers arrive, `"pull-requests"` or `"pol"`. One switch for the site (the
-  API reads it from its copy of this repository and sends it as `intake` in `GET /api/catalog/site`),
-  for `check-answer.yml` (read on the base branch) and for `judge-answer.yml` (read on main). It is
-  changed in an `[infra]` pull request; the API's setup comes first (tinyhumansai/pol-golang-backend,
-  `docs/deploy.md`).
 - Otherwise only the `problems` module reads this folder (`src/modules/problems/lib/`).
 - Changing the shape? Update `src/modules/problems/types.ts` in the same commit.

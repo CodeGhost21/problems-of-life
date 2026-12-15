@@ -14,7 +14,7 @@ export function guideCopy(copy: Dictionary["join"], intake: AnswerIntake) {
 
 /** Commands shown under a step, by step number (1-based). `<id>` stands for the problem's folder. */
 export function stepCommands(intake: AnswerIntake, totumVersion: string): Record<number, string[]> {
-  const commands = answerCommands("<id>", totumVersion);
+  const commands = answerCommands("problems/<id>/problem.totum.py", totumVersion);
   if (intake === "pol") {
     const pol = polCommands();
     return { 2: [commands.install], 4: [pol.download, pol.setup], 5: [pol.check, pol.submit], 6: [pol.status] };

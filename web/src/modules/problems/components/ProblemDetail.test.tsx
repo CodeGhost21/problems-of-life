@@ -46,6 +46,8 @@ it("opens each tab at its own URL and shows only the selected panel", async () =
   const current = () => container.querySelector('article nav [aria-current="page"]')?.textContent;
   expect(panelIds()).toEqual(["files"]);
   expect(current()).toBe(en.problem.tabs.files);
+  const rawLink = container.querySelector<HTMLAnchorElement>('#files a');
+  expect(new URL(rawLink!.href).pathname).toBe("/api/catalog/parent/problem.totum.py");
   expect(container.querySelector("#files pre")?.textContent).toContain("def parent():");
   const statement = container.querySelector<HTMLDetailsElement>("#files details")!;
   expect(statement.open).toBe(false);

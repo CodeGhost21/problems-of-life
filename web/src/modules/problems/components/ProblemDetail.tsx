@@ -5,7 +5,7 @@ import { polCommands } from "@/modules/answers";
 import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab, repoUrl } from "@/shared/site";
+import { apiUrl, newTab, repoUrl } from "@/shared/site";
 import { answerCommands } from "../lib/answer-commands";
 import { useAnswerIntake } from "../lib/use-catalog";
 import type { Problem } from "../types";
@@ -46,10 +46,10 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
   }, [hash]);
 
   const copy = dict.problem;
-  const commands = answerCommands(problem.id, totumVersion);
+  const commands = answerCommands("problem.totum.py", totumVersion);
   const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
-  const folderUrl = `${repoUrl}/tree/main/problems/${problem.id}`;
+  const programUrl = apiUrl(`/api/catalog/${encodeURIComponent(problem.id)}/problem.totum.py`);
   const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr in:title,body,comments "${problem.id}"`)}`;
   const related = new Map(others.map((item) => [item.id, item]));
   const parentTitle = problem.parent && (related.get(problem.parent)?.title ?? problem.parent);
@@ -129,8 +129,8 @@ export function ProblemDetail({ problem, others, totumVersion, dict, locale, log
           <section id="files" aria-labelledby="problem-program-heading" className="scroll-mt-28 md:scroll-mt-20">
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
               <h2 id="problem-program-heading" className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.program.title}</h2>
-              <a {...newTab} href={folderUrl} className={`inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground ${textLink}`}>
-                {copy.onGitHub}<ArrowUpRight aria-hidden size={15} />
+              <a {...newTab} href={programUrl} className={`inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground ${textLink}`}>
+                {copy.rawProgram}<ArrowUpRight aria-hidden size={15} />
               </a>
             </div>
             <p className="mt-2 max-w-prose text-muted-foreground">{copy.program.body}</p>

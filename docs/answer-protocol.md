@@ -422,3 +422,10 @@ admins until it is approved, then for everyone.
 | 413 | `too_large` | Body over the limit |
 | 429 | `rate_limited` | Over 5 today, or too many requests from one address; `Retry-After` says when |
 | 503 | `github_unavailable`, `busy`, `not_configured` | As in 2.3; `not_configured` when the server has no answers API or no database |
+
+## 10. Reading the problem program
+
+`GET /api/catalog/{id}/problem.totum.py` returns the listed problem's raw Totum Python as
+`text/plain; charset=utf-8`. The server reads the published file from its private S3 bucket.
+Problems without an S3 copy use the program in the catalog. Unknown ids and problems without a
+published program return 404. This route needs no sign-in.

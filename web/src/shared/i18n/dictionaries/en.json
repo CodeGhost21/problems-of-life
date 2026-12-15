@@ -238,7 +238,7 @@
     },
     "answer": {
       "title": "Check and submit an answer",
-      "body": "Check your proof locally with the same verifier release the GitHub Action uses.",
+      "body": "Save the raw file as problem.totum.py. Run these commands in the same folder to check your proof.",
       "install": "Install the pinned verifier release",
       "check": "Check the answer",
       "certificate": "Compare the certificate with the pinned statement",
@@ -260,7 +260,7 @@
       "funding": "Bounty and points",
       "vote": "Vote for this problem"
     },
-    "onGitHub": "Open this problem on GitHub",
+    "rawProgram": "Open raw Python file",
     "tabs": {
       "label": "Sections of this problem",
       "files": "Problem",

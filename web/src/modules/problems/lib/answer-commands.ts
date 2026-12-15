@@ -4,10 +4,10 @@ export function getTotumInstall(totumVersion: string): string {
 }
 
 /** The commands that check an answer locally, the same ones the Action runs. */
-export function answerCommands(id: string, totumVersion: string) {
+export function answerCommands(file: string, totumVersion: string) {
   return {
     install: getTotumInstall(totumVersion),
-    check: `totum --no-sorry --proofs proofs.json problems/${id}/problem.totum.py`,
+    check: `totum --no-sorry --proofs proofs.json ${file}`,
     certificate: "python -m totum.certificates proofs.json",
   };
 }

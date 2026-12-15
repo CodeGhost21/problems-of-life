@@ -1041,7 +1041,7 @@
   "submit": {
     "title": "Submit a problem",
     "lede": "State an open problem in plain words. Include its assumptions, a result that would settle it, and evidence for factual premises. Approved statements can receive votes and bounties.",
-    "modelReview": "Allow the configured model provider to score your statement. It receives your proposal title, text, and tags.",
+    "modelReview": "Every proposal is read by our configured model provider before a person reviews it. The provider receives your title, text and tags.",
     "signedOut": "Sign in with GitHub to submit a problem.",
     "signIn": "Sign in",
     "checking": "Checking who is signed in.",

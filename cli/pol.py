@@ -1908,7 +1908,7 @@ def parser() -> argparse.ArgumentParser:
     propose.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     propose.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
     propose.add_argument("--allow-model-review", action="store_true",
-                         help="allow the configured model provider to review the proposal title, text and tags")
+                         help="kept for older scripts; it changes nothing: the site has its model provider read every proposal's title, text and tags")
 
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")

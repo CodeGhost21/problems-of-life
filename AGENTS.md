@@ -83,11 +83,11 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   `web/vite/site-files.ts` writes `robots.txt`, `sitemap.xml` and `manifest.webmanifest` into `dist/`
   (`SITE_URL`, default `https://problemsoflife.xyz`) and each static page as its own `index.html` with its title,
   description, canonical and share tags, plus a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and
-  sharp). A new static route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. The API's
-  server puts each problem page's head tags in the page it sends, and serves `/sitemap-problems.xml`, `/join.txt`
+  sharp). A new static route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. Nginx includes the API's
+  head tags on each problem page. The API also serves `/sitemap-problems.xml`, `/join.txt`
   and `/llms.txt`. Live data (answers, leaderboard) comes from the API too:
   always through `apiUrl("/api/...")` from `@/shared/site`, which prefixes `API_URL` (build time; production builds
-  set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in (`/api/auth/*`) stays a plain same-origin path.
+  set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in uses the API origin too.
 - Client state: zustand, one store per feature inside its module (`modules/votes/lib/votes-store.ts`). A store
   that survives a reload wraps `persist` with `persisted(name, version)` from `@/shared/state` (localStorage,
   `pol:<name>`). Persist only what can be stale; the server stays the source of truth. The theme stays a cookie.

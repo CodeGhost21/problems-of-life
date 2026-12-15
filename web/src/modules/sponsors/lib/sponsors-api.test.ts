@@ -11,7 +11,7 @@ describe("sponsors API", () => {
     const body = { plan: "sponsor", interval: "year", payWith: "stablecoin", name: "Acme", url: "https://acme.test" } as const;
     expect(await startSponsorCheckout(body)).toEqual({ ok: true, data: { url: "https://checkout.stripe.com/s" } });
     expect(fetch.mock.calls[0][0]).toBe("/api/sponsors/checkout");
-    expect(fetch.mock.calls[0][1]?.credentials).toBe("same-origin");
+    expect(fetch.mock.calls[0][1]?.credentials).toBe("include");
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toEqual(body);
   });
 });

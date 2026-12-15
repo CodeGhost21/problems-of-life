@@ -3,9 +3,8 @@ export const siteUrl: string = __SITE_URL__;
 
 /**
  * The address of a public API route, such as `/api/leaderboard`. In production that is the API's own
- * host (API_URL at build time, api.problemsoflife.xyz), which can be scaled apart from the site; by
- * default it is the site's own origin. Sign-in (`/api/auth/*`) never goes through this: its cookie lives
- * on the site's origin.
+ * host (API_URL at build time, api.problemsoflife.xyz). Development defaults to the site origin
+ * so the Vite proxy can forward requests to the local API.
  */
 export const apiUrl = (path: `/api/${string}`): string => __API_URL__ + path;
 

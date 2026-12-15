@@ -2,7 +2,7 @@ import { getSession, postSession, type ApiResult } from "@/shared/api";
 import type { Wallet } from "../types";
 import type { SiwsInput } from "./solana-wallets";
 
-// Every wallet route needs the sign-in cookie, so all of them are same-origin.
+// Every wallet route needs the sign-in cookie, so each request includes credentials on the API origin.
 
 export const fetchMyWallet = (): Promise<ApiResult<Wallet>> => getSession<Wallet>("/api/wallets/mine");
 

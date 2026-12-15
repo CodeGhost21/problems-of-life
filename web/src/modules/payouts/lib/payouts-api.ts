@@ -1,7 +1,7 @@
 import { getSession, postSession, type ApiResult } from "@/shared/api";
 import type { MyPayout, PayoutAccount } from "../types";
 
-// Every payouts route needs the sign-in cookie, so all of them are same-origin.
+// Every payouts route needs the sign-in cookie, so each request includes credentials on the API origin.
 
 export const fetchPayoutAccount = (): Promise<ApiResult<PayoutAccount>> => getSession<PayoutAccount>("/api/payouts/account");
 

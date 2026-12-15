@@ -51,7 +51,7 @@ describe("PayoutsSection", () => {
     await click(button(container, copy.setUp));
     await settle();
     expect(posted(fetch, "/api/payouts/account")).toEqual({ country: "DE" });
-    expect(fetch.mock.calls.every((c) => c[1]?.credentials === "same-origin")).toBe(true);
+    expect(fetch.mock.calls.every((c) => c[1]?.credentials === "include")).toBe(true);
     expect(redirect).toHaveBeenCalledWith("https://connect.stripe.com/setup/e/acct_1/abc");
   });
 

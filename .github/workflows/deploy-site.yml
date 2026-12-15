@@ -6,54 +6,121 @@ on:
     paths:
       - "web/**"
       - "data/clean/**"
-      - "verifier/totum.txt"
-      - "verifier/totum-version.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "deploy/nginx-site.conf"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
+    inputs:
+      publish_only:
+        description: Publish the image and assets without a cluster rollout
+        type: boolean
+        default: false
 
-permissions: {}
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (vars.SPLIT_PRODUCTION_ENABLED == 'true' || inputs.publish_only == true)
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 40
     environment:
       name: production
       url: https://problemsoflife.xyz
-    steps:
-      - name: Get a backend deploy token
-        id: deploy-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
-        with:
-          client-id: ${{ vars.DEPLOY_APP_CLIENT_ID }}
-          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-          owner: tinyhumansai
-          repositories: pol-golang-backend
-          permission-actions: write
-
-      - name: Start the EKS deploy and wait for it
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-1
+      ECR_REPOSITORY: tinyhumansai/problems-of-life-site
+      NAMESPACE: problems-of-life-site
+      ASSET_BUCKET: problems-of-life-static-prod
+      ASSET_BASE_URL: https://static.problemsoflife.xyz
+    defaults:
+      run:
         shell: bash
-        env:
-          GH_TOKEN: ${{ steps.deploy-token.outputs.token }}
-          BACKEND: repos/tinyhumansai/pol-golang-backend/actions
-        run: |
-          api=(-H 'X-GitHub-Api-Version: 2026-03-10')
-          run_id=$(gh api "${api[@]}" --method POST \
-            "$BACKEND/workflows/deploy-prod.yml/dispatches" -f ref=main --jq .workflow_run_id)
-          if [[ ! "$run_id" =~ ^[0-9]+$ ]]; then
-            echo "::error::GitHub did not return a backend deploy run ID."
-            exit 1
-          fi
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-          url="https://github.com/tinyhumansai/pol-golang-backend/actions/runs/$run_id"
-          printf '[EKS deploy](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
-          while true; do
-            result=$(gh api "${api[@]}" "$BACKEND/runs/$run_id" \
-              --jq 'if .status == "completed" then .conclusion else "waiting" end')
-            case "$result" in
-              success) exit 0 ;;
-              waiting) sleep 15 ;;
-              *) echo "::error::EKS deploy ended with $result. See $url"; exit 1 ;;
-            esac
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: site-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: |
+            ASSET_BASE_URL=${{ env.ASSET_BASE_URL }}
+            VITE_SENTRY_DSN=${{ vars.SENTRY_DSN_WEB }}
+            VITE_SENTRY_RELEASE=${{ github.sha }}
+            VITE_OPENPANEL_CLIENT_ID=${{ vars.OPENPANEL_CLIENT_ID_WEB }}
+            VITE_OPENPANEL_API_URL=${{ vars.OPENPANEL_API_URL }}
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:sha-${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Publish hashed assets before serving the new HTML
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@${{ steps.build.outputs.digest }}
+        run: |
+          container=$(docker create "$IMAGE")
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$container:/usr/share/nginx/html/assets" ./assets
+          cache="public, max-age=31536000, immutable"
+          for pair in js:text/javascript css:text/css woff2:font/woff2 woff:font/woff svg:image/svg+xml \
+                      png:image/png jpg:image/jpeg webp:image/webp wasm:application/wasm json:application/json; do
+            ext=${pair%%:*} type=${pair#*:}
+            aws s3 cp ./assets "s3://$ASSET_BUCKET/assets" --recursive --only-show-errors \
+              --exclude '*' --include "*.$ext" --content-type "$type" --cache-control "$cache"
+          done
+          aws s3 cp ./assets "s3://$ASSET_BUCKET/assets" --recursive --only-show-errors --cache-control "$cache" \
+            --exclude '*.js' --exclude '*.css' --exclude '*.woff2' --exclude '*.woff' --exclude '*.svg' \
+            --exclude '*.png' --exclude '*.jpg' --exclude '*.webp' --exclude '*.wasm' --exclude '*.json'
+
+      - name: Record the published image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@${{ steps.build.outputs.digest }}
+        run: printf 'Image %s\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Roll the site to the pushed digest
+        if: inputs.publish_only != true
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@${{ steps.build.outputs.digest }}
+        run: |
+          aws eks update-kubeconfig --region "$AWS_REGION" --name production
+          kubectl -n "$NAMESPACE" set image deployment/problems-of-life-site web="$IMAGE"
+          if kubectl -n "$NAMESPACE" rollout status deployment/problems-of-life-site --timeout=10m; then
+            exit 0
+          fi
+          echo "::error::The site did not become ready; undoing the rollout."
+          kubectl -n "$NAMESPACE" rollout undo deployment/problems-of-life-site
+          kubectl -n "$NAMESPACE" rollout status deployment/problems-of-life-site --timeout=10m
+          exit 1
+
+      - name: Check the live site
+        if: inputs.publish_only != true
+        run: |
+          for route in / /problems /llms.txt; do
+            curl --silent --show-error --fail --retry 3 --max-time 15 --output /dev/null \
+              "https://problemsoflife.xyz$route"
           done

@@ -6,6 +6,7 @@
 import { Link } from "react-router";
 import { VoteButton, type VoteCopy } from "@/modules/votes";
 import { formatCents } from "@/shared/api";
+import { Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { CatalogRow, RowStatus } from "../lib/catalog";
@@ -22,6 +23,11 @@ interface ProblemTableProps {
   titleOf: (id: string) => string;
   /** False while the API's numbers are not in: the number columns then show a dash. */
   live: boolean;
+  /**
+   * The numbers are on their way: `numbers` (answers and bounty) and `votes` (the upvote's count) each
+   * show a shimmering placeholder in their place instead of a number that would then change.
+   */
+  pending?: { numbers?: boolean; votes?: boolean };
   /** Fewer columns, for short lists inside other pages (the dashboard, the join guide). */
   compact?: boolean;
   /** An upvote at the start of every row. Its count replaces the votes column. */
@@ -31,10 +37,12 @@ interface ProblemTableProps {
 export const problemHref = (locale: Locale, row: Pick<CatalogRow, "id" | "source">): string =>
   row.source === "community" ? `/${locale}/community/${row.id}` : `/${locale}/problems/${row.id}`;
 
-export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compact = false, vote }: ProblemTableProps) {
+export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pending = {}, compact = false, vote }: ProblemTableProps) {
   const number = new Intl.NumberFormat(locale);
-  const count = (n: number) => (live ? number.format(n) : "—");
-  const money = (cents: number) => (!live ? "—" : cents > 0 ? formatCents(cents, locale) : "—");
+  const count = (n: number) => (pending.numbers ? <Skeleton inline className="h-4 w-6" /> : live ? number.format(n) : "—");
+  const voteCount = (n: number) => (pending.votes ? <Skeleton inline className="h-4 w-6" /> : live ? number.format(n) : "—");
+  const money = (cents: number) =>
+    pending.numbers ? <Skeleton inline className="h-4 w-14" /> : !live ? "—" : cents > 0 ? formatCents(cents, locale) : "—";
   const head = "py-3 pe-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase";
   const numbers = compact ? "hidden" : "hidden md:table-cell";
 
@@ -61,16 +69,21 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
             <tr key={row.id} className="group align-top hover:bg-band/60">
               {vote && (
                 <td className="py-3 ps-3 pe-2 text-center sm:ps-4">
-                  {/* Remounted when the count or this account's vote arrives, as VoteButton asks. */}
-                  <VoteButton
-                    key={`${row.id}:${row.votes}:${vote.voted.has(row.id)}`}
-                    target="problem"
-                    id={row.id}
-                    votes={row.votes}
-                    voted={vote.voted.has(row.id)}
-                    copy={vote.copy}
-                    loginHref={vote.loginHref}
-                  />
+                  {/* Remounted when the count or this account's vote arrives, as VoteButton asks. Until the
+                      count is in, a placeholder of the button's size holds its place. */}
+                  {pending.votes ? (
+                    <Skeleton className="mx-auto size-11" />
+                  ) : (
+                    <VoteButton
+                      key={`${row.id}:${row.votes}:${vote.voted.has(row.id)}`}
+                      target="problem"
+                      id={row.id}
+                      votes={row.votes}
+                      voted={vote.voted.has(row.id)}
+                      copy={vote.copy}
+                      loginHref={vote.loginHref}
+                    />
+                  )}
                 </td>
               )}
               <td className={`min-w-0 py-3 pe-4 ${vote ? "" : "ps-3 sm:ps-4"}`}>
@@ -96,20 +109,21 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, compac
                         </span>
                       )}
                       {/* The numbers, folded under the title where their columns are hidden. */}
-                      {live && (
+                      {live && !pending.numbers && (
                         <span className={`ms-1 ${compact ? "" : "md:hidden"}`}>
                           {copy.columns.answers} {count(row.answers)}
-                          {!vote && <> · {copy.columns.votes} {count(row.votes)}</>}
+                          {!vote && <> · {copy.columns.votes} {voteCount(row.votes)}</>}
                           {row.bountyCents > 0 && <span className="font-semibold text-proved"> · {money(row.bountyCents)}</span>}
                         </span>
                       )}
+                      {pending.numbers && <Skeleton inline className={`ms-1 h-3 w-20 ${compact ? "" : "md:hidden"}`} />}
                     </p>
                     {showSummary && <p className="mt-1.5 truncate text-sm text-muted-foreground max-sm:hidden">{row.summary}</p>}
                   </div>
                 </div>
               </td>
               <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.answers)}</td>
-              {!vote && <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.votes)}</td>}
+              {!vote && <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{voteCount(row.votes)}</td>}
               <td className={`${numbers} py-3 pe-3 text-end font-semibold sm:pe-4 tabular-nums ${row.bountyCents > 0 ? "text-proved" : "text-muted-foreground"}`}>
                 {money(row.bountyCents)}
               </td>

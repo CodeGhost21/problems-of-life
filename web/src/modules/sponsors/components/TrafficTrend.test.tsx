@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { TrafficTrend } from "./TrafficTrend";
 
 afterEach(() => {
@@ -74,5 +74,17 @@ describe("TrafficTrend", () => {
     const failed = await render(<TrafficTrend copy={en.sponsor.traffic} locale="en" />);
     await settle();
     expect(failed.container.innerHTML).toBe("");
+  });
+});
+
+describe("TrafficTrend while it loads", () => {
+  it("holds the totals and the chart's space with skeletons", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(view);
+    const shown = loadingView(container);
+    expect(container.querySelectorAll("dl > div")).toHaveLength(2);
+    expect(container.querySelector("[data-slot=skeleton].h-40")).not.toBeNull();
+    expect(shown.status).toBe(en.sponsor.traffic.title);
+    expect(shown.statusHidden).toBe(true);
   });
 });

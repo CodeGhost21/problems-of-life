@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { Button } from "@/shared/design-system";
+import { Button, Skeleton } from "@/shared/design-system";
 import { FinalPaymentsNote, type FinalPaymentsCopy } from "@/modules/legal";
 import { httpsUrl, dollarsToCents, formatCents, useApiData } from "@/shared/api";
 import { fetchBounty, startBountyCheckout } from "../lib/bounties-api";
@@ -35,7 +35,24 @@ export function BountyPanel({ problemId, locale, copy, legal, loginHref, termsHr
   const [sending, setSending] = useState(false);
 
   if (pool.kind === "off") return null;
-  if (pool.kind === "loading") return <p role="status" className="sr-only">{copy.title}</p>;
+  if (pool.kind === "loading") {
+    // The panel in outline while the pool loads: its heading, the total, and the form below it.
+    return (
+      <section aria-labelledby={`bounty-${problemId}`} aria-busy className="rounded-lg border border-line bg-surface p-5">
+        <p role="status" className="sr-only">{copy.title}</p>
+        <h2 id={`bounty-${problemId}`} className="font-display text-lg font-bold">{copy.title}</h2>
+        <Skeleton className="mt-2 h-3.5 w-24" />
+        <Skeleton className="mt-2 h-8 w-32" />
+        <Skeleton className="mt-5 h-3.5 w-28" />
+        <div className="mt-2 flex gap-2">
+          <Skeleton className="h-11 flex-1" />
+          <Skeleton className="h-11 w-20" />
+        </div>
+        <Skeleton className="mt-2 h-3 w-full" />
+        <Skeleton className="mt-1.5 h-3 w-4/5" />
+      </section>
+    );
+  }
   if (pool.kind === "error") return <p className="text-sm text-muted-foreground">{copy.unavailable}</p>;
 
   const { totalCents, funders } = pool.data;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { click, fakeApi, json, render, settle, type } from "@/shared/testing/render";
+import { click, fakeApi, json, loadingView, neverAnswers, render, settle, type } from "@/shared/testing/render";
 import { BountyPanel } from "./BountyPanel";
 import type { BountyCopy } from "../types";
 
@@ -118,5 +118,18 @@ describe("BountyPanel", () => {
     await click(container.querySelector("button[type=submit]"));
     await settle();
     expect(container.querySelector("a[href='/en/login']")?.textContent).toBe(copy.signIn);
+  });
+});
+
+describe("BountyPanel while it loads", () => {
+  it("keeps the panel's box and heading, with skeletons for the pool and the form", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<BountyPanel problemId="p" locale="en" copy={copy} legal={legal} loginHref="/en/login" termsHref="/en/terms" />);
+    const view = loadingView(container);
+    expect(container.querySelector("section h2")?.textContent).toBe(copy.title);
+    expect(view.skeletons).toBeGreaterThan(3);
+    expect(view.status).toBe(copy.title);
+    expect(view.statusHidden).toBe(true);
+    expect(container.querySelector("form")).toBeNull();
   });
 });

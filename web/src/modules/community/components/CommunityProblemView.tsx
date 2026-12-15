@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { BountyPanel } from "@/modules/bounties";
 import { useMyVotes, VoteButton } from "@/modules/votes";
 import { useApiData } from "@/shared/api";
-import { Alert, AlertDescription, Badge } from "@/shared/design-system";
+import { Alert, AlertDescription, Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { fetchCommunityProblem } from "../lib/community-api";
 import { Markdown } from "./Markdown";
@@ -25,7 +25,7 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
   const voted = useMyVotes("problem");
 
   const back = <Link to={`/${locale}/problems`} className="text-sm underline underline-offset-4">{copy.back}</Link>;
-  if (state.kind === "loading") return <p role="status" className="pt-12 text-muted-foreground">{copy.loading}</p>;
+  if (state.kind === "loading") return <Loading label={copy.loading} back={back} />;
   if (state.kind === "off") return <div className="space-y-4 pt-8">{back}<p className="text-muted-foreground">{copy.off}</p></div>;
   if (state.kind === "error") {
     if (state.error.kind === "http" && state.error.status === 404) return missing;
@@ -72,5 +72,34 @@ export function CommunityProblemView({ id, dict, locale, loginHref, missing }: C
         </aside>
       </div>
     </article>
+  );
+}
+
+/** The problem's page in outline while it loads: the upvote, the byline, the title, the body and the bounty box. */
+function Loading({ label, back }: { label: string; back: ReactNode }) {
+  return (
+    <div className="pt-8" aria-busy>
+      <p role="status" className="sr-only">{label}</p>
+      {back}
+      <div className="mt-6 flex items-start gap-5">
+        <Skeleton className="size-11 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-3 text-sm">
+            <Skeleton inline className="h-5 w-20" />
+            <Skeleton inline className="h-3.5 w-24" />
+            <Skeleton inline className="h-3.5 w-20" />
+          </p>
+          <Skeleton className="mt-3 h-7 w-full max-w-xl sm:h-8" />
+        </div>
+      </div>
+      <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-20">
+        <div className="max-w-prose space-y-3">
+          {["w-full", "w-full", "w-11/12", "w-full", "w-4/5", "w-2/3"].map((width, i) => (
+            <Skeleton key={i} className={`h-4 ${width}`} />
+          ))}
+        </div>
+        <Skeleton className="h-72 rounded-lg" />
+      </div>
+    </div>
   );
 }

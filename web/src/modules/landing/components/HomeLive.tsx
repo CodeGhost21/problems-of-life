@@ -20,13 +20,43 @@ const say = (text: string, values: Record<string, string | number>) =>
 const problemHref = (locale: Locale, p: Pick<RankedProblem, "id" | "kind">) =>
   p.kind === "community" ? `/${locale}/community/${p.id}` : `/${locale}/problems/${p.id}`;
 
-function Loading() {
+/** Five rows shaped like RankedList's while it loads: the place, then bars for the title, the counts and the sum. */
+function RankedLoading({ money }: { money: boolean }) {
+  const titles = ["w-4/5", "w-3/5", "w-11/12", "w-2/3", "w-3/4"];
   return (
-    <div className="space-y-3" aria-hidden>
-      {[0, 1, 2, 3].map((i) => (
-        <Skeleton key={i} className="h-10 w-full" />
+    <ol className="divide-y divide-line border-y border-line" aria-busy>
+      {titles.map((width, i) => (
+        <li key={width} className="flex items-baseline gap-4 py-3">
+          <span className="w-5 shrink-0 text-end text-sm text-muted-foreground tabular-nums">{i + 1}</span>
+          <div className="min-w-0 flex-1">
+            <p><Skeleton inline className={`h-4 ${width}`} /></p>
+            <p className="mt-0.5 text-xs"><Skeleton inline className="h-3 w-28" /></p>
+          </div>
+          {money && <span className="shrink-0 font-display text-lg"><Skeleton inline className="h-5 w-14" /></span>}
+        </li>
       ))}
-    </div>
+    </ol>
+  );
+}
+
+/** Five rows shaped like the leaders' while they load: the rank, then the picture, handle, points and GitHub link in outline. */
+function LeadersLoading() {
+  const handles = ["w-28", "w-20", "w-32", "w-24", "w-16"];
+  return (
+    <ol className="divide-y divide-line" aria-busy>
+      {handles.map((width, i) => (
+        <li key={width} className="flex items-center gap-4 py-3">
+          <span className="w-6 text-end font-display text-lg font-bold text-muted-foreground tabular-nums">{i + 1}</span>
+          <Skeleton className="size-9 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1">
+            <p><Skeleton inline className={`h-4 ${width}`} /></p>
+            <p className="text-xs"><Skeleton inline className="h-3 w-16" /></p>
+          </div>
+          <Skeleton inline className="h-4 w-16" />
+          <span className="grid size-10 shrink-0 place-items-center"><Skeleton className="size-4" /></span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -42,22 +72,23 @@ function More({ to, children }: { to: string; children: React.ReactNode }) {
 /** Four of the site's counts, in one strip. */
 export function HomeNumbers({ copy, locale }: { copy: Copy; locale: Locale }) {
   const [state] = useApiData(fetchStats, "stats");
-  if (state.kind !== "ready") return null;
-  const s = state.data;
+  // Hidden when the server has stats off or fails; while they load, the labels with a bar for each number.
+  if (state.kind === "off" || state.kind === "error") return null;
+  const s = state.kind === "ready" ? state.data : null;
   const n = new Intl.NumberFormat(locale);
-  const figures: [string, string][] = [
-    [copy.numbers.problems, n.format(s.problems + s.communityProblems)],
-    [copy.numbers.solvers, n.format(s.solvers)],
-    [copy.numbers.answers, n.format(s.answers)],
-    [copy.numbers.bounty, formatCents(s.bountyCents, locale)],
+  const figures: [string, string | null][] = [
+    [copy.numbers.problems, s && n.format(s.problems + s.communityProblems)],
+    [copy.numbers.solvers, s && n.format(s.solvers)],
+    [copy.numbers.answers, s && n.format(s.answers)],
+    [copy.numbers.bounty, s && formatCents(s.bountyCents, locale)],
   ];
   return (
-    <section aria-label={copy.numbers.label} className="mt-14">
+    <section aria-label={copy.numbers.label} aria-busy={!s} className="mt-14">
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
         {figures.map(([label, value]) => (
           <div key={label} className="bg-paper p-5">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</dd>
+            <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{value ?? <Skeleton inline className="h-7 w-20" />}</dd>
           </div>
         ))}
       </dl>
@@ -99,7 +130,7 @@ export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
       <div>
         <h2 className="font-display text-2xl font-bold">{copy.attention.title}</h2>
         <p className="mt-1 text-muted-foreground">{copy.attention.body}</p>
-        <div className="mt-5">{top.kind === "ready" ? <RankedList rows={top.data.problems} locale={locale} copy={copy} money={false} /> : <Loading />}</div>
+        <div className="mt-5">{top.kind === "ready" ? <RankedList rows={top.data.problems} locale={locale} copy={copy} money={false} /> : <RankedLoading money={false} />}</div>
         <More to={`/${locale}/problems?sort=top`}>{copy.attention.all}</More>
       </div>
       <div>
@@ -107,7 +138,7 @@ export function HomeProblems({ copy, locale }: { copy: Copy; locale: Locale }) {
         <p className="mt-1 text-muted-foreground">{copy.prizes.body}</p>
         <div className="mt-5">
           {bounty.kind === "loading" ? (
-            <Loading />
+            <RankedLoading money />
           ) : funded.length ? (
             <RankedList rows={funded} locale={locale} copy={copy} money />
           ) : (
@@ -139,7 +170,7 @@ export function HomeLeaders({ copy, locale }: { copy: Copy; locale: Locale }) {
           <More to={`/${locale}/leaderboard`}>{c.all}</More>
         </div>
         {state.kind === "loading" ? (
-          <Loading />
+          <LeadersLoading />
         ) : rows.length === 0 ? (
           <p className="text-muted-foreground">{c.empty}</p>
         ) : (

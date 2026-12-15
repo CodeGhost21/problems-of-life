@@ -71,3 +71,36 @@ describe("ProblemTable", () => {
     expect(container.querySelector("tbody button")!.textContent).toBe(`${en.votes.remove}4`);
   });
 });
+
+describe("ProblemTable while the numbers load", () => {
+  const vote = { copy: en.votes, loginHref: "/en/login", voted: new Set<string>() };
+  const pendingTable = (pending: { numbers?: boolean; votes?: boolean }, live = false) => (
+    <ProblemTable rows={[row({ id: "still-loading", answers: 7, bountyCents: 50_000 })]} copy={en.problems.catalog} topics={en.problems.topic as Record<string, string>} locale="en" titleOf={(id) => id} live={live} pending={pending} vote={vote} />
+  );
+
+  it("shows skeletons, not numbers or dashes, in the vote, answers and bounty cells", async () => {
+    const { container } = await render(pendingTable({ numbers: true, votes: true }));
+    const [voteCell, , answers, bounty] = [...container.querySelectorAll("tbody tr td")];
+    expect(voteCell.querySelector("button")).toBeNull();
+    expect(voteCell.querySelector("[data-slot=skeleton]")?.className).toContain("size-11");
+    for (const cell of [answers, bounty]) {
+      expect(cell.querySelector("[data-slot=skeleton]")).not.toBeNull();
+      expect(cell.textContent).toBe("");
+    }
+  });
+
+  it("shows the upvote with its count once the votes are in, while answers and bounty still wait", async () => {
+    const { container } = await render(pendingTable({ numbers: true, votes: false }));
+    const [voteCell, , answers] = [...container.querySelectorAll("tbody tr td")];
+    expect(voteCell.querySelector("button")?.textContent).toBe(`${en.votes.up}3`);
+    expect(answers.querySelector("[data-slot=skeleton]")).not.toBeNull();
+  });
+
+  it("shows no skeleton once nothing is pending", async () => {
+    const { container } = await render(pendingTable({}, true));
+    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
+    const [, , answers, bounty] = [...container.querySelectorAll("tbody tr td")];
+    expect(answers.textContent).toBe("7");
+    expect(bounty.textContent).toBe("$500");
+  });
+});

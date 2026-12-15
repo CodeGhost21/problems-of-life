@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useApiData } from "@/shared/api";
-import { Badge } from "@/shared/design-system";
+import { Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
 import { fetchTraffic, linePoints, trafficRanges, type TrafficRange } from "../lib/traffic";
@@ -54,7 +54,25 @@ export function TrafficTrend({ copy, locale }: TrafficTrendProps) {
       <p className="mt-2 text-muted-foreground">{copy.lede}</p>
       {state.kind === "ready" && state.data.source === "mock" && <p className="mt-1 text-sm text-muted-foreground">{copy.sampleNote}</p>}
 
-      {state.kind === "loading" && <p role="status" className="sr-only">{copy.title}</p>}
+      {state.kind === "loading" && (
+        // The two totals and the chart in outline, the size they will be.
+        <div aria-busy>
+          <p role="status" className="sr-only">{copy.title}</p>
+          <dl className="mt-6 grid grid-cols-2 gap-4">
+            {[[copy.visitors, "text-litmus"], [copy.pageViews, "text-muted-foreground"]].map(([label, line]) => (
+              <div key={label} className="rounded-lg border border-line bg-surface p-4">
+                <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span aria-hidden className={`h-0.5 w-4 bg-current ${line}`} />
+                  {label}
+                </dt>
+                <dd className="mt-1 font-display text-3xl font-bold"><Skeleton inline className="h-7 w-20" /></dd>
+                <dd className="mt-1 text-sm"><Skeleton inline className="h-3.5 w-40 max-w-full" /></dd>
+              </div>
+            ))}
+          </dl>
+          <Skeleton className="mt-4 h-40 w-full" />
+        </div>
+      )}
       {state.kind === "ready" && state.data.days.length > 0 && (() => {
         const report = state.data;
         const first = report.days[0];

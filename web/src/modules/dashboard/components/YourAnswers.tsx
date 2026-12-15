@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/modules/account";
 import type { LeaderboardRow } from "@/modules/answers";
 import type { AnswerIntake } from "@/shared/answer-intake";
+import { Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl, newTab, repoUrl } from "@/shared/site";
 
@@ -47,7 +48,22 @@ export function YourAnswers({ copy, intake }: YourAnswersProps) {
     );
   }
 
-  if (state.kind === "loading") return <p role="status" className="text-muted-foreground">{copy.loading}</p>;
+  if (state.kind === "loading") {
+    // The three figures' boxes and labels, with a bar where each number will be.
+    return (
+      <div aria-busy>
+        <p role="status" className="sr-only">{copy.loading}</p>
+        <dl className="grid grid-cols-3 gap-3">
+          {[copy.rank, copy.proved, copy.sent].map((label) => (
+            <div key={label} className="rounded-md bg-band p-3">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-1 font-display text-2xl font-bold"><Skeleton inline className="h-6 w-8" /></dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
   if (state.kind === "unavailable") return <p className="text-muted-foreground">{copy.unavailable}</p>;
   if (!state.row) return <p className="text-muted-foreground">{copy.none}</p>;
   const figures = [

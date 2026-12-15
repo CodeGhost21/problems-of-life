@@ -2,7 +2,7 @@ import { getWallets } from "@wallet-standard/app";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useApiData } from "@/shared/api";
-import { Button } from "@/shared/design-system";
+import { Button, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { formatTokenAmount } from "../lib/format";
 import { linkSolanaWallet } from "../lib/link-solana-wallet";
@@ -40,7 +40,19 @@ export function WalletPanel({ copy, locale, loginHref, discoverSolana = findSola
   const [note, setNote] = useState<Note>("none");
 
   if (mine.kind === "off") return <p className="text-muted-foreground">{copy.errors.off}</p>;
-  if (mine.kind === "loading") return <p role="status" className="text-muted-foreground">{copy.checking}</p>;
+  if (mine.kind === "loading") {
+    // The wallet box in outline: two lines and a button.
+    return (
+      <div className="max-w-2xl" aria-busy>
+        <p role="status" className="sr-only">{copy.checking}</p>
+        <div className="rounded-lg border border-line bg-surface p-5 sm:p-6">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="mt-3 h-3.5 w-1/2" />
+          <Skeleton className="mt-6 h-9 w-44" />
+        </div>
+      </div>
+    );
+  }
   if (mine.kind === "error" && !changed) {
     if (mine.error.kind === "unauthorized") return <Link to={loginHref} className="underline underline-offset-4">{copy.signIn}</Link>;
     return <p className="text-muted-foreground">{copy.errors.unavailable}</p>;

@@ -2,7 +2,7 @@ import { Wallet } from "lucide-react";
 import { shortAddress } from "@/modules/wallet";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
+import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
 import type { LeaderboardRow } from "../types";
@@ -44,7 +44,7 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
   );
   const body = "[&_tr:last-child]:border-b";
 
-  if (state.kind === "loading") return <TableBody className={body}>{message(copy.loading)}</TableBody>;
+  if (state.kind === "loading") return <LoadingRows label={copy.loading} className={body} />;
   if (state.kind === "unavailable") return <TableBody className={body}>{message(copy.unavailable)}</TableBody>;
   if (!state.rows.length) return <TableBody className={body}>{message(copy.empty)}</TableBody>;
   const number = new Intl.NumberFormat(locale);
@@ -72,6 +72,31 @@ export function LeaderboardLive({ copy, columns, sort, locale }: LeaderboardLive
           <TableCell className="py-3 pe-4 text-end">{row.proved}</TableCell>
           <TableCell className="py-3 pe-4 text-end text-muted-foreground">—</TableCell>
           <TableCell className="py-3 pe-4 text-end">{row.sent}</TableCell>
+        </TableRow>
+      ))}
+    </TableBody>
+  );
+}
+
+/**
+ * Rows shaped like the leaderboard's, while it loads: rank, handle, points and the three counts, each
+ * a shimmering bar on the line it will fill. The words are for screen readers only.
+ */
+function LoadingRows({ label, className }: { label: string; className: string }) {
+  const handles = ["w-28", "w-20", "w-32", "w-24", "w-16"];
+  return (
+    <TableBody className={className} aria-busy>
+      {handles.map((width, i) => (
+        <TableRow key={width} className="hover:bg-transparent">
+          <TableCell className="py-3 ps-0 pe-4">
+            {i === 0 && <span role="status" className="sr-only">{label}</span>}
+            <Skeleton inline className="h-4 w-5" />
+          </TableCell>
+          <TableCell className="py-3 pe-4"><Skeleton inline className={`h-4 ${width}`} /></TableCell>
+          <TableCell className="py-3 pe-4 text-end"><Skeleton inline className="h-4 w-10" /></TableCell>
+          <TableCell className="py-3 pe-4 text-end"><Skeleton inline className="h-4 w-5" /></TableCell>
+          <TableCell className="py-3 pe-4 text-end"><Skeleton inline className="h-4 w-5" /></TableCell>
+          <TableCell className="py-3 pe-4 text-end"><Skeleton inline className="h-4 w-5" /></TableCell>
         </TableRow>
       ))}
     </TableBody>

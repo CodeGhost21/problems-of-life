@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { AnswersLive } from "./AnswersLive";
 
 afterEach(() => {
@@ -73,5 +73,24 @@ describe("AnswersLive", () => {
     await settle();
     expect([...container.querySelectorAll("tbody a[href^='/en/u/']")].map((a) => a.textContent)).toEqual(["h90", "h40", "h3"]);
     expect(older()).toBeUndefined();
+  });
+});
+
+describe("AnswersLive while it loads", () => {
+  it("shows skeleton rows of five cells, an upvote-sized block first, and no visible loading text", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(
+      <table>
+        <AnswersLive problemId="p" copy={en.answersLive} votesCopy={en.votes} locale="en" loginHref="/en/login" profileHref={(h) => `/en/u/${h}`} olderLabel="Older" />
+      </table>,
+    );
+    const view = loadingView(container);
+    const rows = [...container.querySelectorAll("tbody tr")];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.querySelectorAll("td")).toHaveLength(5);
+    expect(rows[0].querySelector("td [data-slot=skeleton]")?.className).toContain("size-11");
+    expect(view.status).toBe(en.answersLive.loading);
+    expect(view.statusHidden).toBe(true);
+    expect(view.visibleText.trim()).toBe("");
   });
 });

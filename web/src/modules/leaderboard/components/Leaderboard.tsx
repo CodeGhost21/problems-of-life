@@ -4,7 +4,7 @@ import { answerIntake } from "@/shared/answer-intake";
 import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { AwardsWall, FirstsAndPrizes, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
 
 // With pol (data/clean/answer-intake.json), rows come from the API in the browser (LeaderboardLive).
 // While answers arrive as pull requests the table stays empty, as before.
@@ -26,13 +26,15 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const pol = answerIntake === "pol";
   const highlights = useHighlights();
   const data = highlights.kind === "ready" ? highlights.data : null;
+  // Highlights hide when off or failing; while they load, their sections stand in outline.
+  const highlightsLoading = highlights.kind === "loading";
   return (
     <div className="pt-12">
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
       <h1 className="mt-2 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
       <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
 
-      {data && <SuccessNumbers data={data} copy={copy} locale={locale} />}
+      {(data || highlightsLoading) && <SuccessNumbers data={data} copy={copy} locale={locale} />}
       <Podium copy={copy} items={items} locale={locale} />
 
       <h2 className="mt-16 font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
@@ -90,6 +92,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
 
       {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
       {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}
+      {highlightsLoading && <HighlightsLoading copy={copy} locale={locale} />}
       <TinyBoost copy={copy} locale={locale} />
     </div>
   );

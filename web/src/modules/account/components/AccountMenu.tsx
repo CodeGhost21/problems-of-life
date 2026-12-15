@@ -10,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Skeleton,
 } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
@@ -28,7 +29,7 @@ export function AccountMenu({ copy, locale }: AccountMenuProps) {
   const { pathname } = useLocation();
 
   // Keeps its place while the session loads, so the header does not jump.
-  if (session.kind === "loading") return <span aria-hidden className="ms-1 size-8" />;
+  if (session.kind === "loading") return <Skeleton inline className="ms-1 size-8 rounded-full" />;
 
   if (session.kind === "signed-out") {
     const back = pathname.endsWith("/login") ? undefined : pathname;

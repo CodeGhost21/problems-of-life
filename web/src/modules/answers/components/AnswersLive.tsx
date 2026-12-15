@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useMyVotes, VoteButton } from "@/modules/votes";
-import { Badge, TableBody, TableCell, TableRow } from "@/shared/design-system";
+import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
 import { rankAnswers } from "../lib/rank-answers";
@@ -70,7 +70,7 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, pro
     </TableRow>
   );
 
-  if (state.kind === "loading") return <TableBody>{message(copy.loading)}</TableBody>;
+  if (state.kind === "loading") return <LoadingRows label={copy.loading} />;
   if (state.kind === "unavailable") return <TableBody>{message(copy.unavailable)}</TableBody>;
   if (!state.data.answers.length) return <TableBody>{message(copy.empty)}</TableBody>;
 
@@ -134,6 +134,30 @@ export function AnswersLive({ problemId, copy, votesCopy, locale, loginHref, pro
           </TableCell>
         </TableRow>
       )}
+    </TableBody>
+  );
+}
+
+/**
+ * Rows shaped like the answers', while they load: the upvote, the receipt number, the handle, the date
+ * and the verdict badge. The words are for screen readers only.
+ */
+function LoadingRows({ label }: { label: string }) {
+  const handles = ["w-24", "w-16", "w-28"];
+  return (
+    <TableBody aria-busy>
+      {handles.map((width, i) => (
+        <TableRow key={width} className="hover:bg-transparent">
+          <TableCell className="py-2 ps-0">
+            {i === 0 && <span role="status" className="sr-only">{label}</span>}
+            <Skeleton className="size-11" />
+          </TableCell>
+          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-8" /></TableCell>
+          <TableCell className="text-sm"><Skeleton inline className={`h-3.5 ${width}`} /></TableCell>
+          <TableCell className="text-sm"><Skeleton inline className="h-3.5 w-32" /></TableCell>
+          <TableCell className="text-sm"><Skeleton inline className="h-5 w-20" /></TableCell>
+        </TableRow>
+      ))}
     </TableBody>
   );
 }

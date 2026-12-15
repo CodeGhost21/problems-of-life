@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
+import { click, fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import type { SolanaWallet } from "../lib/solana-wallets";
 import { WalletPanel } from "./WalletPanel";
 
@@ -203,5 +203,17 @@ describe("WalletPanel", () => {
     const { container } = await render(panel());
     await settle();
     expect(container.textContent).toBe(en.wallet.errors.off);
+  });
+});
+
+describe("WalletPanel while it loads", () => {
+  it("shows the wallet box in outline, and the checking words only for screen readers", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<WalletPanel copy={en.wallet} locale="en" loginHref="/en/login" />);
+    const view = loadingView(container);
+    expect(view.skeletons).toBeGreaterThan(0);
+    expect(view.status).toBe(en.wallet.checking);
+    expect(view.statusHidden).toBe(true);
+    expect(view.visibleText.trim()).toBe("");
   });
 });

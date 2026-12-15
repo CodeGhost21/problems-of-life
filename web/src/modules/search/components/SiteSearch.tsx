@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/shared/design-system";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { find } from "../lib/find";
@@ -115,7 +115,18 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
             </Link>
           ))}
           {failed && <p className="p-3 text-muted-foreground">{copy.unavailable}</p>}
-          {!failed && !entries && <p className="p-3 text-muted-foreground">{copy.loading}</p>}
+          {!failed && !entries && (
+            // Result rows in outline while the index loads: a title and its place, as each result has.
+            <div aria-busy>
+              <p role="status" className="sr-only">{copy.loading}</p>
+              {["w-3/4", "w-1/2", "w-2/3", "w-3/5"].map((width) => (
+                <div key={width} className="px-3 py-2">
+                  <Skeleton className={`my-0.5 h-4 ${width}`} />
+                  <Skeleton className="mt-1.5 h-3.5 w-24" />
+                </div>
+              ))}
+            </div>
+          )}
           {entries && !found.length && <p className="p-3 text-muted-foreground">{copy.empty}</p>}
         </div>
       </DialogContent>

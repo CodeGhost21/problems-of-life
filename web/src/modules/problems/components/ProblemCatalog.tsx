@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Link } from "react-router";
 import { fetchVoteCounts, useMyVotes, type VoteCopy } from "@/modules/votes";
 import { useApiData } from "@/shared/api";
-import { Pager } from "@/shared/design-system";
+import { Pager, Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import {
@@ -41,6 +41,13 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
   const [countState] = useApiData(() => fetchVoteCounts("problem"), "vote-counts");
   const counts = useMemo(() => (countState.kind === "ready" ? new Map(Object.entries(countState.data.counts)) : null), [countState]);
   const voted = useMyVotes("problem");
+  // Placeholders, not numbers, until the numbers are final, so no count shows and then changes. Answers
+  // and bounties wait for the ranking. A vote count waits for the counts route, or, if that has none to
+  // give, for the ranking it falls back on.
+  const pending = {
+    numbers: live.kind === "loading",
+    votes: countState.kind === "loading" || (countState.kind !== "ready" && live.kind === "loading"),
+  };
   const rows = useMemo(() => buildCatalog(getProblems(), getUpcomingProblems(), liveRows, counts), [liveRows, counts]);
   const titles = useMemo(() => new Map(rows.map((row) => [row.id, row.title])), [rows]);
   const query = parseCatalogQuery(searchParams);
@@ -55,11 +62,14 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
 
       <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 text-sm text-muted-foreground" aria-live="polite">
         <p>
-          {page.total > 0 &&
+          {/* Community problems come with the ranking, so the total waits for it too. */}
+          {live.kind === "loading" && <Skeleton inline className="h-3.5 w-28" />}
+          {live.kind !== "loading" &&
+            page.total > 0 &&
             copy.range.replace("{from}", String(page.from)).replace("{to}", String(page.to)).replace("{total}", new Intl.NumberFormat(locale).format(page.total))}
         </p>
         <p>
-          {live.kind === "loading" && copy.liveLoading}
+          {live.kind === "loading" && <span role="status" className="sr-only">{copy.liveLoading}</span>}
           {live.kind === "off" && copy.liveOff}
         </p>
       </div>
@@ -75,6 +85,7 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
             locale={locale}
             titleOf={(id) => titles.get(id) ?? id}
             live={live.kind === "ready"}
+            pending={pending}
             vote={{ ...votes, voted }}
           />
         )}

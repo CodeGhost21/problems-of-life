@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { SiteNumbers } from "./SiteNumbers";
 
 afterEach(() => {
@@ -31,5 +31,19 @@ describe("SiteNumbers", () => {
     const failed = await render(<SiteNumbers copy={en.sponsor.numbers} locale="en" />);
     await settle();
     expect(failed.container.textContent).toBe(en.sponsor.numbers.unavailable);
+  });
+});
+
+describe("SiteNumbers while it loads", () => {
+  it("shows every box with its label and a skeleton for its number, so the grid does not pop in", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<SiteNumbers copy={en.sponsor.numbers} locale="en" />);
+    const boxes = [...container.querySelectorAll("dl > div")];
+    expect(boxes).toHaveLength(10);
+    expect(boxes.map((b) => b.querySelector("dt")?.textContent)).toContain(en.sponsor.numbers.users);
+    for (const box of boxes) expect(box.querySelector("dd [data-slot=skeleton]")).not.toBeNull();
+    const view = loadingView(container);
+    expect(view.status).toBe(en.sponsor.numbers.title);
+    expect(view.statusHidden).toBe(true);
   });
 });

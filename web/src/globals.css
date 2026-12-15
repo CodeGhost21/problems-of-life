@@ -185,6 +185,40 @@
   }
 }
 
+/*
+  Skeletons (ui/skeleton.tsx): a faint wash of the text colour, so it shows on the page, a card or a
+  band alike, with a soft brighter band sweeping across it, left to right in reading order (right to
+  left under dir="rtl"). A still block for anyone who asks for less motion. In the components layer,
+  so a utility (a size, a radius) on the element still applies.
+*/
+@keyframes skeleton-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@layer components {
+  .skeleton-shimmer {
+    background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--foreground) 9%, transparent) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+  [dir="rtl"] .skeleton-shimmer {
+    animation-direction: reverse;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer {
+      background-image: none;
+      animation: none !important;
+    }
+  }
+}
+
 /* Headings: the same family, condensed (tokens.css). */
 .font-display {
   font-stretch: var(--type-display-stretch);

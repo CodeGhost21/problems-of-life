@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, json, neverAnswers, render, settle } from "@/shared/testing/render";
 import { ProblemVote } from "./ProblemVote";
 
 afterEach(() => {
@@ -28,5 +28,15 @@ describe("ProblemVote", () => {
     const down = await render(<ProblemVote id="escape-for-good" copy={en.votes} loginHref="/en/login" />);
     await settle();
     expect(down.container.innerHTML).toBe("");
+  });
+});
+
+describe("ProblemVote while it loads", () => {
+  it("holds the button's place with a skeleton of its size, so the title beside it does not move", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<ProblemVote id="escape-for-good" copy={en.votes} loginHref="/en/login" />);
+    const block = container.querySelector("[data-slot=skeleton]");
+    expect(block?.className).toContain("size-11");
+    expect(container.querySelector("button")).toBeNull();
   });
 });

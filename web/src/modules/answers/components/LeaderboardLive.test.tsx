@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { LeaderboardLive } from "./LeaderboardLive";
 
 afterEach(() => {
@@ -53,5 +53,20 @@ describe("LeaderboardLive", () => {
     const { container } = await render(<table><LeaderboardLive copy={en.leaderboard} columns={6} sort="firstProofs" locale="en" /></table>);
     await settle();
     expect(cells(container.querySelector("tbody tr")!)[2]).toBe("—");
+  });
+});
+
+describe("LeaderboardLive while it loads", () => {
+  it("holds the table's shape with skeleton rows, and says it is loading only to screen readers", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<table><LeaderboardLive copy={en.leaderboard} columns={6} sort="firstProofs" locale="en" /></table>);
+    const view = loadingView(container);
+    const rows = [...container.querySelectorAll("tbody tr")];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.querySelectorAll("td")).toHaveLength(6);
+    expect(view.skeletons).toBe(rows.length * 6);
+    expect(view.status).toBe(en.leaderboard.loading);
+    expect(view.statusHidden).toBe(true);
+    expect(view.visibleText.trim()).toBe("");
   });
 });

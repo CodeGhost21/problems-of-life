@@ -1,6 +1,6 @@
 import { useParams } from "react-router";
 import { useSession } from "@/modules/account";
-import { fetchProfile, ProfileView } from "@/modules/profile";
+import { fetchProfile, ProfileSkeleton, ProfileView } from "@/modules/profile";
 import { useApiData } from "@/shared/api";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -25,9 +25,10 @@ export default function ProfilePage() {
     const own = session.kind === "signed-in" && session.user.login.toLowerCase() === state.data.handle.toLowerCase();
     return <ProfileView profile={state.data} dict={dict} locale={locale} own={own} />;
   }
+  if (state.kind === "loading") return <ProfileSkeleton handle={handle} copy={dict.profile} />;
   const notFound = state.kind === "error" && state.error.kind === "http" && state.error.status === 404;
   const text =
-    state.kind === "loading" ? dict.profile.loading : state.kind === "off" ? dict.profile.off : notFound ? dict.profile.notFound : dict.profile.error;
+    state.kind === "off" ? dict.profile.off : notFound ? dict.profile.notFound : dict.profile.error;
   return (
     <div className="pt-12">
       <h1 className="font-display text-3xl font-bold tracking-tight break-words sm:text-4xl">{handle}</h1>

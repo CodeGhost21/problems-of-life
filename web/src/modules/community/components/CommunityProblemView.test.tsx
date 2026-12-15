@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import { CommunityProblemView } from "./CommunityProblemView";
 
 afterEach(() => {
@@ -65,5 +65,18 @@ describe("CommunityProblemView", () => {
     const down = await render(view);
     await settle();
     expect(down.container.textContent).toContain(en.community.unavailable);
+  });
+});
+
+describe("CommunityProblemView while it loads", () => {
+  it("shows the page in outline with the way back, and the loading words only for screen readers", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(view);
+    const shown = loadingView(container);
+    expect(shown.skeletons).toBeGreaterThan(5);
+    expect(shown.status).toBe(en.community.loading);
+    expect(shown.statusHidden).toBe(true);
+    expect(shown.visibleText).not.toContain(en.community.loading);
+    expect(shown.visibleText.trim()).toBe(en.community.back);
   });
 });

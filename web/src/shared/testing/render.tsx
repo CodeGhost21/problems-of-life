@@ -82,3 +82,22 @@ export async function choose(element: Element | null, value: string): Promise<vo
     element.dispatchEvent(new Event("change", { bubbles: true }));
   });
 }
+
+/** A fetch that never answers, to hold a component in its loading state. */
+export const neverAnswers = () => vi.fn(() => new Promise<Response>(() => {}));
+
+/**
+ * What a loading component shows: how many skeletons, the text of its screen-reader status and whether
+ * that status is hidden from sight, and the text a sighted reader sees (everything outside .sr-only).
+ */
+export function loadingView(container: Element) {
+  const status = container.querySelector('[role="status"]');
+  const seen = container.cloneNode(true) as Element;
+  seen.querySelectorAll(".sr-only").forEach((hidden) => hidden.remove());
+  return {
+    skeletons: container.querySelectorAll('[data-slot="skeleton"]').length,
+    status: status?.textContent ?? null,
+    statusHidden: status?.classList.contains("sr-only") ?? false,
+    visibleText: seen.textContent ?? "",
+  };
+}

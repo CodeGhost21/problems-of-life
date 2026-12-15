@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, json, render, settle } from "@/shared/testing/render";
+import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import type { Highlights } from "../lib/highlights";
 import { AwardsWall, FirstsAndPrizes, Podium, SuccessNumbers, TinyBoost } from "./Showcase";
 
@@ -129,5 +129,36 @@ describe("the leaderboard showcase", () => {
     const { container } = await render(<TinyBoost copy={copy} locale="en" />);
     await settle();
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("Showcase while it loads", () => {
+  it("shows the podium in outline, three cards of skeletons under its heading, instead of nothing", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<Podium copy={copy} items={items} locale="en" />);
+    expect(container.querySelector("h2")?.textContent).toBe(copy.podium.title);
+    const places = [...container.querySelectorAll("ol > li")];
+    expect(places).toHaveLength(3);
+    for (const place of places) expect(place.querySelector("[data-slot=skeleton]")).not.toBeNull();
+  });
+
+  it("shows the TINY pitch's words with skeleton tiers while the tiers load", async () => {
+    vi.stubGlobal("fetch", neverAnswers());
+    const { container } = await render(<TinyBoost copy={copy} locale="en" />);
+    expect(container.textContent).toContain(copy.tinyBoost.title);
+    const tiers = [...container.querySelectorAll("ol > li")];
+    expect(tiers.length).toBeGreaterThan(0);
+    for (const tier of tiers) expect(tier.textContent).toBe("");
+    expect(loadingView(container).skeletons).toBeGreaterThan(tiers.length);
+  });
+
+  it("shows the success numbers' labels with a skeleton for each count before the highlights arrive", async () => {
+    const { container } = await render(<SuccessNumbers data={null} copy={copy} locale="en" />);
+    const boxes = [...container.querySelectorAll("dl > div")];
+    expect(boxes.map((b) => b.querySelector("dt")?.textContent)).toEqual([
+      copy.success.people, copy.success.firstProofs, copy.success.proved, copy.success.awards, copy.success.prizes,
+    ]);
+    for (const box of boxes) expect(box.querySelector("dd")?.textContent).toBe("");
+    expect(loadingView(container).skeletons).toBe(6);
   });
 });

@@ -13,3 +13,7 @@ waiting for a check, and the reviews and payouts after them.
   found personal data in is only counted ("held back") and its page stays private to its author.
 - Never shown: screening categories, scores and reasons, admin notes, emails, answer files and logs,
   payout amounts and recipients, sanctions and appeals.
+
+The site deploy now starts the backend's EKS release. That release builds
+frontend main into the production image and reports its result back to the
+site workflow.

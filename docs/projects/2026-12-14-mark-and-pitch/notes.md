@@ -24,3 +24,18 @@
   counts the rows each choice leaves, and the sort sits on the right. zustand (with persist) holds the
   votes: per account, kept between visits as `pol:votes`, so the table and a problem's page agree after a
   vote. Grand bounty cards get living 3D objects (three.js, loaded only when a card nears the screen).
+
+## 2026-12-15
+
+- Straight to main, as asked. #33 and #34 had been squash-merged, so new-logo went in as a merge commit
+  of new-logo with #33 (1ca9d2c), every commit kept.
+- CI runs Node 26, whose own localStorage global is undefined without a file and hides jsdom's: the
+  zustand store crashed. `usableStorage()` in `shared/state/persisted.ts` probes the storage and throws
+  when it is missing or blocked, so zustand keeps the store in memory; `shared/testing/setup.ts` gives
+  every test file a localStorage. Run the tests on Node 26 as well (`npx -y node@26 node_modules/vitest/vitest.mjs run`).
+- Home: Two ways to start, On this site, and the bounties heading are gone; the agent card is
+  top-aligned; "Grand bounties" reads "Bounties" everywhere a visitor sees it.
+- Loading: shimmer placeholders shaped like their content (`Skeleton`, `skeleton-shimmer` in
+  globals.css) instead of loading text, with the text kept for screen readers. On /problems the
+  page holds placeholder rows until the ranking is in, because community problems arrive with it and
+  would otherwise move the rows.

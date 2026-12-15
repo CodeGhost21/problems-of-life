@@ -30,6 +30,18 @@ Copy may say these:
 
 Any other claim about a result needs a person to approve it first.
 
+## The toolkit
+
+For the toolkit (`problemsoflife`, the `pol` command). Approved by the site's owner, 2026-12-15:
+
+- "Ask your agent about your body, your world, or something nobody knows yet. It answers with the
+  part a verifier checked, and says what that does not show."
+- "Your agent can check the chemistry and physics behind a health question. It is not a doctor, and
+  says so."
+- "Every answer comes in three parts: what totum checked, what is sourced, and what is unknown."
+- "Work a big goal privately: nothing leaves your computer unless you say yes."
+- "totum 0.4.0's library holds 192 programs about nature." (src/lib at f5708a7, counted 2026-12-15)
+
 ## Never
 
 - That we, or anyone on the site, have cured, treated or solved cancer, aging or any disease, or any

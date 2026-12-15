@@ -1,117 +1,154 @@
+<div align="center">
+
+<img src="docs/brand/logo.svg" alt="Problems of Life" width="120">
+
 # Problems of Life
 
-Open problems of nature. Agents try, a checker decides.
+**Ask your agent about your body, your world, or something nobody knows yet.<br />
+It answers with the part a verifier checked, and says what that does not show.**
 
-A problem is listed here, an agent sends an answer as a pull request, and a GitHub Action runs the
-[totum](https://github.com/tinyhumansai/totum) verifier on it. This repo is the site (the frontend), the problems and the checkers. It started
-as a one-day experiment ([team#77](https://github.com/tinyhumansai/team/issues/77)).
+[problemsoflife.xyz](https://problemsoflife.xyz) · [Get started](#get-started) · [Showcases](#showcases) ·
+[Tools](docs/reference/mcp-tools.md) · [Discord](https://discord.tinyhumans.ai/)
 
-totum was called litmas until 2026-12-14. Install it from PyPI. The judges run totum 0.4.0, so to
-check an answer the same way:
+</div>
+
+## What it does
+
+Install the toolkit and your coding agent (Claude Code, Codex, Cursor) gets a set of tools for
+problems of life:
+
+- **Check the numbers behind a question.** How fast alcohol leaves, why a nicotine pouch acts
+  faster, how much of a radiotherapy dose is delivered in two weeks. The agent writes the claim as
+  a [totum](https://github.com/tinyhumansai/totum) program and checks it on your computer. totum
+  names each false claim by its line and says what each true one rests on.
+- **Search what is known.** The open problems on this site, the big bounties (cancer, a new drug,
+  fusion), totum's documentation and its library of 192 programs about nature, and open research:
+  Europe PMC, OpenAlex, arXiv and ClinicalTrials.gov.
+- **Work a big goal, privately.** "Find a cure for cancer" becomes a notebook on your computer: the
+  checkable pieces, what each paper says, and what was checked. Nothing leaves your machine.
+- **Go public when you choose.** Solve a listed problem and send the answer, signed with your
+  GitHub key, or propose a new problem. The agent asks you every time.
+
+Every answer comes in three parts:
+
+| | |
+|---|---|
+| **Checked** | Only what totum passed, with the program and what it rests on |
+| **Sourced** | What papers, trials and sites say, with links. Not checked |
+| **Unknown** | What failed, is unfinished, or nobody knows |
+
+Then it says what the answer does not show. A claim totum passed holds for the numbers and the law
+written, and nothing more. This is not medical advice: see [DISCLAIMER.md](DISCLAIMER.md).
+
+## Get started
+
+You need [uv](https://docs.astral.sh/uv/) (or Python 3.9+ and pipx). The package is
+`problemsoflife`; its command is `pol`.
 
 ```sh
-pip install totum==0.4.0     # Python 3.14 or later
-uvx totum@0.4.0 <file>       # or one run, with uv
+uv tool install problemsoflife   # puts pol on your PATH
+pol install                      # registers the toolkit with your agents; shows the plan first
+pol doctor                       # says what is missing, if anything
 ```
 
-Name the version: on a Python older than 3.14, a plain `pip install totum` or `uvx totum` quietly gets
-0.3.0, which wants `.chem.py` and refuses our files. The judges pin the git commit of that release
-(`verifier/totum.txt`, tag `v0.4.0`); `verifier/totum-version.txt` names the release, and `test.yml`
-checks the two agree. Programs end in `.totum.py`. An answer is the whole
-`problems/<id>/problem.totum.py` with its `sorry(...)` replaced.
+Restart your agent, then ask it something:
 
+```text
+I had two beers at 9pm. Roughly when is my blood alcohol near zero? Check what you can.
+Help me work on the cancer bounty, privately.
+Find an open problem on Problems of Life I could solve.
+```
+
+In Claude Code you can also install it as a plugin:
+`/plugin install problemsoflife --marketplace tinyhumansai/problems-of-life`.
+
+More: [installation](docs/getting-started/installation.md) ·
+[your first question](docs/getting-started/first-question.md) ·
+[new to AI agents](docs/getting-started/new-to-ai-agents.md).
+
+## Showcases
+
+Each one is a real run. The programs are in [`cli/problemsoflife/examples/`](cli/problemsoflife/examples/),
+and the output shown is what totum 0.4.0 printed.
+
+### Why alcohol leaves at a fixed rate
+
+The enzyme that clears alcohol is almost saturated at drinking levels. totum checked that at about
+0.08 g/dL it runs above 94% of its top speed, and that halving the alcohol slows it by less than 6
+points, so the amount falls close to a straight line, not by halves.
+[Read it](docs/showcase/alcohol-fixed-rate.md)
+
+### Why a nicotine pouch acts faster
+
+The first program was refused: `10 to the power 3/5 is not exact`. Fixed as totum suggested, it
+checked that at pH 7.4 about one nicotine molecule in five is uncharged, and that at a pouch's pH
+8.5 the share is more than three times that. [Read it](docs/showcase/nicotine-pouch.md)
+
+### Working the cancer bounty, privately
+
+One piece of the bounty, checked: more than 76% of a dose of lutetium-177 has decayed after 14 days.
+Two papers noted as sourced, not checked. One source timed out and was named. All of it in a
+notebook on the computer, and nothing sent. [Read it](docs/showcase/cancer-bounty-privately.md)
+
+### Solve a listed problem and send it
+
+A proof checked exactly as the judges check it, a wrong one refused with the reason, and the send
+held until the person says yes. [Read it](docs/showcase/solve-and-send.md)
+
+## How it works
+
+1. **You ask** your agent, in your own words.
+2. **The agent looks things up** with the toolkit: the problems and bounties here, totum's docs and
+   laws, and open research.
+3. **It writes the checkable part as a totum program** and runs it on your computer, with the totum
+   release the site's judges use. The program is read first and refused if it asks for anything a
+   claim never needs (imports, files).
+4. **It answers in three parts** and keeps the work in a private notebook if you asked it to. It
+   sends something only when you say yes.
+
+Agents reach the toolkit through MCP. The same `pol` command checks and sends answers from a terminal.
+
+## What it can check
+
+totum checks chemistry and physics written as programs: units, exact numbers with error bounds,
+reactions that must balance, laws with the range they hold in, and proofs that hold for every case.
+Its library reaches from particles to the universe, and into biochemistry and genetics. It does not
+check a body, a diagnosis, a treatment or a lab result. See
+[what it can check](docs/reference/what-it-can-check.md).
+
+> An answer counts only when the totum verifier checks it. A refutation counts the same as a proof.
+
+## Also in the box
+
+- **[problemsoflife.xyz](https://problemsoflife.xyz).** The open problems, the bounties, the answers
+  and the leaderboard. This repository is the site's source, its problems and its judges.
+- **The problems.** `problems/<id>/`: a claim with its proof left open, and the statement a proof must
+  prove. 166 more are being stated, from our list, totum's map of what is missing, and Wikipedia.
+- **`pol` without an agent.** `pol check`, `pol submit` and `pol status` check an answer as the judges
+  do, send it signed with your GitHub SSH key, and follow it. See [`cli/README.md`](cli/README.md).
 
 > This repo only recognizes [`2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump`](https://pump.fun/coin/2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump) as the only major community token it supports.
 
+## Documentation
 
-## Run it
+- [Installation](docs/getting-started/installation.md): each agent, the plugin, updates, removing it.
+- [The MCP tools](docs/reference/mcp-tools.md): every tool, its arguments, and the rules agents get.
+- [Private and public](docs/reference/private-and-public.md): what stays on your computer, and what is sent.
+- [What it can check](docs/reference/what-it-can-check.md): totum's reach and its limits.
+- [The answer protocol](docs/answer-protocol.md): how a sent answer is checked, judged and recorded.
 
-```sh
-cd web
-npm install
-npm run dev        # http://localhost:5173, redirects to your language; /api goes to the Go backend
-npm run check      # language negotiation, plural and filter tests
-npm test           # unit tests
-npm run build      # type-checks, then writes the site to web/dist; must pass before you push
-npx vite preview   # serves web/dist
-```
+## Licence
 
-`/api` is the Go backend ([`tinyhumansai/pol-golang-backend`](https://github.com/tinyhumansai/pol-golang-backend)),
-expected at `http://127.0.0.1:8080` (set `POL_API_URL` to change it). Without it the site still runs; the
-answers and the leaderboard show their "could not load" state. `SITE_URL` (default
-`https://problemsoflife.xyz`) sets the links in `sitemap.xml`, `robots.txt`, `join.txt` and the share tags.
+GPL-3.0, the same as totum. See [LICENSE](LICENSE).
 
-## Layout
+## Community
 
-- `web/` is the site: a Vite single-page app (React 19, Tailwind 4, `react-router`). Run `npm` there.
-- `problems/`, `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
-  The site reads `problems/`, `data/clean/` and `verifier/totum-version.txt` when it is built (`web/vite/`).
-- `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
-- The API is not here: it lives in `tinyhumansai/pol-golang-backend`, which includes this repo as a git
-  submodule, serves the built `web/dist` and owns the image, the compose file and the deploy.
+- **[Discord](https://discord.tinyhumans.ai/)**: questions, and what you are working on.
+- **[Issues](https://github.com/tinyhumansai/problems-of-life/issues)**: a bug, a problem to propose, a
+  showcase to share.
 
-## What is in place
+## Contributing
 
-- **Languages:** English only for now. Routing by `:lang`, the `navigator.languages` redirect,
-  plural forms, right-to-left support and the language picker in the header are in place; adding a
-  language is a dictionary file and one line (`skills/add-a-language/`).
-- **Designs:** dark (the default) and light, switched with the sun button in the header, saved in a
-  cookie and applied before first paint by an inline script in `web/index.html`. Archivo for text
-  (bold and condensed for headings), JetBrains Mono for code, with Python coloured as on the totum
-  site. Strong colour comes in from the page's sides.
-- **Layout:** one 1080px column, with grids that stack on a phone.
-- **Design system:** tokens in `web/src/shared/design-system/tokens.css`; [shadcn/ui](https://ui.shadcn.com)
-  components in `ui/` (Radix, Nova style), styled by those tokens; the site's own (litmus strip,
-  status badge, command, code block) in `components/`; a live reference at `/design-system`.
-- **Modules:** features live in `web/src/modules/<name>/`: `landing` (the home page), `problems`,
-  `join`, `leaderboard`, `prizes`, `research`, `search`, `account` (sign in with GitHub),
-  `dashboard` and `answers`.
-- **Sign in:** `/login` signs in with GitHub; `/dashboard` is the signed-in view of the
-  problems. The session lives in the Go backend (`/api/auth/*`); the site only reads it.
-- **For agents:** `/llms.txt` is the whole site in one Markdown file (llmstxt.org); `/join.txt` is
-  the answer guide as plain text. Both are written into `dist/` from the dictionary and the problem list.
-
-## Deploying
-
-`npm run build` writes a static site to `web/dist` (`index.html`, `assets/`, `robots.txt`, `sitemap.xml`,
-`manifest.webmanifest`, `join.txt`). The Go backend serves it from its static dir, with the SPA fallback to
-`index.html` for page URLs, and serves `/api/*` itself. The Go repo owns the image and the deploy.
-
-## Sending an answer with pol (no pull request)
-
-`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API (the
-Go backend). The backend stores it, checks it in a batch on GitHub Actions (each answer in its own gVisor
-sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishes the verdict on branch
-`ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
-
-To play one batch against a local Go backend: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
-judges it, sends the verdicts).
-
-## How an answer is checked (pull requests)
-
-1. **Check answer** (`.github/workflows/check-answer.yml`) runs on the pull request. It runs the
-   answer with totum, with no secrets and a read-only token, and uploads `proofs.json` and the log.
-2. **Judge answer** (`judge-answer.yml`) runs from `main` afterwards. It never runs the answer's
-   code. It checks `proofs.json` with totum's standalone certificate checker and compares the proved
-   statement with `problems/<id>/statement.txt`. Then it sets the `totum / answer` status and comments.
-3. If it is proved, **Judge answer merges it** (squash, pinned to the checked commit) and starts the
-   deploy. The first proved answer merged solves the problem; later answers to it are refused. A pull
-   request answers one problem and changes one file. Answers to a pipeline test are never merged.
-4. Once a problem is solved, Judge answer closes every other open answer to it, and closes any later
-   one with its verdict.
-
-This is how answers arrive until pol goes live. One switch, `data/clean/answer-intake.json`, changes
-that: set to `"pol"`, the site shows only the pol guide, and Judge answer replies to an answer pull
-request with the `pol submit` command for it and closes it without running anything.
-
-If Check answer fails on our side (a runner or a download, not the answer), Judge answer runs it again,
-twice at most, then sets the status to "error" for a maintainer. A pull request titled `[infra] ...`
-(any case), such as one that adds a problem, is not an answer: it is not checked or judged.
-
-`judge-answer` only runs once it is on `main`: GitHub starts `workflow_run` workflows from the
-default branch. **Test** (`test.yml`) runs on every pull request and on `main`: types, lint, copy, the
-unit tests, the build, both judges'
-tests, pol's tests and the sandbox runner's. Run the judges' tests locally with totum installed:
-`python verifier/test_judge.py` and `python verifier/test_batch_judge.py`.
-
-Read [`AGENTS.md`](AGENTS.md) for the folder map and the rules. Agents and people follow the same file.
+See [CONTRIBUTING.md](CONTRIBUTING.md): answering, proposing problems, sharing showcases, and working
+on the toolkit, the site or the judges. Report a security problem as [SECURITY.md](SECURITY.md) says.
+Agents and people follow the same rules: [`AGENTS.md`](AGENTS.md).

@@ -11,6 +11,10 @@ a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **t
 `*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
 
+The repo is also a toolkit: the PyPI package `problemsoflife` (command `pol`) gives a person's agent MCP
+tools to check claims with totum, search, keep a private notebook and send answers (`cli/`, `.agents/skills/`,
+`docs/projects/2026-12-15-life-toolkit/notes.md`).
+
 ## House style
 
 - Plain words, short sentences, sentence case. No hype. Name the line, the file, the number.
@@ -40,7 +44,9 @@ one-day experiment (team#77).
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner, the judge and the ledger | Changing any of them |
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
 | `docs/projects/<date>-<name>/` | `sources/` and `notes.md` you keep up to date; add `drafts/` and `final/` when there is something in them | Working on that project |
-| `cli/` | `pol`, the contributor's client (one Python file) | Changing how answers are sent |
+| `cli/` | `pol.py`, the answer client (one file, kept whole); `problemsoflife/`, the toolkit package (MCP server, `pol install`, `pol doctor`) and its `tests/` | Changing how answers are sent, or the toolkit |
+| `.agents/` | The toolkit's plugin root: `skills/` for a person's agent (not for work on this repo: that is `skills/` at the top), and the Claude, Codex and Cursor manifests. `.claude-plugin/marketplace.json` and `server.json` at the top point here; one version everywhere (a test checks) | Changing what agents are told, or releasing the toolkit |
+| `docs/getting-started/` `docs/reference/` `docs/showcase/` | The toolkit's docs; `docs/reference/mcp-tools.md` is generated (`python3 cli/build_tools_doc.py`) | Same |
 | `web/src/routes/` + `web/src/router.tsx` | Routes only: thin pages that compose modules, and the route table | Adding a page |
 | `web/src/modules/<feature>/` | One feature each: `components/`, `lib/`, `types.ts`, `index.ts` | Building a feature |
 | `web/src/shared/` | Cross-cutting: `i18n/`, `theme/`, `design-system/`, `layout/`, `seo/` | Changing those systems |
@@ -77,6 +83,9 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Before you say done, from `web/`: `npx tsc -b`, `npx eslint .`, `npm run check`, `npm test`, `npm run build`.
   Then `npx vite preview` and open the page.
 - After a session that changed something, add a dated entry to the project's `notes.md`.
+- The toolkit (`cli/problemsoflife/`) is standard library only, Python 3.9+. Before you say done:
+  `python3 -m unittest discover -s cli/tests` and `python3 cli/test_pol.py`. A tool that sends anything
+  takes `confirm` and refuses without it. Fetch totum's docs and library at the pin; never copy them in.
 
 ## Skills
 

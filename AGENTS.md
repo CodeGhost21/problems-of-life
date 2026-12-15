@@ -68,6 +68,8 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Vite, React 19, `react-router` (library mode, `createBrowserRouter`), Tailwind 4, TypeScript strict. It is a
   single-page app: no server code, no `node:fs` in `src/`. The site is static files in `web/dist`.
 - Import a module only through its `index.ts`. Modules may use `shared/`; `shared/` never imports a module.
+  `web/package.json` says `sideEffects` (only CSS, `main.tsx` and `fonts.ts`), so the build drops what an
+  `index.ts` exports but no one uses. A new file imported only for what it does on load must be listed there.
 - Pages are plain components in `src/routes/`. Locale comes from the `?lang=` query (none means English; `localePath()` builds links): `useLocale()` and
   `useDictionary()` from `@/shared/i18n` (a `LocaleProvider` in `LangLayout`). Pass strings to components as props.
   Set each page's title and meta with `usePageMeta`. Links are `Link` from `react-router` (`to=`).

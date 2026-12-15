@@ -1,6 +1,6 @@
 import { useLocation, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
-import { ingestedCredit, ProblemCatalog, type LiveState } from "@/modules/problems";
+import { ProblemCatalog, useCredit, type LiveState } from "@/modules/problems";
 import { fetchRanked } from "@/modules/ranking";
 import { useApiData } from "@/shared/api";
 import { useDictionary, useLocale } from "@/shared/i18n";
@@ -18,6 +18,8 @@ export default function ProblemsPage() {
     path: localePath(locale, "/problems"),
     siteName: dict.meta.title,
   });
+  // The licence the read-in descriptions come under (GET /api/catalog/site).
+  const credit = useCredit();
   // Votes, answers, bounties and the hot score for up to 200 problems. The table works without them.
   const [ranked] = useApiData(() => fetchRanked("hot", 200), "hot");
   const live: LiveState =
@@ -31,9 +33,11 @@ export default function ProblemsPage() {
         <ProblemCatalog searchParams={Object.fromEntries(search)} live={live} dict={dict} locale={locale} votes={{ copy: dict.votes, loginHref: loginPath(locale, pathname + query) }} />
       </div>
       {/* The licence the ingested descriptions come under. It has to stay wherever they are shown. */}
-      <p className="mt-12 max-w-prose text-xs text-muted-foreground">
-        {ingestedCredit.attribution} {dict.problems.catalog.fetched.replace("{date}", ingestedCredit.fetched)}
-      </p>
+      {credit && (
+        <p className="mt-12 max-w-prose text-xs text-muted-foreground">
+          {credit.attribution} {dict.problems.catalog.fetched.replace("{date}", credit.fetched)}
+        </p>
+      )}
     </div>
   );
 }

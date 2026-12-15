@@ -37,7 +37,7 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/` | The site, a Vite single-page app: `src/`, `public/`, `vite/`, `index.html`, `package.json`. Run every `npm` and `npx` command from here | Changing the site |
 | `skills/<job>/SKILL.md` | One folder per repeatable job | That job comes up |
 | `data/raw/` | Exports as they arrived. Never edit, never quote | Cleaning data |
-| `data/clean/` | What the site and the workflows read | Changing site content |
+| `data/clean/` | What the API serves the site (`/api/catalog`) and the workflows read. The site build does not read it | Changing site content |
 | `problems/<id>/` | One problem: `problem.totum.py`, `problem.json`, pinned `statement.txt` | Adding a problem (`skills/add-a-problem/`) |
 | `verifier/` | The trusted judges (`judge.py` for pull requests, `batch_judge.py` for pol), the sandbox runner (`sandbox/`), the totum pin (`totum.txt`, the git commit of PyPI release `totum-version.txt`) | Changing how answers are checked |
 | `.github/workflows/` | Pull requests: `check-answer` (untrusted), `judge-answer` (trusted). pol: `verify` (untrusted, sandboxed), `judge` (trusted), `ledger`. `test` is CI | Same |
@@ -50,10 +50,11 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/src/routes/` + `web/src/router.tsx` | Routes only: thin pages that compose modules, and the route table | Adding a page |
 | `web/src/modules/<feature>/` | One feature each: `components/`, `lib/`, `types.ts`, `index.ts` | Building a feature |
 | `web/src/shared/` | Cross-cutting: `i18n/`, `theme/`, `design-system/`, `layout/`, `seo/` | Changing those systems |
-| `web/vite/` | Build-time Node code: the repo-data plugin (`virtual:repo-data`) and the files written into `dist/` | Changing what the build reads or emits |
+| `web/vite/` | Build-time Node code: the `__SITE_URL__` / `__API_URL__` defines and the static files written into `dist/`. It reads no problem data | Changing what the build emits |
 
 The API is a separate service, not in this repo. It serves the same `/api/*` JSON as
-`web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first.
+`web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first. It also serves the
+problems from `problems/` and `data/clean/` (`/api/catalog`, copied into its database at start).
 
 Name every file so a stranger could guess its contents: `2026-12-11-client-proposal-v2.md`.
 Date-prefix files that are versions of something (brand, drafts, finals, data exports). Three names
@@ -67,12 +68,17 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Pages are plain components in `src/routes/`. Locale comes from the `?lang=` query (none means English; `localePath()` builds links): `useLocale()` and
   `useDictionary()` from `@/shared/i18n` (a `LocaleProvider` in `LangLayout`). Pass strings to components as props.
   Set each page's title and meta with `usePageMeta`. Links are `Link` from `react-router` (`to=`).
-- The site reads `problems/`, `data/clean/` and the totum release (`verifier/totum-version.txt`) from the repo root at BUILD time:
-  `web/vite/repo-data.ts` exposes them as `virtual:repo-data` (root is `..`; `POL_REPO_ROOT` overrides it).
-  `robots.txt`, `sitemap.xml`, `manifest.webmanifest` and `join.txt` are emitted into `dist/` by `web/vite/site-files.ts`
-  (`SITE_URL`, default `https://problemsoflife.xyz`). Every page is also written as its own `index.html` with its title, description,
-  canonical and share tags, and gets a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and
-  sharp). A new route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. Live data (answers, leaderboard) comes from the API at runtime:
+- The build reads no problem data. Problems, problems being stated, attribution, grand bounties, the totum release
+  and how answers arrive (`answer-intake.json`) come from the API at runtime: `GET /api/catalog`, `/api/catalog/{id}`
+  and `/api/catalog/site`, through `modules/problems/lib/catalog-api.ts` (kept in memory) and its hooks in
+  `use-catalog.ts` (`useCatalog`, `useCatalogDetail`, `useCatalogSite`). Show them with `Fetched`, which has the
+  loading and error states. Tests serve `shared/testing/catalog-fixture.ts` with `fakeApi`.
+  `web/vite/site-files.ts` writes `robots.txt`, `sitemap.xml` and `manifest.webmanifest` into `dist/`
+  (`SITE_URL`, default `https://problemsoflife.xyz`) and each static page as its own `index.html` with its title,
+  description, canonical and share tags, plus a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and
+  sharp). A new static route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. The API's
+  server puts each problem page's head tags in the page it sends, and serves `/sitemap-problems.xml`, `/join.txt`
+  and `/llms.txt`. Live data (answers, leaderboard) comes from the API too:
   always through `apiUrl("/api/...")` from `@/shared/site`, which prefixes `API_URL` (build time; production builds
   set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in (`/api/auth/*`) stays a plain same-origin path.
 - Client state: zustand, one store per feature inside its module (`modules/votes/lib/votes-store.ts`). A store

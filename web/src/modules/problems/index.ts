@@ -6,18 +6,31 @@ export { ProblemShortList } from "./components/ProblemShortList";
 export { StatusMark } from "./components/StatusMark";
 export { UpcomingDetail } from "./components/UpcomingDetail";
 export { ProblemDetail } from "./components/ProblemDetail";
+export { answerCommands, getTotumInstall } from "./lib/answer-commands";
 export {
-  answerCommands,
-  getTotumInstall,
-  getTotumVersion,
-  getProblem,
-  getProblems,
-  getHumanProblems,
-  getUpcomingProblem,
-  getUpcomingProblems,
-  ingestedCredit,
-  linkPieces,
-} from "./lib/get-problems";
+  creditOf,
+  fetchCatalogDetail,
+  fetchCatalogList,
+  fetchCatalogSite,
+  problemFromDetail,
+  resetCatalogCache,
+  splitCatalog,
+  upcomingFromDetail,
+  type CatalogData,
+  type CatalogDetail,
+  type CatalogSite,
+  type CatalogSource,
+  type CatalogSummary,
+} from "./lib/catalog-api";
+export {
+  combineLoaded,
+  useAnswerIntake,
+  useCatalog,
+  useCatalogDetail,
+  useCatalogSite,
+  useCredit,
+} from "./lib/use-catalog";
+export { Fetched } from "./components/Fetched";
 export {
   blankCatalogQuery,
   buildCatalog,
@@ -29,5 +42,5 @@ export {
   type LiveStats,
   type RowStatus,
 } from "./lib/catalog";
-export { getGrandBounties, viewGrandBounty, type GrandBountyView } from "./lib/grand-bounties";
+export { viewGrandBounty, type GrandBountyView } from "./lib/grand-bounties";
 export { kinds, topics, type GrandBounty, type Kind, type Problem, type Reduction, type Topic, type UpcomingProblem } from "./types";

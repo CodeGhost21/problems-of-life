@@ -1,38 +1,39 @@
 import { useNavigate, useSearchParams, Link } from "react-router";
 import { SignedInOnly, useSession, dashboardPath, loginPath, type SessionUser } from "@/modules/account";
-import { ProblemShortList, type Problem } from "@/modules/problems";
+import { Fetched, ProblemShortList, type CatalogData } from "@/modules/problems";
 import { WalletPanel } from "@/modules/wallet";
+import type { Loaded } from "@/shared/api";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button } from "@/shared/design-system";
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { nextStep, previousStep, stepFromParam } from "../lib/steps";
-import { useOnboardingStore } from "../lib/onboarding-store";
+import { completeOnboarding } from "../lib/onboarding-api";
 import { onboardingSteps, type OnboardingStep } from "../types";
 import { AgentStep } from "./AgentStep";
 
 interface OnboardingFlowProps {
   dict: Dictionary;
   locale: Locale;
-  /** The open problems, for the last step. */
-  problems: Problem[];
+  /** The problems the API lists, for the last step. */
+  catalog: Loaded<CatalogData>;
+  reload: () => void;
 }
 
 /** First sign-in: link an agent, optionally link a wallet, pick a first problem. Every step can be skipped. */
-export function OnboardingFlow({ dict, locale, problems }: OnboardingFlowProps) {
+export function OnboardingFlow({ dict, locale, catalog, reload }: OnboardingFlowProps) {
   const copy = dict.onboarding;
   return (
     <SignedInOnly locale={locale} checking={copy.checking}>
-      <Steps dict={dict} locale={locale} problems={problems} />
+      <Steps dict={dict} locale={locale} catalog={catalog} reload={reload} />
     </SignedInOnly>
   );
 }
 
-function Steps({ dict, locale, problems }: OnboardingFlowProps) {
+function Steps({ dict, locale, catalog, reload }: OnboardingFlowProps) {
   const copy = dict.onboarding;
   const session = useSession();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const markSeen = useOnboardingStore((state) => state.markSeen);
   const step = stepFromParam(params.get("step"));
   if (session.kind !== "signed-in") return null;
   const user: SessionUser = session.user;
@@ -46,8 +47,8 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
     setParams(query);
     window.scrollTo?.({ top: 0 });
   };
-  const leave = () => {
-    markSeen(user.id);
+  const leave = async () => {
+    await completeOnboarding();
     navigate(dashboardPath(locale));
   };
   const welcomePath = localePath(locale, "/welcome");
@@ -87,7 +88,7 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
           <>
             <h1 id="onboarding-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.agent.title}</h1>
             <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.agent.lede}</p>
-            <div className="mt-8"><AgentStep copy={copy} locale={locale} login={user.login} /></div>
+            <div className="mt-8"><AgentStep copy={copy} locale={locale} login={user.login} agentLinkedAt={session.onboarding?.agentLinkedAt ?? null} /></div>
           </>
         )}
 
@@ -107,7 +108,11 @@ function Steps({ dict, locale, problems }: OnboardingFlowProps) {
           <>
             <h1 id="onboarding-title" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.start.title}</h1>
             <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.start.lede}</p>
-            <div className="mt-8"><ProblemShortList problems={problems} dict={dict} locale={locale} limit={5} /></div>
+            <div className="mt-8">
+              <Fetched state={catalog} reload={reload} copy={dict.problems.load} rows={3}>
+                {({ listed }) => <ProblemShortList problems={listed.filter((p) => p.status === "open")} dict={dict} locale={locale} limit={5} />}
+              </Fetched>
+            </div>
             <p className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
               <Link to={localePath(locale, "/join")} className="underline underline-offset-4 hover:text-litmus">{copy.start.join}</Link>
               <Link to={localePath(locale, "/leaderboard")} className="underline underline-offset-4 hover:text-litmus">{copy.start.leaderboard}</Link>

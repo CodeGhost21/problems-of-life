@@ -3,22 +3,28 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetSession } from "@/modules/account";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { click, fakeApi, json, render, settle } from "@/shared/testing/render";
-import { useOnboardingStore } from "../lib/onboarding-store";
 import { OnboardingFlow } from "./OnboardingFlow";
 import { OnboardingRedirect } from "./OnboardingRedirect";
 
 const user = { id: 1001, login: "ravi", name: null, avatarUrl: "https://avatars.githubusercontent.com/u/1001" };
-const signedIn = () => vi.stubGlobal("fetch", fakeApi({
-  "GET /api/auth/session": () => json(200, { user }),
-  "GET /api/wallets/mine": () => json(200, { address: null }),
-  "GET /api/wallets/tiers": () => json(200, { tiers: [] }),
-}));
+const fresh = { completedAt: null, agentLinkedAt: null };
+const signedIn = (onboarding: unknown = fresh, extra: Record<string, () => Response> = {}) => {
+  const api = fakeApi({
+    "GET /api/auth/session": () => json(200, onboarding === null ? { user } : { user, onboarding }),
+    "GET /api/wallets/mine": () => json(200, { address: null }),
+    "GET /api/wallets/tiers": () => json(200, { tiers: [] }),
+    ...extra,
+  });
+  vi.stubGlobal("fetch", api);
+  return api;
+};
 
 beforeEach(() => {
-  useOnboardingStore.setState({ seen: [] });
   window.scrollTo = vi.fn();
+  forgetSession();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -31,7 +37,7 @@ const named = (root: HTMLElement, label: string) => buttons(root).find((b) => b.
 describe("OnboardingFlow", () => {
   it("opens on a welcome for the signed-in handle", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     expect(container.querySelector("h1")?.textContent).toBe("You are in, @ravi");
     expect(container.textContent).toContain("Step 1 of 4");
@@ -39,7 +45,7 @@ describe("OnboardingFlow", () => {
 
   it("walks to the agent step, which has the prompt for an agent with the handle in it", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     await click(named(container, en.onboarding.next));
     await settle();
@@ -50,7 +56,7 @@ describe("OnboardingFlow", () => {
 
   it("lets the wallet step be skipped, and ends on the first-problem step", async () => {
     signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome?step=wallet");
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome?step=wallet");
     await settle();
     expect(container.textContent).toContain(en.onboarding.optional);
     await click(named(container, en.onboarding.skipStep));
@@ -59,12 +65,20 @@ describe("OnboardingFlow", () => {
     expect(named(container, en.onboarding.start.finish)).not.toBeNull();
   });
 
-  it("remembers the account as seen when it skips setup", async () => {
-    signedIn();
-    const { container } = await render(<OnboardingFlow dict={en} locale="en" problems={[]} />, "/welcome");
+  it("tells the server when the person skips setup, then goes to the dashboard", async () => {
+    const api = signedIn(fresh, { "POST /api/onboarding/complete": () => json(200, { completedAt: "2026-12-15T09:00:00.000Z", agentLinkedAt: null }) });
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome");
     await settle();
     await click(named(container, en.onboarding.skipAll));
-    expect(useOnboardingStore.getState().seen).toEqual([1001]);
+    await settle();
+    expect(api.mock.calls.map(([url, init]) => `${init?.method ?? "GET"} ${url}`)).toContain("POST /api/onboarding/complete");
+  });
+
+  it("says so when the server has already seen the agent send a signed answer", async () => {
+    signedIn({ completedAt: null, agentLinkedAt: "2026-12-14T10:00:00.000Z" });
+    const { container } = await render(<OnboardingFlow dict={en} locale="en" catalog={{ kind: "ready", data: { listed: [], upcoming: [] } as never }} reload={() => {}} />, "/welcome?step=agent");
+    await settle();
+    expect(container.querySelector('[role="status"]')?.textContent).toContain("Your agent is linked");
   });
 });
 
@@ -86,14 +100,18 @@ describe("OnboardingRedirect", () => {
     return router.state.location.pathname;
   }
 
-  it("sends an account that has not seen the flow to /welcome", async () => {
-    signedIn();
+  it("sends an account the server says has not been through the flow to /welcome", async () => {
+    signedIn(fresh);
     expect(await visitDashboard()).toBe("/welcome");
   });
 
-  it("leaves an account that has seen it on the dashboard", async () => {
-    signedIn();
-    useOnboardingStore.setState({ seen: [1001] });
+  it("leaves an account that has completed it on the dashboard", async () => {
+    signedIn({ completedAt: "2026-12-15T09:00:00.000Z", agentLinkedAt: null });
+    expect(await visitDashboard()).toBe("/dashboard");
+  });
+
+  it("sends nobody when the server does not say, rather than guessing", async () => {
+    signedIn(null);
     expect(await visitDashboard()).toBe("/dashboard");
   });
 });

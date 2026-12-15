@@ -467,7 +467,12 @@ and the site treats each as optional so an older server still works.
 - `GET /api/problems/:id/answers`: each row gains `votes` (a number). An answer's vote id is its
   `seq` as a decimal string (`POST /api/votes` `{target: "answer", id: "7", up: true}`). The list stays
   newest first; the site shows proved answers first, then by votes, then the earliest.
-- `GET /api/leaderboard`: once points scoring launches, the default orders by boosted points.
+- `GET /api/leaderboard` defaults to the trailing 24 hours. Use `window=24h`, `window=7d`, or
+  `window=all`. Recent windows end at the last refresh and include events at either boundary.
+  Proofs and submissions use receipt time. Approved reductions and deductions use approval time.
+  A reduction uses its current pooled share, and proof points use the multipliers at refresh time.
+  Before scoring launches, answer votes are dated by when they were cast. Once points scoring
+  launches, the default orders by boosted points.
   `?sort=firstProofs` orders by first proofs. Rows carry `points`, `boost` (TINY), `starMultiplier`,
   `proofPoints`, `reductionPoints`, `pointDeductions`, `wallet`, and `tiny`. The response includes
   `scoringVersion` and may include `starMultiplier` (the available GitHub-star boost).
@@ -478,8 +483,10 @@ and the site treats each as optional so an older server still works.
   The first split funds the pool from the root budget. Nested splits fund it from the
   root's completion reserve.
   See the [public points model](../web/public/points-model.md).
-  TINY and GitHub stars multiply proof points after deductions. Reduction points have face value.
-  Votes and repeat proofs carry no points. Profiles show the same score and breakdown.
+  TINY and GitHub stars multiply proof points after deductions. The default TINY tiers are 1.5×,
+  3×, and 6× for holdings of at least 100,000, 1,000,000, and 10,000,000 TINY. A GitHub star
+  adds an independent 1.5× multiplier. Reduction points have face value.
+  Votes and repeat proofs carry no points after launch. Profiles show the all-time score and breakdown.
 - `GET /api/problems/:id/answers?before=<seq>`: the answers older than `seq`, newest first, at most 100.
   The response gains `nextBefore`: the `seq` to pass for the next older page, or null when there is none.
   Without `before` nothing changes. The site loads older pages on request.

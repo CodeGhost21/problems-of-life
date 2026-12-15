@@ -4,14 +4,14 @@
 
 import { ArrowRight, Crown } from "lucide-react";
 import { Link } from "react-router";
-import type { LeaderboardRow } from "@/modules/answers";
+import { leaderboardRequest, type LeaderboardRow, type LeaderboardWindow } from "@/modules/answers";
 import { AchievementIcon, achievementIds, fetchProfile, orderAchievements, profileHref, roman, type AchievementId } from "@/modules/profile";
-import { fetchTiers } from "@/modules/wallet";
-import { formatCents, getPublic, useApiData } from "@/shared/api";
+import type { Tiers } from "@/modules/wallet";
+import { formatCents, getPublic, useApiData, type Loaded } from "@/shared/api";
 import { Avatar, AvatarFallback, AvatarImage, GitHubIcon, Skeleton } from "@/shared/design-system";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab } from "@/shared/site";
+import { newTab, repoUrl } from "@/shared/site";
 import { boosted, fetchHighlights, type Highlights } from "../lib/highlights";
 import { localePath } from "@/shared/i18n";
 
@@ -150,33 +150,32 @@ function PodiumCard({ row, place, copy, items, locale }: { row: LeaderboardRow; 
 }
 
 /** The top three by points, each with their best trophies and badges. */
-export function Podium({ copy, items, locale }: { copy: Copy; items: Items; locale: Locale }) {
-  const [state] = useApiData(() => getPublic<{ rows: LeaderboardRow[] }>("/api/leaderboard?sort=points"), "podium");
+export function Podium({ copy, items, locale, window = "24h" }: { copy: Copy; items: Items; locale: Locale; window?: LeaderboardWindow }) {
+  const path = leaderboardRequest("points", window);
+  const [state] = useApiData(() => getPublic<{ rows: LeaderboardRow[] }>(path), path);
   if (state.kind === "off" || state.kind === "error") return null;
-  if (state.kind === "loading") return <PodiumLoading title={copy.podium.title} />;
+  if (state.kind === "loading") return <PodiumLoading />;
   const top = state.data.rows.slice(0, 3);
   return (
-    <section className="mt-16">
-      <Heading title={copy.podium.title} />
+    <div className="mt-10 lg:mt-14">
       {top.length === 0 ? (
-        <p className="mt-6 rounded-xl border border-dashed border-line p-8 text-center text-muted-foreground">{copy.podium.empty}</p>
+        <p className="rounded-xl border border-dashed border-line p-8 text-center text-muted-foreground">{copy.podium.empty}</p>
       ) : (
-        <ol className="mt-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <ol className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
           {top.map((row, i) => (
             <PodiumCard key={row.githubId} row={row} place={i + 1} copy={copy} items={items} locale={locale} />
           ))}
         </ol>
       )}
-    </section>
+    </div>
   );
 }
 
 /** The podium in outline while the leaderboard loads: three cards with their places, the first raised. */
-function PodiumLoading({ title }: { title: string }) {
+function PodiumLoading() {
   return (
-    <section className="mt-16" aria-busy>
-      <Heading title={title} />
-      <ol className="mt-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+    <div className="mt-10 lg:mt-14" aria-busy>
+      <ol className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         {[1, 2, 3].map((place) => {
           const first = place === 1;
           return (
@@ -197,7 +196,7 @@ function PodiumLoading({ title }: { title: string }) {
           );
         })}
       </ol>
-    </section>
+    </div>
   );
 }
 
@@ -228,41 +227,43 @@ function HighlightRowsLoading({ money }: { money: boolean }) {
   );
 }
 
-/** The latest first proofs and prizes, and the awards wall, in outline while the highlights load. */
-export function HighlightsLoading({ copy, locale }: { copy: Copy; locale: Locale }) {
+export function FirstsAndPrizesLoading({ copy, locale }: { copy: Copy; locale: Locale }) {
   return (
-    <>
-      <section className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-2">
-        <div>
-          <Heading title={copy.firsts.title} lede={copy.firsts.lede} />
-          <HighlightRowsLoading money={false} />
-          <More to={localePath(locale, "/problems?status=open")}>{copy.firsts.browse}</More>
-        </div>
-        <div>
-          <Heading title={copy.prizes.title} lede={copy.prizes.lede} />
-          <HighlightRowsLoading money />
-          <More to={localePath(locale, "/problems?sort=bounty")}>{copy.prizes.browse}</More>
-        </div>
-      </section>
-      <section className="mt-16" aria-busy>
-        <Heading title={copy.awards.title} lede={copy.awards.lede} />
-        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {achievementIds.map((id) => (
-            <li key={id} className="rounded-lg border border-dashed border-line p-4">
-              <div className="flex items-start gap-3">
-                <Skeleton className="size-11 shrink-0 rounded-full" />
-                <div className="min-w-0 flex-1">
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="mt-2 h-3.5 w-full" />
-                  <Skeleton className="mt-1.5 h-3.5 w-3/4" />
-                  <Skeleton className="mt-3 h-4 w-24" />
-                </div>
+    <section className="grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-2">
+      <div>
+        <Heading title={copy.firsts.title} lede={copy.firsts.lede} />
+        <HighlightRowsLoading money={false} />
+        <More to={localePath(locale, "/problems?status=open")}>{copy.firsts.browse}</More>
+      </div>
+      <div>
+        <Heading title={copy.prizes.title} lede={copy.prizes.lede} />
+        <HighlightRowsLoading money />
+        <More to={localePath(locale, "/problems?sort=bounty")}>{copy.prizes.browse}</More>
+      </div>
+    </section>
+  );
+}
+
+export function AwardsWallLoading({ copy }: { copy: Copy }) {
+  return (
+    <section aria-busy>
+      <Heading title={copy.awards.title} lede={copy.awards.lede} />
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {achievementIds.map((id) => (
+          <li key={id} className="rounded-lg border border-dashed border-line p-4">
+            <div className="flex items-start gap-3">
+              <Skeleton className="size-11 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="mt-2 h-3.5 w-full" />
+                <Skeleton className="mt-1.5 h-3.5 w-3/4" />
+                <Skeleton className="mt-3 h-4 w-24" />
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -279,7 +280,7 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
     </Link>
   );
   return (
-    <section className="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-2">
+    <section className="grid grid-cols-1 gap-8 sm:gap-10 lg:grid-cols-2">
       <div>
         <Heading title={copy.firsts.title} lede={copy.firsts.lede} />
         {data.firstProofs.length === 0 ? (
@@ -332,9 +333,9 @@ export function FirstsAndPrizes({ data, copy, locale }: { data: Highlights; copy
 export function AwardsWall({ data, copy, items, locale }: { data: Highlights; copy: Copy; items: Items; locale: Locale }) {
   const awards = [...data.awards].sort((a, b) => Number(b.kind === "trophy") - Number(a.kind === "trophy"));
   return (
-    <section className="mt-16">
+    <section>
       <Heading title={copy.awards.title} lede={copy.awards.lede} />
-      <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {awards.map((a) => {
           const item = items[a.id as AchievementId];
           if (!item) return null;
@@ -388,24 +389,26 @@ export function AwardsWall({ data, copy, items, locale }: { data: Highlights; co
   );
 }
 
-/** The TINY pitch: the tiers from the server, a worked example, the fine print, and the way in. */
-export function TinyBoost({ copy, locale }: { copy: Copy; locale: Locale }) {
-  const [state] = useApiData(fetchTiers, "tiers");
-  if (state.kind === "off") return null;
-  // While the tiers load, the words that do not depend on them stand, with bars for the rest.
-  const loading = state.kind === "loading";
+/** The leaderboard boost card, with wallet tiers and the GitHub star offer. */
+export function TinyBoost({
+  copy, locale, state, starMultiplier = 0, starBonusPoints = 0,
+}: { copy: Copy; locale: Locale; state: Loaded<Tiers>; starMultiplier?: number; starBonusPoints?: number }) {
+  const showTiny = state.kind !== "off";
+  const showStar = starMultiplier > 0 || starBonusPoints > 0;
+  if (!showTiny && !showStar) return null;
   const c = copy.tinyBoost;
   const n = new Intl.NumberFormat(locale);
   const tiers = state.kind === "ready" ? [...state.data.tiers].sort((a, b) => a.min - b.min) : [];
   const top = tiers[tiers.length - 1];
   const token = state.kind === "ready" && state.data.chain === "solana" ? state.data.token : null;
+  const lede = showTiny ? (showStar ? c.combinedLede : c.lede) : copy.starBonus.lede;
   return (
-    <section className="mt-16 overflow-hidden rounded-xl border border-litmus/50 bg-litmus-soft p-6 sm:p-8">
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+    <section className="mt-12 overflow-hidden rounded-xl border border-litmus/50 bg-litmus-soft p-5 sm:mt-16 sm:p-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
         <div>
           <h2 className="font-display text-3xl font-bold tracking-tight">{c.title}</h2>
-          <p className="mt-3 max-w-prose text-lg">{c.lede}</p>
-          {loading && (
+          <p className="mt-3 max-w-prose text-lg">{lede}</p>
+          {state.kind === "loading" && (
             <p className="mt-4 max-w-prose">
               <Skeleton inline className="h-4 w-full max-w-md" />
             </p>
@@ -415,42 +418,58 @@ export function TinyBoost({ copy, locale }: { copy: Copy; locale: Locale }) {
               {say(c.example, { amount: n.format(top.min), points: n.format(boosted(10_000, top.boost)) })}
             </p>
           )}
-          <p className="mt-4 max-w-prose text-sm text-muted-foreground">{c.fine}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <Link to={localePath(locale, "/wallet")} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
-              {c.cta}
-              <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
-            </Link>
-            {token && (
-              <a {...newTab} href={`https://solscan.io/token/${encodeURIComponent(token)}`} className="text-sm font-semibold underline underline-offset-4">
-                {c.token}
-              </a>
-            )}
-          </div>
+          <p className="mt-4 max-w-prose text-sm text-muted-foreground">
+            {showTiny && c.fine}
+            {showTiny && showStar && " "}
+            {showStar && copy.starBonus.fine}
+            {showTiny && starMultiplier > 0 && ` ${copy.starBonus.stacks}`}
+          </p>
+          {showTiny && (
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Link to={localePath(locale, "/wallet")} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
+                {c.cta}
+                <ArrowRight aria-hidden className="size-4 rtl:rotate-180" />
+              </Link>
+              {token && (
+                <a {...newTab} href={`https://solscan.io/token/${encodeURIComponent(token)}`} className="text-sm font-semibold underline underline-offset-4">
+                  {c.token}
+                </a>
+              )}
+            </div>
+          )}
         </div>
-        {state.kind === "error" ? (
-          <p className="text-muted-foreground">{c.off}</p>
-        ) : loading ? (
-          <ol className="grid content-start gap-3" aria-busy>
-            {["h-8", "h-9", "h-10"].map((height) => (
+        <div className="grid content-start gap-3">
+          <ul className="grid gap-3 empty:hidden" aria-busy={state.kind === "loading"}>
+            {showStar && (
+              <li className="flex items-center justify-between gap-4 rounded-lg border border-line bg-paper/70 px-5 py-4">
+                <a href={repoUrl} {...newTab} className="inline-flex items-center gap-2 font-semibold underline underline-offset-4 hover:text-litmus">
+                  <GitHubIcon className="size-5 shrink-0" />
+                  {copy.starBonus.link}
+                </a>
+                <span className="shrink-0 font-display text-2xl font-bold tabular-nums text-litmus">
+                  {starMultiplier > 0
+                    ? say(c.boost, { boost: n.format(starMultiplier) })
+                    : say(copy.starBonus.points, { points: n.format(starBonusPoints) })}
+                </span>
+              </li>
+            )}
+            {state.kind === "loading" && ["h-8", "h-9", "h-10"].map((height) => (
               <li key={height} className="flex items-center justify-between gap-4 rounded-lg border border-line bg-paper/70 px-5 py-4">
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className={`${height} w-16`} />
               </li>
             ))}
-          </ol>
-        ) : (
-          <ol className="grid content-start gap-3">
             {tiers.map((t, i) => (
               <li key={t.min} className="flex items-center justify-between gap-4 rounded-lg border border-line bg-paper/70 px-5 py-4">
                 <span className="font-semibold">{say(c.line, { amount: n.format(t.min) })}</span>
-                <span className={`font-display font-bold tabular-nums text-litmus ${i === tiers.length - 1 ? "text-4xl" : i === 0 ? "text-2xl" : "text-3xl"}`}>
+                <span className={`shrink-0 font-display font-bold tabular-nums text-litmus ${i === tiers.length - 1 ? "text-4xl" : i === 0 ? "text-2xl" : "text-3xl"}`}>
                   {say(c.boost, { boost: n.format(t.boost) })}
                 </span>
               </li>
             ))}
-          </ol>
-        )}
+          </ul>
+          {state.kind === "error" && <p className="text-muted-foreground">{c.off}</p>}
+        </div>
       </div>
     </section>
   );

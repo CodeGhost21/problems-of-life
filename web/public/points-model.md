@@ -57,10 +57,10 @@ Points start fresh at launch, and previously solved claims stay closed.
 
 ## How the leaderboard ranks accounts
 
-TINY holdings can multiply verified proof points by 1.5×, 2×, or 5× at 100,000, 1,000,000,
+TINY holdings can multiply verified proof points by 1.5×, 3×, or 6× at 100,000, 1,000,000,
 or 10,000,000 tokens. The ranking uses your lowest eligible tier across seven days of
 scheduled balance checks. Starring Problems of Life with the same GitHub account adds a
-separate 1.5× proof multiplier. Together the highest boosts reach 7.5×.
+separate 1.5× proof multiplier. Together the highest boosts reach 9×.
 Reduction shares have face value.
 
 Confirmed abuse reverses affected awards. A deliberate or repeated violation can also

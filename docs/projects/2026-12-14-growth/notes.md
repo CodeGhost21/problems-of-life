@@ -173,3 +173,22 @@ the head. The build uses this template for the home page and the generated route
   rules, points calculator, totals, first proofs, paid prizes, and trophies and badges.
 - The TINY boost stays below the tabs. The How it works tab can be linked via
   `/leaderboard?tab=details`. Existing links to `/leaderboard#points-model` open that tab too.
+
+## 2026-12-15: Badge tab
+
+- The Badges tab holds the trophy and badge wall. Link to it at `/leaderboard?tab=badges`.
+
+## 2026-12-15: History tab
+
+- History follows Rankings and shows first proofs and prizes paid. Link to it at
+  `/leaderboard?tab=history`.
+- Rankings opens on the last 24 hours. The 7-day and all-time filters update the podium and table.
+  Snapshots refresh every 30 minutes. Profiles and the dashboard use all-time points.
+- The podium cards start below the time filters. Boost your points shows the GitHub star offer and the
+  TINY tiers in one list on each tab. The default TINY multipliers are 1.5×, 3×, and 6×.
+- How it works leads with calculators for the impact budget, boosted proof points, and reduction
+  shares. The credit rules sit below them.
+- The reduction calculator defines a reduction with an example and explains when an approved
+  submission earns a share.
+- The leaderboard uses consistent spacing across tabs. On desktop, the calculator cards align
+  their headings, fields, and results.

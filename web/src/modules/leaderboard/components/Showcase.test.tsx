@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fetchTiers } from "@/modules/wallet";
+import { useApiData } from "@/shared/api";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { fakeApi, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
 import type { Highlights } from "../lib/highlights";
@@ -12,6 +14,11 @@ afterEach(() => {
 
 const copy = en.leaderboard;
 const items = en.profile.items;
+
+function TestBoost({ starMultiplier = 0 }: { starMultiplier?: number }) {
+  const [state] = useApiData(fetchTiers, "tiers");
+  return <TinyBoost copy={copy} locale="en" state={state} starMultiplier={starMultiplier} />;
+}
 
 const highlights: Highlights = {
   totals: { people: 4, firstProofs: 3, proved: 12, prizes: 1, prizeCents: 250000, awards: 17 },
@@ -111,14 +118,14 @@ describe("the leaderboard showcase", () => {
       "fetch",
       fakeApi({
         "GET /api/wallets/tiers": () =>
-          json(200, { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 2 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 5 }] }),
+          json(200, { chain: "solana", token: "TinyMint111", tiers: [{ min: 1000000, boost: 3 }, { min: 100000, boost: 1.5 }, { min: 10000000, boost: 6 }] }),
       }),
     );
-    const { container } = await render(<TinyBoost copy={copy} locale="en" />);
+    const { container } = await render(<TestBoost />);
     await settle();
-    const tiers = [...container.querySelectorAll("ol > li")].map((li) => li.textContent);
-    expect(tiers).toEqual(["100,000 TINY or more×1.5 points", "1,000,000 TINY or more×2 points", "10,000,000 TINY or more×5 points"]);
-    expect(container.textContent).toContain("10,000 proof points count as 50,000");
+    const tiers = [...container.querySelectorAll("ul > li")].map((li) => li.textContent);
+    expect(tiers).toEqual(["Hold 100,000+ TINY1.5×", "Hold 1,000,000+ TINY3×", "Hold 10,000,000+ TINY6×"]);
+    expect(container.textContent).toContain("10,000 proof points count as 60,000");
     expect(container.textContent).toContain(copy.tinyBoost.fine);
     expect(container.querySelector("a[href='/wallet']")).not.toBeNull();
     expect(container.querySelector("a[href='https://solscan.io/token/TinyMint111']")).not.toBeNull();
@@ -126,17 +133,27 @@ describe("the leaderboard showcase", () => {
 
   it("hides the TINY pitch when wallets are off on the server", async () => {
     vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "off" }) }));
-    const { container } = await render(<TinyBoost copy={copy} locale="en" />);
+    const { container } = await render(<TestBoost />);
     await settle();
     expect(container.textContent).toBe("");
+  });
+
+  it("shows the GitHub star offer when wallets are off", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GET /api/wallets/tiers": () => json(503, { error: "not_configured", message: "off" }) }));
+    const { container, unmount } = await render(<TestBoost starMultiplier={1.5} />);
+    await settle();
+    expect(container.querySelector("h2")?.textContent).toBe(copy.tinyBoost.title);
+    expect(container.querySelector("ul > li")?.textContent).toBe("Star on GitHub1.5×");
+    expect(container.textContent).not.toContain(copy.tinyBoost.lede);
+    unmount();
   });
 });
 
 describe("Showcase while it loads", () => {
-  it("shows the podium in outline, three cards of skeletons under its heading, instead of nothing", async () => {
+  it("shows three podium loading cards without a heading", async () => {
     vi.stubGlobal("fetch", neverAnswers());
     const { container } = await render(<Podium copy={copy} items={items} locale="en" />);
-    expect(container.querySelector("h2")?.textContent).toBe(copy.podium.title);
+    expect(container.querySelector("h2")).toBeNull();
     const places = [...container.querySelectorAll("ol > li")];
     expect(places).toHaveLength(3);
     for (const place of places) expect(place.querySelector("[data-slot=skeleton]")).not.toBeNull();
@@ -144,9 +161,9 @@ describe("Showcase while it loads", () => {
 
   it("shows the TINY pitch's words with skeleton tiers while the tiers load", async () => {
     vi.stubGlobal("fetch", neverAnswers());
-    const { container } = await render(<TinyBoost copy={copy} locale="en" />);
+    const { container } = await render(<TestBoost />);
     expect(container.textContent).toContain(copy.tinyBoost.title);
-    const tiers = [...container.querySelectorAll("ol > li")];
+    const tiers = [...container.querySelectorAll("ul > li")];
     expect(tiers.length).toBeGreaterThan(0);
     for (const tier of tiers) expect(tier.textContent).toBe("");
     expect(loadingView(container).skeletons).toBeGreaterThan(tiers.length);

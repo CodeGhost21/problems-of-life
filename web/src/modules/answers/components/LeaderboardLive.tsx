@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { Badge, Skeleton, TableBody, TableCell, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { apiUrl } from "@/shared/site";
-import type { LeaderboardResponse } from "../types";
+import type { LeaderboardResponse, LeaderboardWindow } from "../types";
 import { localePath } from "@/shared/i18n";
 
 // Rows of the leaderboard, read from the API in the browser (the page stays buildable ahead of time).
@@ -23,20 +23,25 @@ interface LeaderboardLiveProps {
 
 type State = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; data: LeaderboardResponse };
 
-export function useLeaderboard(sort: LeaderboardSort): State {
-  const [state, setState] = useState<State>({ kind: "loading" });
+export function leaderboardRequest(sort: LeaderboardSort, window: LeaderboardWindow): `/api/${string}` {
+  return `/api/leaderboard?sort=${sort}${window === "24h" ? "" : `&window=${window}`}`;
+}
+
+export function useLeaderboard(sort: LeaderboardSort, window: LeaderboardWindow = "24h"): State {
+  const path = leaderboardRequest(sort, window);
+  const [result, setResult] = useState<{ path: string; state: State }>();
 
   useEffect(() => {
     let live = true;
-    fetch(apiUrl(sort === "points" ? "/api/leaderboard?sort=points" : "/api/leaderboard?sort=firstProofs"), { cache: "no-store" })
+    fetch(apiUrl(path))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((data: LeaderboardResponse) => live && setState({ kind: "ready", data }))
-      .catch(() => live && setState({ kind: "unavailable" }));
+      .then((data: LeaderboardResponse) => live && setResult({ path, state: { kind: "ready", data } }))
+      .catch(() => live && setResult({ path, state: { kind: "unavailable" } }));
     return () => {
       live = false;
     };
-  }, [sort]);
-  return state;
+  }, [path]);
+  return result?.path === path ? result.state : { kind: "loading" };
 }
 
 export function LeaderboardLive({ copy, columns, state, locale }: LeaderboardLiveProps) {

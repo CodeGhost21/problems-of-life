@@ -130,6 +130,8 @@ export interface ProblemProofs {
   proofs: ProofRow[];
 }
 
+export type LeaderboardWindow = "24h" | "7d" | "all";
+
 export interface LeaderboardResponse {
   rows: LeaderboardRow[];
   scoringVersion?: number;

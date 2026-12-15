@@ -26,7 +26,7 @@ export function YourAnswers({ copy, intake }: YourAnswersProps) {
   useEffect(() => {
     if (intake !== "pol" || userId === null) return;
     let live = true;
-    fetch(apiUrl("/api/leaderboard"), { cache: "no-store" })
+    fetch(apiUrl("/api/leaderboard?window=all"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((body: { rows: LeaderboardRow[] }) => live && setState({ kind: "ready", row: body.rows.find((r) => r.githubId === userId) ?? null }))
       .catch(() => live && setState({ kind: "unavailable" }));

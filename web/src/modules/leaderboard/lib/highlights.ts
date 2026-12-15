@@ -12,10 +12,7 @@ export interface Highlights {
 
 export const fetchHighlights = (): Promise<ApiResult<Highlights>> => getPublic<Highlights>("/api/highlights");
 
-/**
- * The TINY example: what `base` points become with the boost of each tier, rounded to one decimal as the
- * server rounds points. Tiers come from GET /api/wallets/tiers, lowest first.
- */
+// Proof awards are stored in hundredths of a point and rounded after boosting.
 export function boosted(base: number, boost: number): number {
-  return Math.round(base * boost * 10) / 10;
+  return Math.round(Math.round(base * 100) * boost) / 100;
 }

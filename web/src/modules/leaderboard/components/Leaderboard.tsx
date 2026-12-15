@@ -1,12 +1,15 @@
 import { Link, useLocation, useSearchParams } from "react-router";
-import { LeaderboardLive, useLeaderboard, type LeaderboardSort } from "@/modules/answers";
+import { LeaderboardLive, useLeaderboard, type LeaderboardSort, type LeaderboardWindow } from "@/modules/answers";
 import { useAnswerIntake } from "@/modules/problems";
-import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
-import { directionOf, localePath, type Locale } from "@/shared/i18n";
+import { fetchTiers } from "@/modules/wallet";
+import { useApiData } from "@/shared/api";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
+import { directionOf, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { newTab, repoUrl } from "@/shared/site";
-import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
+import { AwardsWall, AwardsWallLoading, FirstsAndPrizes, FirstsAndPrizesLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
 import { PointsModel } from "./PointsModel";
+
+const panel = "pt-8 text-base sm:pt-10";
 
 interface LeaderboardProps {
   copy: Dictionary["leaderboard"];
@@ -19,80 +22,99 @@ interface LeaderboardProps {
 
 export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const [params, setParams] = useSearchParams();
-  const { search, hash } = useLocation();
-  const tab = params.get("tab") === "details" || hash === "#points-model" ? "details" : "rankings";
+  const { hash } = useLocation();
+  const requestedTab = hash === "#points-model" ? "details" : params.get("tab");
+  const tab = requestedTab === "history" || requestedTab === "details" || requestedTab === "badges" ? requestedTab : "rankings";
+  const requestedWindow = params.get("window");
+  const window = requestedWindow === "7d" || requestedWindow === "all" ? requestedWindow : "24h";
 
   function selectTab(value: string) {
     const next = new URLSearchParams(params);
-    if (value === "details") next.set("tab", value);
-    else next.delete("tab");
+    if (value === "rankings") next.delete("tab");
+    else next.set("tab", value);
     setParams(next, { preventScrollReset: true });
   }
 
+  function rankingsHref(nextSort: LeaderboardSort, nextWindow: LeaderboardWindow) {
+    const next = new URLSearchParams(params);
+    if (nextSort === "points") next.delete("sort");
+    else next.set("sort", nextSort);
+    if (nextWindow === "24h") next.delete("window");
+    else next.set("window", nextWindow);
+    return { search: next.toString() };
+  }
+
   const columns = [copy.columns.rank, copy.columns.who, copy.columns.points, copy.columns.proved, copy.columns.refuted, copy.columns.answers];
-  const sorts: [LeaderboardSort, string, string][] = [
-    ["points", copy.sort.points, localePath(locale, "/leaderboard")],
-    ["firstProofs", copy.sort.firstProofs, localePath(locale, "/leaderboard?sort=firstProofs")],
+  const sorts: [LeaderboardSort, string][] = [
+    ["points", copy.sort.points],
+    ["firstProofs", copy.sort.firstProofs],
+  ];
+  const windows: [LeaderboardWindow, string][] = [
+    ["24h", copy.windows.day],
+    ["7d", copy.windows.week],
+    ["all", copy.windows.all],
   ];
   const pol = useAnswerIntake() === "pol";
-  const board = useLeaderboard(sort);
+  const board = useLeaderboard(sort, window);
+  const [tiers] = useApiData(fetchTiers, "tiers");
   const starBonus = board.kind === "ready" ? board.data.starBonusPoints ?? 0 : 0;
   const starBoost = board.kind === "ready" ? board.data.starMultiplier ?? 0 : 0;
   const scored = board.kind === "ready" && !!board.data.scoringVersion;
   const showBoard = pol || scored || starBonus > 0;
   const highlights = useHighlights();
   const data = highlights.kind === "ready" ? highlights.data : null;
-  // Highlights hide when off or failing; while they load, their sections stand in outline.
   const highlightsLoading = highlights.kind === "loading";
   return (
-    <div className="pt-12">
+    <div className="pt-8 sm:pt-12">
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
-      <h1 className="mt-2 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
-      <p className="mt-5 max-w-2xl text-lg text-muted-foreground">{copy.lede}</p>
+      <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
+      <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:mt-5">{copy.lede}</p>
 
-      <Tabs value={tab} onValueChange={selectTab} dir={directionOf(locale)} activationMode="manual" className="mt-8 gap-0">
+      <Tabs value={tab} onValueChange={selectTab} dir={directionOf(locale)} activationMode="manual" className="mt-8 gap-0 sm:mt-10">
         <div className="border-b border-line">
-          <TabsList aria-label={copy.title} variant="line" className="group-data-horizontal/tabs:h-11 gap-4 p-0">
-            <TabsTrigger value="rankings" className="px-3 text-base font-semibold after:bottom-0">{copy.tabs.rankings}</TabsTrigger>
-            <TabsTrigger value="details" className="px-3 text-base font-semibold after:bottom-0">{copy.tabs.details}</TabsTrigger>
+          <TabsList aria-label={copy.title} variant="line" className="group-data-horizontal/tabs:h-11 gap-0 p-0 sm:gap-4 [&>button]:px-1 [&>button]:font-semibold [&>button]:focus-visible:border-transparent [&>button]:focus-visible:underline [&>button]:focus-visible:underline-offset-4 [&>button]:focus-visible:outline-none [&>button]:focus-visible:ring-0 sm:[&>button]:px-3 sm:[&>button]:text-base">
+            <TabsTrigger value="rankings">{copy.tabs.rankings}</TabsTrigger>
+            <TabsTrigger value="history">{copy.tabs.history}</TabsTrigger>
+            <TabsTrigger value="details">{copy.tabs.details}</TabsTrigger>
+            <TabsTrigger value="badges">{copy.tabs.badges}</TabsTrigger>
           </TabsList>
         </div>
-        <TabsContent value="rankings" className="text-base focus-visible:outline-2 focus-visible:outline-ring">
-          <Podium copy={copy} items={items} locale={locale} />
+        <TabsContent value="rankings" className={panel}>
+          <nav aria-label={copy.windows.label} className="inline-flex flex-wrap rounded-lg border border-line bg-surface p-1 sm:gap-1">
+            {windows.map(([value, label]) => (
+              <Link
+                key={value}
+                to={rankingsHref(sort, value)}
+                aria-current={window === value ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold sm:px-3 ${window === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <Podium key={window} copy={copy} items={items} locale={locale} window={window} />
 
-          <h2 className="mt-16 font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 sm:mt-12">
+            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{copy.tableTitle}</h2>
+            {showBoard && (
+              <nav aria-label={copy.sort.label} className="inline-flex gap-1 rounded-lg border border-line bg-surface p-1">
+                {sorts.map(([value, label]) => (
+                  <Link
+                    key={value}
+                    to={rankingsHref(value, window)}
+                    aria-current={sort === value ? "page" : undefined}
+                    className={`inline-flex min-h-10 items-center rounded-md px-4 text-sm font-semibold ${
+                      sort === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
 
-          {(starBoost > 0 || starBonus > 0) && (
-            <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-2 rounded-lg border border-line bg-surface p-4">
-              <a href={repoUrl} {...newTab} className="font-semibold text-litmus underline underline-offset-4">
-                {copy.starBonus.link}
-              </a>
-              <p className="text-sm text-muted-foreground">
-                {starBoost > 0
-                  ? copy.starBonus.multiplier.replace("{boost}", new Intl.NumberFormat(locale).format(starBoost))
-                  : copy.starBonus.detail.replace("{points}", new Intl.NumberFormat(locale).format(starBonus))}
-              </p>
-            </div>
-          )}
-
-          {showBoard && (
-            <nav aria-label={copy.sort.label} className="mt-6 inline-flex rounded-lg border border-line bg-surface p-1">
-              {sorts.map(([value, label, href]) => (
-                <Link
-                  key={value}
-                  to={href}
-                  aria-current={sort === value ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-md px-4 text-sm font-semibold ${
-                    sort === value ? "bg-litmus-soft text-litmus" : "text-muted-foreground hover:text-ink"
-                  }`}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          )}
-
-          <div className="mt-8">
+          <div className="mt-4 sm:mt-6">
             <Table className="min-w-[32rem] text-base">
               <TableHeader className="[&_tr]:border-b-2 [&_tr]:border-ink">
                 <TableRow className="hover:bg-transparent">
@@ -101,7 +123,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
                   ))}
                 </TableRow>
               </TableHeader>
-              {showBoard ? (
+              {showBoard || board.kind !== "ready" ? (
                 <LeaderboardLive copy={copy} columns={columns.length} state={board} locale={locale} />
               ) : (
                 <TableBody className="[&_tr:last-child]:border-b">
@@ -114,30 +136,32 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
           </div>
         </TabsContent>
 
-        <TabsContent value="details" className="text-base focus-visible:outline-2 focus-visible:outline-ring">
-          <div className="mt-10 max-w-prose space-y-8">
-            <section>
-              <h2 className="font-display text-xl font-bold">{copy.rules.title}</h2>
-              <ul className="mt-4 list-disc space-y-2 ps-5">
-                {(pol ? copy.byPol.items : copy.rules.items).map((item) => <li key={item}>{item}</li>)}
-                {showBoard && <li>{scored ? copy.pointsRuleV1 : copy.pointsRule}</li>}
-                <li><Link to={{ search, hash: "#points-model" }} className="underline underline-offset-4">{copy.pointsModel.jump}</Link></li>
-              </ul>
-            </section>
-            <Alert role="note" className="rounded-none border-0 border-s-4 border-litmus bg-litmus-soft p-4">
-              <AlertDescription className="text-ink">{pol ? copy.byPol.note : copy.note}</AlertDescription>
-            </Alert>
-          </div>
-
-          <PointsModel copy={copy.pointsModel} locale={locale} />
-
-          {(data || highlightsLoading) && <SuccessNumbers data={data} copy={copy} locale={locale} />}
+        <TabsContent value="history" className={panel}>
           {data && <FirstsAndPrizes data={data} copy={copy} locale={locale} />}
+          {highlightsLoading && <FirstsAndPrizesLoading copy={copy} locale={locale} />}
+          {!data && !highlightsLoading && <p className="text-muted-foreground">{copy.historyUnavailable}</p>}
+        </TabsContent>
+
+        <TabsContent value="details" className={panel}>
+          <PointsModel copy={copy.pointsModel} locale={locale} tiers={tiers.kind === "ready" ? tiers.data.tiers : []} starMultiplier={starBoost} />
+          {(data || highlightsLoading) && <SuccessNumbers data={data} copy={copy} locale={locale} />}
+          <section className="mt-10 max-w-prose border-t border-line pt-6 sm:mt-12 sm:pt-8">
+            <h2 className="font-display text-xl font-bold">{copy.rules.title}</h2>
+            <ul className="mt-3 list-disc space-y-2 ps-5 text-muted-foreground">
+              {(scored ? copy.rules.scored : copy.rules.legacy).map((item) => <li key={item}>{item}</li>)}
+              {showBoard && !scored && <li>{copy.pointsRule}</li>}
+              <li>{copy.rules.refresh}</li>
+            </ul>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="badges" className={panel}>
           {data && <AwardsWall data={data} copy={copy} items={items} locale={locale} />}
-          {highlightsLoading && <HighlightsLoading copy={copy} locale={locale} />}
+          {highlightsLoading && <AwardsWallLoading copy={copy} />}
+          {!data && !highlightsLoading && <p className="text-muted-foreground">{copy.awards.unavailable}</p>}
         </TabsContent>
       </Tabs>
-      <TinyBoost copy={copy} locale={locale} />
+      <TinyBoost copy={copy} locale={locale} state={tiers} starMultiplier={starBoost} starBonusPoints={starBonus} />
     </div>
   );
 }

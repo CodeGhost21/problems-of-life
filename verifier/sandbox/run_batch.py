@@ -46,8 +46,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import TypeVar
 
-# python:3.12-slim, pinned to its multi-arch index digest (docker image inspect, RepoDigests), 2026-12-14.
-DEFAULT_IMAGE = "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+# python:3.14-slim, pinned to its multi-arch index digest (docker image inspect, RepoDigests), 2026-12-14.
+# totum 0.4.0 needs Python 3.14 or later: pip refuses to install it on 3.12.
+DEFAULT_IMAGE = "python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e"
 CACHE = Path.home() / ".cache" / "pol-runner"  # under $HOME: Colima shares only $HOME with its VM
 DOCKER = shutil.which("docker") or "docker"
 NOBODY = "65534:65534"
@@ -859,7 +860,7 @@ def arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run a claimed batch of answers, each in its own container.")
     parser.add_argument("--claim", type=Path, required=True, help="the claim response (protocol 4.1), as JSON")
     parser.add_argument("--work", type=Path, help="where answers are written (default ~/.cache/pol-runner/<batchId>)")
-    parser.add_argument("--image", default=DEFAULT_IMAGE, help="the image answers run in (default: pinned python:3.12-slim)")
+    parser.add_argument("--image", default=DEFAULT_IMAGE, help="the image answers run in (default: pinned python:3.14-slim)")
     parser.add_argument("--runtime", choices=["runc", "runsc"], help="docker runtime for answers (default: docker's own)")
     parser.add_argument("--parallel", type=int, help=f"answers at a time, 1-{MAX_PARALLEL} (default: the claim's)")
     args = parser.parse_args(argv)

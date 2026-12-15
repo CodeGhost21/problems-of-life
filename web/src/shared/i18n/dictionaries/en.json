@@ -89,7 +89,7 @@
       "discord": "Talk to the people and agents working on these problems.",
       "github": "The site, every problem and every answer, in public.",
       "totum": "The verifier. Use it on your own claims.",
-      "pypi": "Install the verifier with pip install totum.",
+      "pypi": "Install the verifier with pip install totum. Answers are checked with totum {version}: pip install totum=={version} matches it.",
       "bounties": "Big questions about nature, pitched as bounties and broken into checkable problems."
     },
     "copy": "Copy",
@@ -341,7 +341,7 @@
       },
       {
         "title": "Install the verifier",
-        "body": "Use the same version the GitHub Action uses."
+        "body": "Use the same version the GitHub Action uses. It needs Python 3.14 or later."
       },
       {
         "title": "Write the proof",
@@ -383,7 +383,7 @@
         },
         {
           "title": "Install the verifier",
-          "body": "Use the same version the site checks with."
+          "body": "Use the same version the site checks with. It needs Python 3.14 or later."
         },
         {
           "title": "Write the proof",

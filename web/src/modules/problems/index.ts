@@ -9,6 +9,7 @@ export { ProblemDetail } from "./components/ProblemDetail";
 export {
   answerCommands,
   getTotumInstall,
+  getTotumVersion,
   getProblem,
   getProblems,
   getHumanProblems,

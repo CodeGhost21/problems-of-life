@@ -1,4 +1,4 @@
-import { getProblems } from "@/modules/problems";
+import { getProblems, getTotumVersion } from "@/modules/problems";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/shared/site";
@@ -41,7 +41,7 @@ export function llmsText(dict: Dictionary, locale: Locale): string {
     `## ${dict.llms.more}`,
     "",
     `- [${dict.nav.totum}](${totumUrl}): ${index.totum}`,
-    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi}`,
+    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi.replaceAll("{version}", getTotumVersion())}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
     `- [${dict.legal.links.terms}](${page("terms")}): ${dict.legal.llms.terms}`,

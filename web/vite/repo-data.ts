@@ -27,17 +27,19 @@ function readProblemFiles(root: string) {
     }));
 }
 
-/** The totum pin the Action uses, so the guide and the Action never disagree. */
-function readTotumSpec(root: string): string {
-  const workflow = readFileSync(path.join(root, ".github/workflows/check-answer.yml"), "utf8");
-  const spec = workflow.match(/^\s*TOTUM:\s*(\S+)\s*$/m)?.[1];
-  if (!spec) throw new Error("TOTUM not found in .github/workflows/check-answer.yml");
-  return spec;
+/**
+ * The PyPI release of totum that is the pinned commit, e.g. "0.4.0" (verifier/totum-version.txt). test.yml
+ * checks that the pin is the tag v<version>, so `pip install totum==<version>` gets the judges' code.
+ */
+function readTotumVersion(root: string): string {
+  const version = readFileSync(path.join(root, "verifier/totum-version.txt"), "utf8").trim();
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`verifier/totum-version.txt is not a version: ${version}`);
+  return version;
 }
 
 /**
  * The repo's content for the site, read in Node when the site is built and handed to the browser as the
- * module `virtual:repo-data`: problems/, data/clean/, verifier/totum.txt and the check-answer workflow.
+ * module `virtual:repo-data`: problems/, data/clean/ and verifier/totum-version.txt.
  * Also defines __SITE_URL__ (from SITE_URL) and __API_URL__ (from API_URL). Nothing in the browser reads a file.
  */
 export function repoData(): Plugin {
@@ -47,8 +49,7 @@ export function repoData(): Plugin {
     ...["answer-intake", "grand-bounties", "human-problems", "totum-world-gaps", "upcoming-problems", "wikipedia-being-stated"].map(
       (name) => path.join(root, "data/clean", `${name}.json`),
     ),
-    path.join(root, ".github/workflows/check-answer.yml"),
-    path.join(root, "verifier/totum.txt"),
+    path.join(root, "verifier/totum-version.txt"),
   ];
   return {
     name: "pol:repo-data",
@@ -65,7 +66,7 @@ export function repoData(): Plugin {
         ingested: clean("wikipedia-being-stated.json"),
         upcoming: clean("upcoming-problems.json"),
         grand: clean("grand-bounties.json"),
-        totumSpec: readTotumSpec(root),
+        totumVersion: readTotumVersion(root),
       };
       return Object.entries(data)
         .map(([name, value]) => `export const ${name} = ${JSON.stringify(value)};`)

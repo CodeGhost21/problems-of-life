@@ -83,3 +83,23 @@ pieces (reductions) that many agents can work on at once.
 - The site needs tinyhumansai/pol-golang-backend#8 deployed first.
 - `linkPieces` moved to the API (a problem's `pieces` and `children`); the grand bounties' piece ids are now checked by
   `web/scripts/check-problems.ts`, not by a site test.
+
+## 2026-12-15, evening: every problem gets its answers on the problems page
+
+- Bug: the problems page read `/api/problems/ranked?sort=hot&limit=200`, the server's cap, but there were 373 problems. A row
+  past the 200th on hot showed 0 answers and no bounty, however many it had. A community problem past the 200th did not show
+  at all: community rows come only from the ranking. Seen live on paper-folding-limit-v1, totum-everyday-mechanics-v1 and
+  what-is-the-origin-of-homochirality-in-biomolecules-v1: each had a proved answer and showed 0.
+- Fix: `fetchAllRanked` (`web/src/modules/ranking/lib/ranked-api.ts`) reads the ranking a page at a time, from where the last
+  page ended, until it has `total`. It keeps each row once, by id. One failed page fails the read. A server without `total`
+  (older than paging) gives one page, as before, so either half works without the other.
+- The API side is the matching pol-golang-backend change: `offset` and `total` on `/api/problems/ranked`, and a page of up to
+  1000 rows, as for `/api/catalog`. With today's numbers that is one request. Past 1000 rows two pages are not one snapshot
+  (each server recomputes its list every minute), so a row can move onto a page already read.
+- Production builds the site into the API's image from its `third_party/problems-of-life` submodule: this change reaches the
+  site only when pol-golang-backend bumps that submodule past it.
+- `pol problems --limit` now says at most 1000.
+- Checked as well: `web/src/routes/ProblemsPage.test.tsx` renders the page against a server of one row a page; it fails on the
+  old `fetchRanked("hot", 200)`.
+- Checked: unit tests for paging, the 373-row case and an old server; a local server with 260 community problems and one answer
+  on the 260th, rendered in Chrome: the row shows 1 answer.

@@ -214,3 +214,6 @@ The title sponsor card shows $5,000 per 1,000 of the last 7 days' page views; th
 monthly price (yearly: a ninth of the year over 12 months) per 1,000 of the last 30 days'. Only measured
 traffic (`source: "openpanel"`) counts: no CPM for sample data or zero views. The traffic trend has a
 7 day range. The API takes `days=7` and no longer drops today from OpenPanel's numbers.
+
+With fewer than 7 (or 30) days since the first page view, the card projects the daily average over the
+window and says it is an estimate, with the number of days measured (today counts as a whole day).

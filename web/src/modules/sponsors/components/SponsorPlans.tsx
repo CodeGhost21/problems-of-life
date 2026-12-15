@@ -6,7 +6,7 @@ import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { longDate } from "@/shared/long-date";
 import { chooseInterval, choosePayWith, initialBilling } from "../lib/billing";
-import { cpmCents, sponsorPrice, titleWeekCents } from "../lib/pricing";
+import { cpmCents, sponsorPrice, titleWeekCents, type AdViews } from "../lib/pricing";
 import { readSponsorForm, type SponsorFieldErrors, type SponsorFields } from "../lib/sponsor-form";
 import { useAdViews, useTitleSlot } from "../lib/sponsor-queries";
 import { startSponsorCheckout } from "../lib/sponsors-api";
@@ -50,13 +50,14 @@ export function SponsorPlans({ copy, legal, locale, loginHref, termsHref, redire
   const price = sponsorPrice(interval);
   const views = useAdViews();
   const number = new Intl.NumberFormat(locale);
-  const cpm = (priceCents: number, pageViews: number | null, basis: string) => {
-    const cents = cpmCents(priceCents, pageViews);
-    if (cents === null || pageViews === null) return null;
+  const cpm = (priceCents: number, ad: AdViews | null, basis: { measured: string; estimate: string }) => {
+    const cents = cpmCents(priceCents, ad?.views ?? null);
+    if (cents === null || ad === null) return null;
+    const text = ad.estimatedFrom === null ? basis.measured : basis.estimate.replace("{days}", number.format(ad.estimatedFrom));
     return (
       <span data-cpm className="mt-3">
         <span className="block font-display text-xl font-bold tabular-nums">{copy.cpm.value.replace("{amount}", money(cents))}</span>
-        <span className="block text-sm text-muted-foreground">{basis.replace("{views}", number.format(pageViews))}</span>
+        <span className="block text-sm text-muted-foreground">{text.replace("{views}", number.format(ad.views))}</span>
       </span>
     );
   };

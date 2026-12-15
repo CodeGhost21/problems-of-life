@@ -1189,8 +1189,14 @@
     },
     "cpm": {
       "value": "{amount} CPM",
-      "week": "Cost per 1,000 page views, from {views} in the last 7 days.",
-      "month": "Cost per 1,000 page views, from {views} in the last 30 days."
+      "week": {
+        "measured": "Cost per 1,000 page views, from {views} in the last 7 days.",
+        "estimate": "Cost per 1,000 page views. Estimate: {views} in 7 days at the daily average so far (days measured: {days})."
+      },
+      "month": {
+        "measured": "Cost per 1,000 page views, from {views} in the last 30 days.",
+        "estimate": "Cost per 1,000 page views. Estimate: {views} in 30 days at the daily average so far (days measured: {days})."
+      }
     },
     "billing": "Billing",
     "monthly": "Monthly",

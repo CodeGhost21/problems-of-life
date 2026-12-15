@@ -1,5 +1,4 @@
-# /sponsor in one request: the site's numbers, the traffic for the range the page opens on, and the last
-# 7 days' page views for the title sponsor's CPM.
+# /sponsor in one request: the site's numbers and the traffic for the range the page opens on.
 query SponsorPage($days: Int!) {
   stats {
     users solvers answers provedAnswers problems communityProblems votes bountyCents sponsors wallets updatedAt
@@ -9,9 +8,5 @@ query SponsorPage($days: Int!) {
     days { date visitors pageViews }
     totals { visitors pageViews }
     change { visitors pageViews }
-  }
-  week: traffic(days: 7) {
-    source
-    totals { pageViews }
   }
 }

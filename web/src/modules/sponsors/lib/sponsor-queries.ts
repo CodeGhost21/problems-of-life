@@ -9,6 +9,7 @@ import {
   type SponsorListQuery,
   type SponsorPageQuery,
 } from "@/shared/graphql";
+import { adViews, type AdViews } from "./pricing";
 import type { Sponsor, SponsorList, TitleSlot, SiteStats } from "../types";
 import type { TrafficRange, TrafficReport } from "./traffic";
 
@@ -55,17 +56,15 @@ export function useSiteStats(): Loaded<SiteStats> {
 }
 
 /**
- * Measured page views over the last 7 days (the title sponsor's week) and 30 days (the Sponsor plan's
- * month), for their CPM. Null while loading, when the API fails, and for sample numbers: a price is never
- * worked out from made-up traffic.
+ * Page views for the title sponsor's week and the Sponsor plan's month, for their CPM, from the 30 days
+ * measured. Null while loading, when the API fails, and for sample numbers: a price is never worked out
+ * from made-up traffic.
  */
-export function useAdViews(): { week: number | null; month: number | null } {
-  const query = useQuery(SponsorPageDocument, { days: pageDays });
-  const week = fieldState(query, (d) => d.week, "week");
-  const month = fieldState(query, (d) => d.traffic, "traffic");
-  const views = (state: typeof week | typeof month) =>
-    state.kind === "ready" && state.data.source === "openpanel" ? state.data.totals.pageViews : null;
-  return { week: views(week), month: views(month) };
+export function useAdViews(): { week: AdViews | null; month: AdViews | null } {
+  const state = fieldState(useQuery(SponsorPageDocument, { days: pageDays }), (d) => d.traffic, "traffic");
+  if (state.kind !== "ready" || state.data.source !== "openpanel") return { week: null, month: null };
+  const days = state.data.days ?? [];
+  return { week: adViews(days, 7), month: adViews(days, pageDays) };
 }
 
 /** The traffic for `days`: the opening range from the page's query, another range on its own. */

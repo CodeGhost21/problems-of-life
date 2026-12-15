@@ -23,6 +23,25 @@ export function cpmCents(priceCents: number, pageViews: number | null): number |
   return pageViews ? Math.round((priceCents * 1000) / pageViews) : null;
 }
 
+export interface AdViews {
+  views: number;
+  /** How many days were measured, when fewer than the window and `views` is projected from them; else null. */
+  estimatedFrom: number | null;
+}
+
+/**
+ * Page views over the last `window` days of `days` (oldest first). Measuring starts on the first day with a
+ * view: with fewer days than the window since then, their daily average is projected over the whole window.
+ */
+export function adViews(days: { pageViews: number }[], window: number): AdViews | null {
+  const start = days.findIndex((d) => d.pageViews > 0);
+  if (start < 0) return null;
+  const measured = Math.min(window, days.length - start);
+  const total = days.slice(-measured).reduce((sum, d) => sum + d.pageViews, 0);
+  if (total === 0) return null;
+  return { views: Math.round((total / measured) * window), estimatedFrom: measured < window ? measured : null };
+}
+
 /** The Sponsor plan's price per interval. */
 export function sponsorPrice(interval: Interval): Price {
   if (interval === "month") return { chargeCents: sponsorMonthCents, perMonthCents: sponsorMonthCents, savedCents: 0 };

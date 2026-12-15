@@ -7,3 +7,4 @@
 - Definitions, programs, accepted work, receipts and historical credit remain stored. Admins can still read archived records.
 - The admin action records a reason, actor and time. Repeating it preserves the first archive record.
 - The management dashboard exposes `pol_unpublish_problem`. The action requires write access and explicit confirmation.
+- Final integration kept the concurrently updated branding and aligned its icon regression tests with the transparent 512-pixel source mark. No branding code changed in the correction.

@@ -5,15 +5,25 @@ import { fullBleed, iconFiles, iconSvg, ico, maskable, png } from "./icons";
 describe("icons", () => {
   it("draws every icon from public/icon.svg at its stated size", async () => {
     const files = await iconFiles();
-    const sizes: Record<string, number> = { "apple-touch-icon.png": 180, "icon-192.png": 192, "icon-512.png": 512, "icon-maskable-512.png": 512 };
+    const sizes: Record<string, number> = {
+      "apple-touch-icon.png": 180,
+      "icon-192.png": 192,
+      "icon-512.png": 512,
+      "icon-maskable-512.png": 512,
+    };
     for (const [name, size] of Object.entries(sizes)) {
       const meta = await sharp(files[name]).metadata();
-      expect([name, meta.format, meta.width, meta.height]).toEqual([name, "png", size, size]);
+      expect([name, meta.format, meta.width, meta.height]).toEqual([
+        name,
+        "png",
+        size,
+        size,
+      ]);
     }
   });
 
   it("writes an ICO that holds a 16, 32 and 48 pixel PNG, each where its entry says", async () => {
-    const file = await ico(await Promise.all([16, 32, 48].map((s) => png(iconSvg(), s))));
+    const file = await ico(await Promise.all([16, 32, 48].map((size) => png(iconSvg(), size))));
     expect(file.readUInt16LE(2)).toBe(1);
     expect(file.readUInt16LE(4)).toBe(3);
     const found = [];
@@ -23,19 +33,58 @@ describe("icons", () => {
       const meta = await sharp(file.subarray(offset, offset + size)).metadata();
       found.push([file.readUInt8(at), meta.width]);
     }
-    expect(found).toEqual([[16, 16], [32, 32], [48, 48]]);
+    expect(found).toEqual([
+      [16, 16],
+      [32, 32],
+      [48, 48],
+    ]);
   });
 
-  it("squares the corners for Apple and Android, and keeps the strip inside the maskable safe zone", async () => {
-    expect(fullBleed(iconSvg())).toContain('rx="0"');
-    // A corner pixel is transparent on the rounded icon and filled on the square one.
-    const corner = async (svg: string) => (await sharp(await png(svg, 64)).ensureAlpha().raw().toBuffer())[3];
-    expect(await corner(iconSvg())).toBe(0);
-    expect(await corner(fullBleed(iconSvg()))).toBe(255);
-    expect(maskable(iconSvg())).toContain('scale(0.8)');
+  it("preserves the transparent mark and puts its maskable rendering inside the safe zone", async () => {
+    const source = iconSvg();
+    expect(fullBleed(source)).toBe(source);
+
+    const pixels = async (svg: string) =>
+      sharp(await png(svg, 512)).ensureAlpha().raw().toBuffer();
+    const bounds = (rgba: Buffer) => {
+      let left = 512;
+      let top = 512;
+      let right = -1;
+      let bottom = -1;
+      let visible = 0;
+      for (let y = 0; y < 512; y++) {
+        for (let x = 0; x < 512; x++) {
+          if (rgba[(y * 512 + x) * 4 + 3] === 0) continue;
+          visible++;
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          right = Math.max(right, x);
+          bottom = Math.max(bottom, y);
+        }
+      }
+      return { left, top, right, bottom, visible };
+    };
+
+    const fullSize = await pixels(fullBleed(source));
+    const fullBounds = bounds(fullSize);
+    expect(fullSize[3]).toBe(0);
+    expect(fullBounds.visible).toBeGreaterThan(0);
+    expect(fullBounds.visible).toBeLessThan(512 * 512);
+
+    const maskableSvg = maskable(source);
+    expect(maskableSvg).toContain('viewBox="0 0 512 512"');
+    expect(maskableSvg).toContain('translate(51.2 51.2) scale(0.8)');
+    const maskBounds = bounds(await pixels(maskableSvg));
+    expect(maskBounds.visible).toBeGreaterThan(0);
+    expect(maskBounds.left).toBeGreaterThanOrEqual(50);
+    expect(maskBounds.top).toBeGreaterThanOrEqual(50);
+    expect(maskBounds.right).toBeLessThanOrEqual(462);
+    expect(maskBounds.bottom).toBeLessThanOrEqual(462);
   });
 
-  it("refuses an icon whose tile it cannot find, rather than writing a rounded one for iOS", () => {
-    expect(() => fullBleed('<svg viewBox="0 0 64 64"><circle r="3"/></svg>')).toThrow(/no 64x64 tile/);
+  it("rejects an icon whose viewBox is not the expected 512 by 512 canvas", () => {
+    expect(() => fullBleed('<svg viewBox="0 0 64 64"><circle r="3"/></svg>')).toThrow(
+      /expected a 512x512 viewBox/
+    );
   });
 });

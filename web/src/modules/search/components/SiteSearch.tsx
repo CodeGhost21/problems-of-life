@@ -1,5 +1,6 @@
 import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
+import { fetchCatalogList, fetchCatalogSite, splitCatalog } from "@/modules/problems";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
@@ -39,9 +40,13 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
 
   useEffect(() => {
     if (!open || entries) return;
-    // The index is built from the problems the first time the window opens, in its own chunk.
-    import("../lib/search-index")
-      .then(({ searchIndex }) => setEntries(searchIndex(dict, locale)))
+    // The index is built from the API's problems the first time the window opens, in its own chunk.
+    // They are kept in memory, so the pages that list them do not ask again.
+    Promise.all([import("../lib/search-index"), fetchCatalogList(), fetchCatalogSite()])
+      .then(([{ searchIndex }, list, site]) => {
+        if (!list.ok || !site.ok) throw new Error("the catalog could not be read");
+        setEntries(searchIndex(dict, locale, { grandBounties: site.data.grandBounties, catalog: splitCatalog(list.data) }));
+      })
       .catch(() => setFailed(true));
   }, [open, entries, dict, locale]);
 

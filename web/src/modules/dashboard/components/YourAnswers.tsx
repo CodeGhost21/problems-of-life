@@ -8,7 +8,8 @@ import { apiUrl, newTab, repoUrl } from "@/shared/site";
 
 interface YourAnswersProps {
   copy: Dictionary["dashboard"]["you"];
-  intake: AnswerIntake;
+  /** Null while the API has not said how answers arrive. */
+  intake: AnswerIntake | null;
 }
 
 type Row = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; row: LeaderboardRow | null };
@@ -34,7 +35,7 @@ export function YourAnswers({ copy, intake }: YourAnswersProps) {
     };
   }, [intake, userId]);
 
-  if (session.kind !== "signed-in") return null;
+  if (session.kind !== "signed-in" || intake === null) return null;
 
   if (intake !== "pol") {
     const query = encodeURIComponent(`is:pr author:${session.user.login}`);

@@ -1,5 +1,5 @@
 // Every problem in one table: filter bar, the range shown, one page of rows, and numbered pages.
-// The rows are built into the site; votes, answers and bounties come from the API when it answers.
+// The problems come from the API (GET /api/catalog); votes, answers and bounties come from the API when it answers.
 
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -19,8 +19,10 @@ import {
   type LiveStats,
   type RawQuery,
 } from "../lib/catalog";
-import { getProblems, getUpcomingProblems } from "../lib/get-problems";
+import type { CatalogData } from "../lib/catalog-api";
+import { useCatalog } from "../lib/use-catalog";
 import { CatalogFilters } from "./CatalogFilters";
+import { Fetched } from "./Fetched";
 import { ProblemTable } from "./ProblemTable";
 import { localePath } from "@/shared/i18n";
 
@@ -35,7 +37,16 @@ interface ProblemCatalogProps {
   votes: { copy: VoteCopy; loginHref: string };
 }
 
-export function ProblemCatalog({ searchParams, live, dict, locale, votes }: ProblemCatalogProps) {
+export function ProblemCatalog(props: ProblemCatalogProps) {
+  const [state, reload] = useCatalog();
+  return (
+    <Fetched state={state} reload={reload} copy={props.dict.problems.load} rows={8}>
+      {(data) => <Catalog {...props} data={data} />}
+    </Fetched>
+  );
+}
+
+function Catalog({ searchParams, live, dict, locale, votes, data }: ProblemCatalogProps & { data: CatalogData }) {
   const copy = dict.problems.catalog;
   const liveRows = live.kind === "ready" ? live.rows : null;
   // Every problem's votes, those being stated too. Until the API has the route, the ranked counts stand.
@@ -49,7 +60,7 @@ export function ProblemCatalog({ searchParams, live, dict, locale, votes }: Prob
     numbers: live.kind === "loading",
     votes: countState.kind === "loading" || (countState.kind !== "ready" && live.kind === "loading"),
   };
-  const rows = useMemo(() => buildCatalog(getProblems(), getUpcomingProblems(), liveRows, counts), [liveRows, counts]);
+  const rows = useMemo(() => buildCatalog(data.listed, data.stated, liveRows, counts), [data, liveRows, counts]);
   const titles = useMemo(() => new Map(rows.map((row) => [row.id, row.title])), [rows]);
   const query = parseCatalogQuery(searchParams);
   const facets = catalogFacets(rows, query);

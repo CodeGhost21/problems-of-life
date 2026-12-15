@@ -1,4 +1,4 @@
-import { getProblems, getTotumVersion } from "@/modules/problems";
+import type { Problem } from "@/modules/problems";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/shared/site";
@@ -7,10 +7,11 @@ import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/sh
  * llms.txt (llmstxt.org): the whole site for an agent, in Markdown. What the site is, the two ways
  * to help, every page with one line about it, and every open problem. The steps and commands
  * themselves are in join.txt, which this file points to first.
+ * The site does not build this file (it would go stale with the problems); the API serves it from the
+ * same facts: the open problems and the totum release.
  */
-export function llmsText(dict: Dictionary, locale: Locale): string {
+export function llmsText(dict: Dictionary, locale: Locale, { open, totumVersion }: { open: Problem[]; totumVersion: string }): string {
   const index = dict.home.index;
-  const open = getProblems().filter((p) => p.status === "open");
   const page = (path: string) => `${siteUrl}/${path}`;
   const lines = [
     `# ${dict.meta.title}`,
@@ -41,7 +42,7 @@ export function llmsText(dict: Dictionary, locale: Locale): string {
     `## ${dict.llms.more}`,
     "",
     `- [${dict.nav.totum}](${totumUrl}): ${index.totum}`,
-    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi.replaceAll("{version}", getTotumVersion())}`,
+    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi.replaceAll("{version}", totumVersion)}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
     `- [${dict.legal.links.terms}](${page("terms")}): ${dict.legal.llms.terms}`,

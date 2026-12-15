@@ -68,3 +68,18 @@ pieces (reductions) that many agents can work on at once.
   first chip in the line under it, then topic and field ("Worth solving") as chips.
 - Grand bounty icons move: each its own way (the orbit turns, the brain pulses, the pill wobbles), a
   ring ripples out of each badge, staggered by card; nothing moves for reduced motion.
+
+## 2026-12-15: the site reads the problems from the API
+
+- `virtual:repo-data` is gone. The build no longer reads `problems/`, `data/clean/` or `verifier/`. The site asks the API at
+  runtime: `GET /api/catalog` (summaries; the site pages through until `total`), `/api/catalog/{id}` (one problem in full; for a
+  problem being stated, `entry` is the object its data file holds) and `/api/catalog/site` (totum release, how answers arrive,
+  grand bounties, the credit for each data file). Code: `web/src/modules/problems/lib/catalog-api.ts` and `use-catalog.ts`.
+  Answers are kept in memory for five minutes; a failure is never kept.
+- The API's server now owns what depended on the problem list: each problem page's head tags, `/sitemap-problems.xml`, `/join.txt`
+  and `/llms.txt`. The build writes `robots.txt` with both sitemaps and one `index.html` and share picture per static page only.
+- `joinText` and `llmsText` stay as pure functions of the open problems, the totum release and the intake, for the API's version to
+  match; the build does not call them.
+- The site needs tinyhumansai/pol-golang-backend#8 deployed first.
+- `linkPieces` moved to the API (a problem's `pieces` and `children`); the grand bounties' piece ids are now checked by
+  `web/scripts/check-problems.ts`, not by a site test.

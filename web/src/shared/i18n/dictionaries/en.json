@@ -208,6 +208,12 @@
       },
       "fetched": "Read on {date}.",
       "clearSearch": "Clear the search"
+    },
+    "load": {
+      "loading": "Loading the problems…",
+      "error": "The problems could not be loaded just now. Try again in a minute.",
+      "retry": "Try again",
+      "notFound": "There is no problem with this address."
     }
   },
   "problem": {

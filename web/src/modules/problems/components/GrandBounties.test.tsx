@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { render, settle } from "@/shared/testing/render";
-import { getGrandBounties } from "../lib/grand-bounties";
+import { catalogRoutes, grandBounties } from "@/shared/testing/catalog-fixture";
+import { fakeApi, render, settle } from "@/shared/testing/render";
+import { resetCatalogCache } from "../lib/catalog-api";
 import { GrandBounties } from "./GrandBounties";
+
+beforeEach(() => {
+  resetCatalogCache();
+  vi.stubGlobal("fetch", fakeApi(catalogRoutes()));
+});
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -14,8 +20,9 @@ afterEach(() => {
 describe("GrandBounties", () => {
   it("gives every grand bounty its own moving icon, none left on the fallback", async () => {
     const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" />);
+    await settle();
     const icons = [...container.querySelectorAll(".grand-badge svg")];
-    expect(icons).toHaveLength(getGrandBounties().length);
+    expect(icons).toHaveLength(grandBounties.length);
     const motions = icons.map((svg) => [...svg.classList].find((c) => c.startsWith("grand-icon-")));
     expect(motions.every(Boolean)).toBe(true);
     expect(new Set(motions).size).toBe(motions.length);
@@ -24,6 +31,7 @@ describe("GrandBounties", () => {
 
   it("staggers the motion so the cards do not move in step", async () => {
     const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
+    await settle();
     const delays = [...container.querySelectorAll<HTMLElement>(".grand-badge")].map((b) => b.style.animationDelay);
     expect(delays).toHaveLength(4);
     expect(new Set(delays).size).toBe(4);
@@ -31,6 +39,7 @@ describe("GrandBounties", () => {
 
   it("shows the moving badges, and no canvas, where the browser has no WebGL", async () => {
     const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
+    await settle();
     expect(container.querySelectorAll("canvas")).toHaveLength(0);
     expect(container.querySelectorAll(".grand-badge svg")).toHaveLength(4);
   });
@@ -40,6 +49,7 @@ describe("GrandBounties", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = await render(<GrandBounties pools={new Map()} dict={en} locale="en" featured={4} />);
+    await settle();
     // While three.js loads, each orb waits in its empty frame: no icon flashes before the 3D.
     expect(container.querySelectorAll("canvas[data-orb]")).toHaveLength(4);
     expect(container.querySelectorAll(".grand-badge")).toHaveLength(0);

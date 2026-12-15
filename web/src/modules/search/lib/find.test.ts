@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { getProblems } from "@/modules/problems";
+import { splitCatalog } from "@/modules/problems";
+import { catalogItems, grandBounties } from "@/shared/testing/catalog-fixture";
 import { find } from "./find";
 import { searchIndex } from "./search-index";
 
-const index = searchIndex(en, "en");
+const catalog = splitCatalog(catalogItems as Parameters<typeof splitCatalog>[0]);
+const index = searchIndex(en, "en", { grandBounties: grandBounties as Parameters<typeof searchIndex>[2]["grandBounties"], catalog });
 
 describe("site search", () => {
   it("lists the pages before anything is typed", () => {
@@ -17,7 +19,7 @@ describe("site search", () => {
   });
 
   it("finds a listed problem by words from its title, in any order and case", () => {
-    const escape = getProblems().find((p) => p.id === "escape-for-good")!;
+    const escape = catalog.listed.find((p) => p.id === "escape-for-good")!;
     const found = find(index, "SPEED escape");
     expect(found[0]).toMatchObject({ title: escape.title, href: "/problems/escape-for-good" });
   });

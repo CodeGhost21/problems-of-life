@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { click, render, type } from "@/shared/testing/render";
 import { buildCatalog, catalogFacets, isCatalogNarrowed, parseCatalogQuery, type RawQuery } from "../lib/catalog";
-import { getProblems, getUpcomingProblems } from "../lib/get-problems";
+import { catalogItems } from "@/shared/testing/catalog-fixture";
+import { splitCatalog } from "../lib/catalog-api";
 import { CatalogFilters, SEARCH_DELAY_MS } from "./CatalogFilters";
 
 beforeEach(() => vi.useFakeTimers());
@@ -13,6 +14,8 @@ afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = "";
 });
+
+const catalog = splitCatalog(catalogItems as Parameters<typeof splitCatalog>[0]);
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -22,7 +25,7 @@ function Where() {
 function Filters() {
   const { search } = useLocation();
   const raw = Object.fromEntries(new URLSearchParams(search)) as RawQuery;
-  const rows = buildCatalog(getProblems(), getUpcomingProblems(), null);
+  const rows = buildCatalog(catalog.listed, catalog.stated, null);
   const query = parseCatalogQuery(raw);
   return (
     <>

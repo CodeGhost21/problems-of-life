@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 import { polCommands } from "@/modules/answers";
-import { answerIntake } from "@/shared/answer-intake";
 import { Alert, AlertDescription, Badge, Command, LitmusStrip, CodeBlock, StatusBadge } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, repoUrl } from "@/shared/site";
-import { answerCommands, getProblems } from "../lib/get-problems";
+import { answerCommands } from "../lib/answer-commands";
+import { useAnswerIntake } from "../lib/use-catalog";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
@@ -13,6 +13,10 @@ import { localePath } from "@/shared/i18n";
 
 interface ProblemDetailProps {
   problem: Problem;
+  /** The other listed problems (summaries), to name this one's parent and pieces. */
+  others: Problem[];
+  /** The PyPI release of totum the judges run, from GET /api/catalog/site. */
+  totumVersion: string;
   dict: Pick<Dictionary, "status" | "problems" | "problem" | "join" | "answersLive" | "votes">;
   locale: Locale;
   /** The login page, coming back here, for votes. */
@@ -33,13 +37,14 @@ function Section({ id, title, body, children }: { id?: string; title: string; bo
   );
 }
 
-export function ProblemDetail({ problem, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
+export function ProblemDetail({ problem, others, totumVersion, dict, locale, loginHref, vote, bounty, banner }: ProblemDetailProps) {
   const copy = dict.problem;
-  const commands = answerCommands(problem.id);
+  const commands = answerCommands(problem.id, totumVersion);
+  const answerIntake = useAnswerIntake();
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const folderUrl = `${repoUrl}/tree/main/problems/${problem.id}`;
   const pullsUrl = `${repoUrl}/pulls?q=${encodeURIComponent(`is:pr problems/${problem.id}`)}`;
-  const all = getProblems();
+  const all = others;
   const parent = problem.parent ? all.find((p) => p.id === problem.parent) : undefined;
   const pieces = problem.children.map((id) => all.find((p) => p.id === id)).filter((p): p is Problem => !!p);
   const say = (text: string, values: Record<string, string | number>) =>

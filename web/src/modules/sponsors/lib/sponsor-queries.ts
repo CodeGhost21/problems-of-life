@@ -54,6 +54,20 @@ export function useSiteStats(): Loaded<SiteStats> {
   return fieldState(useQuery(SponsorPageDocument, { days: pageDays }), (d) => d.stats, "stats");
 }
 
+/**
+ * Measured page views over the last 7 days (the title sponsor's week) and 30 days (the Sponsor plan's
+ * month), for their CPM. Null while loading, when the API fails, and for sample numbers: a price is never
+ * worked out from made-up traffic.
+ */
+export function useAdViews(): { week: number | null; month: number | null } {
+  const query = useQuery(SponsorPageDocument, { days: pageDays });
+  const week = fieldState(query, (d) => d.week, "week");
+  const month = fieldState(query, (d) => d.traffic, "traffic");
+  const views = (state: typeof week | typeof month) =>
+    state.kind === "ready" && state.data.source === "openpanel" ? state.data.totals.pageViews : null;
+  return { week: views(week), month: views(month) };
+}
+
 /** The traffic for `days`: the opening range from the page's query, another range on its own. */
 export function useTraffic(days: TrafficRange): Loaded<TrafficReport> {
   const page = useQuery(SponsorPageDocument, days === pageDays ? { days } : null);

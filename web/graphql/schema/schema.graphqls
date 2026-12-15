@@ -73,7 +73,7 @@ type Query {
   titleSlot: TitleAvailability
   "GET /api/stats: the site's numbers."
   stats: Stats
-  "GET /api/stats/traffic?days=: visitors and page views by day. days is 30 (default) or 90."
+  "GET /api/stats/traffic?days=: visitors and page views by day. days is 7, 30 (default) or 90."
   traffic(days: Int): TrafficReport
 
   "GET /api/highlights: totals, the latest first proofs and prizes, and who holds each achievement."

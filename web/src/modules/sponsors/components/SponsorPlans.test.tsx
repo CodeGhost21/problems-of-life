@@ -39,6 +39,34 @@ describe("SponsorPlans", () => {
     expect(sponsor()).toContain("$750 a month, billed yearly");
   });
 
+  it("shows the CPM of each plan from measured page views: the title by its week, the sponsor by the month", async () => {
+    const traffic = (pageViews: number) => ({ source: "openpanel", days: [], totals: { visitors: 1, pageViews }, change: { visitors: null, pageViews: null } });
+    vi.stubGlobal("fetch", fakeApi({
+      "GQL SponsorTitleSlot": () => slot(free),
+      "GQL SponsorPage": () => gql({ stats: null, traffic: traffic(400_000), week: traffic(100_000) }),
+    }));
+    const { container } = await render(plansView());
+    await settle();
+    const sponsor = () => container.querySelector("[data-plan=sponsor]")!.textContent!;
+    expect(titleCard(container).textContent).toContain("$50 CPM");
+    expect(titleCard(container).textContent).toContain("from 100,000 in the last 7 days");
+    expect(sponsor()).toContain("$2.50 CPM");
+    expect(sponsor()).toContain("from 400,000 in the last 30 days");
+    await click(annual(container));
+    expect(sponsor()).toContain("$1.88 CPM");
+  });
+
+  it("shows no CPM for sample numbers or before any page view", async () => {
+    const traffic = (source: string, pageViews: number) => ({ source, days: [], totals: { visitors: 0, pageViews }, change: { visitors: null, pageViews: null } });
+    vi.stubGlobal("fetch", fakeApi({
+      "GQL SponsorTitleSlot": () => slot(free),
+      "GQL SponsorPage": () => gql({ stats: null, traffic: traffic("mock", 400_000), week: traffic("openpanel", 0) }),
+    }));
+    const { container } = await render(plansView());
+    await settle();
+    expect(container.querySelector("[data-cpm]")).toBeNull();
+  });
+
   it("lets stablecoin pay by the month", async () => {
     vi.stubGlobal("fetch", fakeApi({ "GQL SponsorTitleSlot": () => slot(free) }));
     const { container } = await render(plansView());

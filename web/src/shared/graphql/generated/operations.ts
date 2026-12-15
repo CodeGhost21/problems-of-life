@@ -168,7 +168,7 @@ export type SponsorPageQueryVariables = Exact<{
 }>;
 
 
-export type SponsorPageQuery = { stats: { users: number, solvers: number, answers: number, provedAnswers: number, problems: number, communityProblems: number, votes: number, bountyCents: number, sponsors: number, wallets: number, updatedAt: string } | null, traffic: { source: string, days: Array<{ date: string, visitors: number, pageViews: number }> | null, totals: { visitors: number, pageViews: number }, change: { visitors: number | null, pageViews: number | null } } | null };
+export type SponsorPageQuery = { stats: { users: number, solvers: number, answers: number, provedAnswers: number, problems: number, communityProblems: number, votes: number, bountyCents: number, sponsors: number, wallets: number, updatedAt: string } | null, traffic: { source: string, days: Array<{ date: string, visitors: number, pageViews: number }> | null, totals: { visitors: number, pageViews: number }, change: { visitors: number | null, pageViews: number | null } } | null, week: { source: string, totals: { pageViews: number } } | null };
 
 export type SponsorTitleSlotQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -217,7 +217,7 @@ export const ProblemVotesDocument: Operation<ProblemVotesQuery, ProblemVotesQuer
 export const RankedProblemsDocument: Operation<RankedProblemsQuery, RankedProblemsQueryVariables> = { id: "c8de7808ef2ccb55ec38900227b40edf749ff58d17b1c7b4af71f8b8080039bb", name: "RankedProblems" };
 export const SearchSiteDocument: Operation<SearchSiteQuery, SearchSiteQueryVariables> = { id: "101a2a9426ff5718312ec0dda407b5ff7215d888270ed2cd99ce0fbe525f9c6a", name: "SearchSite" };
 export const SponsorListDocument: Operation<SponsorListQuery, SponsorListQueryVariables> = { id: "265405dd393659c5a07dec2df2b828d071c176c3f2a705ece8857cc6f2850105", name: "SponsorList" };
-export const SponsorPageDocument: Operation<SponsorPageQuery, SponsorPageQueryVariables> = { id: "c32b5205d20d15d7c6c45ebef7fefdaa9970dd1abaecc0e7bfc6484e9f823356", name: "SponsorPage" };
+export const SponsorPageDocument: Operation<SponsorPageQuery, SponsorPageQueryVariables> = { id: "50b8ee45e85fd78d0d269d496be09bcf9c62b8524e6065cc13064176f12e1376", name: "SponsorPage" };
 export const SponsorTitleSlotDocument: Operation<SponsorTitleSlotQuery, SponsorTitleSlotQueryVariables> = { id: "a27a95b35f07375557c4916adc298aad045f10e3bffb3909fe83bd94ddd6d57f", name: "SponsorTitleSlot" };
 export const TrafficRangeDocument: Operation<TrafficRangeQuery, TrafficRangeQueryVariables> = { id: "88c58094c51aa433f98665e4f6d7ec88debe1b3f0e84fca9733680cf2316ec09", name: "TrafficRange" };
 export const VoteCountsDocument: Operation<VoteCountsQuery, VoteCountsQueryVariables> = { id: "839479164de378f642d2403ce0d3ed6c5cfe48bdbf69f08eaeb9e8ab0bbdb245", name: "VoteCounts" };

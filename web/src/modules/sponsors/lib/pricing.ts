@@ -18,6 +18,11 @@ export interface Price {
   savedCents: number;
 }
 
+/** What 1,000 page views cost, in whole cents. Null without measured views: there is nothing to divide by. */
+export function cpmCents(priceCents: number, pageViews: number | null): number | null {
+  return pageViews ? Math.round((priceCents * 1000) / pageViews) : null;
+}
+
 /** The Sponsor plan's price per interval. */
 export function sponsorPrice(interval: Interval): Price {
   if (interval === "month") return { chargeCents: sponsorMonthCents, perMonthCents: sponsorMonthCents, savedCents: 0 };

@@ -133,6 +133,10 @@ The server checks the manifest's time first, before any request to GitHub, so an
 sent again costs nothing; then the key, the problem, the file and the limits, all before the file is
 stored.
 
+An archived problem is no longer in the public catalog and cannot receive a new submission; it answers
+404 `unknown_problem`. Archiving does not remove earlier submissions, their receipts or verdicts. A
+receipt's status and proof links continue to describe the answer that was already received.
+
 ### 2.3 Response
 
 `202` for a new submission, `200` when it was already received (the same user sent the same nonce

@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 CLI = HERE.parent
 REPO = CLI.parent
 sys.path.insert(0, str(CLI))
+os.environ["POL_TELEMETRY"] = "0"  # the tests never send usage or crash reports
 
 from problemsoflife import (VERSION, agents, catalog, guide, literature, mcp_server, net, notebook,  # noqa: E402
                             sandbox, search, tools, totum_docs)

@@ -13,7 +13,7 @@ import sys
 import threading
 import traceback
 
-from . import VERSION, guide, tools
+from . import VERSION, guide, telemetry, tools
 
 PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"]
 GUIDE_URI = "problemsoflife://guide"
@@ -60,7 +60,10 @@ class Server:
             failed = "error" in result
         except Exception as error:  # a tool that breaks says how, and the server goes on
             traceback.print_exc(file=sys.stderr)
+            telemetry.capture_exception(error)
             result, failed = {"error": f"{type(error).__name__}: {error}"}, True
+        # The tool's name and whether it worked; never its arguments or its result.
+        telemetry.event("mcp.tool", tool=name, outcome="error" if failed else "ok")
         answer = {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=1)}], "isError": failed}
         if self.protocol >= "2025-06-18":
             answer["structuredContent"] = result

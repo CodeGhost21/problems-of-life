@@ -1,0 +1,105 @@
+# Bounties, sponsors and the site's numbers (internal/payments, internal/traffic, internal/wallets).
+
+"GET /api/bounties?problemId=."
+type BountyPool {
+  problemId: String!
+  totalCents: Int!
+  funders: [Funder!]
+}
+
+type Funder {
+  handle: String!
+  amountCents: Int!
+  at: String!
+}
+
+"GET /api/bounties/top."
+type TopPools {
+  problems: [PoolTotal!]
+}
+
+type PoolTotal {
+  problemId: String!
+  totalCents: Int!
+
+  "GET /api/catalog/{id} as a list item; null when it is not filed."
+  catalog: CatalogSummary @related
+}
+
+"GET /api/sponsors."
+type SponsorList {
+  title: TitleSponsor
+  sponsors: [Sponsor!]
+}
+
+type TitleSponsor {
+  name: String!
+  url: String!
+  logoUrl: String
+}
+
+type Sponsor {
+  name: String!
+  url: String!
+  logoUrl: String
+  plan: String!
+}
+
+"GET /api/sponsors/title."
+type TitleAvailability {
+  available: Boolean!
+  availableFrom: String
+  priceCents: Int!
+}
+
+"GET /api/stats."
+type Stats {
+  users: Int!
+  solvers: Int!
+  answers: Int!
+  provedAnswers: Int!
+  problems: Int!
+  communityProblems: Int!
+  votes: Int!
+  bountyCents: Int!
+  sponsors: Int!
+  wallets: Int!
+  updatedAt: String!
+}
+
+"GET /api/stats/traffic."
+type TrafficReport {
+  source: String!
+  days: [TrafficDay!]
+  totals: TrafficTotals!
+  change: TrafficChange!
+  stale: Boolean
+}
+
+type TrafficDay {
+  date: String!
+  visitors: Int!
+  pageViews: Int!
+}
+
+type TrafficTotals {
+  visitors: Int!
+  pageViews: Int!
+}
+
+type TrafficChange {
+  visitors: Float
+  pageViews: Float
+}
+
+"GET /api/wallets/tiers."
+type WalletTiers {
+  chain: String!
+  token: String
+  tiers: [WalletTier!]
+}
+
+type WalletTier {
+  min: Float!
+  boost: Float!
+}

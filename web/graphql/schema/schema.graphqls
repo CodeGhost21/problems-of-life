@@ -1,0 +1,97 @@
+# The read-only GraphQL API of problemsoflife.xyz (docs/api.md, "GraphQL").
+#
+# Every root field is one public REST route, answered by the same service, so its data is the REST
+# route's JSON with the same field names. Rules for reading it beside the REST types:
+#
+# - A REST answer that only wraps one list ({"problems": [...]}) is that list here. One that also says
+#   more (GET /api/problems/ranked: problems, total, offset) is an object with the same fields.
+# - A key the REST answer leaves out when empty (omitempty) is null here.
+# - A list REST answers as null is null here, so every list is nullable.
+# - Times are strings, ISO 8601 with milliseconds, as REST sends them.
+# - Fields marked @related are not in the REST answer: they are another route's data, joined here so a
+#   page needs one request. They are batched (one database read for a whole list) or memoized per request.
+#
+# Errors carry extensions.code, the REST error code (not_found, bad_request, not_configured, ...).
+# A failing field is null and the rest of the answer still comes back.
+
+"A value the REST route sends as free-form JSON: an object whose fields differ from item to item."
+scalar JSON
+
+"Not part of the REST answer this type mirrors: joined from another route (see the field's description)."
+directive @related on FIELD_DEFINITION
+
+type Query {
+  "GET /api/problems: every problem answers can be sent to."
+  problems: [Problem!]
+  "GET /api/problems/stated: the problems being stated, each the object its data file holds."
+  statedProblems: [JSON!]
+  "GET /api/problems/{id}: what `pol check` and `pol submit` need. Null with not_found for an unknown id."
+  problem(id: ID!): Problem
+  "GET /api/problems/{id}/answers?limit=&before=. limit is 1 to 200 (default 50)."
+  problemAnswers(id: ID!, limit: Int, before: Int): ProblemAnswers
+  "GET /api/problems/{id}/proofs: the problem's proved answers, oldest first."
+  problemProofs(id: ID!): ProblemProofs
+  "GET /api/submissions/{id}/proof: one proved answer and its file list."
+  proof(id: ID!): Proof
+  "GET /api/submissions/{id}/files/{name} (name omitted: /file, the entry file): one file of a proved answer, as text."
+  proofFile(id: ID!, name: String): String
+  "GET /api/points/problems/{id}: the points a problem's tree is worth."
+  problemPoints(id: ID!): ProblemPoints
+
+  "GET /api/leaderboard?sort=&window=. window is 24h (default), 7d or all."
+  leaderboard(sort: String, window: String): Leaderboard
+
+  "GET /api/catalog: the filed problems, searched and paged. limit is 1 to 1000 (default 50)."
+  catalog(q: String, topic: String, kind: String, state: String, field: String, tag: String, source: String, sort: String, limit: Int, offset: Int): CatalogPage
+  "GET /api/catalog/facets: counts over every filed problem."
+  catalogFacets: CatalogFacets
+  "GET /api/catalog/sources: the credit for each file of problems being stated."
+  catalogSources: [CatalogSource!]
+  "GET /api/catalog/site: what pages need beside problems."
+  catalogSite: CatalogSite
+  "GET /api/catalog/{id}: one problem with everything known about it. Null with unknown_problem."
+  catalogItem(id: ID!): CatalogDetail
+  "GET /api/catalog/{id}/problem.totum.py: the problem's published program, as text."
+  catalogProgram(id: ID!): String
+
+  "GET /api/votes/counts?target=: the upvotes on every id that has any, as an object {id: count}."
+  voteCounts(target: String = "problem"): JSON
+  "GET /api/problems/ranked?sort=&limit=&offset=: repo and community problems, ranked, a page at a time with the total. limit is 1 to 1000 (default 50)."
+  rankedProblems(sort: String, limit: Int, offset: Int): RankedPage
+  "GET /api/community/problems?status=approved&limit=: approved community problems, newest first. limit is 1 to 200."
+  communityProblems(limit: Int): [CommunityProblem!]
+  "GET /api/community/problems/{id}: one approved community problem with its text."
+  communityProblem(id: ID!): CommunityProblemDetail
+
+  "GET /api/bounties?problemId=: a problem's pool and its latest funders."
+  bounty(problemId: ID!): BountyPool
+  "GET /api/bounties/top: the 50 largest pools."
+  topBounties: TopPools
+  "GET /api/sponsors: the title sponsor and the other active sponsors."
+  sponsors: SponsorList
+  "GET /api/sponsors/title: whether the title slot is free, from when, and its price."
+  titleSlot: TitleAvailability
+  "GET /api/stats: the site's numbers."
+  stats: Stats
+  "GET /api/stats/traffic?days=: visitors and page views by day. days is 30 (default) or 90."
+  traffic(days: Int): TrafficReport
+
+  "GET /api/highlights: totals, the latest first proofs and prizes, and who holds each achievement."
+  highlights: Highlights
+  "GET /api/users/{handle}: a public profile. Null with not_found."
+  user(handle: String!): Profile
+
+  "GET /api/search?q=&kind=&repository=&problem=&submission=&limit=. limit is 1 to 30 (default 15). Public results only."
+  search(q: String!, kind: String, repository: String, problem: String, submission: String, limit: Int): SearchResponse
+
+  "GET /api/wallets/tiers: the TINY boost tiers."
+  walletTiers: WalletTiers
+}
+
+"A GitHub account, by handle. Not a REST route of its own: the fields every profile starts with."
+type User {
+  handle: String!
+  githubId: Int!
+  avatarUrl: String!
+  githubUrl: String!
+}

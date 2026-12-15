@@ -1,0 +1,130 @@
+# The filed problem catalog (internal/catalog).
+
+"GET /api/catalog."
+type CatalogPage {
+  total: Int!
+  offset: Int!
+  items: [CatalogSummary!]
+  facets: CatalogFacets!
+}
+
+"One item of GET /api/catalog (catalog.Summary)."
+type CatalogSummary {
+  id: ID!
+  title: String!
+  kind: String!
+  state: String!
+  answerable: Boolean!
+  topic: String!
+  field: String!
+  summary: String!
+  tags: [String!]
+  source: CatalogSourceRef
+  parent: String
+  pieces: CatalogPieces
+
+  "GET /api/bounties?problemId= for this problem (batched)."
+  bounty: BountyPool @related
+  "This problem's count in GET /api/votes/counts?target=problem (0 when it has none)."
+  votes: Int! @related
+  "GET /api/problems/{id} for this problem (batched); null when answers cannot be sent to it."
+  problem: Problem @related
+}
+
+"GET /api/catalog/{id} (catalog.Detail)."
+type CatalogDetail {
+  id: ID!
+  title: String!
+  kind: String!
+  state: String!
+  answerable: Boolean!
+  topic: String!
+  field: String!
+  summary: String!
+  tags: [String!]
+  source: CatalogSourceRef
+  parent: String
+  pieces: CatalogPieces
+  theorem: String
+  proves: String
+  doesNotProve: String
+  origin: String
+  statement: String
+  statementSha256: String
+  program: String
+  plan: String
+  gap: String
+  reduction: CatalogReduction
+  children: [String!]
+  createdAt: String
+  entry: JSON
+  sourceInfo: CatalogSource
+  credit: String
+
+  "GET /api/bounties?problemId= for this problem (batched)."
+  bounty: BountyPool @related
+  "This problem's count in GET /api/votes/counts?target=problem (0 when it has none)."
+  votes: Int! @related
+  "GET /api/problems/{id} for this problem (batched); null when answers cannot be sent to it."
+  problem: Problem @related
+  "GET /api/catalog/{id}/problem.totum.py: the published program, as text."
+  programFile: String @related
+  "GET /api/points/problems/{id} for this problem."
+  points: ProblemPoints @related
+  "GET /api/problems/{id}/answers for this problem."
+  answers(limit: Int, before: Int): ProblemAnswers @related
+  "GET /api/problems/{id}/proofs for this problem."
+  proofs: ProblemProofs @related
+}
+
+type CatalogSourceRef {
+  id: String!
+  label: String!
+  license: String!
+}
+
+type CatalogPieces {
+  total: Int!
+  proved: Int!
+}
+
+type CatalogReduction {
+  by: String!
+  pr: Int
+  at: String
+}
+
+"GET /api/catalog/facets."
+type CatalogFacets {
+  topic: [FacetCount!]
+  kind: [FacetCount!]
+  state: [FacetCount!]
+  field: [FacetCount!]
+  tag: [FacetCount!]
+  source: [FacetCount!]
+}
+
+type FacetCount {
+  value: String!
+  count: Int!
+}
+
+type CatalogSource {
+  id: String!
+  file: String!
+  label: String!
+  note: String!
+  attribution: String!
+  license: String!
+  fetched: String!
+  count: Int!
+  header: JSON
+}
+
+"GET /api/catalog/site."
+type CatalogSite {
+  totumVersion: String!
+  intake: String!
+  grandBounties: [JSON!]
+  sources: [CatalogSource!]
+}

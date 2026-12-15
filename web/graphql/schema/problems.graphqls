@@ -1,0 +1,148 @@
+# Problems answers can be sent to, their answers and proofs (internal/answers).
+
+"GET /api/problems/{id} (answers.ProblemView)."
+type Problem {
+  id: ID!
+  title: String!
+  kind: String!
+  theorem: String!
+  statement: String!
+  statementSha256: String!
+  open: Boolean!
+  totum: String!
+  litmas: String!
+  limits: ProblemLimits!
+  topic: String
+  parent: String
+  gap: String
+  children: [String!]
+  reduction: Reduction
+
+  "GET /api/problems/{id}/answers for this problem."
+  answers(limit: Int, before: Int): ProblemAnswers @related
+  "GET /api/problems/{id}/proofs for this problem."
+  proofs: ProblemProofs @related
+  "GET /api/points/problems/{id} for this problem."
+  points: ProblemPoints @related
+  "GET /api/bounties?problemId= for this problem (batched)."
+  bounty: BountyPool @related
+  "This problem's count in GET /api/votes/counts?target=problem (0 when it has none)."
+  votes: Int! @related
+  "GET /api/catalog/{id} for this problem."
+  catalog: CatalogDetail @related
+}
+
+type ProblemLimits {
+  cpuSeconds: Int!
+  wallSeconds: Int!
+  memoryMb: Int!
+}
+
+type Reduction {
+  by: String!
+  pr: Int
+  at: String
+}
+
+"GET /api/problems/{id}/answers."
+type ProblemAnswers {
+  problem: String!
+  state: String!
+  firstProof: FirstProof
+  counts: AnswerCounts!
+  answers: [Answer!]
+  nextBefore: Int
+}
+
+type FirstProof {
+  seq: Int!
+  handle: String!
+}
+
+type AnswerCounts {
+  sent: Int!
+  waiting: Int!
+  proved: Int!
+}
+
+type Answer {
+  seq: Int!
+  handle: String!
+  receivedAt: String!
+  status: String!
+  credit: String
+  provisional: Boolean!
+  votes: Int!
+
+  "The account that sent it (batched)."
+  user: User @related
+}
+
+"GET /api/problems/{id}/proofs."
+type ProblemProofs {
+  problem: String!
+  proofs: [Proof!]
+}
+
+"One proved answer: a row of GET /api/problems/{id}/proofs, or GET /api/submissions/{id}/proof."
+type Proof {
+  id: ID!
+  seq: Int!
+  handle: String!
+  receivedAt: String!
+  judgedAt: String
+  first: Boolean!
+  credit: String
+  provisional: Boolean!
+  problem: String!
+  files: [FileRef!]
+  file: FileRef!
+  entry: String!
+
+  "The account that sent it (batched)."
+  user: User @related
+  "GET /api/submissions/{id}/files/{name} for this proof (name omitted: the entry file)."
+  fileText(name: String): String @related
+}
+
+type FileRef {
+  name: String!
+  size: Int!
+  sha256: String!
+}
+
+"GET /api/points/problems/{id}."
+type ProblemPoints {
+  root: String!
+  budget: Int!
+  reviewed: Boolean!
+  source: String
+  reason: String
+}
+
+"GET /api/leaderboard. scoringVersion and starMultiplier are set by points scoring; starBonusPoints by the older one."
+type Leaderboard {
+  rows: [LeaderboardRow!]
+  scoringVersion: Int
+  starMultiplier: Float
+  starBonusPoints: Int
+}
+
+type LeaderboardRow {
+  rank: Int!
+  githubId: Int!
+  handle: String!
+  renamed: Boolean!
+  firstProofs: Int!
+  proved: Int!
+  sent: Int!
+  points: Float!
+  scoringVersion: Int
+  proofPoints: Float!
+  reductionPoints: Float!
+  pointDeductions: Float!
+  starMultiplier: Float!
+  boost: Float!
+  wallet: String
+  tiny: Float
+}

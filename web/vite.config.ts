@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { defineConfig } from "vitest/config";
 import { defines } from "./vite/defines.ts";
+import { persistedQueries } from "./vite/persisted-queries.ts";
 import { siteFiles } from "./vite/site-files.ts";
 
 // The API server serves /api; in development Vite proxies to it.
@@ -26,7 +27,7 @@ const sentry = sentryToken
   : [];
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), defines(), siteFiles(), ...sentry],
+  plugins: [react(), tailwindcss(), defines(), siteFiles(), persistedQueries(), ...sentry],
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   server: { port: 5173, proxy: { "/api": api } },
   preview: { port: 5173, proxy: { "/api": api } },

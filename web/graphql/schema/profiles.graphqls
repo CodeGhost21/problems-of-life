@@ -1,0 +1,151 @@
+# Public profiles, highlights and search (internal/profiles, internal/search).
+
+"GET /api/users/{handle}."
+type Profile {
+  handle: String!
+  githubId: Int!
+  renamed: Boolean!
+  avatarUrl: String!
+  githubUrl: String!
+  joinedAt: String!
+  rank: Int
+  points: Float!
+  boost: Float!
+  scoringVersion: Int
+  proofPoints: Float!
+  reductionPoints: Float!
+  pointDeductions: Float!
+  starMultiplier: Float!
+  wallet: String
+  tiny: Float
+  stats: ProfileStats!
+  achievements: [Achievement!]
+  proved: [ProfileProved!]
+  recent: [ProfileRecent!]
+  updatedAt: String!
+}
+
+type ProfileStats {
+  sent: Int!
+  proved: Int!
+  firstProofs: Int!
+  pieces: Int!
+  reductions: Int!
+  topics: Int!
+  activeDays: Int!
+  votesReceived: Int!
+  proposed: Int!
+  backed: Int!
+  backedCents: Int!
+  prizes: Int!
+  prizeCents: Int!
+}
+
+type Achievement {
+  id: String!
+  kind: String!
+  tier: Int!
+  tiers: [Int!]
+  have: Int!
+  next: Int
+  earnedAt: String
+}
+
+type ProfileProved {
+  problem: String!
+  title: String!
+  credit: String
+  at: String!
+  parent: String
+  topic: String
+}
+
+type ProfileRecent {
+  seq: Int!
+  problem: String!
+  title: String!
+  topic: String
+  status: String!
+  credit: String
+  receivedAt: String!
+  votes: Int!
+}
+
+"GET /api/highlights."
+type Highlights {
+  totals: HighlightTotals!
+  firstProofs: [HighlightFirstProof!]
+  prizes: [HighlightPrize!]
+  awards: [HighlightAward!]
+  updatedAt: String!
+}
+
+type HighlightTotals {
+  people: Int!
+  firstProofs: Int!
+  proved: Int!
+  prizes: Int!
+  prizeCents: Int!
+  awards: Int!
+}
+
+type HighlightFirstProof {
+  handle: String!
+  problem: String!
+  title: String!
+  at: String!
+  parent: String
+
+  "The account (batched)."
+  user: User @related
+}
+
+type HighlightPrize {
+  handle: String!
+  problem: String!
+  title: String!
+  amountCents: Int!
+  at: String!
+
+  "The account (batched)."
+  user: User @related
+}
+
+type HighlightAward {
+  id: String!
+  kind: String!
+  holders: Int!
+  top: [AwardHolder!]
+}
+
+type AwardHolder {
+  handle: String!
+  tier: Int!
+}
+
+"GET /api/search."
+type SearchResponse {
+  mode: String!
+  results: [SearchResult!]
+}
+
+type SearchResult {
+  id: String!
+  kind: String!
+  repository: String!
+  title: String!
+  href: String!
+  problem: String
+  submission: String
+  path: String
+  startLine: Int
+  endLine: Int
+  symbols: [SearchSymbol!]
+}
+
+type SearchSymbol {
+  kind: String!
+  name: String!
+  scope: String!
+  line: Int!
+}

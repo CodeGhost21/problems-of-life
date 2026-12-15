@@ -7,8 +7,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "check": "node scripts/check-i18n.ts && node scripts/check-problems.ts",
-    "test": "vitest run"
+    "check": "node scripts/check-i18n.ts && node scripts/check-problems.ts && node scripts/graphql-codegen.ts --check",
+    "test": "vitest run",
+    "codegen": "node scripts/graphql-codegen.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
@@ -35,6 +36,8 @@
     "@eslint/js": "^10.0.1",
     "@fontsource/archivo": "^5.3.1",
     "@fontsource/archivo-narrow": "^5.3.1",
+    "@graphql-codegen/core": "^7.0.0",
+    "@graphql-codegen/typescript-operations": "^7.0.5",
     "@sentry/vite-plugin": "11.22.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^20",
@@ -45,6 +48,7 @@
     "eslint": "^10",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "graphql": "^17.1.0",
     "jsdom": "^31.3.0",
     "satori": "^0.65.0",
     "sharp": "^0.35.6",

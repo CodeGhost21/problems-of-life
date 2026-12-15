@@ -1,7 +1,0 @@
-it_never_comes_back
-  R changes at the rate v
-  v changes at the rate -(G M) * (1 / (R))**2
-  G M, start, w, c never change
-  given: -w**2 + c > 0 and (G M) > 0 and start > 0 and w > 0
-  at first: v - w > 0 and R - (1/2) * start > 0 and R - start >= 0 and R * v**2 * (1 / (R)) - R * (1 / (R)) * c - 2 * (G M) * (1 / (R)) >= 0
-  so, from then on: v - w > 0 and R - (1/2) * start > 0 and R - start >= 0 and R * v**2 * (1 / (R)) - R * (1 / (R)) * c - 2 * (G M) * (1 / (R)) >= 0

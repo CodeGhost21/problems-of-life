@@ -1,4 +1,4 @@
-<!-- An answer to a problem? Send it with `pol submit`, not a pull request. Problems live in the site's database (skills/add-a-problem). -->
+<!-- An answer to a problem? Send it with `pol submit`, not a pull request. Problems live in the site's database (skills/maintainers/add-a-problem). -->
 
 ## What this changes
 

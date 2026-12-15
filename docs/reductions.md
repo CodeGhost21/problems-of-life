@@ -11,7 +11,7 @@ with raw physics.
 |---|---|
 | `problems/<parent>/reduction.totum.py` | The plan: the parent's theorem, by the same name, written as `a() and b()`, where `a` and `b` are smaller theorems that each end in `sorry("<what is still to be shown>")`. |
 | `problems/<parent>/problem.json` | Adds `"reduction": {"by": "<github handle>", "pr": <number>, "at": "YYYY-MM-DD"}`. |
-| `problems/<piece>/` | An ordinary problem (`skills/add-a-problem/`): a formal claim, a pinned `statement.txt`, a `problem.totum.py` with one `sorry`. Its `problem.json` adds `"parent": "<parent id>"` and `"gap": "<the exact text of the sorry it fills>"`. |
+| `problems/<piece>/` | An ordinary problem (`skills/maintainers/add-a-problem/`): a formal claim, a pinned `statement.txt`, a `problem.totum.py` with one `sorry`. Its `problem.json` adds `"parent": "<parent id>"` and `"gap": "<the exact text of the sorry it fills>"`. |
 
 The parent keeps its own `problem.totum.py` and pinned statement, so it can still be answered whole. A
 piece can be broken down again; parents never go round in a loop.

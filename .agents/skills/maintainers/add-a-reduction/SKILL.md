@@ -1,7 +1,7 @@
 # Add a reduction
 
 Maintainers use this skill to publish linked pieces. Contributors can use the
-[reduction guide](../../.agents/skills/problems-of-life/references/model-prove-reduce.md) and send a plan for site review with pol.
+[reduction guide](../../contributors/problems-of-life/references/model-prove-reduce.md) and send a plan for site review with pol.
 
 Break a listed problem into pieces that others can answer separately. Read `docs/reductions.md` first.
 
@@ -31,5 +31,5 @@ maintainer. The steps that name `problems/` and `problem.json` describe the old 
 6. A completed parent needs its own certificate. Assemble the child proofs into the original
    theorem and run `check_answer` or the judge against the parent's pin.
 
-Use the [model and proof guide](../../.agents/skills/problems-of-life/references/model-prove-reduce.md)
+Use the [model and proof guide](../../contributors/problems-of-life/references/model-prove-reduce.md)
 for finding lemmas and deciding what to check first.

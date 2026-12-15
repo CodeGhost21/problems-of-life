@@ -4,7 +4,7 @@ Approved community pages accept a `.totum.py` goal, a topic, and an explanation 
 scope. The page shows each contributor the status of their own drafts.
 
 Use the library and proof rule that describe the original claim. The
-[add a problem skill](../skills/add-a-problem/SKILL.md) lists the starting points by domain.
+[add a problem skill](../.agents/skills/maintainers/add-a-problem/SKILL.md) lists the starting points by domain.
 For example, a gravitational motion draft can load the pinned `interacting_bodies` program,
 build bodies with their masses and spatial coordinates, and use its gravity function to derive
 the acceleration in the rates passed to `lasts`, `happens`, or `reaches`. For a conserved

@@ -584,7 +584,9 @@ def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
     except (OSError, ValueError) as error:
         return {"error": f"{where} is not a drafted problem: {error}"}
     statement = (where / "statement.txt").read_text(encoding="utf-8") if (where / "statement.txt").is_file() else ""
-    title = f"Problem proposal: {meta.get('title', where.name)}"
+    title = str(meta.get("title") or where.name).strip()
+    title = title if len(title) >= 8 else f"Problem: {title}"
+    title = title if len(title) <= 140 else title[:139] + "…"
     body = "\n".join([
         f"Proposed id: `{where.name}`", "", f"**Proves:** {meta.get('proves', '')}", "",
         f"**Does not prove:** {meta.get('doesNotProve', '')}", "", "`problem.json`", "```json", json.dumps(meta, indent=2), "```", "",
@@ -594,17 +596,14 @@ def t_propose_problem(folder: str, confirm: bool, to: str = "site") -> dict:
     if confirm is not True:
         return {"sent": False, "title": title, "body": body,
                 "reason": "This sends the draft to the site for review. Show the person the text and ask them before sending."}
-    return _propose_on_site(where, meta, body)
+    return _propose_on_site(where, title, meta, body)
 
 
-def _propose_on_site(where: Path, meta: dict, body: str) -> dict:
+def _propose_on_site(where: Path, title: str, meta: dict, body: str) -> dict:
     """Submit a draft with the signed proposal API."""
     current = pol.settings()
     if not current.get("handle") or not Path(current["key"]).expanduser().is_file():
         return {"sent": False, "reason": "pol is not set up here (run pol setup), so the site could not be used."}
-    title = str(meta.get("title") or where.name).strip()
-    title = title if len(title) >= 8 else f"Problem: {title}"
-    title = title if len(title) <= 140 else title[:139] + "…"
     if len(body) > 20_000:
         return {"sent": False, "reason": "The draft is over the site's 20,000 characters."}
     proposal = where / "proposal.md"

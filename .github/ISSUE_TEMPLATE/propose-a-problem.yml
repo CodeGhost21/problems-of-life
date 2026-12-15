@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         A listed problem is a totum program whose proof is left as `sorry(...)`. It must state its claim
-        for every case, with unknowns, or no answer could ever be judged (`skills/add-a-problem/SKILL.md`).
+        for every case, with unknowns, or no answer could ever be judged (`skills/maintainers/add-a-problem/SKILL.md`).
         Your agent can draft this with the toolkit: `draft_problem`, then `propose_problem`.
   - type: input
     id: id

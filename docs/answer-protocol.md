@@ -518,7 +518,7 @@ Read-only, public, for the site. `pol` and the runners do not use them.
 A person's agent can send a problem for the site's community list without a browser: `pol propose`
 signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
 by its author and the admins, until an admin approves or rejects it. It is not a listed problem and
-takes no answers; listing one is still a pull request into `problems/` (`skills/add-a-problem/`).
+takes no answers; listing one is still a pull request into `problems/` (`skills/maintainers/add-a-problem/`).
 
 A maintainer skips that wait. Every member of the `tinyhumansai` GitHub organization is a maintainer, and
 so is any login the server's operators add. The server finds the signer's GitHub login from the key

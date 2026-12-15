@@ -287,8 +287,9 @@ Move one thing from a private notebook to the site: an answer to a listed proble
 - `explain-with-proof`: Explain something about nature, with the part totum can check, checked.
 - `research-a-goal`: Work toward a big goal (a cure for cancer, a new drug, fusion) one checked claim at a time.
 - `solve-an-open-problem`: Pick an open problem on problemsoflife.xyz and try to prove or refute it.
-- `state-a-new-problem`: State a new open problem with Totum and prepare it for the site's signed proposal API.
+- `state-a-problem`: State a new open problem with Totum and prepare it for the site's signed proposal API.
 - `formalize-a-community-problem`: Prepare a declarative Totum goal for an approved community problem.
+- `state-a-new-problem`: State a new open problem with Totum and prepare it for the site's signed proposal API.
 
 ## The server's instructions
 

@@ -117,6 +117,12 @@ jobs:
           uv build cli --out-dir cli/dist
           wheel=$(ls cli/dist/problemsoflife-*.whl)
           uvx --from "$wheel" pol --version
+          agent_home=$(mktemp -d)
+          POL_AGENTS_HOME="$agent_home" uvx --from "$wheel" pol install --agent all --yes
+          for agent in claude codex cursor; do
+            test -f "$agent_home/.$agent/skills/state-a-problem/SKILL.md"
+            test ! -e "$agent_home/.$agent/skills/add-a-problem"
+          done
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_bounty","arguments":{"id":"cancer"}}}' \
             | (cd /tmp && uvx --from "$OLDPWD/$wheel" pol mcp) > reply.jsonl

@@ -1735,7 +1735,7 @@ def show_community(problem_id: str, data: dict) -> None:
         say("Tags: " + ", ".join(clean(t) for t in data["tags"] if isinstance(t, str)))
     if isinstance(data.get("body"), str):
         say("\n" + clean(data["body"]).rstrip())
-    say("It takes no answers: a community problem is an idea until it is listed (skills/add-a-problem).")
+    say("It takes no answers: a community problem is an idea until it is listed (skills/maintainers/add-a-problem).")
 
 
 def cmd_show(args: argparse.Namespace) -> int:

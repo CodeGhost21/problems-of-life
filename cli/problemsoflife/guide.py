@@ -1,6 +1,6 @@
 """The rules an agent follows with this toolkit, and the guided flows it offers (MCP prompts).
 
-The same rules open .agents/skills/problems-of-life/SKILL.md. Keep the two in step (a test checks that
+The same rules open .agents/skills/contributors/problems-of-life/SKILL.md. Keep the two in step (a test checks that
 every rule's first words appear in the skill).
 """
 
@@ -67,12 +67,13 @@ PROMPTS = {
                 "(totum_read docs/specs/every-case.md). Replace the sorry with a proof for every case, check_answer, and "
                 "repeat until it is proved or you can say why not. Ask me before submit_answer.",
     },
-    "state-a-new-problem": {
+    "state-a-problem": {
         "description": "State a new open problem with Totum and prepare it for the site's signed proposal API.",
         "arguments": [{"name": "question", "description": "The open question", "required": True}],
-        "text": "Question: {question}\n\nSearch the live catalog and community. Pick a model with totum_library, "
-                "state units, assumptions and the exact goal. Check representative cases with Totum. "
-                "Use draft_problem to prepare the draft, then ask me before sending it with propose_problem.",
+        "text": "Question: {question}\n\nUse the state-a-problem skill. Search the live catalog and community. "
+                "Use totum_library to choose the model. State the quantifiers, units, assumptions and exact goal. "
+                "Use check_claim for representative and boundary cases, then use draft_problem with an open proof. "
+                "Preview with propose_problem and confirm: false. Ask me before sending.",
     },
     "formalize-a-community-problem": {
         "description": "Prepare a declarative Totum goal for an approved community problem.",
@@ -82,6 +83,10 @@ PROMPTS = {
                 "Show me the rendered statement before using the signed-in Formalize this statement form.",
     },
 }
+
+
+# Keep the earlier spelling for clients that saved the prompt name.
+PROMPTS["state-a-new-problem"] = PROMPTS["state-a-problem"]
 
 
 def render(name: str, arguments: dict) -> str:

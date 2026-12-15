@@ -13,7 +13,7 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 FILES = {
     "pol.py": "problemsoflife/pol.py",
-    "../.agents/skills": "problemsoflife/data/skills",
+    "../.agents/skills/contributors": "problemsoflife/data/skills",
     "../verifier/formalize.py": "problemsoflife/data/formalization/formalize.py",
     "../verifier/goal_statement.py": "problemsoflife/data/formalization/goal_statement.py",
     "../data/clean": "problemsoflife/data/repo/data/clean",

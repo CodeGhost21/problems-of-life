@@ -7,7 +7,7 @@ The server stores the document in MongoDB and the program in the private S3 buck
 Anyone else proposes one with `pol propose`: it is screened, formalized and scored for fidelity, then an
 admin reviews it (tinyhumansai/pol-golang-backend `docs/api.md`, "Community" and "Pipelines").
 
-Contributor instructions are in [state a problem](../../.agents/skills/state-a-problem/SKILL.md).
+Contributor instructions are in [state a problem](../../contributors/state-a-problem/SKILL.md).
 
 A problem has these parts (the admin API's fields):
 
@@ -90,10 +90,10 @@ State what the result would establish and what the model leaves out in `proves` 
 `doesNotProve`. During review, trace the conclusion back to the equations and to the source.
 Check that changing or removing a relevant force, rate or condition would change the goal.
 If the model cannot express the original claim, describe the narrower claim explicitly and get
-agreement on the scope before listing it. Use [community formalizations](../../docs/community-formalizations.md)
+agreement on the scope before listing it. Use [community formalizations](../../../../docs/community-formalizations.md)
 for drafts whose proof is still open.
 
 Before review, record which library outputs appear in the assumptions, rates, or conclusion.
 Check the relevant boundary cases in Totum and confirm that the exact pinned goal changes when a
-necessary model term changes. [Model, prove, and reduce](../../.agents/skills/problems-of-life/references/model-prove-reduce.md)
+necessary model term changes. [Model, prove, and reduce](../../contributors/problems-of-life/references/model-prove-reduce.md)
 has the proof and reduction workflow.

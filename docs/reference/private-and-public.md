@@ -48,7 +48,7 @@ whether it is on. The code is `cli/problemsoflife/telemetry.py`.
 | Tool | What it does |
 |---|---|
 | `submit_answer` | Signs an answer with your SSH key and sends it to problemsoflife.xyz, under your GitHub handle |
-| `propose_problem` | Signs a drafted problem with your SSH key (`pol propose`) and sends it to problemsoflife.xyz, where only you and the admins see it until an admin approves it. Without `pol setup`, or with `to: "github"`, it opens an issue in `tinyhumansai/problems-of-life` instead (with `gh`), or gives you a link to do it |
+| `propose_problem` | Signs a drafted problem with your SSH key (`pol propose`) and sends it to problemsoflife.xyz, where only you and the admins see it until an admin approves it. Run `pol setup` to configure the signing key |
 | `publish` | One item from a notebook, through one of the two above, logged in the notebook |
 
 Each refuses unless called with `confirm: true`, and the agent is told to ask you first, every time.

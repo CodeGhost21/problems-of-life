@@ -35,3 +35,11 @@ judges will (`check_answer`). It asks you before sending anything.
 - **Does not show** is the part to read twice.
 
 If the agent calls something checked without a program and a `passed` from totum, ask it for both.
+
+## State a new problem
+
+Use the [state a problem skill](../../.agents/skills/state-a-problem/SKILL.md) to model the goal in
+Totum, prepare it with `draft_problem`, and send the proposal through the signed Problems of Life
+API with `propose_problem`. Once the site approves a community statement, use
+`draft_formalization` to render the open goal and review it locally. Submit it from the signed-in
+community page.

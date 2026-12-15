@@ -16,11 +16,13 @@ Begin with `from totum import *`. Use named assignments and one `@theorem` with 
 Supply assumptions explicitly with `with given(...)`. Within the theorem you can name formulas
 and rates before returning the goal directly.
 
-The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `sqrt`,
-`change`, selected functions from `interacting_bodies`, `mechanics`, `orbits`, `electrostatics`,
-`gases` and `physical_qubits`, and the goal forms below.
+The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
+`change`, and the goal forms below. It supports selected symbolic functions from
+`interacting_bodies`, `mechanics`, `orbits`, `spacetime`, `electrostatics`, `magnetism`,
+`fluids`, `gases`, and `physical_qubits`. The exact list is in `verifier/formalize.py`.
 It reads the file as syntax, uses pinned Totum routines for the quantities, comparisons and rates,
-and derives the statement without running the submitted code or trying to prove the goal.
+and renders the unproved statement in an offline gVisor container. For astronomy it also checks
+that varying a selected gravitational, orbital or spacetime formula changes the symbolic target.
 
 | Goal | Accepted form |
 | --- | --- |

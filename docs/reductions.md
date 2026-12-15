@@ -23,7 +23,8 @@ piece can be broken down again; parents never go round in a loop.
   theorem; `reduction.by` is set.
 - `verifier/check_reduction.py` (the `test` workflow, with the pinned totum): the plan runs; the parent's
   theorem rests on every open gap and on nothing else that is open; gaps and pieces match one for one.
-  Running a plan runs contributor code, so it runs only in the read-only `test` job.
+  It also checks for missing parents, cycles, external gaps, and missing child statements. CI
+  reviews the plan's source before running it with the pinned Totum in the read-only `test` job.
 
 ## What is not checked
 

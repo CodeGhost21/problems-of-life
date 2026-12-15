@@ -171,6 +171,8 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("subprocess", self.refused("from subprocess import run"))
         self.assertIn("open", self.refused("open('/etc/passwd').read()"))
         self.assertIn("__class__", self.refused("x = (1).__class__"))
+        self.assertIn("._private", self.refused("x = value._private"))
+        self.assertIn("plain Totum library program name", self.refused('use("../other")'))
         self.assertIn("__import__", self.refused("__import__('os')"))
         self.assertIn("eval", self.refused("eval('1')"))
         self.assertIn("not Python", self.refused("def ("))
@@ -321,14 +323,21 @@ class SendingTest(Isolated):
         self.assertIn("return sorry('x')", (self.dir / "draft" / "proposal.md").read_text())
         run.assert_not_called()  # no gh issue
 
-    def test_propose_falls_back_to_github_without_pol_setup(self):
+    def test_propose_without_pol_setup_stays_local(self):
         os.environ.pop("POL_HANDLE", None)
-        with mock.patch.object(tools, "_pol") as pol, mock.patch("shutil.which", return_value=None):
+        with mock.patch.object(tools, "_pol") as pol, mock.patch("subprocess.run") as run:
             result = tools.call("propose_problem", {"folder": str(self.draft()), "confirm": True})
         pol.assert_not_called()
+        run.assert_not_called()
         self.assertFalse(result["sent"])
-        self.assertTrue(result["open_this"].startswith("https://github.com/tinyhumansai/problems-of-life/issues/new?"))
+        self.assertNotIn("open_this", result)
         self.assertIn("pol setup", result["reason"])
+
+    def test_propose_refuses_an_external_destination(self):
+        with mock.patch("subprocess.run") as run:
+            result = tools.call("propose_problem", {"folder": str(self.draft()), "confirm": True, "to": "github"})
+        self.assertFalse(result["sent"])
+        run.assert_not_called()
 
     def test_a_refusal_from_the_site_is_not_sent_elsewhere(self):
         key = self.dir / "id_ed25519"
@@ -425,6 +434,53 @@ class ProposedProblemsTest(unittest.TestCase):
                 mock.patch.object(net, "api_get", side_effect=net.Offline("HTTP 404")):
             result = tools.call("proposed_problems", {"id": "c-0123456789ab"})
         self.assertEqual(result["note"], "Too vague.")
+
+
+class FormalizationDraftTest(Isolated):
+    stage = {"problem_id": "c-0123456789ab", "scope": "The goal compares exact unknowns for every real x.",
+             "topic": "physics"}
+
+    @needs_totum
+    def test_renders_without_sending(self):
+        program = 'x = unknown("x")\n@theorem\ndef positive():\n    return show(x**2 >= 0)\n'
+        with mock.patch.object(net, "api_get") as api:
+            result = tools.call("draft_formalization", {**self.stage, "program": program})
+        api.assert_not_called()
+        self.assertEqual(result["theorem"], "positive")
+        self.assertIn("return sorry", result["starter"])
+        self.assertEqual(result["payload"]["program"], program)
+        self.assertTrue(result["page"].endswith("/community/c-0123456789ab"))
+
+    @needs_totum
+    def test_refuses_an_executable_setup_statement(self):
+        result = tools.call("draft_formalization", {**self.stage, "program": "import pathlib\n"})
+        self.assertIn("error", result)
+        self.assertNotIn("payload", result)
+
+
+class LiveProblemsTest(Isolated):
+    def test_read_uses_current_program_and_statement(self):
+        recorded = {"id": "new-problem", "kind": "problem", "state": "open", "answerable": True,
+                    "program": "live source", "statement": "live goal"}
+        with mock.patch.object(net, "api_get", side_effect=[recorded, {"counts": {"proved": 1}}]) as api:
+            result = tools.call("get_problem", {"id": "new-problem"})
+        self.assertEqual([call.args[0] for call in api.call_args_list],
+                         ["/api/catalog/new-problem", "/api/problems/new-problem/answers"])
+        self.assertEqual(result["program"], "live source")
+        self.assertIn("submit_answer", result["how_to_answer"])
+
+    def test_unavailable_api_does_not_return_a_bundled_program(self):
+        with mock.patch.object(net, "api_get", side_effect=net.Offline("offline")), \
+             mock.patch.object(catalog, "any_problem", return_value={"program": "stale source"}):
+            result = tools.call("get_problem", {"id": "escape-for-good"})
+        self.assertEqual(result, {"error": "offline"})
+
+    def test_search_keeps_matches_found_in_the_server_statement(self):
+        item = {"id": "new-problem", "title": "A live problem", "summary": "A summary", "state": "open"}
+        with mock.patch.object(net, "api_get", return_value={"items": [item]}) as api:
+            result = tools.call("search", {"query": "exponential bound", "scopes": ["problems"]})
+        api.assert_called_once_with("/api/catalog", q="exponential bound", limit=15)
+        self.assertEqual([hit["id"] for hit in result["hits"]], ["new-problem"])
 
 
 class LiteratureTest(unittest.TestCase):

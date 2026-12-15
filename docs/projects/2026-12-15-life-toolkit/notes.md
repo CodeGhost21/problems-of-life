@@ -147,3 +147,9 @@ Approved community statements now have a formalization draft form. The scheduled
 open goals at the Totum pin and records the library and proof constructs for reviewers. The
 review prepares a catalog entry that an admin publishes through the catalog API. The add-a-problem and solver skills give examples of choosing physical
 models, including the interacting-bodies library for orbital claims.
+
+## 2026-12-15
+
+Expanded the problem-solving skill to cover model selection, proof rules and reductions. The hosted runners review answer source, and the legacy pull request check uses the batch sandbox. The legacy workflow reports certificates for maintainer source review. The community goal worker runs in gVisor and checks the effect of the selected astronomy model.
+
+Added separate stating and formalization skills, moved problem reads to the live APIs, and removed the GitHub issue fallback from signed proposals. The formalization draft tool bundles the same syntax checker as the hosted worker and returns the payload for the site form.

@@ -1046,10 +1046,11 @@ class CheckTest(PolCase):
         fake = self.tmp / "fake_python.py"
         fake.write_text(
             "import json, os, sys\n"
-            "code = sys.argv[2]\n"
+            "script = sys.argv.index('-c') + 1\n"
+            "code = sys.argv[script]\n"
             "if 'totum.cli import main' in code:\n"
             "    files = sorted(os.path.relpath(os.path.join(t, n), '.') for t, _, ns in os.walk('.') for n in ns)\n"
-            f"    json.dump({{'cwd': os.getcwd(), 'argv': sys.argv[3:], 'files': files}}, open({str(seen)!r}, 'w'))\n"
+            f"    json.dump({{'cwd': os.getcwd(), 'argv': sys.argv[script + 1:], 'files': files}}, open({str(seen)!r}, 'w'))\n"
             "    sys.exit(1)\n"
             "print(json.dumps({'ok': True}))\n", encoding="utf-8")
         python = self.tmp / "python"
@@ -1071,6 +1072,26 @@ class CheckTest(PolCase):
         self.assertEqual(code, 1, out + err)
         ran = json.loads(seen.read_text(encoding="utf-8"))
         self.assertEqual(ran["files"], ["problem.totum.py"])
+
+
+    def test_check_refuses_imports_in_files_before_starting_totum(self) -> None:
+        source = self.tmp / "answer.totum.py"
+        source.write_text("import pathlib\n")
+        code, _, err = self.run_pol("check", PROBLEM_ID, source, "--python", "unused-python")
+        self.assertEqual(code, 1)
+        self.assertIn("Source refused: line 1: import pathlib", err)
+        self.assertEqual(self.api.sent("GET", f"/api/problems/{PROBLEM_ID}"), [])
+
+    def test_check_reviews_helpers_before_starting_totum(self) -> None:
+        folder = self.tmp / "answer"
+        folder.mkdir()
+        (folder / "main.totum.py").write_text('model = use("helper")\n')
+        (folder / "helper.totum.py").write_text("import pathlib\n")
+        code, _, err = self.run_pol("check", PROBLEM_ID, folder, "--entry", "main.totum.py", "--python", "unused")
+        self.assertEqual(code, 1)
+        self.assertIn("Source refused: line 1: import pathlib", err)
+        self.assertIn("helper.totum.py", err)
+        self.assertEqual(self.api.sent("GET", f"/api/problems/{PROBLEM_ID}"), [])
 
     def test_real_totum(self) -> None:
         if not self.totum:
@@ -1095,7 +1116,9 @@ class CheckTest(PolCase):
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}",
                     (200, problem_json(limits={**pol.LIMITS, "wallSeconds": 2}), {}))
         started = time.monotonic()
-        code, out, err = self.check("hangs.totum.py")  # It ignores SIGTERM and sleeps forever.
+        source = self.tmp / "busy.totum.py"
+        source.write_text("while True:\n    pass\n")
+        code, out, err = self.run_pol("check", PROBLEM_ID, source, "--python", self.totum)
         self.assertEqual(code, 1, out + err)
         self.assertIn("Not proved: totum ran for more than 2 seconds, the checker's limit.", out)
         self.assertLess(time.monotonic() - started, 30)

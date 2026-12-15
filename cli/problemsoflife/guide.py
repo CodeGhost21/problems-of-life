@@ -31,7 +31,8 @@ Routes: a question about the body or daily life: life_templates (start from its 
 find_laws, then write a program and check_claim; try before saying nothing could be checked. \
 Something unknown: search, then totum_docs and find_laws to state it, search_literature for what is known. A big goal: \
 get_bounty, start_goal, then work the pieces. Solving for the site: list_problems, get_problem, check_answer, then \
-submit_answer only with the person's yes. Writing totum: totum_docs and totum_read first; totum refuses floats \
+submit_answer only with the person's yes. State a new problem with draft_problem and the signed propose_problem API. \
+Use draft_formalization and the signed-in community page for an approved statement. Writing totum: totum_docs and totum_read first; totum refuses floats \
 (write exact("1.5")), and a law holds only inside its range.\
 """
 
@@ -67,15 +68,18 @@ PROMPTS = {
                 "repeat until it is proved or you can say why not. Ask me before submit_answer.",
     },
     "state-a-new-problem": {
-        "description": "Turn an open question into a problem the site can list: a claim for every case, with unknowns.",
+        "description": "State a new open problem with Totum and prepare it for the site's signed proposal API.",
         "arguments": [{"name": "question", "description": "The open question", "required": True}],
-        "text": "Question: {question}\n\nSearch whether it is already listed or being stated. If not, read totum_read "
-                "docs/specs/every-case.md and use totum_list and totum_read to pick the matching model and proof rule. "
-                "For orbital motion, read motion/interacting_bodies.totum.py and examples/follow_an_orbit.totum.py. "
-                "Derive rates from the model's forces and velocities. State units, starting conditions, and the "
-                "claim for every case. Show me how the model and conclusion match the original question. "
-                "For an approved community statement, prepare a formal goal for its Formalize this statement form. "
-                "For a new statement, use draft_problem and ask me before propose_problem.",
+        "text": "Question: {question}\n\nSearch the live catalog and community. Pick a model with totum_library, "
+                "state units, assumptions and the exact goal. Check representative cases with Totum. "
+                "Use draft_problem to prepare the draft, then ask me before sending it with propose_problem.",
+    },
+    "formalize-a-community-problem": {
+        "description": "Prepare a declarative Totum goal for an approved community problem.",
+        "arguments": [{"name": "problem", "description": "The approved community problem ID", "required": True}],
+        "text": "Community problem: {problem}\n\nRead the original statement. Use totum_library to build the model "
+                "and map assumptions and units to the original question. Run draft_formalization with a goal and scope. "
+                "Show me the rendered statement before using the signed-in Formalize this statement form.",
     },
 }
 

@@ -99,6 +99,22 @@ import run_batch
 run_batch.CANARY_PROGRAM, run_batch.CANARY_SECONDS = sys.argv[2], int(sys.argv[3])
 sys.exit(run_batch.main(sys.argv[4:]))
 """
+# Exercise the runtime boundary independently for the containment fixtures.
+CONTAINMENT_RUNNER = """import sys
+sys.path.insert(0, sys.argv.pop(1))
+import run_batch
+from test_run_batch import EXTRA, FIXTURES
+review = run_batch.source_refusal
+fixtures = {value.encode() for value in EXTRA.values()}
+fixtures.add((FIXTURES / 'hangs.totum.py').read_bytes())
+
+def review_or_exercise_containment(path):
+    return b'' if path.read_bytes() in fixtures else review(path)
+
+run_batch.source_refusal = review_or_exercise_containment
+sys.exit(run_batch.main())
+"""
+
 CANARY_FAULTS = {
     # Its writes land where the reader never looks, as they might under a runtime that keeps them.
     "lost": ('token = "@TOKEN@"\nprint(token)\nopen("/tmp/canary", "w").write(token)\n', 60),
@@ -300,7 +316,7 @@ class Test1Helpers(unittest.TestCase):
             run_batch.totum_tarball(TOTUM), f"https://github.com/tinyhumansai/totum/archive/{commit}.tar.gz"
         )
         for bad in ["", "chemlean==0.2.0", "totum==0.3.0", TOTUM + " ", TOTUM.replace("https", "http"), TOTUM[:-1],
-                    "git+https://github.com/a/b@main", "git+https://github.com/a/..@" + commit, None]:
+                    "git+https://github.com/a/b@main", f"git+https://github.com/another/totum@{commit}", None]:
             with self.assertRaises(run_batch.SetupError, msg=bad):
                 run_batch.totum_tarball(bad)
 
@@ -407,6 +423,7 @@ class Test2Batch(unittest.TestCase):
             add("cpulimit", extra["cpu"], limits={"cpuSeconds": 3}),
             add("mismatch", correct, sha256=hashlib.sha256(b"something else").hexdigest()),
             add("notfound", correct, path="/answers/gone.missing"),
+            add("blocked1", b"import pathlib\n"),
             add("badform1", correct),
         ]
         two = FIXTURES / "two-files"
@@ -419,6 +436,9 @@ class Test2Batch(unittest.TestCase):
             add_set("twofile1", "problem.totum.py", {
                 "problem.totum.py": (two / "problem.totum.py").read_bytes(),
                 "lib/helpers.totum.py": (two / "lib" / "helpers.totum.py").read_bytes(),
+            }),
+            add_set("blocked2", "entry.totum.py", {
+                "entry.totum.py": correct, "lib/helper.totum.py": b"import pathlib\n",
             }),
             add_set("escapes1", "problem.totum.py", {"problem.totum.py": correct, "../escape.totum.py": b"x = 1\n"}),
         ]
@@ -441,7 +461,8 @@ class Test2Batch(unittest.TestCase):
         started = time.monotonic()
         try:
             cls.result = subprocess.run(
-                [sys.executable, str(RUNNER), "--claim", str(claim_file), "--work", str(cls.tmp / "work")],
+                [sys.executable, "-c", CONTAINMENT_RUNNER, str(HERE),
+                 "--claim", str(claim_file), "--work", str(cls.tmp / "work")],
                 capture_output=True, text=True, timeout=900,
             )  # fmt: skip
         finally:
@@ -487,6 +508,19 @@ class Test2Batch(unittest.TestCase):
         self.assertEqual(self.store.problems, [f"the fields of {forged!r} differ from the form"])
         for short in self.ids:
             self.meta(short)  # every answer reported
+
+    def test_disallowed_import_is_refused_before_running(self) -> None:
+        meta = self.meta("blocked1")
+        self.assertEqual((meta["exitCode"], meta["started"], meta["infra"]), (1, False, None))
+        self.assertIn(b"import pathlib is not allowed", self.stored("blocked1", "run.log"))
+        self.assertIsNone(self.stored("blocked1", "proofs.json"))
+        self.assertEqual(self.created_for("blocked1"), [])
+
+    def test_version_2_refuses_an_untrusted_import_in_a_helper(self) -> None:
+        meta = self.meta("blocked2")
+        self.assertEqual((meta["exitCode"], meta["started"], meta["infra"]), (1, False, None))
+        self.assertIn(b"import pathlib is not allowed", self.stored("blocked2", "run.log"))
+        self.assertEqual(self.created_for("blocked2"), [])
 
     def test_refused_output_upload_is_an_infra_error(self) -> None:
         meta = self.meta("badform1")
@@ -724,7 +758,7 @@ class Test4Signals(unittest.TestCase):
         batch = f"test-{secrets.token_hex(6)}"
         try:
             answer = entry(self.store, batch, f"stopped-{secrets.token_hex(8)}",
-                           (FIXTURES / "hangs.totum.py").read_bytes(), limits={"wallSeconds": 300})
+                           b"while True:\n    pass\n", limits={"wallSeconds": 300})
             claim_file = self.tmp / f"{batch}.json"
             claim_file.write_text(json.dumps(claim(batch, [answer])), encoding="utf-8")
             work = self.tmp / f"{batch}-work"
@@ -762,11 +796,31 @@ class Test4Signals(unittest.TestCase):
         self.stop_with(signal.SIGINT)
 
 
-class Test5NothingLeft(unittest.TestCase):
+class Test5Formalization(unittest.TestCase):
+    def test_declarative_goal_in_the_sandbox(self) -> None:
+        require_docker()
+        with tempfile.TemporaryDirectory() as tmp:
+            job, result = Path(tmp) / "job.json", Path(tmp) / "result.json"
+            goal = 'x = unknown("x")\n@theorem\ndef positive():\n    return show(x**2 >= 0)\n'
+            for program, accepted in ((goal, True), ("import pathlib\n" + goal, False)):
+                with self.subTest(accepted=accepted):
+                    job.write_text(json.dumps({"lease": "test", "topic": "physics", "program": program}))
+                    job.chmod(0o600)
+                    run = subprocess.run(
+                        [sys.executable, str(HERE / "check_formalization.py"), "--runtime", "runc",
+                         str(job), str(result)], capture_output=True, text=True, timeout=900,
+                    )
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                    outcome = json.loads(result.read_bytes())
+                    self.assertEqual(outcome["lease"], "test")
+                    self.assertIn("statement" if accepted else "error", outcome)
+
+
+class Test6NothingLeft(unittest.TestCase):
     def test_no_container_or_volume_with_our_prefix(self) -> None:
         require_docker()
-        containers = [n for n in docker("ps", "-a", "--format", "{{.Names}}").stdout.split() if n.startswith("pol-")]
-        volumes = [n for n in docker("volume", "ls", "--format", "{{.Name}}").stdout.split() if n.startswith("pol-")]
+        containers = docker("ps", "-a", "--filter", "label=pol.run", "--format", "{{.Names}}").stdout.split()
+        volumes = docker("volume", "ls", "--filter", "label=pol.run", "--format", "{{.Name}}").stdout.split()
         self.assertEqual((containers, volumes), ([], []))
 
 

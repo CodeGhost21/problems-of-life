@@ -7,8 +7,7 @@ certificate proves with the one pinned in the problem's folder on the default br
 Usage:
   python verifier/judge.py --files changed.txt --answer answer/ --out verdict.json --comment comment.md
 
-Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details, and "merge" says
-whether the trusted job may merge it.
+Exit code 0 if the answer is proved, 1 otherwise. verdict.json holds the details.
 Needs only the standard library and `totum.certificates` from the pinned totum install.
 """
 
@@ -18,9 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from totum import certificates
-
-from goal_statement import GOAL_MARKER, render_goal
+from goal_statement import GOAL_MARKER
 
 MAX_PROOFS_BYTES = 5_000_000
 MAX_LOG_CHARS = 3_000
@@ -41,7 +38,9 @@ def normal(text: str) -> str:
 
 def tail(path: Path) -> str:
     try:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        with path.open("rb") as log:
+            log.seek(max(0, path.stat().st_size - MAX_LOG_CHARS * 4))
+            text = log.read(MAX_LOG_CHARS * 4).decode("utf-8", "replace")
     except OSError:
         return ""
     return text[-MAX_LOG_CHARS:]
@@ -68,7 +67,12 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
         return result
 
     exit_file = answer / problem_id / "exit.txt"
-    code = exit_file.read_text(encoding="utf-8").strip() if exit_file.is_file() else ""
+    code = ""
+    if exit_file.is_file():
+        with exit_file.open(encoding="ascii", errors="replace") as exit_status:
+            code = exit_status.read(16).strip()
+    if code and not re.fullmatch(r"-?[0-9]{1,3}", code):
+        code = "invalid"
     if code != "0":
         result["reason"] = f"totum did not accept the answer (exit code {code or 'missing'}). The log says why."
         return result
@@ -77,50 +81,37 @@ def judge_one(problem_id: str, problems: Path, answer: Path) -> dict:
     if not proofs_file.is_file() or proofs_file.stat().st_size > MAX_PROOFS_BYTES:
         result["reason"] = "No proofs file, or it is too large."
         return result
-    try:
-        data = json.loads(proofs_file.read_text(encoding="utf-8"))
-        checked = certificates.check(data)
-    except Exception as error:  # Untrusted input: any failure to read it is a refusal.
-        result["reason"] = f"The proofs file could not be read: {type(error).__name__}."
-        return result
-    if checked.problems:
-        result["reason"] = "The certificate checker refused the proof: " + "; ".join(checked.problems[:5])
-        return result
+    from batch_judge import check_isolated
 
     name = meta["theorem"]
-    # The answer wrote proofs.json itself, so its printed text is trusted only if nothing in it could
-    # imitate the pinned statement: plain names, no control characters, and every statement it shows
-    # concludes something. Same rule as batch_judge.py (imported here, since that module imports this one).
-    from batch_judge import distrust
-
-    try:
-        pairs = list(zip(data["theorems"], checked.theorems, strict=True))
-    except (KeyError, TypeError, ValueError):
-        result["reason"] = "The proofs file could not be read: its theorems do not match what the checker found."
+    report = check_isolated(proofs_file.resolve(), name, open_goal=pinned.endswith(GOAL_MARKER))
+    if report is None:
+        result["reason"] = "The certificate check went over its limits."
         return result
-    for entry, (theorem, shown) in pairs:
-        if theorem == name and (why := distrust(theorem, data, entry, shown)):
-            result["reason"] = why
-            return result
-    found = [render(theorem, shown) for theorem, shown in checked.theorems if theorem == name]
+    if "unreadable" in report:
+        result["reason"] = "The proofs file could not be read."
+        return result
+    if "untrusted" in report:
+        result["reason"] = report["untrusted"]
+        return result
+    if report["problems"]:
+        result["reason"] = "The certificate checker refused the proof."
+        return result
+    found = report["found"]
     if not found:
         result["reason"] = (
             f"The proofs file has no theorem named {name!r}. The answer must prove it for every case, "
             "with unknowns, so that its proof can be written down. A theorem that only returns True shows nothing."
         )
         return result
-    candidates = found
-    if pinned.endswith(GOAL_MARKER):
-        candidates = [render_goal(theorem, data, entry) for entry, (theorem, _) in pairs if theorem == name]
-    if not any(text is not None and normal(text) == pinned for text in candidates):
+    if not any(theorem["complete"] and normal(theorem["text"]) == pinned for theorem in found):
         result["reason"] = "The proof is valid, but it proves a different statement from the one pinned for this problem."
-        result["proved"] = found[0]
+        result["proved"] = found[0]["text"]
         return result
 
     result["verdict"] = "proved"
     result["reason"] = "The certificate checks, and it proves exactly the pinned statement."
-    # A pipeline test stays open so the next test has something to prove.
-    result["merge"] = meta.get("kind") != "pipeline-test"
+    result["review"] = meta.get("kind") != "pipeline-test"
     return result
 
 
@@ -147,10 +138,8 @@ def comment(verdict: dict) -> str:
             lines.append("What the answer proves instead:\n" + fence(r["proved"]))
         if r["verdict"] != "proved" and r["log"]:
             lines.append("<details><summary>totum log (last part)</summary>\n\n" + fence(r["log"]) + "\n</details>")
-    if verdict.get("close"):
-        lines.append("_This pull request is closed: the problem was solved by an earlier answer._")
-    elif verdict.get("merge"):
-        lines.append("_Proved answers are merged automatically. The first one merged solves the problem._")
+    if verdict.get("review"):
+        lines.append("_A maintainer reviews the source before merging._")
     elif verdict["verdict"] == "proved":
         lines.append("_This problem is a pipeline test, so the answer is not merged: it stays open for the next test._")
     else:
@@ -186,13 +175,13 @@ def main() -> int:
         result = judge_one(ids[0], args.problems, args.answer)
         verdict = {
             "verdict": result["verdict"], "reason": "", "results": [result],
-            "merge": result.get("merge", False), "close": result.get("solved", False),
+            "review": result.get("review", False),
         }
 
     args.out.write_text(json.dumps(verdict, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if args.comment:
         args.comment.write_text(comment(verdict), encoding="utf-8")
-    print(f"{verdict['verdict']}: {verdict['reason'] or ', '.join(r['problem'] + '=' + r['verdict'] for r in verdict['results'])}")
+    print(verdict["verdict"])
     return 0 if verdict["verdict"] == "proved" else 1
 
 

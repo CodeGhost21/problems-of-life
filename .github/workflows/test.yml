@@ -60,9 +60,7 @@ jobs:
       - name: Every flow uses the same totum (verifier/totum.txt)
         run: |
           spec=$(cat verifier/totum.txt)
-          for f in .github/workflows/check-answer.yml .github/workflows/judge-answer.yml; do
-            grep -qF "TOTUM: $spec" "$f" || { echo "$f does not pin $spec (verifier/totum.txt)" >&2; exit 1; }
-          done
+          grep -qF "TOTUM: $spec" .github/workflows/judge-answer.yml
       - name: The pin is the PyPI release the docs name (verifier/totum-version.txt)
         # The docs and the site say `pip install totum==<version>`. That is the same code as the pin only
         # when the pinned commit is the tag v<version>.
@@ -89,7 +87,7 @@ jobs:
         # Runs each plan in problems/*/reduction.totum.py: contributor code, so here, read-only, no secrets.
         run: |
           ~/.venvs/pol-totum/bin/python verifier/test_check_reduction.py
-          ~/.venvs/pol-totum/bin/python verifier/check_reduction.py
+          timeout 180s ~/.venvs/pol-totum/bin/python verifier/check_reduction.py
       - name: pol CLI
         # With the pinned totum, so the real check in the tests runs instead of being skipped.
         run: POL_TEST_PYTHON="$HOME/.venvs/pol-totum/bin/python" python3 cli/test_pol.py
@@ -132,5 +130,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - run: python3 verifier/sandbox/test_check_pr.py
       - name: Sandbox runner (Docker)
         run: python3 verifier/sandbox/test_run_batch.py

@@ -1,5 +1,8 @@
 # Add a reduction
 
+Maintainers use this skill to publish linked pieces. Contributors can use the
+[reduction guide](../../.agents/skills/problems-of-life/references/model-prove-reduce.md) and send a plan for site review with pol.
+
 Break a listed problem into pieces that others can answer separately. Read `docs/reductions.md` first.
 
 **Listed problems now live in the site's database, not in `problems/`.** The admin API
@@ -10,17 +13,23 @@ maintainer. The steps that name `problems/` and `problem.json` describe the old 
 
 ## Steps
 
-1. Pick a listed problem `<parent>`. Write `problems/<parent>/reduction.totum.py`: its theorem, under the
-   same name as `theorem` in its `problem.json`, as a plan that uses smaller theorems. End each smaller
-   theorem in `sorry("<what is still to be shown>")`. Give each gap its own wording.
-2. Try the plan on cases, as totum's `docs/specs/sorry.md` says: the steps beside a gap are checked, so a
-   wrong plan fails before anyone works on it.
-3. Check it with the totum the judges run (`pip install totum==0.4.0`, Python 3.14 or later): `totum --sorries problems/<parent>/reduction.totum.py` lists each gap.
-4. For each gap, add a piece with `skills/add-a-problem/`: a formal claim with unknowns, a reference proof
-   checked outside the repo, a pinned `statement.txt`, and in `problem.json`
-   `"parent": "<parent>"` and `"gap": "<the sorry text, exactly>"`. Name it `<parent>-<what it shows>`.
-5. In the parent's `problem.json` add `"reduction": {"by": "<your github handle>", "pr": <number>, "at": "<date>"}`.
-6. Run, from `web/`: `npm run check`; and from the repo root, with the pinned totum installed:
-   `python verifier/check_reduction.py <parent>`.
-7. Open one pull request with the plan and all its pieces. A person reviews the plan: totum does not
-   check that the pieces imply the parent.
+1. Read the parent's pinned statement and Totum model. Write the implication from each proposed
+   piece to the unchanged parent. Identify the assumptions shared across pieces and the inputs
+   that pass from one piece to the next.
+2. Write `problems/<parent>/reduction.totum.py` using the parent's theorem name. Give each missing
+   step its own theorem and a distinct `sorry("what is still to be shown")`. Use the pinned library
+   for laws, quantities and lemmas that are already available.
+3. Run `totum --evidence --sorries problems/<parent>/reduction.totum.py` at the pin. Test the
+   finished steps and check that the parent depends on every intended gap. Attach units and
+   domain conditions. Keep a dependency list so readers can trace each use of a child.
+4. Follow [add a problem](../add-a-problem/SKILL.md) to pin an independently checkable child
+   statement for each gap. Set its `parent` and exact `gap` text in `problem.json`. Use the name
+   `<parent>-<what it shows>`. Add the author, PR, and date to the parent's `reduction` metadata.
+5. Run `npm run check` from `web/` and `python verifier/check_reduction.py <parent>` from the root
+   with Totum at the pin. Submit the plan and all children together. Ask the reviewer to verify
+   the implication from the child statements to the pinned parent, including cross-piece assumptions.
+6. A completed parent needs its own certificate. Assemble the child proofs into the original
+   theorem and run `check_answer` or the judge against the parent's pin.
+
+Use the [model and proof guide](../../.agents/skills/problems-of-life/references/model-prove-reduce.md)
+for finding lemmas and deciding what to check first.

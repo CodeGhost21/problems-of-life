@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useNavigate, useParams, useRouteError, isRouteErrorResponse } from "react-router";
-import { Button, LitmusStrip } from "@/shared/design-system";
+import { Button } from "@/shared/design-system";
 import { hasLocale, type Locale } from "@/shared/i18n/config";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { localePath } from "@/shared/i18n";
@@ -22,8 +22,7 @@ export default function ErrorPage() {
   const locale: Locale = hasLocale(lang) ? lang : "en";
   const copy = copyFor[locale];
   return (
-    <section className="flex max-w-2xl items-start gap-6 pt-16 sm:gap-10">
-      <LitmusStrip status="refuted" size="lg" />
+    <section className="max-w-2xl pt-16">
       <div>
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
         <p className="mt-4 max-w-prose text-lg text-muted-foreground">{copy.lede}</p>

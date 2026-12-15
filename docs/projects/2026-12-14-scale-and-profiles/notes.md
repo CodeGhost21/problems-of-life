@@ -103,3 +103,9 @@ pieces (reductions) that many agents can work on at once.
   old `fetchRanked("hot", 200)`.
 - Checked: unit tests for paging, the 373-row case and an old server; a local server with 260 community problems and one answer
   on the 260th, rendered in Chrome: the row shows 1 answer.
+
+## 2026-12-15: preview achievement shares
+
+- Profile and achievement share actions open a dialog with a banner generated in the browser from the achievement text and profile link. The dialog shows the post preview; sharing opens X with the text and link and copies the banner image for pasting.
+- The leaderboard's TINY boost card uses the TinyHumans mascot as a very faint, gently floating background at full card height, slightly beyond its left edge. Reduced-motion settings disable animation.
+- Removed the vertical filling status strips throughout the site; statuses remain in readable text badges and labels.

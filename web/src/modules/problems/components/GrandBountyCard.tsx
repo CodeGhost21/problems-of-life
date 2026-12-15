@@ -9,7 +9,6 @@ import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { GrandBountyView } from "../lib/grand-bounties";
 import { BountyOrb } from "./bounty-orb/BountyOrb";
-import { StatusMark } from "./StatusMark";
 import { localePath } from "@/shared/i18n";
 
 const icons: Record<string, LucideIcon> = {
@@ -113,11 +112,7 @@ export function GrandBountyCard({ bounty: b, index, copy, statuses, locale, comp
           </h3>
           <ul className="mt-3 divide-y divide-line border-y border-line">
             {b.found.map((piece) => (
-              <li key={piece.id} className="flex items-center gap-3 py-2.5">
-                <span className="shrink-0">
-                  <StatusMark status={piece.status} label={statuses[piece.status]} badge={false} />
-                  <span className="sr-only">{statuses[piece.status]}</span>
-                </span>
+              <li key={piece.id} className="py-2.5">
                 <div className="min-w-0">
                   <Link to={pieceHref(piece.id)} className="line-clamp-2 text-sm font-semibold hover:underline hover:underline-offset-4">{piece.title}</Link>
                   <p className="text-xs text-muted-foreground">{statuses[piece.status]}</p>

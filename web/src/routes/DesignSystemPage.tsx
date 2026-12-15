@@ -3,7 +3,6 @@ import {
   AlertDescription,
   Badge,
   Button,
-  LitmusStrip,
   Skeleton,
   StatusBadge,
   type Status,
@@ -59,16 +58,6 @@ export default function DesignSystemPage() {
               {step.name}: {dict.meta.description}
             </p>
           ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-4 font-display text-xl font-bold">{ds.strips}</h2>
-        <div className="flex items-end gap-4">
-          <LitmusStrip status="open" progress={0} size="lg" />
-          <LitmusStrip status="open" progress={0.5} size="lg" />
-          <LitmusStrip status="proved" size="lg" />
-          <LitmusStrip status="refuted" size="lg" />
         </div>
       </section>
 

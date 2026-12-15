@@ -36,12 +36,12 @@ describe("ProblemTable", () => {
     expect(chips(open)).toEqual([en.problems.catalog.statuses.open, en.problems.topic.chemistry]);
   });
 
-  it("puts the status strip beside the title, in the same cell", async () => {
-    const { container } = await render(table([row({})]));
+  it("shows the title and status text without a decorative strip", async () => {
+    const { container } = await render(table([row({ status: "open" })]));
     const cell = container.querySelector("tbody td:first-child")!;
     expect(cell.querySelector("a[href='/problems/dark-matter']")).not.toBeNull();
-    expect(cell.querySelector("[aria-hidden], svg, span")).not.toBeNull();
-    expect(cell.firstElementChild?.className).toContain("flex");
+    expect(cell.textContent).toContain(en.problems.catalog.statuses.open);
+    expect(cell.querySelector("[aria-hidden='true']")).toBeNull();
   });
 
   it("starts every row with an upvote that carries the count, in place of the votes column", async () => {

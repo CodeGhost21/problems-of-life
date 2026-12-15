@@ -7,9 +7,10 @@ import { formatCents } from "@/shared/api";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
-import { orderAchievements, shareUrl, xIntent } from "../lib/profile";
+import { orderAchievements, shareUrl } from "../lib/profile";
 import type { Profile, ProfileStats } from "../types";
 import { AchievementCard } from "./AchievementCard";
+import { XShareDialog } from "./XShareDialog";
 import { localePath } from "@/shared/i18n";
 
 interface ProfileViewProps {
@@ -83,14 +84,11 @@ export function ProfileView({ profile: p, dict, locale, own }: ProfileViewProps)
             ) : null}
           </div>
         </dl>
-        <a
-          href={xIntent(say(copy.shareText, { stats: statsLine }), shareUrl(p.handle))}
-          {...newTab}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/85"
-        >
-          <XIcon className="size-4" />
-          {copy.share}
-        </a>
+        <XShareDialog text={say(copy.shareText, { stats: statsLine })} url={shareUrl(p.handle)} title={p.handle} labels={{ title: copy.shareDialogTitle, description: copy.shareDialogDescription, preview: copy.shareDialogPreview, characters: copy.shareCharacters }} trigger={
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/85">
+            <XIcon className="size-4" />{copy.share}
+          </button>
+        } />
       </header>
 
       <section className="mt-12">

@@ -1,14 +1,12 @@
 import { Link } from "react-router";
-import { LitmusStrip } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n/config";
 import { localePath } from "@/shared/i18n";
 
-/** The 404 body: an undipped strip, what happened, and where to go. */
+/** The 404 body: what happened and where to go. */
 export function NotFoundView({ copy, locale }: { copy: Dictionary["notFound"]; locale: Locale }) {
   return (
-    <section className="flex max-w-2xl items-start gap-6 pt-16 sm:gap-10">
-      <LitmusStrip status="open" progress={0} size="lg" />
+    <section className="max-w-2xl pt-16">
       <div>
         <p className="font-mono text-sm text-muted-foreground">{copy.code}</p>
         <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>

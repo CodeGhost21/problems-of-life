@@ -34,13 +34,8 @@ export function UpcomingDetail({ problem, dict, locale }: UpcomingDetailProps) {
         {copy.back}
       </Link>
 
-      <header className="mt-6 flex items-start gap-6 sm:gap-8">
-        {/* A blank, dashed strip: there is nothing to dip yet. */}
-        <span
-          aria-hidden="true"
-          className="block h-40 w-12 shrink-0 rounded-sm border border-dashed border-muted-foreground"
-        />
-        <div className="min-w-0">
+      <header className="mt-6">
+        <div>
           <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span>{dict.problems.topic[problem.topic]}</span>
             {problem.field && <span className="rounded-sm border border-line px-1.5 text-xs">{problem.field}</span>}

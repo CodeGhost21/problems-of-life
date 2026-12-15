@@ -1,71 +1,117 @@
 {
-  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
+  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. `effort` is what answering it takes; `reach` is how many people a solved claim would bear on, as a band. A band with a `reachNote` was looked up and is sourced; a band without one is our own estimate. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
   "kind": "worth-solving",
   "problems": [
     {
       "id": "nicotine-free-base",
       "title": "Why a nicotine pouch hits differently from a cigarette",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Give someone quitting smoking a reason, in numbers, for why one form of nicotine reaches them faster than another.",
       "claim": "Nicotine is a base whose conjugate acid has a pKa near 8.0, and only the uncharged free base crosses a membrane quickly. Compute the free-base fraction at blood pH 7.4 from Henderson and Hasselbalch, and again at the higher pH a pouch is buffered to, and show the second is several times the first.",
       "matters": "Smoking killed about 7 million people in 2021 (WHO). Every replacement product is a bet about how fast nicotine arrives, and that speed is set by an acid-base equilibrium, not by the plant.",
       "doesNotProve": "Nothing about craving, dependence or whether any product helps anyone stop. The fraction is chemistry; what a person feels is not.",
-      "programs": ["acids", "solutions"],
-      "sources": [{ "label": "WHO: tobacco", "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco" }]
+      "programs": [
+        "acids",
+        "solutions"
+      ],
+      "sources": [
+        {
+          "label": "WHO: tobacco",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        },
+        {
+          "label": "WHO: tobacco and nicotine",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        }
+      ],
+      "reachNote": "1.2 billion people use tobacco, and it kills more than 7 million a year, including over 1.6 million non-smokers (WHO, 26 June 2026)."
     },
     {
       "id": "alcohol-zero-order",
       "title": "Why alcohol leaves the body at a fixed rate, not a fixed fraction",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Say why 'one drink an hour' is roughly right, and why waiting twice as long does not halve what is left twice over.",
       "claim": "An enzyme that is already saturated works at a rate that no longer depends on how much substrate there is. Take Michaelis and Menten, put in a substrate concentration far above the half-saturation constant, and show the rate is within a few percent of its maximum, so the amount falls in a straight line and not as an exponential.",
       "matters": "Almost every rule about drinking and driving assumes a fixed rate per hour. That assumption is a saturated enzyme, and it is computable.",
       "doesNotProve": "Nothing about any particular person. Real clearance varies with liver mass, sex, food and genetics, and none of that is in the equation.",
-      "programs": ["catalysts", "kinetics"],
-      "sources": [{ "label": "WHO: alcohol", "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol" }]
+      "programs": [
+        "catalysts",
+        "kinetics"
+      ],
+      "sources": [
+        {
+          "label": "WHO: alcohol",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol"
+        }
+      ]
     },
     {
       "id": "dopamine-charge-at-blood-ph",
       "title": "Why dopamine cannot be taken as a pill but L-DOPA can",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
       "goal": "Show the chemical difference between the molecule people talk about and the one that is actually given as a medicine.",
       "claim": "From their pKa values, compute the charge each molecule carries at pH 7.4: dopamine's amine is protonated, so it is a cation, while L-DOPA carries a carboxylate as well and is a zwitterion with no net charge. State both charge states, with the fraction of each form.",
       "matters": "Dopamine is the most talked-about molecule in popular science and almost none of that talk mentions that it is charged at body pH.",
       "doesNotProve": "Why L-DOPA actually reaches the brain. That is a transporter in a membrane, which is biology and outside totum's map. The charge state is a reason to look, not the mechanism.",
-      "programs": ["acids", "molecules"],
+      "programs": [
+        "acids",
+        "molecules"
+      ],
       "sources": []
     },
     {
       "id": "nernst-resting-potential",
       "title": "The voltage every thought is built on",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Derive the resting voltage across a nerve cell membrane from nothing but a concentration difference.",
       "claim": "With potassium at about 140 mmol/L inside and 4 mmol/L outside at 37 degrees, the Nernst equation gives an equilibrium potential near -95 mV. Compute it, and compute how far it moves when the outside concentration doubles.",
       "matters": "Raised blood potassium is dangerous for exactly this reason: it shifts this number. The clinical danger follows from a logarithm.",
       "doesNotProve": "The resting potential actually measured, nearer -70 mV, because sodium and chloride leak too. Nernst gives one ion's equilibrium, not the cell's balance.",
-      "programs": ["electrochemistry", "solutions"],
+      "programs": [
+        "electrochemistry",
+        "solutions"
+      ],
       "sources": []
     },
     {
       "id": "heavy-hydrogen-slows-a-drug",
       "title": "Why swapping one hydrogen for its heavy twin makes a drug last longer",
       "topic": "chemistry",
+      "effort": "medium",
+      "reach": "100k-10m",
       "goal": "Explain a real design trick: the same molecule, one heavier atom, a slower breakdown.",
       "claim": "Breaking a bond to hydrogen costs more when the hydrogen is heavy, because the heavier bond starts lower in its well. Compute the ratio of the two rates at body temperature from that zero-point energy difference, and show it lies in the range that is measured, between about 2 and 7.",
       "matters": "This is not a thought experiment. A deuterated medicine was approved in 2017 on exactly this effect.",
       "doesNotProve": "That any particular molecule lasts longer in a person. Whether this bond is the slow step is a fact about that molecule, not about hydrogen.",
-      "programs": ["barriers", "kinetics"],
+      "programs": [
+        "barriers",
+        "kinetics"
+      ],
       "sources": []
     },
     {
       "id": "isotope-half-life-and-dose",
       "title": "Choosing the isotope for a targeted radiotherapy",
       "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
       "goal": "Work out how much of an isotope's energy is delivered, and over what days, so a choice between isotopes can be argued in numbers.",
       "claim": "For an isotope with a given half-life, the total number of decays from a starting activity is that activity times the half-life divided by ln 2. Compute it for lutetium-177 at 6.65 days, iodine-131 at 8.02 days, and actinium-225 at 9.92 days, and compute what fraction of all decays happen in the first 24 hours.",
       "matters": "The choice of isotope sets how fast a dose arrives and how long a patient stays radioactive to those around them.",
       "doesNotProve": "Any dose to any tissue, or that any of this treats anything. Where the isotope goes in a body is biology, and the energy actually absorbed depends on the tissue around it.",
-      "programs": ["decay", "alpha_tunnelling", "nuclear_reactions"],
+      "programs": [
+        "decay",
+        "alpha_tunnelling",
+        "nuclear_reactions"
+      ],
       "needsApproval": true,
       "sources": []
     },
@@ -73,11 +119,16 @@
       "id": "compton-dose-in-tissue",
       "title": "How much energy an X-ray leaves behind in you",
       "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
       "goal": "Compute, rather than look up, how much of a photon's energy stays in tissue at a given scattering angle.",
       "claim": "Use the Compton shift to get the scattered photon's energy at each angle, and Klein and Nishina for how likely each angle is. Show the average energy given to electrons for a 100 keV photon, and for a 6 MeV one, and show the two differ by more than a factor of three in the fraction retained.",
       "matters": "The difference between an imaging beam and a treatment beam is this fraction. It decides how much of the dose lands where it was aimed.",
       "doesNotProve": "A dose to a patient. Real dose needs the beam, the geometry and the tissue, none of which is in these two formulas.",
-      "programs": ["photon_scattering", "light"],
+      "programs": [
+        "photon_scattering",
+        "light"
+      ],
       "needsApproval": true,
       "sources": []
     },
@@ -85,35 +136,308 @@
       "id": "mri-listening-frequency",
       "title": "Why a 3 tesla scanner listens at 128 megahertz",
       "topic": "quantum",
+      "effort": "easy",
+      "reach": "10m-1b",
       "goal": "Get the number an MRI machine is tuned to out of a single particle's magnetism.",
       "claim": "From the proton's magnetic moment, compute its precession frequency per tesla and show it is near 42.58 MHz/T, then give the frequency at 1.5 T and at 3 T. Compute the splitting between the two spin states at each field, and show it is far below the thermal energy at body temperature.",
       "matters": "The last part is why MRI needs a huge magnet and a long scan: the signal comes from a tiny imbalance in a population that is almost evenly split.",
       "doesNotProve": "An image. Turning a frequency into a picture needs gradients, timing and reconstruction that are not in this claim.",
-      "programs": ["magnetic_moments", "spin", "angular_momentum"],
+      "programs": [
+        "magnetic_moments",
+        "spin",
+        "angular_momentum"
+      ],
       "sources": []
     },
     {
       "id": "cold-chain-potency",
       "title": "What a broken cold chain actually costs",
       "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
       "goal": "Turn 'it got warm in transit' into a number of days of shelf life lost.",
       "claim": "Given a measured activation energy for a product's breakdown, use Arrhenius to compute how much faster it degrades at 8 degrees than at 2, and at 25 than at 8. State the factor and the shelf life it implies at each temperature.",
       "matters": "Vaccines and insulin are thrown away on a judgement about temperature excursions. The judgement is an exponential, and it can be computed instead of guessed.",
       "doesNotProve": "That any particular batch is safe or unsafe. The activation energy is measured per product and is an input here, not a result.",
-      "programs": ["kinetics", "barriers"],
+      "programs": [
+        "kinetics",
+        "barriers"
+      ],
       "sources": []
     },
     {
       "id": "oxygen-diffusion-limit",
       "title": "Why nothing living can be thicker than a fraction of a millimetre without plumbing",
       "topic": "physics",
+      "effort": "hard",
+      "reach": "1b-plus",
       "goal": "Derive the distance oxygen reaches by diffusion alone, and show why it forces blood vessels to exist.",
       "claim": "With a diffusion coefficient for oxygen in water and a steady consumption rate, solve the diffusion equation for the distance at which the concentration reaches zero. Show it is of the order of a hundred micrometres, and how it changes when consumption doubles.",
       "matters": "This single length explains capillary spacing throughout the body, and why a clump of cells beyond it must recruit a blood supply or stop growing.",
       "doesNotProve": "That any tumour behaves this way. The length is diffusion; whether and how tissue responds by growing vessels is biology, and outside totum's map.",
-      "programs": ["diffusion", "fluids"],
+      "programs": [
+        "diffusion",
+        "fluids"
+      ],
       "needsApproval": true,
       "sources": []
+    },
+    {
+      "id": "ors-osmolarity",
+      "title": "Why the sugar in rehydration salts has to be measured, not guessed",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Show why a sachet of oral rehydration salts works and a sugary drink makes things worse.",
+      "claim": "Compute the osmolarity of the WHO low-osmolarity formula from its masses, and show it comes to about 245 mOsm/L, below blood plasma near 290. Compute the osmolarity of a cola at its sugar content and show it is several times higher. Show how far the formula can be over-sugared before it passes plasma.",
+      "matters": "Oral rehydration therapy had prevented an estimated 54 million deaths from diarrhoea by 2007, and deaths in children under five fell from 4.6 million a year in 1980 to under 500,000 by 2018.",
+      "reachNote": "Oral rehydration therapy had prevented an estimated 54 million diarrhoeal deaths by 2007 (The Lancet, 2018).",
+      "doesNotProve": "That any solution rehydrates anyone. Water crossing a gut wall is transport in a living membrane, and biology is outside totum's map. The osmolarity is arithmetic on a label.",
+      "programs": [
+        "solutions",
+        "acids",
+        "matter"
+      ],
+      "sources": [
+        {
+          "label": "The Lancet: 50 years of oral rehydration therapy",
+          "url": "https://www.thelancet.com/journals/lancet/article/PIIS0140-67361831488-0/abstract"
+        }
+      ]
+    },
+    {
+      "id": "chlorine-free-at-ph",
+      "title": "Why chlorinated water stops working when the water is alkaline",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Give anyone treating water a number for how much of their chlorine is in the form that actually does the work.",
+      "claim": "Free chlorine splits between hypochlorous acid and hypochlorite around a pKa near 7.5. Compute the fraction present as hypochlorous acid at pH 7.0, 7.5 and 8.0, and show it falls by more than half across that span.",
+      "matters": "2.1 billion people still lack safely managed drinking water, 106 million of them drinking straight from untreated surface sources.",
+      "reachNote": "2.1 billion people lack safely managed drinking water (WHO and UNICEF, Aug 2025).",
+      "doesNotProve": "That any water is safe to drink. Which form kills which organism is microbiology, and the dose that does it is measured, not computed here.",
+      "programs": [
+        "acids",
+        "equilibrium",
+        "oxidation"
+      ],
+      "sources": [
+        {
+          "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
+          "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
+        }
+      ]
+    },
+    {
+      "id": "open-fire-carbon-monoxide",
+      "title": "How much carbon monoxide an indoor cooking fire puts in a room",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Turn 'cooking indoors on wood is dangerous' into a concentration, and a ventilation rate that would fix it.",
+      "claim": "Balance complete and incomplete combustion of a wood-like fuel, and compute the carbon monoxide produced per kilogram burnt at a given air-to-fuel ratio. Put that into a room of a stated volume with a stated air change rate, and compute the steady concentration and the time to reach it.",
+      "matters": "Around 2.1 billion people cook on open fires or inefficient stoves. Household air pollution was linked to about 2.9 million deaths in 2021, including over 309,000 children under five.",
+      "reachNote": "About 2.1 billion people cook on open fires or inefficient stoves; household air pollution was linked to roughly 2.9 million deaths in 2021 (WHO, Dec 2025).",
+      "doesNotProve": "What that concentration does to a person. Carbon monoxide binding to blood is biology. This gives the air, not the harm.",
+      "programs": [
+        "conservation",
+        "gases",
+        "molecules",
+        "diffusion"
+      ],
+      "sources": [
+        {
+          "label": "WHO: household air pollution (Dec 2025)",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/household-air-pollution-and-health"
+        },
+        {
+          "label": "GBD 2021: carbon monoxide poisoning mortality",
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(23)00185-8/fulltext"
+        }
+      ]
+    },
+    {
+      "id": "pressure-cooker-boiling-point",
+      "title": "Why a pressure cooker cooks faster, and why a mountain kitchen fails",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Get the boiling point of water at any pressure, so a cooking time can be reasoned about instead of guessed.",
+      "claim": "From the heat of vaporisation, compute the boiling point of water at 2 bar, at 1 bar, and at the pressure found 3,000 metres up. Show the pressure cooker gains more than 15 degrees and the mountain loses about 10.",
+      "matters": "Hundreds of millions of people cook above 2,000 metres, where food takes longer and pathogens survive boiling that would kill them at sea level.",
+      "doesNotProve": "That any food is cooked or any water is safe. Time at a temperature is what matters for both, and that is not in this claim.",
+      "programs": [
+        "phases",
+        "thermodynamics",
+        "gases"
+      ],
+      "sources": []
+    },
+    {
+      "id": "lead-pipe-solubility",
+      "title": "Why lead comes out of an old pipe, and what stops it",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Say in numbers why changing a water supply's chemistry can start, or stop, lead reaching taps.",
+      "claim": "From the solubility products, compute the dissolved lead in equilibrium with lead carbonate across pH 6 to 9, and again with orthophosphate present forming the far less soluble phosphate. Show the second is orders of magnitude lower.",
+      "matters": "Up to 800 million children, around one in three, have blood lead at or above 5 micrograms per decilitre.",
+      "reachNote": "Up to 800 million children have blood lead at or above 5 µg/dL (UNICEF and Pure Earth, 2020).",
+      "doesNotProve": "What reaches any tap, or what it does to a child. Pipes are not at equilibrium, scale is a physical layer, and the harm is biology.",
+      "programs": [
+        "solutions",
+        "acids",
+        "electrochemistry"
+      ],
+      "sources": [
+        {
+          "label": "UNICEF and Pure Earth: The toxic truth",
+          "url": "https://www.unicef.org/reports/toxic-truth-childrens-exposure-to-lead-pollution-2020"
+        }
+      ]
+    },
+    {
+      "id": "cold-battery",
+      "title": "Why a phone dies at 20% in the cold and recovers indoors",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Separate charge that is gone from charge that is merely unavailable while it is cold.",
+      "claim": "Take the cell's internal resistance as rising by Arrhenius and its open-circuit voltage by the Nernst temperature term. Compute the voltage under a stated load at 25 and at -10 degrees, and show the cell reaches its cut-off with charge still in it.",
+      "matters": "Every phone, hearing aid, electric car and outdoor sensor behaves this way, and a shutdown is read as a flat battery.",
+      "doesNotProve": "The behaviour of any particular cell. Real packs have their own chemistry, ageing and management, none of it here.",
+      "programs": [
+        "kinetics",
+        "electrochemistry",
+        "thermodynamics"
+      ],
+      "sources": []
+    },
+    {
+      "id": "desalination-least-energy",
+      "title": "The least energy it can possibly take to get drinking water from the sea",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Set a floor no desalination plant can go under, so any claim to beat it can be dismissed on sight.",
+      "claim": "Compute the least work to separate fresh water from seawater at 3.5% salinity at 25 degrees, from the free energy of mixing, and show it is near 1 kilowatt hour per cubic metre at low recovery. Show how the floor rises as recovery rises.",
+      "matters": "2.1 billion people lack safely managed drinking water, and desalination is sold as the answer at prices that imply energy costs.",
+      "reachNote": "2.1 billion people lack safely managed drinking water (WHO and UNICEF, Aug 2025).",
+      "doesNotProve": "What any plant uses. Real plants run several times above this floor, and the gap is engineering.",
+      "programs": [
+        "solutions",
+        "thermodynamics",
+        "statistical mechanics"
+      ],
+      "sources": [
+        {
+          "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
+          "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
+        }
+      ]
+    },
+    {
+      "id": "bleach-and-ammonia",
+      "title": "How much chloramine gas a mixed-up cleaning cupboard makes",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Put a number on the warning everyone has read and nobody has quantified.",
+      "claim": "Balance the reaction of hypochlorite with ammonia to chloramine, and compute the moles of gas from a stated volume of household bleach and a stated volume of ammonia cleaner. Convert it to a concentration in a small unventilated bathroom.",
+      "matters": "Both products are under hundreds of millions of sinks, and the labels say only 'do not mix'.",
+      "doesNotProve": "What that concentration does to anyone. The dose that harms is measured in people, not computed.",
+      "programs": [
+        "conservation",
+        "oxidation",
+        "molecules",
+        "gases"
+      ],
+      "sources": []
+    },
+    {
+      "id": "wet-bulb-limit",
+      "title": "The temperature and humidity at which sweating stops working",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Compute, rather than look up, the combinations of heat and humidity where evaporation can no longer carry heat away from skin.",
+      "claim": "From the vapour pressure of water and the heat of vaporisation, compute the wet-bulb temperature for a grid of air temperatures and humidities, and find the line along which it reaches 35 degrees. Show that a dry 45 degrees sits below it and a humid 35 does not.",
+      "matters": "Heat thresholds like these set where outdoor work stops being possible. A modelling study puts the limit for safe work at a wet-bulb globe temperature of 34 degrees.",
+      "reachNote": "Workability and survivability thresholds of 34 and 40 degrees wet-bulb globe temperature (The Lancet Planetary Health, 2018).",
+      "doesNotProve": "That any person survives or does not. Skin temperature, clothing, acclimatisation and exertion are physiology, and outside totum's map.",
+      "programs": [
+        "phases",
+        "heat flow",
+        "gases",
+        "diffusion"
+      ],
+      "sources": [
+        {
+          "label": "The Lancet Planetary Health: workability and survivability under extreme heat",
+          "url": "https://www.thelancet.com/journals/lanplh/article/PIIS2542-5196(18)30240-7/fulltext"
+        }
+      ]
+    },
+    {
+      "id": "solar-panel-hot",
+      "title": "Why a solar panel makes less power on the hottest day",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Explain the gap between a panel's rated power and what a roof actually makes at noon in summer.",
+      "claim": "The band gap narrows as a semiconductor warms, so the open-circuit voltage falls. Compute the fractional loss per degree for silicon, and the output at a cell temperature of 60 degrees against the 25 degrees a panel is rated at.",
+      "matters": "Panels are rated at a temperature roofs rarely sit at, so every sizing calculation carries this correction or is wrong.",
+      "doesNotProve": "The yield of any installation. Shading, dust, inverters and the weather dominate a real roof.",
+      "programs": [
+        "bands",
+        "solids",
+        "electron gas"
+      ],
+      "sources": []
+    },
+    {
+      "id": "dive-gas-at-depth",
+      "title": "Why a diver's gas mix has to be computed before the dive, not during it",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1k-100k",
+      "goal": "Give a depth limit for a breathing mix from the gas laws alone, before anyone is in the water.",
+      "claim": "By Dalton's law the partial pressure of each gas rises with the absolute pressure, which rises by about one bar every ten metres. Compute the partial pressure of oxygen in air and in a 32% mix at 30, 40 and 56 metres, and find the depth at which each passes 1.4 bar.",
+      "matters": "The limit is a number every trained diver is taught to compute, and the arithmetic is two lines. It is also the clearest case on this list of a claim with one right answer.",
+      "doesNotProve": "That any diver is safe. Oxygen toxicity, narcosis and decompression are physiology, and vary by person and by day.",
+      "programs": [
+        "gases",
+        "solutions",
+        "phases"
+      ],
+      "sources": []
+    },
+    {
+      "id": "oxygen-cylinder-duration",
+      "title": "How long an oxygen cylinder actually lasts",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "goal": "Turn a pressure gauge and a flow rate into minutes remaining, which is what anyone holding the cylinder needs.",
+      "claim": "From the ideal gas law, compute the free litres left in a cylinder of a stated water capacity at a stated gauge pressure, and divide by a flow in litres per minute. Compute it for a small portable cylinder at 200 and at 50 bar, and show where the gas law's error passes one percent.",
+      "matters": "Ambulances, home oxygen and clinics without piped supply all run on this sum, and it is usually read off a laminated card rather than computed.",
+      "doesNotProve": "What anyone needs to breathe. The flow that helps a patient is a clinical judgement, not a gas law.",
+      "programs": [
+        "gases",
+        "thermodynamics"
+      ],
+      "sources": []
     }
-  ]
+  ],
+  "efforts": {
+    "easy": "One formula from one program. An afternoon.",
+    "medium": "Several programs, or a formula checked against a simulation. Days.",
+    "hard": "Needs something totum does not have yet."
+  },
+  "reaches": {
+    "1k-100k": "A town",
+    "100k-10m": "A city",
+    "10m-1b": "A large country",
+    "1b-plus": "Most of humanity"
+  }
 }

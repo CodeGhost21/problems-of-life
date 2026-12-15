@@ -8,6 +8,17 @@ export type Topic = (typeof topics)[number];
 export const kinds = ["problem", "pipeline-test"] as const;
 export type Kind = (typeof kinds)[number];
 
+/** What answering a problem takes. Easiest first, so a newcomer can find somewhere to start. */
+export const efforts = ["easy", "medium", "hard"] as const;
+export type Effort = (typeof efforts)[number];
+
+/**
+ * How many people a solved claim would bear on, as a band. Widest last, so the order reads as a
+ * scale. A band is our estimate unless the problem carries a `reachNote`, which cites a figure.
+ */
+export const reaches = ["1k-100k", "100k-10m", "10m-1b", "1b-plus"] as const;
+export type Reach = (typeof reaches)[number];
+
 /** A listed problem: one folder in problems/<id>/, the same files the GitHub Action checks. */
 export interface Problem {
   id: string;
@@ -79,6 +90,12 @@ export interface UpcomingProblem {
   sources?: { label: string; url: string }[];
   /** Copy that repeats a claim near a disease, and waits for a person to sign it off. */
   needsApproval?: boolean;
+  /** What answering it takes. Only on the hand-written ones. */
+  effort?: Effort;
+  /** How many people it would bear on, as a band. Only on the hand-written ones. */
+  reach?: Reach;
+  /** The figure the band rests on, with its source. Absent when the band is our own estimate. */
+  reachNote?: string;
 }
 
 /**

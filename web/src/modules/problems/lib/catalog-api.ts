@@ -1,6 +1,6 @@
 import type { AnswerIntake } from "@/shared/answer-intake";
 import { getPublic, type ApiResult } from "@/shared/api";
-import type { GrandBounty, Kind, Problem, Reduction, Topic, UpcomingProblem } from "../types";
+import type { Effort, GrandBounty, Kind, Problem, Reach, Reduction, Topic, UpcomingProblem } from "../types";
 
 // The problems are the API's: GET /api/catalog (summaries), /api/catalog/{id} (one problem in full) and
 // /api/catalog/site (the totum release, how answers arrive, the grand bounties, the credit). Nothing is
@@ -19,6 +19,12 @@ export interface CatalogSummary {
   field: string;
   summary: string;
   tags: string[];
+  /**
+   * What answering it takes, and how many people it bears on, for the hand-written problems. The API
+   * passes them through from the data file; they are optional so an older API still parses.
+   */
+  effort?: Effort;
+  reach?: Reach;
   source: { id: string; label: string; license: string } | null;
   parent: string | null;
   pieces: { total: number; proved: number } | null;
@@ -178,6 +184,8 @@ export function upcomingFromSummary(s: CatalogSummary): UpcomingProblem {
     title: s.title,
     topic: topic(s.topic),
     summary: s.summary,
+    effort: s.effort,
+    reach: s.reach,
     waitingOn: "",
     link: "",
     field: s.field || undefined,

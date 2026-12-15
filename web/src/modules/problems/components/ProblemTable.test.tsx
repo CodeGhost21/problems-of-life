@@ -12,7 +12,7 @@ afterEach(() => {
 
 const row = (over: Partial<CatalogRow>): CatalogRow => ({
   id: "dark-matter", source: "listed", title: "The missing mass", summary: "", topic: "astronomy", status: "stated", test: false,
-  field: "Astrophysics", parent: null, pieces: { total: 0, proved: 0 }, votes: 3, bountyCents: 0, answers: 1, createdAt: null, score: null, order: 0,
+  field: "Astrophysics", effort: null, reach: null, parent: null, pieces: { total: 0, proved: 0 }, votes: 3, bountyCents: 0, answers: 1, createdAt: null, score: null, order: 0,
   ...over,
 });
 

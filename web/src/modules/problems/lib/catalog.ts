@@ -4,7 +4,7 @@
 //
 // Built for thousands of rows: one pass to filter, one sort, and only one page is ever rendered.
 
-import { topics, type Problem, type Topic, type UpcomingProblem } from "../types";
+import { efforts, reaches, topics, type Effort, type Problem, type Reach, type Topic, type UpcomingProblem } from "../types";
 
 /** Where a problem stands. `stated`: it cannot be answered yet (no statement the verifier can check). */
 export const rowStatuses = ["open", "proved", "refuted", "stated"] as const;
@@ -47,6 +47,10 @@ export interface CatalogRow {
   test: boolean;
   /** Where a problem being stated was listed, e.g. "Condensed matter physics". */
   field: string | null;
+  /** What answering it takes, where we have said. Null on everything read off a list. */
+  effort: Effort | null;
+  /** How many people it would bear on, as a band. Null where we have not judged it. */
+  reach: Reach | null;
   parent: string | null;
   pieces: { total: number; proved: number };
   votes: number;
@@ -90,6 +94,8 @@ export function buildCatalog(
       status: problem.status,
       test: problem.kind === "pipeline-test",
       field: null,
+      effort: null,
+      reach: null,
       parent: problem.parent,
       pieces: problem.pieces,
     }));
@@ -105,6 +111,8 @@ export function buildCatalog(
       status: "stated" as const,
       test: false,
       field: problem.field ?? null,
+      effort: problem.effort ?? null,
+      reach: problem.reach ?? null,
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
@@ -120,6 +128,8 @@ export function buildCatalog(
       status: "stated" as const,
       test: false,
       field: null,
+      effort: null,
+      reach: null,
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
@@ -145,13 +155,15 @@ export interface CatalogQuery {
   status: Or<RowStatus>;
   topic: Or<Topic>;
   source: Or<Source>;
+  effort: Or<Effort>;
+  reach: Or<Reach>;
   shape: Shape;
   sort: CatalogSort;
   /** 1-based. Clamped to the last page when the rows are known. */
   page: number;
 }
 
-export const blankCatalogQuery: CatalogQuery = { q: "", status: any, topic: any, source: any, shape: "all", sort: "hot", page: 1 };
+export const blankCatalogQuery: CatalogQuery = { q: "", status: any, topic: any, source: any, effort: any, reach: any, shape: "all", sort: "hot", page: 1 };
 
 export type RawQuery = Record<string, string | string[] | undefined>;
 
@@ -170,6 +182,8 @@ export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
     status: oneOf<Or<RowStatus>>(first(raw, "status"), rowStatuses, any),
     topic: oneOf<Or<Topic>>(first(raw, "topic"), topics, any),
     source: oneOf<Or<Source>>(first(raw, "source"), sources, any),
+    effort: oneOf<Or<Effort>>(first(raw, "effort"), efforts, any),
+    reach: oneOf<Or<Reach>>(first(raw, "reach"), reaches, any),
     shape: oneOf(first(raw, "shape"), shapes, "all"),
     sort: oneOf(first(raw, "sort"), catalogSorts, "hot"),
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 100_000) : 1,
@@ -183,6 +197,8 @@ export function toCatalogSearch(query: CatalogQuery): string {
   if (query.status !== any) params.set("status", query.status);
   if (query.topic !== any) params.set("topic", query.topic);
   if (query.source !== any) params.set("source", query.source);
+  if (query.effort !== any) params.set("effort", query.effort);
+  if (query.reach !== any) params.set("reach", query.reach);
   if (query.shape !== "all") params.set("shape", query.shape);
   if (query.sort !== "hot") params.set("sort", query.sort);
   if (query.page > 1) params.set("page", String(query.page));
@@ -192,12 +208,18 @@ export function toCatalogSearch(query: CatalogQuery): string {
 
 /** True when the reader has narrowed the list. Sorting and paging are not narrowing. */
 export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
-  query.q !== "" || query.status !== any || query.topic !== any || query.source !== any || query.shape !== "all";
+  query.q !== "" ||
+  query.status !== any ||
+  query.topic !== any ||
+  query.source !== any ||
+  query.effort !== any ||
+  query.reach !== any ||
+  query.shape !== "all";
 
 /** Lower case, accents removed, so "Erdos" finds "Erdős" and "ESCAPE" finds "escape". */
 export const fold = (text: string): string => text.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-type Field = "status" | "topic" | "source" | "shape";
+type Field = "status" | "topic" | "source" | "effort" | "reach" | "shape";
 
 function matcher(query: CatalogQuery, except?: Field) {
   const words = fold(query.q).split(/\s+/).filter(Boolean);
@@ -209,6 +231,9 @@ function matcher(query: CatalogQuery, except?: Field) {
     if (except !== "status" && query.status !== any && row.status !== query.status) return false;
     if (except !== "topic" && query.topic !== any && row.topic !== query.topic) return false;
     if (except !== "source" && query.source !== any && row.source !== query.source) return false;
+    // A row we have not judged is not a match for a chosen band: it is unknown, not "every band".
+    if (except !== "effort" && query.effort !== any && row.effort !== query.effort) return false;
+    if (except !== "reach" && query.reach !== any && row.reach !== query.reach) return false;
     if (except !== "shape" && query.shape === "whole" && row.parent) return false;
     if (except !== "shape" && query.shape === "pieces" && !row.parent) return false;
     return true;
@@ -271,6 +296,8 @@ export interface CatalogFacets {
   status: CatalogChoice<RowStatus>[];
   topic: CatalogChoice<Topic>[];
   source: CatalogChoice<Source>[];
+  effort: CatalogChoice<Effort>[];
+  reach: CatalogChoice<Reach>[];
   shape: { value: Shape; count: number }[];
 }
 
@@ -292,6 +319,8 @@ export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogF
     status: count("status", rowStatuses, (row) => row.status),
     topic: count("topic", topics, (row) => row.topic),
     source: count("source", sources, (row) => row.source),
+    effort: count("effort", efforts, (row) => row.effort),
+    reach: count("reach", reaches, (row) => row.reach),
     shape: [
       { value: "all", count: shapePool.length },
       { value: "whole", count: shapePool.filter((row) => !row.parent).length },

@@ -1798,7 +1798,7 @@ def parser() -> argparse.ArgumentParser:
 
     problems = commands.add_parser("problems", help="list the problems, ranked as the site ranks them")
     problems.add_argument("--sort", choices=SORTS, default="hot")
-    problems.add_argument("--limit", type=int, default=25, help="how many (at most 200)")
+    problems.add_argument("--limit", type=int, default=25, help="how many (at most 1000)")
     problems.add_argument("--query", help="keep the problems with every word in the id or title")
 
     show = commands.add_parser("show", help="read one problem: its statement and how to answer it")

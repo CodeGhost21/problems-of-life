@@ -1,7 +1,7 @@
 import { useLocation, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { ProblemCatalog, useCredit, type LiveState } from "@/modules/problems";
-import { fetchRanked } from "@/modules/ranking";
+import { fetchAllRanked } from "@/modules/ranking";
 import { useApiData } from "@/shared/api";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -20,8 +20,9 @@ export default function ProblemsPage() {
   });
   // The licence the read-in descriptions come under (GET /api/catalog/site).
   const credit = useCredit();
-  // Votes, answers, bounties and the hot score for up to 200 problems. The table works without them.
-  const [ranked] = useApiData(() => fetchRanked("hot", 200), "hot");
+  // Votes, answers, bounties and the hot score for every problem, and the community problems. The table
+  // works without them.
+  const [ranked] = useApiData(() => fetchAllRanked("hot"), "ranked-all");
   const live: LiveState =
     ranked.kind === "ready" ? { kind: "ready", rows: ranked.data.problems } : ranked.kind === "loading" ? { kind: "loading" } : { kind: "off" };
 

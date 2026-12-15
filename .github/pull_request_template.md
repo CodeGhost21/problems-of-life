@@ -1,0 +1,12 @@
+<!-- An answer to a problem? Change only problems/<id>/problem.totum.py; the judges do the rest. -->
+
+## What this changes
+
+## How it was checked
+
+<!-- The commands you ran: cli tests, web checks, totum. -->
+
+- [ ] Copy about results follows `docs/brand/2026-12-11-approved-claims.md`
+- [ ] A tool change: `python3 cli/build_tools_doc.py` run, and a test for it
+
+Closes #

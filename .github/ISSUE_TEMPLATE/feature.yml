@@ -1,0 +1,10 @@
+name: Feature
+description: A tool, a source, an agent, or a change you would like.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What you would like, and why
+    validations:
+      required: true

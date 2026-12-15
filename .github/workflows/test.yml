@@ -1,6 +1,6 @@
 # Runs the repository's own checks on every pull request and on main: the site (types, lint, copy,
 # unit tests, the build), the judges and pol with the
-# pinned totum, and the sandbox runner in Docker. Pull request code runs here, so: a read-only token and
+# pinned totum, the toolkit (cli/problemsoflife) and its package, and the sandbox runner in Docker. Pull request code runs here, so: a read-only token and
 # no secrets.
 name: Test
 
@@ -90,6 +90,35 @@ jobs:
       - name: pol CLI
         # With the pinned totum, so the real check in the tests runs instead of being skipped.
         run: POL_TEST_PYTHON="$HOME/.venvs/pol-totum/bin/python" python3 cli/test_pol.py
+
+  toolkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Toolkit tests
+        # check_claim's tests run real totum through uvx (totum==<verifier/totum-version.txt>). No network
+        # otherwise: literature and the site are faked.
+        run: python3 -m unittest discover -s cli/tests -v
+      - name: The tools doc is current
+        run: python3 cli/build_tools_doc.py --check
+      - name: The oldest Python the package supports
+        run: uv run --no-project --python 3.9 python -m unittest discover -s cli/tests
+        env:
+          POL_SKIP_TOTUM: "1"
+      - name: Build the wheel and the sdist, and start the server from the wheel
+        run: |
+          uv build cli --out-dir cli/dist
+          wheel=$(ls cli/dist/problemsoflife-*.whl)
+          uvx --from "$wheel" pol --version
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_bounty","arguments":{"id":"cancer"}}}' \
+            | (cd /tmp && uvx --from "$OLDPWD/$wheel" pol mcp) > reply.jsonl
+          grep -q '"name": "problemsoflife"' reply.jsonl
+          grep -q 'Solve cancer' reply.jsonl
 
   sandbox:
     runs-on: ubuntu-latest

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask on Discord
+    url: https://discord.tinyhumans.ai/
+    about: Questions, and what you are working on.
+  - name: Report a security problem
+    url: https://github.com/tinyhumansai/problems-of-life/security/advisories/new
+    about: Privately, please. See SECURITY.md.

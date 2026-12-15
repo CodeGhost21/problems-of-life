@@ -1,0 +1,22 @@
+name: Bug
+description: Something in the toolkit, pol, the site or the judges does not work.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: pol doctor
+      description: The output of `pol doctor`, if it is about the toolkit. Remove anything private.
+      render: text
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and version
+      placeholder: Claude Code 2.1, Codex, Cursor…

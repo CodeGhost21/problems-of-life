@@ -1,0 +1,31 @@
+name: Share a showcase
+description: You used the toolkit on something real. Show the question, the program and what totum said.
+labels: ["showcase"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+    validations:
+      required: true
+  - type: textarea
+    id: program
+    attributes:
+      label: The program
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What totum said
+      description: Paste it as printed, from `check_claim` or `uvx totum@0.4.0 --evidence <file>`.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: does-not-show
+    attributes:
+      label: What it does not show
+    validations:
+      required: true

@@ -1,0 +1,43 @@
+# Publishes the toolkit (cli/, PyPI package problemsoflife) when a tag cli-v<version> is pushed.
+# Trusted publishing: no token in this repo. Before the first release, an owner adds this workflow as a
+# trusted publisher of the problemsoflife project on PyPI (environment "pypi").
+name: Release the toolkit
+
+on:
+  push:
+    tags: ["cli-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: The tag is the version
+        run: |
+          version=$(python3 -c 'import sys; sys.path.insert(0, "cli"); import problemsoflife; print(problemsoflife.VERSION)')
+          [ "cli-v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME is not cli-v$version" >&2; exit 1; }
+      - run: python3 -m unittest discover -s cli/tests
+      - run: uv build cli --out-dir dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -219,3 +219,18 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   (`web/src/shared/site.ts`, `API_URL` at build time); sign-in stays on `problemsoflife.xyz/api/auth/*`,
   where its cookie lives. `pol` defaults to the api host; `https://problemsoflife.xyz/api/*` still works
   for older installs.
+
+## 2026-12-15: answer intake says pol
+
+- `data/clean/answer-intake.json` now says `"pol"`. What changes, and when:
+  - At merge, `check-answer.yml` (it reads the base branch) runs nothing for an answer pull request.
+    `judge-answer.yml` (it reads main) replies with the answer's `pol submit` command and closes it.
+  - Once tinyhumansai/pol-golang-backend bumps `third_party/problems-of-life` to this commit and deploys,
+    the API sends `intake: "pol"` (`GET /api/catalog/site`). The site then shows only the pol guide, and
+    the API takes pol answers to real problems. Until then it answers 409 `send_as_pull_request`.
+- Merge only once the API takes answers: `/api/health` ok (on 2026-12-15 it answers 503, not configured),
+  a quiet test with the pipeline-test problem passed, and the API's deploy works. Bump the submodule right
+  after the merge. Until the bump, the site still says "open a pull request", while those pull requests are
+  closed and pointed to pol.
+- `data/clean/README.md` and `CONTRIBUTING.md` now say where the switch is read (the API, not the site
+  build) and what each value does.

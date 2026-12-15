@@ -92,7 +92,37 @@ for (const bounty of bounties) {
   assert.ok(bounty.doesNotShow.length > 0, `grand bounty ${bounty.id}: "doesNotShow" is empty`);
 }
 
+// The hand-written problems carry an effort and a reach, both from the lists the file itself defines,
+// and a reach that cites a figure has to carry a source to cite it from.
+const human = JSON.parse(readFileSync(path.join(root, "data/clean/human-problems.json"), "utf8")) as {
+  efforts: Record<string, string>;
+  reaches: Record<string, string>;
+  problems: { id: string; effort?: string; reach?: string; reachNote?: string; sources?: unknown[]; claim?: string; doesNotProve?: string; playful?: boolean; matters?: string; lever?: string; explanatory?: boolean }[];
+};
+const efforts = Object.keys(human.efforts);
+const reaches = Object.keys(human.reaches);
+assert.ok(efforts.length > 0 && reaches.length > 0, "data/clean/human-problems.json: efforts and reaches must be defined");
+for (const entry of human.problems) {
+  const where = `human problem ${entry.id}`;
+  assert.ok(entry.effort && efforts.includes(entry.effort), `${where}: effort must be one of ${efforts.join(", ")}`);
+  assert.ok(entry.reach && reaches.includes(entry.reach), `${where}: reach must be one of ${reaches.join(", ")}`);
+  // A band with a figure on it has to say where the figure came from.
+  if (entry.reachNote) assert.ok((entry.sources ?? []).length > 0, `${where}: reachNote cites a figure but the entry has no source`);
+  // Every one of them is shown only as the claim under it, and every claim says where it stops.
+  assert.ok((entry.claim ?? "").length > 0, `${where}: no claim`);
+  assert.ok((entry.doesNotProve ?? "").length > 0, `${where}: no "does not prove"`);
+  // A playful problem still has to say why it is worth anyone's time, or it is only a joke.
+  if (entry.playful) assert.ok((entry.matters ?? "").length > 40, `${where}: playful, but says nothing about why it matters`);
+  // Every problem answers one question: if it were proved, what decision changes, and whose? An entry
+  // that cannot name one says so rather than implying it. Knowing a number does not move what money
+  // and infrastructure decide, and the list is worth less if it pretends otherwise.
+  assert.ok(
+    Boolean(entry.lever) !== Boolean(entry.explanatory),
+    `${where}: needs either a "lever" (the decision an answer changes) or "explanatory": true, and not both`,
+  );
+}
+
 // The gap reader itself.
 assert.deepEqual(sorries(`a() and sorry("one piece") and sorry('it\\'s two')`), ["one piece", "it's two"]);
 
-console.log(`problem checks: ok (${problems.size} problems, ${children.size} reductions)`);
+console.log(`problem checks: ok (${problems.size} problems, ${children.size} reductions, ${human.problems.length} human problems)`);

@@ -156,6 +156,9 @@
       "status": "Status",
       "topic": "Topic",
       "source": "Source",
+      "effort": "Effort",
+      "reach": "People reached",
+      "use": "What it is for",
       "shape": "Pieces",
       "sort": "Sort",
       "statuses": {
@@ -207,7 +210,22 @@
         "current": "Page {page}, current page"
       },
       "fetched": "Read on {date}.",
-      "clearSearch": "Clear the search"
+      "clearSearch": "Clear the search",
+      "efforts": {
+        "easy": "Easy · an afternoon",
+        "medium": "Medium · days",
+        "hard": "Hard · needs new physics in totum"
+      },
+      "reaches": {
+        "1k-100k": "A town · 1k–100k",
+        "100k-10m": "A city · 100k–10M",
+        "10m-1b": "A large country · 10M–1B",
+        "1b-plus": "Most of humanity · 1B+"
+      },
+      "uses": {
+        "decides": "Changes a decision",
+        "explains": "Explains something"
+      }
     },
     "load": {
       "loading": "Loading the problems…",

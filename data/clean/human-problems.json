@@ -1,119 +1,1027 @@
 {
-  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
+  "note": "Written by hand, not read off a list. Each entry is a human problem shown only as the checkable claim under it, as brand/2026-12-11-approved-claims.md requires. The claim must be chemistry or physics: totum's map puts biology outside itself. `effort` is what answering it takes; `reach` is how many people a solved claim would bear on, as a band, sourced where it carries a `reachNote` and our estimate where it does not. `lever` is the decision that changes if the claim is proved, and who makes it; an entry with no lever carries `explanatory: true` instead of pretending to one. Knowing a number does not move what money and infrastructure decide. Anything marked needsApproval repeats a claim about a disease and waits for a person to sign the copy off.",
   "kind": "worth-solving",
   "problems": [
     {
       "id": "nicotine-free-base",
       "title": "Why a nicotine pouch hits differently from a cigarette",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Give someone quitting smoking a reason, in numbers, for why one form of nicotine reaches them faster than another.",
       "claim": "Nicotine is a base whose conjugate acid has a pKa near 8.0, and only the uncharged free base crosses a membrane quickly. Compute the free-base fraction at blood pH 7.4 from Henderson and Hasselbalch, and again at the higher pH a pouch is buffered to, and show the second is several times the first.",
       "matters": "Smoking killed about 7 million people in 2021 (WHO). Every replacement product is a bet about how fast nicotine arrives, and that speed is set by an acid-base equilibrium, not by the plant.",
       "doesNotProve": "Nothing about craving, dependence or whether any product helps anyone stop. The fraction is chemistry; what a person feels is not.",
-      "programs": ["acids", "solutions"],
-      "sources": [{ "label": "WHO: tobacco", "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco" }]
+      "programs": [
+        "acids",
+        "solutions"
+      ],
+      "sources": [
+        {
+          "label": "WHO: tobacco",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        },
+        {
+          "label": "WHO: tobacco and nicotine",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/tobacco"
+        }
+      ],
+      "reachNote": "1.2 billion people use tobacco, and it kills more than 7 million a year, including over 1.6 million non-smokers (WHO, 26 June 2026).",
+      "lever": "A regulator caps the pH a pouch may be buffered to, which caps how fast it delivers. That is how the rule is already written in some places."
     },
     {
       "id": "alcohol-zero-order",
       "title": "Why alcohol leaves the body at a fixed rate, not a fixed fraction",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Say why 'one drink an hour' is roughly right, and why waiting twice as long does not halve what is left twice over.",
       "claim": "An enzyme that is already saturated works at a rate that no longer depends on how much substrate there is. Take Michaelis and Menten, put in a substrate concentration far above the half-saturation constant, and show the rate is within a few percent of its maximum, so the amount falls in a straight line and not as an exponential.",
       "matters": "Almost every rule about drinking and driving assumes a fixed rate per hour. That assumption is a saturated enzyme, and it is computable.",
       "doesNotProve": "Nothing about any particular person. Real clearance varies with liver mass, sex, food and genetics, and none of that is in the equation.",
-      "programs": ["catalysts", "kinetics"],
-      "sources": [{ "label": "WHO: alcohol", "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol" }]
+      "programs": [
+        "catalysts",
+        "kinetics"
+      ],
+      "sources": [
+        {
+          "label": "WHO: alcohol",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/alcohol"
+        }
+      ],
+      "lever": "The per-hour figure in drink-driving guidance, and when a hospital judges someone sober enough to discharge."
     },
     {
       "id": "dopamine-charge-at-blood-ph",
       "title": "Why dopamine cannot be taken as a pill but L-DOPA can",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
       "goal": "Show the chemical difference between the molecule people talk about and the one that is actually given as a medicine.",
       "claim": "From their pKa values, compute the charge each molecule carries at pH 7.4: dopamine's amine is protonated, so it is a cation, while L-DOPA carries a carboxylate as well and is a zwitterion with no net charge. State both charge states, with the fraction of each form.",
       "matters": "Dopamine is the most talked-about molecule in popular science and almost none of that talk mentions that it is charged at body pH.",
       "doesNotProve": "Why L-DOPA actually reaches the brain. That is a transporter in a membrane, which is biology and outside totum's map. The charge state is a reason to look, not the mechanism.",
-      "programs": ["acids", "molecules"],
-      "sources": []
+      "programs": [
+        "acids",
+        "molecules"
+      ],
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "nernst-resting-potential",
       "title": "The voltage every thought is built on",
       "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
       "goal": "Derive the resting voltage across a nerve cell membrane from nothing but a concentration difference.",
       "claim": "With potassium at about 140 mmol/L inside and 4 mmol/L outside at 37 degrees, the Nernst equation gives an equilibrium potential near -95 mV. Compute it, and compute how far it moves when the outside concentration doubles.",
       "matters": "Raised blood potassium is dangerous for exactly this reason: it shifts this number. The clinical danger follows from a logarithm.",
       "doesNotProve": "The resting potential actually measured, nearer -70 mV, because sodium and chloride leak too. Nernst gives one ion's equilibrium, not the cell's balance.",
-      "programs": ["electrochemistry", "solutions"],
-      "sources": []
+      "programs": [
+        "electrochemistry",
+        "solutions"
+      ],
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "heavy-hydrogen-slows-a-drug",
       "title": "Why swapping one hydrogen for its heavy twin makes a drug last longer",
       "topic": "chemistry",
+      "effort": "medium",
+      "reach": "100k-10m",
       "goal": "Explain a real design trick: the same molecule, one heavier atom, a slower breakdown.",
       "claim": "Breaking a bond to hydrogen costs more when the hydrogen is heavy, because the heavier bond starts lower in its well. Compute the ratio of the two rates at body temperature from that zero-point energy difference, and show it lies in the range that is measured, between about 2 and 7.",
       "matters": "This is not a thought experiment. A deuterated medicine was approved in 2017 on exactly this effect.",
       "doesNotProve": "That any particular molecule lasts longer in a person. Whether this bond is the slow step is a fact about that molecule, not about hydrogen.",
-      "programs": ["barriers", "kinetics"],
-      "sources": []
+      "programs": [
+        "barriers",
+        "kinetics"
+      ],
+      "sources": [],
+      "lever": "A medicinal chemist decides whether deuterating a position is worth the synthesis, before doing it."
     },
     {
       "id": "isotope-half-life-and-dose",
       "title": "Choosing the isotope for a targeted radiotherapy",
       "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
       "goal": "Work out how much of an isotope's energy is delivered, and over what days, so a choice between isotopes can be argued in numbers.",
       "claim": "For an isotope with a given half-life, the total number of decays from a starting activity is that activity times the half-life divided by ln 2. Compute it for lutetium-177 at 6.65 days, iodine-131 at 8.02 days, and actinium-225 at 9.92 days, and compute what fraction of all decays happen in the first 24 hours.",
       "matters": "The choice of isotope sets how fast a dose arrives and how long a patient stays radioactive to those around them.",
       "doesNotProve": "Any dose to any tissue, or that any of this treats anything. Where the isotope goes in a body is biology, and the energy actually absorbed depends on the tissue around it.",
-      "programs": ["decay", "alpha_tunnelling", "nuclear_reactions"],
+      "programs": [
+        "decay",
+        "alpha_tunnelling",
+        "nuclear_reactions"
+      ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "lever": "Which isotope a centre buys, and how long a patient must stay away from others afterwards."
     },
     {
       "id": "compton-dose-in-tissue",
       "title": "How much energy an X-ray leaves behind in you",
       "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
       "goal": "Compute, rather than look up, how much of a photon's energy stays in tissue at a given scattering angle.",
       "claim": "Use the Compton shift to get the scattered photon's energy at each angle, and Klein and Nishina for how likely each angle is. Show the average energy given to electrons for a 100 keV photon, and for a 6 MeV one, and show the two differ by more than a factor of three in the fraction retained.",
       "matters": "The difference between an imaging beam and a treatment beam is this fraction. It decides how much of the dose lands where it was aimed.",
       "doesNotProve": "A dose to a patient. Real dose needs the beam, the geometry and the tissue, none of which is in these two formulas.",
-      "programs": ["photon_scattering", "light"],
+      "programs": [
+        "photon_scattering",
+        "light"
+      ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "lever": "The beam energy chosen for imaging against treatment, and the shielding that follows from it."
     },
     {
       "id": "mri-listening-frequency",
       "title": "Why a 3 tesla scanner listens at 128 megahertz",
       "topic": "quantum",
+      "effort": "easy",
+      "reach": "10m-1b",
       "goal": "Get the number an MRI machine is tuned to out of a single particle's magnetism.",
       "claim": "From the proton's magnetic moment, compute its precession frequency per tesla and show it is near 42.58 MHz/T, then give the frequency at 1.5 T and at 3 T. Compute the splitting between the two spin states at each field, and show it is far below the thermal energy at body temperature.",
       "matters": "The last part is why MRI needs a huge magnet and a long scan: the signal comes from a tiny imbalance in a population that is almost evenly split.",
       "doesNotProve": "An image. Turning a frequency into a picture needs gradients, timing and reconstruction that are not in this claim.",
-      "programs": ["magnetic_moments", "spin", "angular_momentum"],
-      "sources": []
+      "programs": [
+        "magnetic_moments",
+        "spin",
+        "angular_momentum"
+      ],
+      "sources": [],
+      "explanatory": true
     },
     {
       "id": "cold-chain-potency",
       "title": "What a broken cold chain actually costs",
       "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
       "goal": "Turn 'it got warm in transit' into a number of days of shelf life lost.",
       "claim": "Given a measured activation energy for a product's breakdown, use Arrhenius to compute how much faster it degrades at 8 degrees than at 2, and at 25 than at 8. State the factor and the shelf life it implies at each temperature.",
       "matters": "Vaccines and insulin are thrown away on a judgement about temperature excursions. The judgement is an exponential, and it can be computed instead of guessed.",
       "doesNotProve": "That any particular batch is safe or unsafe. The activation energy is measured per product and is an input here, not a result.",
-      "programs": ["kinetics", "barriers"],
-      "sources": []
+      "programs": [
+        "kinetics",
+        "barriers"
+      ],
+      "sources": [],
+      "lever": "A pharmacist decides to use or discard a batch after a temperature excursion, instead of guessing."
     },
     {
       "id": "oxygen-diffusion-limit",
       "title": "Why nothing living can be thicker than a fraction of a millimetre without plumbing",
       "topic": "physics",
+      "effort": "hard",
+      "reach": "1b-plus",
       "goal": "Derive the distance oxygen reaches by diffusion alone, and show why it forces blood vessels to exist.",
       "claim": "With a diffusion coefficient for oxygen in water and a steady consumption rate, solve the diffusion equation for the distance at which the concentration reaches zero. Show it is of the order of a hundred micrometres, and how it changes when consumption doubles.",
       "matters": "This single length explains capillary spacing throughout the body, and why a clump of cells beyond it must recruit a blood supply or stop growing.",
       "doesNotProve": "That any tumour behaves this way. The length is diffusion; whether and how tissue responds by growing vessels is biology, and outside totum's map.",
-      "programs": ["diffusion", "fluids"],
+      "programs": [
+        "diffusion",
+        "fluids"
+      ],
       "needsApproval": true,
-      "sources": []
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "ors-osmolarity",
+      "title": "Why the sugar in rehydration salts has to be measured, not guessed",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Show why a sachet of oral rehydration salts works and a sugary drink makes things worse.",
+      "claim": "Compute the osmolarity of the WHO low-osmolarity formula from its masses, and show it comes to about 245 mOsm/L, below blood plasma near 290. Compute the osmolarity of a cola at its sugar content and show it is several times higher. Show how far the formula can be over-sugared before it passes plasma.",
+      "matters": "Oral rehydration therapy had prevented an estimated 54 million deaths from diarrhoea by 2007, and deaths in children under five fell from 4.6 million a year in 1980 to under 500,000 by 2018.",
+      "reachNote": "Oral rehydration therapy had prevented an estimated 54 million diarrhoeal deaths by 2007 (The Lancet, 2018).",
+      "doesNotProve": "That any solution rehydrates anyone. Water crossing a gut wall is transport in a living membrane, and biology is outside totum's map. The osmolarity is arithmetic on a label.",
+      "programs": [
+        "solutions",
+        "acids",
+        "matter"
+      ],
+      "sources": [
+        {
+          "label": "The Lancet: 50 years of oral rehydration therapy",
+          "url": "https://www.thelancet.com/journals/lancet/article/PIIS0140-67361831488-0/abstract"
+        }
+      ],
+      "lever": "The recipe itself. WHO lowered the osmolarity of the standard formula in 2003 on this reasoning, and every manufacturer followed."
+    },
+    {
+      "id": "chlorine-free-at-ph",
+      "title": "Why chlorinated water stops working when the water is alkaline",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Give anyone treating water a number for how much of their chlorine is in the form that actually does the work.",
+      "claim": "Free chlorine splits between hypochlorous acid and hypochlorite around a pKa near 7.5. Compute the fraction present as hypochlorous acid at pH 7.0, 7.5 and 8.0, and show it falls by more than half across that span.",
+      "matters": "2.1 billion people still lack safely managed drinking water, 106 million of them drinking straight from untreated surface sources.",
+      "reachNote": "2.1 billion people lack safely managed drinking water (WHO and UNICEF, Aug 2025).",
+      "doesNotProve": "That any water is safe to drink. Which form kills which organism is microbiology, and the dose that does it is measured, not computed here.",
+      "programs": [
+        "acids",
+        "equilibrium",
+        "oxidation"
+      ],
+      "sources": [
+        {
+          "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
+          "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
+        }
+      ],
+      "lever": "A treatment operator adjusts pH, or raises the dose to compensate, on a reading they already take."
+    },
+    {
+      "id": "open-fire-carbon-monoxide",
+      "title": "How much carbon monoxide an indoor cooking fire puts in a room",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Turn 'cooking indoors on wood is dangerous' into a concentration, and a ventilation rate that would fix it.",
+      "claim": "Balance complete and incomplete combustion of a wood-like fuel, and compute the carbon monoxide produced per kilogram burnt at a given air-to-fuel ratio. Put that into a room of a stated volume with a stated air change rate, and compute the steady concentration and the time to reach it.",
+      "matters": "Around 2.1 billion people cook on open fires or inefficient stoves. Household air pollution was linked to about 2.9 million deaths in 2021, including over 309,000 children under five.",
+      "reachNote": "About 2.1 billion people cook on open fires or inefficient stoves; household air pollution was linked to roughly 2.9 million deaths in 2021 (WHO, Dec 2025).",
+      "doesNotProve": "What that concentration does to a person. Carbon monoxide binding to blood is biology. This gives the air, not the harm.",
+      "programs": [
+        "conservation",
+        "gases",
+        "molecules",
+        "diffusion"
+      ],
+      "sources": [
+        {
+          "label": "WHO: household air pollution (Dec 2025)",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/household-air-pollution-and-health"
+        },
+        {
+          "label": "GBD 2021: carbon monoxide poisoning mortality",
+          "url": "https://www.thelancet.com/journals/lanpub/article/PIIS2468-2667(23)00185-8/fulltext"
+        }
+      ],
+      "lever": "The minimum vent area a stove or a kitchen must have for a given fuel rate, which is what a cookstove standard specifies. The fire itself is an economic problem, not a chemical one, and this claim does not touch it."
+    },
+    {
+      "id": "pressure-cooker-boiling-point",
+      "title": "Why a pressure cooker cooks faster, and why a mountain kitchen fails",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Get the boiling point of water at any pressure, so a cooking time can be reasoned about instead of guessed.",
+      "claim": "From the heat of vaporisation, compute the boiling point of water at 2 bar, at 1 bar, and at the pressure found 3,000 metres up. Show the pressure cooker gains more than 15 degrees and the mountain loses about 10.",
+      "matters": "Hundreds of millions of people cook above 2,000 metres, where food takes longer and pathogens survive boiling that would kill them at sea level.",
+      "doesNotProve": "That any food is cooked or any water is safe. Time at a temperature is what matters for both, and that is not in this claim.",
+      "programs": [
+        "phases",
+        "thermodynamics",
+        "gases"
+      ],
+      "sources": [],
+      "lever": "Sterilisation times at altitude, which is why an autoclave in a highland clinic needs a different setting from one at sea level."
+    },
+    {
+      "id": "lead-pipe-solubility",
+      "title": "Why lead comes out of an old pipe, and what stops it",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Say in numbers why changing a water supply's chemistry can start, or stop, lead reaching taps.",
+      "claim": "From the solubility products, compute the dissolved lead in equilibrium with lead carbonate across pH 6 to 9, and again with orthophosphate present forming the far less soluble phosphate. Show the second is orders of magnitude lower.",
+      "matters": "Up to 800 million children, around one in three, have blood lead at or above 5 micrograms per decilitre.",
+      "reachNote": "Up to 800 million children have blood lead at or above 5 µg/dL (UNICEF and Pure Earth, 2020).",
+      "doesNotProve": "What reaches any tap, or what it does to a child. Pipes are not at equilibrium, scale is a physical layer, and the harm is biology.",
+      "programs": [
+        "solutions",
+        "acids",
+        "electrochemistry"
+      ],
+      "sources": [
+        {
+          "label": "UNICEF and Pure Earth: The toxic truth",
+          "url": "https://www.unicef.org/reports/toxic-truth-childrens-exposure-to-lead-pollution-2020"
+        }
+      ],
+      "lever": "Whether to dose orthophosphate and at what pH. This is the decision that was got wrong in Flint."
+    },
+    {
+      "id": "cold-battery",
+      "title": "Why a phone dies at 20% in the cold and recovers indoors",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Separate charge that is gone from charge that is merely unavailable while it is cold.",
+      "claim": "Take the cell's internal resistance as rising by Arrhenius and its open-circuit voltage by the Nernst temperature term. Compute the voltage under a stated load at 25 and at -10 degrees, and show the cell reaches its cut-off with charge still in it.",
+      "matters": "Every phone, hearing aid, electric car and outdoor sensor behaves this way, and a shutdown is read as a flat battery.",
+      "doesNotProve": "The behaviour of any particular cell. Real packs have their own chemistry, ageing and management, none of it here.",
+      "programs": [
+        "kinetics",
+        "electrochemistry",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Pack sizing and the cut-off voltage a designer sets, so a cold device reports charge left instead of dying."
+    },
+    {
+      "id": "desalination-least-energy",
+      "title": "The least energy it can possibly take to get drinking water from the sea",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Set a floor no desalination plant can go under, so any claim to beat it can be dismissed on sight.",
+      "claim": "Compute the least work to separate fresh water from seawater at 3.5% salinity at 25 degrees, from the free energy of mixing, and show it is near 1 kilowatt hour per cubic metre at low recovery. Show how the floor rises as recovery rises.",
+      "matters": "2.1 billion people lack safely managed drinking water, and desalination is sold as the answer at prices that imply energy costs.",
+      "reachNote": "2.1 billion people lack safely managed drinking water (WHO and UNICEF, Aug 2025).",
+      "doesNotProve": "What any plant uses. Real plants run several times above this floor, and the gap is engineering.",
+      "programs": [
+        "solutions",
+        "thermodynamics",
+        "statistical mechanics"
+      ],
+      "sources": [
+        {
+          "label": "WHO and UNICEF: 1 in 4 still lack safe drinking water (Aug 2025)",
+          "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
+        }
+      ],
+      "lever": "Judging a plant's quoted energy per cubic metre. A bid under the floor is wrong, and can be rejected on sight."
+    },
+    {
+      "id": "bleach-and-ammonia",
+      "title": "How much chloramine gas a mixed-up cleaning cupboard makes",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Put a number on the warning everyone has read and nobody has quantified.",
+      "claim": "Balance the reaction of hypochlorite with ammonia to chloramine, and compute the moles of gas from a stated volume of household bleach and a stated volume of ammonia cleaner. Convert it to a concentration in a small unventilated bathroom.",
+      "matters": "Both products are under hundreds of millions of sinks, and the labels say only 'do not mix'.",
+      "doesNotProve": "What that concentration does to anyone. The dose that harms is measured in people, not computed.",
+      "programs": [
+        "conservation",
+        "oxidation",
+        "molecules",
+        "gases"
+      ],
+      "sources": [],
+      "lever": "What a label has to say, and the ventilation a cleaning protocol requires."
+    },
+    {
+      "id": "wet-bulb-limit",
+      "title": "The temperature and humidity at which sweating stops working",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Compute, rather than look up, the combinations of heat and humidity where evaporation can no longer carry heat away from skin.",
+      "claim": "From the vapour pressure of water and the heat of vaporisation, compute the wet-bulb temperature for a grid of air temperatures and humidities, and find the line along which it reaches 35 degrees. Show that a dry 45 degrees sits below it and a humid 35 does not.",
+      "matters": "Heat thresholds like these set where outdoor work stops being possible. A modelling study puts the limit for safe work at a wet-bulb globe temperature of 34 degrees.",
+      "reachNote": "Workability and survivability thresholds of 34 and 40 degrees wet-bulb globe temperature (The Lancet Planetary Health, 2018).",
+      "doesNotProve": "That any person survives or does not. Skin temperature, clothing, acclimatisation and exertion are physiology, and outside totum's map.",
+      "programs": [
+        "phases",
+        "heat flow",
+        "gases",
+        "diffusion"
+      ],
+      "sources": [
+        {
+          "label": "The Lancet Planetary Health: workability and survivability under extreme heat",
+          "url": "https://www.thelancet.com/journals/lanplh/article/PIIS2542-5196(18)30240-7/fulltext"
+        }
+      ],
+      "lever": "The threshold at which an occupational standard stops outdoor work, and the shift pattern around it."
+    },
+    {
+      "id": "solar-panel-hot",
+      "title": "Why a solar panel makes less power on the hottest day",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Explain the gap between a panel's rated power and what a roof actually makes at noon in summer.",
+      "claim": "The band gap narrows as a semiconductor warms, so the open-circuit voltage falls. Compute the fractional loss per degree for silicon, and the output at a cell temperature of 60 degrees against the 25 degrees a panel is rated at.",
+      "matters": "Panels are rated at a temperature roofs rarely sit at, so every sizing calculation carries this correction or is wrong.",
+      "doesNotProve": "The yield of any installation. Shading, dust, inverters and the weather dominate a real roof.",
+      "programs": [
+        "bands",
+        "solids",
+        "electron gas"
+      ],
+      "sources": [],
+      "lever": "Array and inverter sizing, which is wrong by this factor if the rating temperature is used."
+    },
+    {
+      "id": "dive-gas-at-depth",
+      "title": "Why a diver's gas mix has to be computed before the dive, not during it",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1k-100k",
+      "goal": "Give a depth limit for a breathing mix from the gas laws alone, before anyone is in the water.",
+      "claim": "By Dalton's law the partial pressure of each gas rises with the absolute pressure, which rises by about one bar every ten metres. Compute the partial pressure of oxygen in air and in a 32% mix at 30, 40 and 56 metres, and find the depth at which each passes 1.4 bar.",
+      "matters": "The limit is a number every trained diver is taught to compute, and the arithmetic is two lines. It is also the clearest case on this list of a claim with one right answer.",
+      "doesNotProve": "That any diver is safe. Oxygen toxicity, narcosis and decompression are physiology, and vary by person and by day.",
+      "programs": [
+        "gases",
+        "solutions",
+        "phases"
+      ],
+      "sources": [],
+      "lever": "The dive plan. A diver sets a maximum depth for a mix before entering the water."
+    },
+    {
+      "id": "oxygen-cylinder-duration",
+      "title": "How long an oxygen cylinder actually lasts",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "goal": "Turn a pressure gauge and a flow rate into minutes remaining, which is what anyone holding the cylinder needs.",
+      "claim": "From the ideal gas law, compute the free litres left in a cylinder of a stated water capacity at a stated gauge pressure, and divide by a flow in litres per minute. Compute it for a small portable cylinder at 200 and at 50 bar, and show where the gas law's error passes one percent.",
+      "matters": "Ambulances, home oxygen and clinics without piped supply all run on this sum, and it is usually read off a laminated card rather than computed.",
+      "doesNotProve": "What anyone needs to breathe. The flow that helps a patient is a clinical judgement, not a gas law.",
+      "programs": [
+        "gases",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Whether a cylinder lasts a transfer, decided by a paramedic at the moment of loading."
+    },
+    {
+      "id": "frozen-pipe-pressure",
+      "title": "Why a pipe bursts when the water in it freezes",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Say how much pressure freezing water makes, so a plumber's rule of thumb becomes a number.",
+      "claim": "Water is denser than ice, so freezing in a closed length of pipe has to expand by about 9% or push. From the bulk modulus of ice and that volume change, compute the pressure a fully constrained plug reaches, and compare it with the burst pressure of copper pipe.",
+      "matters": "Every winter in every country that freezes, and the damage is done by a volume change of a few percent.",
+      "doesNotProve": "That any pipe bursts. A real pipe is rarely sealed at both ends, and where the ice plug forms decides everything.",
+      "programs": [
+        "phases",
+        "solids",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Where insulation or trace heating goes, and which runs can be left."
+    },
+    {
+      "id": "road-salt-limit",
+      "title": "Why road salt stops working on the coldest nights",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "goal": "Give a road authority the temperature below which its salt is useless, and the one that replaces it.",
+      "claim": "Compute the freezing point depression of water against dissolved sodium chloride across its whole range, find the eutectic near -21 degrees, and show no amount of it helps below that. Do the same for calcium chloride and show its eutectic is far lower.",
+      "matters": "Winter road budgets and the grit in the bin both rest on this curve, and it is a single colligative property.",
+      "doesNotProve": "That any road is safe. Ice on a road is a surface, traffic and temperature history, not a phase diagram.",
+      "programs": [
+        "solutions",
+        "phases",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Which salt a highway authority buys for its climate, and the night it must switch."
+    },
+    {
+      "id": "radon-in-a-room",
+      "title": "How much radon builds up in a room that is not ventilated",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Turn a radon reading into the ventilation rate that would bring it down, instead of a yes or no.",
+      "claim": "Radon-222 has a half-life of 3.82 days, so a room reaches a steady level where what seeps in balances what decays and what is carried out. Compute that level for a stated entry rate and air change rate, and compute the air change rate that halves it.",
+      "matters": "Indoor radon runs from about 10 to more than 10,000 becquerel per cubic metre, and WHO puts it among the leading causes of lung cancer, at 3% to 14% of cases depending on the country.",
+      "reachNote": "WHO estimates radon causes 3% to 14% of all lung cancers in a country, with indoor levels from 10 to over 10,000 Bq/m³ (WHO, Jan 2023).",
+      "doesNotProve": "Any risk to anyone. What a concentration does to a lung is biology and epidemiology, and neither is in this claim.",
+      "programs": [
+        "decay",
+        "isotopes",
+        "gases",
+        "diffusion"
+      ],
+      "needsApproval": true,
+      "sources": [
+        {
+          "label": "WHO: radon and health",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/radon-and-health"
+        }
+      ],
+      "lever": "The ventilation rate a remediation has to achieve to pass, rather than a yes or no on a test."
+    },
+    {
+      "id": "forever-chemicals-bond",
+      "title": "Why the forever chemicals are forever",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Show, from the bond alone, why one family of molecules outlasts everything we throw at it.",
+      "claim": "Compute the dissociation energy of a carbon-fluorine bond and compare it with carbon-hydrogen and carbon-chlorine. Put the largest into an Arrhenius rate at environmental temperature and compute the half-life it implies, and show it runs to geological time.",
+      "matters": "The same bond strength that makes these molecules useful in a pan or a jacket is what keeps them in water and soil afterwards.",
+      "doesNotProve": "What they do in a body, or how they move through an environment. Both are outside totum's map, and the second is not even chemistry.",
+      "programs": [
+        "molecules",
+        "barriers",
+        "reaction heats",
+        "kinetics"
+      ],
+      "sources": [],
+      "lever": "The temperature a destruction technology must reach to break the bond, which decides whether an incinerator is enough."
+    },
+    {
+      "id": "sunburn-time",
+      "title": "How many minutes of this sun it takes to burn",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn the UV index on a phone into minutes, and say what a sun protection factor does to them.",
+      "claim": "One unit of UV index is 25 milliwatts per square metre of erythemally weighted ultraviolet, and a standard erythemal dose is 100 joules per square metre. Compute the time to one dose at index 3, 8 and 11, and show how an attenuating layer of a stated factor multiplies it.",
+      "matters": "The index is published everywhere and almost nobody can convert it into a time, which is the only form anyone can act on.",
+      "doesNotProve": "That anyone burns or does not. Skin differs, and what ultraviolet does to it is biology.",
+      "programs": [
+        "light",
+        "photon scattering",
+        "optics"
+      ],
+      "sources": [],
+      "lever": "The minutes a public advisory prints next to the index, instead of a colour."
+    },
+    {
+      "id": "noise-dose",
+      "title": "Why three decibels halves the time you can listen safely",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Make a volume setting and a listening time into one number that can be compared.",
+      "claim": "Sound level is logarithmic, so every 3 decibels doubles the power. Taking equal energy as the rule, compute the exposure time that matches 8 hours at 85 decibels, for 88, 91, 94 and 100 decibels, and show the last is minutes.",
+      "matters": "Over 1.5 billion people live with hearing loss, and WHO put more than a billion aged 12 to 35 at risk from recreational sound alone.",
+      "reachNote": "Over 1.5 billion people live with hearing loss, and over a billion aged 12 to 35 are at risk from recreational noise (WHO, March 2022).",
+      "doesNotProve": "That any ear is damaged. Equal energy is a convention for comparing exposures, and what sound does to hearing is physiology.",
+      "programs": [
+        "waves",
+        "oscillations"
+      ],
+      "sources": [
+        {
+          "label": "WHO: over one billion at risk of hearing loss",
+          "url": "https://news.un.org/en/story/2022/03/1113182"
+        }
+      ],
+      "lever": "The limit a venue is held to, and the cap a phone sets on itself."
+    },
+    {
+      "id": "heat-pump-ceiling",
+      "title": "The most heat a heat pump could ever move for a unit of electricity",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Give a ceiling no heat pump can pass, so a quoted efficiency can be judged instead of believed.",
+      "claim": "Compute the Carnot coefficient of performance for heating a room to 21 degrees from outside air at 7, at -5 and at -15, and show the ceiling falls steeply as it gets colder. Show that a quoted performance of 3 sits well under the ceiling at all three.",
+      "matters": "Heating is the largest single use of energy in a cold-country home, and every policy that replaces a boiler rests on this ratio.",
+      "doesNotProve": "What any unit achieves. Real machines lose to compressors, defrosting and the weather, and sit far below the ceiling.",
+      "programs": [
+        "thermodynamics",
+        "heat flow",
+        "gases"
+      ],
+      "sources": [],
+      "lever": "Judging a quoted performance, and sizing for the coldest day rather than the average one."
+    },
+    {
+      "id": "ammonia-equilibrium",
+      "title": "Why making fertiliser needs such brutal heat and pressure",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Show from the equilibrium alone why ammonia is made at 450 degrees and 200 bar and not somewhere gentler.",
+      "claim": "For nitrogen and hydrogen going to ammonia, compute the heat of reaction and the equilibrium fraction at 25 degrees and 1 bar, then at 450 degrees and 1 bar, then at 450 degrees and 200 bar. Show the temperature that makes it fast is the one that ruins the yield, and that pressure is what buys it back.",
+      "matters": "Synthetic nitrogen feeds a large share of the world, and this one equilibrium sets what it costs in energy.",
+      "doesNotProve": "What any plant yields. Catalysts, recycling and heat recovery decide a real process, and none is in this claim.",
+      "programs": [
+        "equilibrium",
+        "reaction heats",
+        "gases",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Judging a claim about low-energy or green ammonia, by what the equilibrium already costs."
+    },
+    {
+      "id": "pulse-oximeter-two-colours",
+      "title": "How a clip on a finger reads oxygen with two colours of light",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Open up the one instrument that went from hospitals to living rooms, and show the optics it rests on.",
+      "claim": "Take Beer and Lambert's law at 660 and 940 nanometres through a layer of stated thickness and absorbance. Compute the absorbance at each, form the ratio of the pulsing part to the steady part at both, and compute the ratio of those ratios.",
+      "matters": "The device became a household object, and almost nobody using one knows it is reading a ratio of two absorbances.",
+      "doesNotProve": "Anyone's oxygen saturation. Turning that ratio into a percentage rests on how haemoglobin absorbs, which is biology, and on a calibration measured in people.",
+      "programs": [
+        "light",
+        "optics",
+        "photon scattering"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "gas-leak-flammable-limit",
+      "title": "How much gas has to escape before a kitchen can catch",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn 'there is a smell of gas' into a volume, and a ventilation rate that keeps it below the limit.",
+      "claim": "Balance the complete combustion of methane and of propane, and compute the air needed for each. From the lower flammable limit by volume, compute the litres of each gas that bring a kitchen of a stated size to that limit, and the leak rate that reaches it in an hour.",
+      "matters": "Bottled and piped gas are in billions of kitchens, and the safety margin is a volume fraction nobody computes.",
+      "doesNotProve": "That any room ignites. Mixing is uneven, a real leak pools, and ignition needs a source.",
+      "programs": [
+        "conservation",
+        "gases",
+        "molecules"
+      ],
+      "sources": [],
+      "lever": "Where a detector goes, the level it alarms at, and the ventilation a gas installation needs."
+    },
+    {
+      "id": "shock-current-not-voltage",
+      "title": "Why it is the current that matters in an electric shock, not the voltage",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Replace 'volts are dangerous' with the number that actually decides it.",
+      "claim": "Take a body as a resistance of about 100 kilohm dry and about 1 kilohm when wet. Compute the current through it at 120 and at 230 volts in both states, and compare each with the milliamp at which muscles stop letting go.",
+      "matters": "Every wiring rule, every earth leakage breaker and every bathroom socket regulation is downstream of this one division.",
+      "doesNotProve": "What a shock does to anyone. The path through a body, the duration and the heart's rhythm decide that, and they are physiology.",
+      "programs": [
+        "circuits",
+        "electrostatics",
+        "currents"
+      ],
+      "sources": [],
+      "lever": "The trip current of a residual current device, and the zoning rules for sockets near water."
+    },
+    {
+      "id": "arsenic-speciation",
+      "title": "Why arsenic has to be oxidised before a filter can catch it",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "goal": "Explain, in chemistry, why a filter that should work sometimes does nothing at all.",
+      "claim": "Compute the fractions of arsenite and arsenate present across pH 6 to 9 from their acid constants, and show that at drinking-water pH the arsenite is uncharged while the arsenate carries a charge. Compute the oxidation potential needed to take one to the other.",
+      "matters": "Arsenic is naturally high in the groundwater of ten countries WHO names, across four continents. The uncharged form slips through the adsorbents that catch the charged one.",
+      "reachNote": "WHO names high natural groundwater arsenic in Argentina, Bangladesh, Cambodia, Chile, China, India, Mexico, Pakistan, the United States and Viet Nam (WHO, Dec 2022).",
+      "doesNotProve": "That any filter works or any water is safe. Adsorption onto a real medium is measured, not computed here.",
+      "programs": [
+        "acids",
+        "oxidation",
+        "solutions",
+        "electrochemistry"
+      ],
+      "sources": [
+        {
+          "label": "WHO: arsenic",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/arsenic"
+        }
+      ],
+      "lever": "Whether a plant oxidises before filtering. Skip it and the filter passes the arsenic straight through."
+    },
+    {
+      "id": "fluoride-narrow-window",
+      "title": "The narrow band between too little fluoride and too much",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Put numbers on a public health decision that is argued about almost entirely without them.",
+      "claim": "Compute the solubility of fluorite and of fluorapatite across pH, and the dissolved fluoride each holds at equilibrium. Compare those with the concentration WHO sets as a guideline limit, and show which minerals can hold groundwater above it.",
+      "matters": "Natural groundwater in many regions sits above the limit on its own, and the same ion is added elsewhere because there is too little.",
+      "doesNotProve": "What any concentration does to teeth or bones. Both the benefit and the harm are measured in people.",
+      "programs": [
+        "solutions",
+        "equilibrium",
+        "acids"
+      ],
+      "sources": [],
+      "lever": "Whether a source needs defluoridation, or supplementing, which is the same decision in two directions."
+    },
+    {
+      "id": "indoor-co2-ventilation",
+      "title": "What the carbon dioxide reading in a room is really telling you",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Turn a number on a cheap sensor into the air change rate that would bring it down.",
+      "claim": "With people breathing out carbon dioxide at a stated rate into a room of a stated volume, compute the steady concentration for air change rates from 0.5 to 6 per hour, starting from outdoor air near 420 ppm. Compute the time constant to reach it, and the rate needed to hold the room under 1000 ppm.",
+      "matters": "The reading is a proxy for how much of the air in a room has already been through someone's lungs, which is why it was watched so closely in classrooms and offices.",
+      "doesNotProve": "Anything about infection or alertness. Both are measured in people, and this is a mass balance on one gas.",
+      "programs": [
+        "gases",
+        "conservation",
+        "diffusion"
+      ],
+      "sources": [],
+      "lever": "The air change rate a classroom or office is built and commissioned to."
+    },
+    {
+      "id": "wall-heat-loss",
+      "title": "What a cold wall costs, in watts and then in fuel",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Make an insulation decision arithmetic instead of a sales pitch.",
+      "claim": "From the conductivities and thicknesses of a wall's layers, compute its U-value, then the watts it loses per square metre at a stated temperature difference. Compute the same wall with 100 mm of insulation added, and the energy saved over a heating season.",
+      "matters": "Heating and cooling buildings is one of the largest uses of energy anywhere, and this is the sum underneath every retrofit.",
+      "doesNotProve": "A bill. Real walls have bridges, gaps and draughts, and behaviour moves a bill more than fabric does.",
+      "programs": [
+        "heat flow",
+        "solids",
+        "thermodynamics"
+      ],
+      "sources": [],
+      "lever": "Whether a retrofit pays back, and which wall to do first."
+    },
+    {
+      "id": "braking-distance-squares",
+      "title": "Why a small increase in speed makes a large increase in stopping distance",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Show why speed limits move in small steps and stopping distances in large ones.",
+      "claim": "From kinetic energy and a stated coefficient of friction, compute the braking distance at 30, 50, 70 and 100 km/h, add a reaction distance for a stated reaction time, and show the total grows with the square of the speed while the speed grows in steps.",
+      "matters": "Road traffic killed 1.19 million people in the most recent count, and it is the leading killer of people aged 5 to 29.",
+      "reachNote": "Road traffic deaths were 1.19 million a year, the leading killer of people aged 5 to 29 (WHO, Dec 2023).",
+      "doesNotProve": "Whether any crash happens or anyone is hurt. Tyres, road, load and attention decide a real stop.",
+      "programs": [
+        "mechanics",
+        "moving bodies",
+        "interacting bodies"
+      ],
+      "sources": [
+        {
+          "label": "WHO: global status report on road safety 2023",
+          "url": "https://www.who.int/publications/i/item/9789240086517"
+        }
+      ],
+      "lever": "A speed limit, especially the one outside a school, argued from stopping distance."
+    },
+    {
+      "id": "iodised-salt-keeps",
+      "title": "How much iodine is left in the salt by the time it is eaten",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "1b-plus",
+      "goal": "Compute the loss between the factory and the pot, which is where a fortification programme succeeds or fails.",
+      "claim": "Take the loss of iodate from salt as a rate that rises with temperature and with humidity by Arrhenius. Compute the fraction remaining after three, six and twelve months at a warm humid storage condition and at a cool dry one, and the extra dose at packing that would offset the worse case.",
+      "matters": "An estimated 1.88 billion people are at risk of insufficient iodine intake, and iodised salt is the main answer to it.",
+      "reachNote": "An estimated 1.88 billion people are at risk of insufficient iodine intake (WHO).",
+      "doesNotProve": "That anyone gets enough iodine. Intake depends on how much salt a person eats, which is not chemistry.",
+      "programs": [
+        "kinetics",
+        "oxidation",
+        "solutions"
+      ],
+      "sources": [
+        {
+          "label": "WHO: universal salt iodization",
+          "url": "https://iris.who.int/server/api/core/bitstreams/3205d93b-c3bc-4daf-8b07-ef76276387aa/content"
+        }
+      ],
+      "lever": "The iodine added at packing, and whether the packaging has to be sealed, for a given climate."
+    },
+    {
+      "id": "battery-thermal-runaway",
+      "title": "The temperature at which a lithium cell stops cooling down",
+      "topic": "chemistry",
+      "effort": "medium",
+      "reach": "1b-plus",
+      "goal": "Find the point where a warming cell makes heat faster than it can lose it, which is the moment it is no longer recoverable.",
+      "claim": "Take a cell's self-heating as an Arrhenius rate and its cooling as proportional to the gap to its surroundings. Compute both across temperature and find where the curves cross for a stated cell size and cooling. Show how the crossing moves when the surface area is halved.",
+      "matters": "Lithium cells are in phones, bikes, cars and storage rooms, and the difference between a hot cell and a fire is which of two curves is steeper.",
+      "doesNotProve": "That any cell is safe. A real runaway involves several reactions, gas and mechanical failure, and this is two curves.",
+      "programs": [
+        "kinetics",
+        "thermodynamics",
+        "heat flow"
+      ],
+      "sources": [],
+      "lever": "Cell spacing and cooling in a battery room, and the temperature an alarm trips at."
+    },
+    {
+      "id": "ultrasound-depth-against-detail",
+      "title": "Why a clearer scan cannot also be a deeper one",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Show the trade a sonographer makes every time they change a probe.",
+      "claim": "With sound at about 1540 metres per second in tissue, compute the wavelength at 2, 5 and 12 megahertz, and the best resolution each allows. Compute the attenuation over 10 centimetres at each frequency from a stated loss per centimetre per megahertz, and show detail and depth pull against each other.",
+      "matters": "Ultrasound is the imaging that reaches places other imaging does not, and this trade decides what it can see.",
+      "doesNotProve": "What any scan shows. Interpreting an image is clinical, and the tissue in front of a probe is not uniform.",
+      "programs": [
+        "waves",
+        "optics",
+        "oscillations"
+      ],
+      "sources": [],
+      "lever": "Which probe a sonographer picks before starting, for the depth they need."
+    },
+    {
+      "id": "defibrillator-energy",
+      "title": "What is inside the two hundred joules of a defibrillator",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "goal": "Open up the number printed on a machine now kept in shopping centres and airports.",
+      "claim": "For a capacitor storing energy as half the capacitance times the voltage squared, compute the voltage a 150 microfarad capacitor must reach for 200 joules. Compute the peak current into a stated load, and the time constant of the discharge.",
+      "matters": "These machines are now in public buildings everywhere, and the energy on the dial is one line of capacitor physics.",
+      "doesNotProve": "That any shock restarts any heart. What current does to heart muscle is physiology, and the waveform that works was found by trial.",
+      "programs": [
+        "circuits",
+        "electrostatics",
+        "currents"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "tumbling-toast",
+      "title": "Why toast lands butter-side down, and what that says about the universe",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Settle an argument about Murphy's law with angular momentum, and then follow where the answer leads.",
+      "claim": "Toast slides off a table and begins to turn about its edge. From the torque of its overhang, compute the rotation it completes falling from 75 cm, and show it is near half a turn, so the face that started up lands down. Compute the table height that would give it a full turn instead.",
+      "matters": "The answer is not that toast is unlucky. It is that a table is about the height it is because a person is about the height they are, and a person's height is set by how strong chemical bonds are against gravity. A taller table would let the toast turn all the way round. Murphy's law, here, is a statement about the fundamental constants.",
+      "doesNotProve": "That anything else goes wrong when it can. One tumbling object is not a law of nature, however satisfying the arithmetic.",
+      "programs": [
+        "turning bodies",
+        "mechanics",
+        "moving bodies"
+      ],
+      "sources": [
+        {
+          "label": "Matthews, Tumbling toast, Murphy's Law and the fundamental constants (Eur. J. Phys., 1995)",
+          "url": "https://doi.org/10.1088/0143-0807/16/4/005"
+        }
+      ],
+      "explanatory": true
+    },
+    {
+      "id": "walking-coffee-resonance",
+      "title": "Why a cup of coffee spills and a glass of wine does not",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "10m-1b",
+      "playful": true,
+      "goal": "Find the frequency a mug of liquid wants to slosh at, and compare it with the frequency of a walk.",
+      "claim": "Compute the lowest sloshing frequency of liquid in an upright cylinder of a stated radius and depth. Show it lands between 1 and 3 hertz for a mug, which is the range a person walks at, and compute the radius that would move it clear of walking.",
+      "matters": "The same resonance moves in ships' tanks, road tankers and rocket stages, where a sloshing load has capsized vessels and thrown launches off course. A mug is the cheapest place to study it.",
+      "doesNotProve": "Whether anyone spills. A hand is a controller, and people adjust their grip and their gait without noticing.",
+      "programs": [
+        "waves",
+        "fluids",
+        "oscillations",
+        "flowing fluid"
+      ],
+      "sources": [
+        {
+          "label": "Mayer and Krechetnikov, Walking with coffee: why does it spill? (Phys. Rev. E, 2012)",
+          "url": "https://journals.aps.org/pre/abstract/10.1103/PhysRevE.85.046117"
+        }
+      ],
+      "explanatory": true
+    },
+    {
+      "id": "microwave-measures-light",
+      "title": "Measuring the speed of light with a bar of chocolate",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Get a fundamental constant out of a kitchen appliance, to three significant figures.",
+      "claim": "A microwave oven holds a standing wave, so the hot spots sit half a wavelength apart. From a measured spacing of melted patches and the oven's stated frequency of 2.45 gigahertz, compute the speed of light. Compute the spacing the oven's frequency implies, and the error a 2 mm mistake in the measurement would cause.",
+      "matters": "Anyone can measure a constant of nature with a ruler and something that melts. It is also the reason the plate turns: without it, the food cooks in stripes.",
+      "doesNotProve": "That any oven heats evenly, or that the standing wave is as simple as one dimension. A real cavity has modes in three.",
+      "programs": [
+        "light",
+        "waves",
+        "electromagnetism",
+        "maxwell"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "falling-cat-twist",
+      "title": "How a cat turns over in mid-air without pushing on anything",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Show that a body with no angular momentum at all can still end up facing the other way.",
+      "claim": "Model the animal as two cylinders that can bend and twist relative to one another. With the total angular momentum held at zero throughout, compute the net rotation after one closed cycle of shape changes, and show it is not zero.",
+      "matters": "This is how an astronaut turns around with nothing to push against, and how a satellite points itself without spending fuel. The rotation left over after a closed loop of shape changes is a geometric phase, and the cat is its clearest demonstration.",
+      "doesNotProve": "That any cat lands safely. A real animal is not two cylinders, and whether it is hurt is biology.",
+      "programs": [
+        "geometric phase",
+        "turning bodies",
+        "mechanics",
+        "least action"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "shaken-fizzy-drink",
+      "title": "Why shaking a fizzy drink makes it explode, and why tapping it does not help",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "10m-1b",
+      "playful": true,
+      "goal": "Separate how much gas is dissolved, which shaking does not change, from how easily it can leave, which is the whole story.",
+      "claim": "By Henry's law, compute the carbon dioxide dissolved at the bottling pressure and at 1 bar, and the volume of gas that wants to leave a stated can. Compute the pressure inside a bubble of a given radius from surface tension, and show why a tiny bubble needs a huge pressure to grow, so gas leaves at existing surfaces rather than from nowhere.",
+      "matters": "The same law is why a diver who surfaces too fast is in danger: gas dissolved at pressure has to come out slowly or it comes out as bubbles. A can is the harmless version of the same arithmetic.",
+      "doesNotProve": "That tapping a can works or does not. What shaking leaves behind is a distribution of bubbles, and that is measured, not computed here.",
+      "programs": [
+        "solutions",
+        "gases",
+        "phases",
+        "surfaces"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "paper-folding-limit",
+      "title": "Why you cannot fold a piece of paper more than about seven times",
+      "topic": "physics",
+      "effort": "easy",
+      "reach": "1k-100k",
+      "playful": true,
+      "goal": "Hold an exponential in your hands and find exactly where it stops you.",
+      "claim": "Each fold doubles the thickness and halves the usable length, and the paper at the fold must bend round the whole stack. From a stated sheet thickness, compute the length needed for 7, 10 and 12 folds, and the number of folds an A4 sheet allows.",
+      "matters": "Doubling is the hardest growth for people to feel, and this is the cheapest demonstration that exists: the thickness beats you long before the paper runs out.",
+      "doesNotProve": "That any particular sheet cannot be folded. Thin enough paper and a long enough roll change the answer, which is the point.",
+      "programs": [
+        "solids",
+        "mechanics",
+        "matter"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "popcorn-pressure-vessel",
+      "title": "A popcorn kernel is a pressure vessel, and it fails at 180 degrees",
+      "topic": "chemistry",
+      "effort": "easy",
+      "reach": "100k-10m",
+      "playful": true,
+      "goal": "Compute the pressure inside a kernel at the moment it bursts, from the water in it alone.",
+      "claim": "From the heat of vaporisation of water, compute the vapour pressure inside a sealed kernel at 150, 180 and 200 degrees. Show it passes 9 bar near 180, and compute the hull stress that pressure implies for a shell of a stated radius and thickness.",
+      "matters": "It is a boiler calculation on something you can eat, and the same arithmetic says when a pressure cooker, a hot water cylinder or a sealed can lets go.",
+      "doesNotProve": "That a kernel pops at any particular temperature. The hull's strength varies between kernels, which is why some never pop.",
+      "programs": [
+        "phases",
+        "thermodynamics",
+        "solids",
+        "gases"
+      ],
+      "sources": [],
+      "explanatory": true
+    },
+    {
+      "id": "spinning-coin-rattle",
+      "title": "Why a spinning coin rattles faster and faster, then suddenly stops",
+      "topic": "physics",
+      "effort": "medium",
+      "reach": "1k-100k",
+      "playful": true,
+      "goal": "Explain the sound every dropped coin makes, and find where the model predicts the impossible.",
+      "claim": "For a disc rolling on its rim at a small angle to the table, compute how the contact point's precession rate depends on that angle, and show it grows without bound as the angle goes to zero. Compute the time to reach zero angle under a stated rate of energy loss, and show it is finite.",
+      "matters": "A quantity going infinite in finite time is a model announcing its own limits, out loud, on a kitchen table. Knowing where a theory stops holding is the whole reason totum's library records a range for every law.",
+      "doesNotProve": "That anything is actually infinite. Air, surface roughness and the coin's own give take over near the end, and none of them is in the model.",
+      "programs": [
+        "turning bodies",
+        "mechanics",
+        "oscillations",
+        "chaos"
+      ],
+      "sources": [],
+      "explanatory": true
     }
-  ]
+  ],
+  "efforts": {
+    "easy": "One formula from one program. An afternoon.",
+    "medium": "Several programs, or a formula checked against a simulation. Days.",
+    "hard": "Needs something totum does not have yet."
+  },
+  "reaches": {
+    "1k-100k": "A town",
+    "100k-10m": "A city",
+    "10m-1b": "A large country",
+    "1b-plus": "Most of humanity"
+  }
 }

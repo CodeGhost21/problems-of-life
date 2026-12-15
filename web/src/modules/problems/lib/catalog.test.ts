@@ -58,6 +58,63 @@ const listed = [
 ];
 
 describe("the problem catalogue", () => {
+  it("narrows by effort and by how many people a problem reaches", () => {
+    const rows = buildCatalog(
+      [],
+      [
+        stated("easy-wide", { effort: "easy", reach: "1b-plus" }),
+        stated("easy-small", { effort: "easy", reach: "1k-100k" }),
+        stated("hard-wide", { effort: "hard", reach: "1b-plus" }),
+        stated("unjudged"),
+      ],
+      null,
+    );
+    const pick = (query: Partial<typeof blankCatalogQuery>) =>
+      selectCatalog(rows, { ...blankCatalogQuery, ...query }).rows.map((row) => row.id);
+
+    expect(pick({ effort: "easy" })).toEqual(["easy-wide", "easy-small"]);
+    expect(pick({ reach: "1b-plus" })).toEqual(["easy-wide", "hard-wide"]);
+    expect(pick({ effort: "easy", reach: "1b-plus" })).toEqual(["easy-wide"]);
+    // A problem nobody has judged is unknown, not a member of every band.
+    expect(pick({ effort: "easy" })).not.toContain("unjudged");
+    expect(pick({})).toContain("unjudged");
+
+    // Counts are taken with the field's own filter lifted, so each says what picking it would show.
+    const facets = catalogFacets(rows, { ...blankCatalogQuery, effort: "easy" });
+    expect(facets.effort.find((c) => c.value === "hard")?.count).toBe(1);
+    expect(facets.reach.find((c) => c.value === "1b-plus")?.count).toBe(1);
+  });
+
+  it("separates problems whose answer changes a decision from those that only explain", () => {
+    const rows = buildCatalog(
+      [],
+      [
+        stated("salt", { lever: "Which salt a highway authority buys." }),
+        stated("mri", { explanatory: true }),
+        stated("toast", { explanatory: true, playful: true }),
+        stated("unjudged"),
+      ],
+      null,
+    );
+    const pick = (use: "decides" | "explains" | "all") =>
+      selectCatalog(rows, { ...blankCatalogQuery, use }).rows.map((row) => row.id);
+
+    expect(pick("decides")).toEqual(["salt"]);
+    expect(pick("explains")).toEqual(["mri", "toast"]);
+    expect(pick("all")).toHaveLength(4);
+    // A problem nobody has judged is neither, so it does not pad either answer.
+    expect(pick("decides")).not.toContain("unjudged");
+    expect(pick("explains")).not.toContain("unjudged");
+  });
+
+  it("carries effort and reach through the URL, and leaves them out at their default", () => {
+    expect(toCatalogSearch({ ...blankCatalogQuery, effort: "easy", reach: "10m-1b" })).toBe("?effort=easy&reach=10m-1b");
+    expect(toCatalogSearch(blankCatalogQuery)).toBe("");
+    expect(parseCatalogQuery({ effort: "easy", reach: "10m-1b" })).toMatchObject({ effort: "easy", reach: "10m-1b" });
+    // Anything unknown falls back, so no hand-typed URL breaks the page.
+    expect(parseCatalogQuery({ effort: "trivial", reach: "everyone" })).toMatchObject({ effort: "all", reach: "all" });
+  });
+
   it("lists real open problems first, then proved, pipeline tests, problems being stated and community ones", () => {
     const rows = buildCatalog(listed, [stated("wiki-1"), stated("open-one")], [live("c-abc", { kind: "community", title: "Community" })]);
     expect(rows.map((row) => row.id)).toEqual(["open-one", "piece-a", "proved-one", "test", "wiki-1", "c-abc"]);

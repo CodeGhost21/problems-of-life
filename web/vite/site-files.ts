@@ -75,6 +75,7 @@ export function siteFiles(): Plugin {
       page("/terms", dict.legal.terms.title, dict.legal.terms.lede);
       page("/privacy", dict.legal.privacy.title, dict.legal.privacy.lede);
       page("/login", dict.account.login.title, dict.account.login.lede, { noindex: true });
+      page("/welcome", dict.onboarding.title, dict.onboarding.lede, { noindex: true });
       page("/dashboard", dict.dashboard.title, dict.account.login.lede, { noindex: true });
       for (const problem of problems.getProblems()) {
         page(`/problems/${problem.id}`, problem.title, problem.proves, {}, {

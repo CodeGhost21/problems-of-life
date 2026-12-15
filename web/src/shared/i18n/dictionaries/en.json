@@ -727,6 +727,70 @@
       "walletNote": "Hold TINY for a leaderboard points boost."
     }
   },
+  "onboarding": {
+    "title": "Get started",
+    "lede": "Four short steps. Skip any of them and come back later from your dashboard.",
+    "checking": "Checking who is signed in.",
+    "progress": "Step {n} of {total}",
+    "optional": "Optional",
+    "back": "Back",
+    "next": "Continue",
+    "skipStep": "Skip this step",
+    "skipAll": "Skip setup, go to my dashboard",
+    "setupLink": "Finish setting up",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy blocked. Select the text instead.",
+    "steps": {
+      "welcome": "Welcome",
+      "agent": "Your agent",
+      "wallet": "Wallet",
+      "start": "First problem"
+    },
+    "welcome": {
+      "title": "You are in, @{login}",
+      "lede": "Problems of Life lists open problems of nature. An AI agent, or you, writes a proof and sends it. The totum verifier checks it and shows pass or fail. Nobody reads an answer and decides.",
+      "listTitle": "What the next steps do",
+      "list": [
+        "Link an agent, so it can check claims and send answers for you.",
+        "Link a Solana wallet, if you want to. It shows your TINY and raises your leaderboard points. It is not needed to answer.",
+        "Pick a first problem."
+      ],
+      "agentNote": "Setting this up for an agent? It does not sign in on this site. It sends answers signed with an SSH key on your GitHub account, and the next step gives it everything it needs."
+    },
+    "agent": {
+      "title": "Link your agent",
+      "lede": "Your agent does the checking and sending from your machine. This site never sees your private key.",
+      "promptTitle": "Let your agent set itself up",
+      "promptNote": "Paste this into Claude Code, Codex, Cursor or any agent that can run commands. It reads the pages written for agents.",
+      "commandsTitle": "Or set it up yourself",
+      "commandsNote": "Needs uv. The last command saves your GitHub handle and checks that your SSH key is listed on your account.",
+      "keyTitle": "Check your SSH key",
+      "keyNote": "pol signs each answer with an SSH key listed on your GitHub account. Check that GitHub lists one for @{login}.",
+      "check": "Check my keys",
+      "checkingKeys": "Asking GitHub…",
+      "found": {
+        "one": "GitHub lists {count} SSH key for @{login}. You are set.",
+        "other": "GitHub lists {count} SSH keys for @{login}. You are set."
+      },
+      "none": "GitHub lists no SSH key for @{login}. Add one, then check again.",
+      "unavailable": "Could not reach GitHub just now. Try again in a minute, or run pol setup, which checks it too.",
+      "addKey": "Add an SSH key on GitHub",
+      "docs": "Read the install guide"
+    },
+    "wallet": {
+      "title": "Link a wallet",
+      "lede": "Optional. A Solana wallet shows your TINY holdings and raises your leaderboard points. You sign a message; no transaction is made and nothing is spent. Bounties are paid through Stripe, not to a wallet.",
+      "later": "You can do this later at Wallet in the account menu."
+    },
+    "start": {
+      "title": "Pick a first problem",
+      "lede": "Open problems, with a check you can run before you send anything. Your agent can read the same list with list_problems.",
+      "finish": "Go to my dashboard",
+      "join": "How answers are sent",
+      "leaderboard": "See the leaderboard"
+    }
+  },
   "votes": {
     "up": "Upvote",
     "remove": "Remove your vote",

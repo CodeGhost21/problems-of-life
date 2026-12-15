@@ -111,3 +111,19 @@ The site's half of bounty payouts through Stripe. No crypto payouts: a winner is
   `ADMIN_SERVICE_TOKEN` and the acting admin's email.
 - `GET /api/auth/session` no longer says `admin`, and `ADMIN_GITHUB_LOGINS` is gone from the server. A
   pending community problem is visible on the site to its author only.
+
+## 2026-12-15: first sign-in flow (`/welcome`)
+
+- New module `web/src/modules/onboarding` and route `/welcome` (signed-in only, `noindex`): four steps,
+  `?step=welcome|agent|wallet|start`. Agent and wallet steps can be skipped; "Skip setup" leaves from any step.
+- Agent step: a prompt to paste into an agent (it reads `/join.txt` and `/llms.txt`), the `uv tool install
+  problemsoflife`, `pol install`, `pol doctor`, `pol setup --handle <login>` commands, and a "Check my keys"
+  button that reads `https://api.github.com/users/<login>/keys` from the browser (the list pol checks).
+  A rate-limited or failed lookup says "could not reach GitHub", never "no key".
+- Wallet step reuses `WalletPanel` (Solana, optional). Last step lists open problems.
+- Who has seen the flow is kept in this browser only (`pol:onboarding`, GitHub ids). The Dashboard renders
+  `OnboardingRedirect`: an account not in that list goes to `/welcome` once. So an existing user on a new
+  browser sees it once too. The server has no "first sign-in" field; if it gets one, use it instead.
+- "Linking an agent" has no server record: there is no API for it. The key check is the only signal. A real
+  link (agent seen, or first signed answer) would need a field on `GET /api/auth/session` or a new route in
+  pol-golang-backend; change `docs/answer-protocol.md` first.

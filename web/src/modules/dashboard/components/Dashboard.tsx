@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { SessionGreeting, SignedInOnly } from "@/modules/account";
+import { OnboardingRedirect } from "@/modules/onboarding";
 import { PayoutsSection } from "@/modules/payouts";
 import { ProblemShortList, type Problem, type UpcomingProblem } from "@/modules/problems";
 import { answerIntake } from "@/shared/answer-intake";
@@ -37,6 +38,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
     { key: "worth", label: copy.stats.worth, value: summary.worth, status: null },
   ];
   const steps = [
+    { href: localePath(locale, "/welcome"), label: dict.onboarding.setupLink, note: dict.onboarding.lede, external: false },
     { href: localePath(locale, "/join"), label: copy.next.join, note: copy.next.joinNote, external: false },
     { href: "https://github.com/settings/keys", label: copy.next.keys, note: copy.next.keysNote, external: true },
     { href: pypiUrl, label: copy.next.totum, note: copy.next.totumNote, external: true },
@@ -46,6 +48,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
 
   return (
     <SignedInOnly locale={locale} checking={copy.checking}>
+      <OnboardingRedirect locale={locale} />
       <div className="pt-12">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>

@@ -116,6 +116,22 @@ class ListedProblemTest(unittest.TestCase):
         self.assertTrue(problem["statement"].startswith("a_mug_sloshes_faster_than_a_walk"))
         self.assertEqual(problem["answers"], {"proved": 0})
 
+    def test_reads_the_full_incomplete_official_program_without_trying_community(self):
+        detail = {"id": "goal-brain-tumours", "kind": "stated", "state": "stated", "answerable": False,
+                  "program": "from totum import *\nlib = use('diffusion')\n", "doesNotProve": "No clinical result."}
+        with mock.patch.object(net, "api_get", return_value=detail) as api:
+            problem = tools.t_get_problem(detail["id"])
+        self.assertEqual(problem["program"], detail["program"])
+        self.assertEqual(problem["status"], "formalization incomplete")
+        self.assertNotIn("answers", problem)
+        api.assert_called_once_with("/api/catalog/goal-brain-tumours")
+
+    def test_registered_database_problem_still_has_an_official_link_when_offline(self):
+        with mock.patch.object(net, "api_get", side_effect=net.Offline("offline")):
+            problem = tools.t_get_problem("goal-three-body")
+        self.assertEqual(problem["status"], "needs site")
+        self.assertEqual(problem["url"], catalog.SITE + "/problems/goal-three-body")
+
     def test_a_problem_being_stated_still_comes_from_the_files(self):
         stated = next(iter(catalog.life_templates()))
         with mock.patch.object(net, "api_get", side_effect=net.Offline("HTTP 404")):

@@ -244,16 +244,23 @@ def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
 
 
 def listed_problem(problem_id: str) -> dict | None:
-    """A listed problem from the site's database (GET /api/catalog/{id}), or None if it is not listed or
-    the site cannot be reached. Listed problems are no longer files in the repo."""
+    """A published official program from the database, including an incomplete formalization.
+
+    None when no program is published or the site cannot be reached. Programs are not repo files.
+    """
     if not pol.PROBLEM_ID.fullmatch(problem_id):
         return None
     try:
         detail = net.api_get(f"/api/catalog/{urllib.parse.quote(problem_id, safe='')}")
     except net.Offline:
         return None
-    if not isinstance(detail, dict) or not detail.get("program") or not detail.get("statement"):
+    if not isinstance(detail, dict) or not detail.get("program"):
         return None  # being stated, or not a problem at all
+    if detail.get("answerable") is False or detail.get("kind") == "stated":
+        return {**detail, "status": "formalization incomplete", "url": f"{catalog.SITE}/problems/{problem_id}",
+                "how_to_answer": "This is an official full program with incomplete formalization. Read its library foundations and open obligations; proof intake opens after an acceptance claim is pinned."}
+    if not detail.get("statement"):
+        return None
     return {**detail, "status": "listed", "url": f"{catalog.SITE}/problems/{problem_id}"}
 
 
@@ -287,7 +294,7 @@ def t_get_problem(id: str) -> dict:
 
 @tool("get_bounty", "Read a grand bounty",
       "The big goals the site pitches (solve cancer, brain tumours, a new drug, black holes, dark matter, a room-"
-      "temperature superconductor, fusion, turbulence). Each is shown as the checkable pieces under it, the status of "
+      "temperature superconductor, fusion, turbulence, the three-body problem). Each is shown as the checkable pieces under it, the status of "
       "each piece, and what a pass would not show. Without an id, lists them all.",
       {"id": S})
 def t_get_bounty(id: str = "") -> dict:

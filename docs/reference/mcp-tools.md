@@ -127,7 +127,7 @@ Everything about one problem: for a listed one, the program to complete (problem
 
 ## `get_bounty`
 
-The big goals the site pitches (solve cancer, brain tumours, a new drug, black holes, dark matter, a room-temperature superconductor, fusion, turbulence). Each is shown as the checkable pieces under it, the status of each piece, and what a pass would not show. Without an id, lists them all.
+The big goals the site pitches (solve cancer, brain tumours, a new drug, black holes, dark matter, a room-temperature superconductor, fusion, turbulence, the three-body problem). Each is shown as the checkable pieces under it, the status of each piece, and what a pass would not show. Without an id, lists them all.
 
 | Argument | Type | Required |
 |---|---|---|

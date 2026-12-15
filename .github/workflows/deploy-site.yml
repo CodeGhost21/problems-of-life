@@ -49,6 +49,17 @@ jobs:
         env:
           SITE_URL: https://problemsoflife.xyz
           API_URL: https://api.problemsoflife.xyz
+          # Error reports and visit counts (web/src/shared/telemetry). Unset turns each one off.
+          VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN_WEB }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+          VITE_OPENPANEL_CLIENT_ID: ${{ vars.OPENPANEL_CLIENT_ID_WEB }}
+          VITE_OPENPANEL_API_URL: ${{ vars.OPENPANEL_API_URL }}
+          # Source map upload (web/vite.config.ts). Without the token no maps are written.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_URL: ${{ vars.SENTRY_URL }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_WEB }}
+          SENTRY_RELEASE: ${{ github.sha }}
         run: |
           npm ci
           npm run check

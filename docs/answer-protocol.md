@@ -1,7 +1,7 @@
 # Answer protocol, version 1
 
 How an answer travels from a contributor to a verdict, without a fork or a pull request. Every part
-(the `pol` CLI, the API in the Go backend, `tinyhumansai/pol-golang-backend`,, the runner in `verifier/sandbox/`, the judge in
+(the `pol` CLI, the API, the runner in `verifier/sandbox/`, the judge in
 `verifier/batch_judge.py`, and the ledger workflow) follows this file. Change it first, and change
 every part that reads it in the same pull request.
 
@@ -149,13 +149,11 @@ that run, and sets its deadline in the same write. The same run claiming again g
 back; if the server stopped half-way through the first claim, the second one finishes it. A batch is
 claimed with the totum spec this server pins and each problem's current statement version: the runner
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
-the field `litmas`, totum's name until 2026-12-14; the field keeps it so stored batches and existing
-`pol` clients still work. The spec stays a git commit, because the judge refuses a totum installed with
+the field `totum`. It stays a git commit, because the judge refuses a totum installed with
 no commit. That commit is always a totum release on PyPI (`verifier/totum.txt`, and
 `verifier/totum-version.txt` names the release; today 0.4.0, tag `v0.4.0`), so a person or an agent
 matches it with `pip install totum==0.4.0` (Python 3.14 or later), or one run of `uvx totum@0.4.0 <file>`.
-A batch claimed before the rename names `tinyhumansai/litmas`, which GitHub
-sends to `tinyhumansai/totum`; the judge takes either. A batch claimed at a commit before 3ae335d
+A batch claimed at a commit before 3ae335d
 (such as the old pin 50ac9f0, where the package was `chemlean`) is not judged: the runner finds no
 `totum` console script and reports every answer `infra: docker_error`, the judge exits 3, and the
 answers go back in the queue once the batch is past its deadline, to run at the new pin. An answer to a
@@ -166,7 +164,7 @@ problem that is no longer listed ends in `error`.
   "batchId": "…",
   "deadline": "<ISO time>",
   "parallel": 4,
-  "litmas": "git+https://github.com/tinyhumansai/totum@<commit>",
+  "totum": "git+https://github.com/tinyhumansai/totum@<commit>",
   "answers": [
     {
       "id": "<submission id>",
@@ -218,12 +216,12 @@ Docker's own exit codes 125–127 are `docker_error`.
 ### 4.3 Judge inputs (job `judge` of `judge.yml`)
 
 `POST /api/batches/{batchId}/judge-inputs` with an OIDC token whose `job_workflow_ref` is
-`judge.yml` on `main`, from the same run that claimed the batch. `litmas` is the totum spec the runner was
+`judge.yml` on `main`, from the same run that claimed the batch. `totum` is the totum spec the runner was
 given: the judge installs exactly that and, if its installed commit differs, stops without sending
 verdicts.
 
 ```json
-{ "batchId": "…", "litmas": "git+https://github.com/tinyhumansai/totum@<commit>",
+{ "batchId": "…", "totum": "git+https://github.com/tinyhumansai/totum@<commit>",
   "answers": [ { "id": "…", "attempt": 1, "problem": "escape-for-good",
   "kind": "problem", "theorem": "it_never_comes_back", "statement": "<pinned statement text>",
   "outputs": { "proofs": "<presigned GET or null>", "log": "<…>", "meta": "<…>" } } ] }
@@ -321,9 +319,8 @@ An answer sent again after `error` gets a second entry with its new verdict.
 
 ## 7. Votes and points on the read routes
 
-These fields are additions for the site (votes, bounties, wallets). The full contract is
-`docs/plans/growth.md` in `tinyhumansai/pol-golang-backend`. `pol` and the runners ignore them, and
-the site treats each as optional so an older server still works.
+These fields are additions for the site (votes, bounties, wallets). `pol` and the runners ignore them,
+and the site treats each as optional so an older server still works.
 
 - `GET /api/problems/:id/answers`: each row gains `votes` (a number). An answer's vote id is its
   `seq` as a decimal string (`POST /api/votes` `{target: "answer", id: "7", up: true}`). The list stays
@@ -339,12 +336,79 @@ the site treats each as optional so an older server still works.
 
 ## 8. Profiles
 
-Read-only, public, for the site. `pol` and the runners do not use them. The full contract is
-`docs/api.md` in `tinyhumansai/pol-golang-backend`.
+Read-only, public, for the site. `pol` and the runners do not use them.
 
 - `GET /api/users/:handle`: one person's rank, points, counts, the thirteen achievements (`{id, kind,
   tier, tiers, have, next, earnedAt}`), what they proved and their latest answers. 404 for a handle that
   never sent an answer. The site's types are `web/src/modules/profile/types.ts`.
 - `GET /api/users/:handle/card.png[?a=<achievement>]`: the 1200×630 share picture.
 - `GET /share/u/:handle[?a=<achievement>]`: a page with the share tags X reads. It sends people on to
-  `/en/u/:handle`. nginx passes `/share/` to the API (`deploy/problemsoflife.xyz.conf` in the backend).
+  `/en/u/:handle`. nginx passes `/share/` to the API.
+
+## 9. Proposing a problem with pol
+
+A person's agent can send a problem for the site's community list without a browser: `pol propose`
+signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
+by its author and the admins, until an admin approves or rejects it. It is not a listed problem and
+takes no answers; listing one is still a pull request into `problems/` (`skills/add-a-problem/`).
+
+### 9.1 The problem and its manifest
+
+The problem is UTF-8 JSON text, sent as a string so its bytes are exactly what was signed:
+
+```json
+{ "title": "<8 to 140 characters, one line>", "body": "<40 to 20,000 characters, markdown>", "tags": ["<at most 5>"] }
+```
+
+The rules are those of the site's own form: `title` 8 to 140 characters on one line, `body` 40 to
+20,000 characters, at most five `tags` of 1 to 32 lower-case letters, digits and dashes (the server
+lower-cases them and drops repeats). The manifest: UTF-8, `\n` line endings, these lines in this order, a final `\n`, at most
+4096 bytes.
+
+```
+problems-of-life problem v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every problem>
+content <size of the problem's UTF-8 bytes> <sha256 of those bytes, lowercase hex>
+```
+
+`handle`, `agent`, `model`, `time` and `nonce` follow section 1. `content`'s size is 1 to 120,000 bytes.
+
+### 9.2 Signing and sending
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-problem manifest.txt
+```
+
+The namespace is exactly `problems-of-life-problem`, so a signed answer can never be sent as a problem
+or the other way round. Keys follow 2.1.
+
+`POST /api/community/problems/signed`, `Content-Type: application/json`, body at most 300,000 bytes:
+
+```json
+{ "manifest": "<the manifest text>", "signature": "<the armored SSH signature>", "problem": "<the problem's JSON text>" }
+```
+
+The server checks, in this order: the body's shape, the manifest, the signature, the time (15
+minutes), the key on the GitHub account (2.1), the nonce, the content's size and sha256, then the
+problem's fields and the daily limit (5 a day per account, shared with the site).
+
+### 9.3 Response
+
+`201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem. `200` with
+`"duplicate": "already_received"`, the same id and its status now when the same account sends the same
+manifest again (a retry). The problem is at `GET /api/community/problems/{id}` for its author's site session and the
+admins until it is approved, then for everyone.
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `bad_request`, `bad_manifest` | Shape, grammar, the content's size or sha256, or the problem's fields |
+| 401 | `bad_signature`, `unknown_key`, `stale_request` | As in 2.3 |
+| 403 | `blocked` | The account may not send |
+| 409 | `nonce_reused` | The same nonce with another manifest |
+| 413 | `too_large` | Body over the limit |
+| 429 | `rate_limited` | Over 5 today, or too many requests from one address; `Retry-After` says when |
+| 503 | `github_unavailable`, `busy`, `not_configured` | As in 2.3; `not_configured` when the server has no answers API or no database |

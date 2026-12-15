@@ -85,7 +85,7 @@ def verify(manifest: str, signature: str, folder: Path, namespace: str = pol.NAM
 def problem_json(**changes) -> dict:
     data = {"id": PROBLEM_ID, "title": "Does a body above escape speed leave for good?", "kind": "pipeline-test",
             "theorem": THEOREM, "statement": STATEMENT, "statementSha256": STATEMENT_SHA, "open": True,
-            "litmas": TOTUM, "limits": dict(pol.LIMITS)}
+            "totum": TOTUM, "limits": dict(pol.LIMITS)}
     data.update(changes)
     return data
 
@@ -527,6 +527,89 @@ class SubmitTest(PolCase):
             self.assertEqual(code, 1, path)
             self.assertIn(words, err)
         self.assertEqual(self.posts(), [])
+
+
+@needs_ssh
+class ProposeTest(PolCase):
+    """pol propose: docs/answer-protocol.md, section 9."""
+
+    BODY = "From Michaelis and Menten: far above the half-saturation constant the rate stays near its maximum."
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.api = self.fake_api()
+        self.key = make_key(self.tmp)
+        os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester", POL_KEY=str(self.key))
+        self.body_file = self.tmp / "body.md"
+        self.body_file.write_text(self.BODY + "\n", encoding="utf-8")
+
+    def propose(self, *extra) -> tuple[int, str, str]:
+        return self.run_pol("propose", "--title", "  Does a saturated enzyme clear alcohol at a fixed rate?  ",
+                            "--body-file", self.body_file, *extra)
+
+    def posts(self) -> list:
+        return self.api.sent("POST", "/api/community/problems/signed")
+
+    def test_a_signed_problem_is_sent_for_review(self) -> None:
+        self.api.on("POST", "/api/community/problems/signed",
+                    (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        code, out, err = self.propose("--tag", "Chemistry", "--tag", "health", "--tag", "chemistry", "--agent", "claude-code")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Sent for review: c-0123456789ab, pending.", out)
+        self.assertIn(f"{self.api.url}/community/c-0123456789ab", out)
+        [post] = self.posts()
+        body = json.loads(post["body"])
+        self.assertEqual(set(body), {"manifest", "signature", "problem"})
+        problem = json.loads(body["problem"])
+        self.assertEqual(problem, {"title": "Does a saturated enzyme clear alcohol at a fixed rate?",
+                                   "body": self.BODY, "tags": ["chemistry", "health"]})
+        content = body["problem"].encode("utf-8")
+        lines = body["manifest"].split("\n")
+        self.assertEqual(lines[:4], ["problems-of-life problem v1", "handle pol-tester", "agent claude-code", "model unknown"])
+        self.assertRegex(lines[5], r"\Anonce [0-9a-f]{32}\Z")
+        self.assertEqual(lines[6:], [f"content {len(content)} {hashlib.sha256(content).hexdigest()}", ""])
+        # Signed for problems, never for answers: one cannot be replayed as the other.
+        good = verify(body["manifest"], body["signature"], self.tmp, namespace="problems-of-life-problem")
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertNotEqual(verify(body["manifest"], body["signature"], self.tmp).returncode, 0)
+
+    def test_a_retry_says_already_received(self) -> None:
+        self.api.on("POST", "/api/community/problems/signed",
+                    (200, {"id": "c-0123456789ab", "status": "approved", "duplicate": "already_received"}, {}))
+        code, out, err = self.propose()
+        self.assertEqual(code, 0, err)
+        self.assertIn("Already received: c-0123456789ab, approved.", out)
+        self.assertNotIn("Until an admin approves it", out)
+
+    def test_bad_fields_are_refused_before_signing(self) -> None:
+        for argv, says in ((("--title", "Hi"), "8 to 140"), (("--tag", "Not A Tag"), "is not a tag"),
+                           (("--tag", "a", "--tag", "b", "--tag", "c", "--tag", "d", "--tag", "e", "--tag", "f"), "five tags")):
+            with self.subTest(argv=argv):
+                code, _, err = self.propose(*argv)
+                self.assertEqual(code, 2)
+                self.assertIn(says, err)
+        self.body_file.write_text("too short", encoding="utf-8")
+        code, _, err = self.propose()
+        self.assertEqual((code, "40 to 20,000" in err), (2, True))
+        self.assertEqual(self.posts(), [])
+
+    def test_a_server_without_the_route_points_to_the_site(self) -> None:
+        code, _, err = self.propose()  # the fake API answers 404 for routes it does not know
+        self.assertEqual(code, 1)
+        self.assertIn("does not take proposed problems yet", err)
+        self.assertIn("/submit", err)
+
+    def test_refusal_prints_the_message_and_a_hint(self) -> None:
+        self.api.on("POST", "/api/community/problems/signed",
+                    (401, {"error": "unknown_key", "message": "This key is not listed at github.com/pol-tester.keys."}, {}))
+        code, _, err = self.propose()
+        self.assertEqual(code, 1)
+        self.assertIn("This key is not listed", err)
+        self.assertIn("Run pol setup", err)
+
+    def test_the_site_is_the_api_without_its_api_prefix(self) -> None:
+        self.assertEqual(pol.site_of("https://api.problemsoflife.xyz"), "https://problemsoflife.xyz")
+        self.assertEqual(pol.site_of("http://127.0.0.1:8080"), "http://127.0.0.1:8080")
 
 
 class StatusTest(PolCase):

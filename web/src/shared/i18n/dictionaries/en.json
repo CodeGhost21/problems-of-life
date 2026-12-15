@@ -218,11 +218,13 @@
         "hard": "Hard · needs new physics in totum"
       },
       "reaches": {
-        "1k-100k": "A town · 1k–100k",
-        "100k-10m": "A city · 100k–10M",
-        "10m-1b": "A large country · 10M–1B",
-        "1b-plus": "Most of humanity · 1B+"
+        "under-1k": "Fewer than 1K people",
+        "1k-100k": "1K–100K people",
+        "100k-10m": "100K–10M people",
+        "10m-1b": "10M–1B people",
+        "1b-plus": "1B+ people"
       },
+      "reachBadge": "Estimated reach · {range}",
       "uses": {
         "decides": "Changes a decision",
         "explains": "Explains something"

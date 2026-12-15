@@ -798,3 +798,11 @@ statement body. The judge still checks the certificate before comparing its
 statement. For these pins, it orders the atoms by their symbolic descriptions
 before rendering, so proof-dependent atom numbering does not change the
 comparison. Existing problem pins use their original rendering.
+
+## Public problem ranking
+
+`GET /api/problems/ranked` and GraphQL `rankedProblems` include published catalog problems,
+problems being stated, and approved community problems. The Hot sort puts problems with a
+checkable statement first. Within each group it uses logarithmic upvotes, publication time,
+distinct answer submitters, and estimated population reach. Each row gives a `stated` flag,
+an `activeUsers` count and a nullable `reach` band. See the backend API reference for the weights.

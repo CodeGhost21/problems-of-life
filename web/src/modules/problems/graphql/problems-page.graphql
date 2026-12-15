@@ -28,7 +28,7 @@ query ProblemsPage {
   rankedProblems(sort: "hot", limit: 1000) {
     total
     offset
-    problems { id kind title votes bountyCents answers createdAt score }
+    problems { id kind title votes bountyCents answers createdAt score reach }
   }
   voteCounts(target: "problem")
 }

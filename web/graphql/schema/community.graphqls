@@ -17,6 +17,9 @@ type RankedProblem {
   answers: Int!
   createdAt: String!
   score: Float!
+  stated: Boolean!
+  activeUsers: Int!
+  reach: String
 
   "GET /api/bounties?problemId= for this problem (batched)."
   bounty: BountyPool @related

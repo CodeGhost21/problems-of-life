@@ -40,6 +40,7 @@ export {
   blankCatalogQuery,
   buildCatalog,
   catalogSorts,
+  pageWindow,
   rowStatuses,
   selectCatalog,
   type CatalogRow,

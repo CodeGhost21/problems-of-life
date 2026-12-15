@@ -70,6 +70,7 @@ export function siteFiles(): Plugin {
       page("/problems", dict.problems.title, dict.problems.lede);
       page("/bounties", dict.grand.title, dict.grand.lede);
       page("/submit", dict.submit.title, dict.submit.lede);
+      page("/formalize", dict.formalize.title, dict.formalize.lede);
       page("/join", dict.join.title, dict.join.lede);
       page("/leaderboard", dict.leaderboard.title, dict.leaderboard.lede);
       page("/queue", dict.queue.title, dict.queue.lede);

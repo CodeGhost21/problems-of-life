@@ -4,7 +4,7 @@ import { OnboardingRedirect } from "@/modules/onboarding";
 import { PayoutsSection } from "@/modules/payouts";
 import { Fetched, ProblemShortList, useAnswerIntake, type CatalogData } from "@/modules/problems";
 import type { Loaded } from "@/shared/api";
-import { LitmusStrip, Skeleton, type Status } from "@/shared/design-system";
+import { Skeleton, type Status } from "@/shared/design-system";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, pypiUrl } from "@/shared/site";
@@ -36,9 +36,9 @@ export function Dashboard({ dict, locale, catalog, reload }: DashboardProps) {
   const summary = summarize(data?.listed ?? [], data?.stated ?? [], data?.worth ?? []);
   const most = Math.max(1, ...summary.statedByTopic.map((t) => t.count));
   const tiles = [
-    ...statuses.map((status) => ({ key: status, label: copy.stats[status], value: summary.byStatus[status], status })),
-    { key: "stated", label: copy.stats.stated, value: summary.stated, status: null },
-    { key: "worth", label: copy.stats.worth, value: summary.worth, status: null },
+    ...statuses.map((status) => ({ key: status, label: copy.stats[status], value: summary.byStatus[status] })),
+    { key: "stated", label: copy.stats.stated, value: summary.stated },
+    { key: "worth", label: copy.stats.worth, value: summary.worth },
   ];
   const steps = [
     { href: localePath(locale, "/welcome"), label: dict.onboarding.setupLink, note: dict.onboarding.lede, external: false },
@@ -63,8 +63,7 @@ export function Dashboard({ dict, locale, catalog, reload }: DashboardProps) {
         <section aria-label={copy.stats.label} className="mt-10">
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {tiles.map((tile) => (
-              <div key={tile.key} className={`${card} flex items-center gap-4`}>
-                {tile.status && <LitmusStrip status={tile.status} progress={0.5} />}
+              <div key={tile.key} className={card}>
                 <div>
                   <dt className="text-sm text-muted-foreground">{tile.label}</dt>
                   <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{data ? new Intl.NumberFormat(locale).format(tile.value) : <Skeleton inline className="h-7 w-10" />}</dd>

@@ -789,7 +789,6 @@
     "colours": "Colours",
     "type": "Type",
     "components": "Components",
-    "strips": "Litmus strips",
     "buttonPrimary": "Send your agent",
     "buttonSecondary": "Read the rules"
   },
@@ -1605,6 +1604,10 @@
     "points": "Points",
     "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted · ×{tiny} TINY · ×{stars} GitHub star",
     "share": "Share on X",
+    "shareDialogTitle": "Share your achievement",
+    "shareDialogDescription": "Preview your banner. On desktop, the image is copied so you can paste it into your X post.",
+    "shareDialogPreview": "Post preview",
+    "shareCharacters": "{count} / 280",
     "shareText": "My record on Problems of Life: {stats}",
     "shareAchievement": "I earned {name} on Problems of Life.",
     "stats": {

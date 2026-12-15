@@ -412,8 +412,9 @@ export function TinyBoost({
   const token = state.kind === "ready" && state.data.chain === "solana" ? state.data.token : null;
   const lede = showTiny ? (showStar ? c.combinedLede : c.lede) : copy.starBonus.lede;
   return (
-    <section className="mt-12 overflow-hidden rounded-xl border border-litmus/50 bg-litmus-soft p-5 sm:mt-16 sm:p-8">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
+    <section className="relative mt-12 overflow-hidden rounded-xl border border-litmus/50 bg-litmus-soft p-5 sm:mt-16 sm:p-8">
+      <img src="/tiny-mascot.png" alt="" aria-hidden="true" className="pointer-events-none absolute -left-8 inset-y-0 h-full w-auto max-w-none animate-tiny-mascot-float object-contain opacity-5" />
+      <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
         <div>
           <h2 className="font-display text-3xl font-bold tracking-tight">{c.title}</h2>
           <p className="mt-3 max-w-prose text-lg">{lede}</p>

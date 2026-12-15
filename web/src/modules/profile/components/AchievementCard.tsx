@@ -1,9 +1,10 @@
 import { Lock } from "lucide-react";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { XIcon } from "@/shared/design-system";
-import { progressOf, roman, shareUrl, xIntent } from "../lib/profile";
+import { progressOf, roman, shareUrl } from "../lib/profile";
 import type { Achievement } from "../types";
 import { AchievementIcon } from "./AchievementIcon";
+import { XShareDialog } from "./XShareDialog";
 
 type Copy = Dictionary["profile"];
 const say = (text: string, values: Record<string, string | number>) =>
@@ -56,15 +57,11 @@ export function AchievementCard({ achievement: a, handle, copy, locale, shareabl
           <p className="mt-2 text-xs text-muted-foreground">{date ? say(copy.achievements.earnedOn, { date }) : copy.achievements.maxed}</p>
         )}
         {earned && shareable && (
-          <a
-            href={xIntent(say(copy.shareAchievement, { name }), shareUrl(handle, a.id))}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold underline-offset-4 hover:underline"
-          >
-            <XIcon className="size-3.5" />
-            {copy.achievements.share}
-          </a>
+          <XShareDialog text={say(copy.shareAchievement, { name })} url={shareUrl(handle, a.id)} title={name} labels={{ title: copy.shareDialogTitle, description: copy.shareDialogDescription, preview: copy.shareDialogPreview, characters: copy.shareCharacters }} trigger={
+            <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold underline-offset-4 hover:underline">
+              <XIcon className="size-3.5" />{copy.achievements.share}
+            </button>
+          } />
         )}
       </div>
     </li>

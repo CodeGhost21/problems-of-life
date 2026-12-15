@@ -1,6 +1,6 @@
 // The problems as rows of a table, not cards: one line each, so a page of 25 fits on a screen and the
 // numbers line up. With `vote`, each row starts with its upvote, which carries the count, so there is no
-// votes column. Then the status strip, the title, and a line of chips: the status in words, then topic,
+// votes column. Then the title and a line of chips: the status in words, then topic,
 // field and kind. On a phone the number columns fold into that line.
 
 import { Link } from "react-router";
@@ -10,7 +10,6 @@ import { Skeleton } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { CatalogRow, RowStatus } from "../lib/catalog";
-import { StatusMark } from "./StatusMark";
 import { localePath } from "@/shared/i18n";
 
 export type CatalogCopy = Dictionary["problems"]["catalog"];
@@ -75,16 +74,13 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
               </td>
             )}
             <td className={`min-w-0 py-3 pe-4 ${vote ? "" : "ps-3 sm:ps-4"}`}>
-              <div className="flex items-start gap-3">
-                <Skeleton className="mt-0.5 h-10 w-2 shrink-0 rounded-full" />
-                <div className="min-w-0 flex-1">
-                  <Skeleton className={`mt-1 h-4 ${["w-3/5", "w-4/5", "w-1/2"][i % 3]}`} />
-                  <div className="mt-2.5 flex gap-1.5">
-                    <Skeleton className="h-5 w-20 rounded-full" />
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                  </div>
-                  {!compact && <Skeleton className="mt-2.5 h-3.5 w-11/12 max-sm:hidden" />}
+              <div className="min-w-0">
+                <Skeleton className={`mt-1 h-4 ${["w-3/5", "w-4/5", "w-1/2"][i % 3]}`} />
+                <div className="mt-2.5 flex gap-1.5">
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                  <Skeleton className="h-5 w-16 rounded-full" />
                 </div>
+                {!compact && <Skeleton className="mt-2.5 h-3.5 w-11/12 max-sm:hidden" />}
               </div>
             </td>
             <td className={`${numbers} py-3 pe-4 text-end`}>
@@ -101,7 +97,6 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
           </tr>
         ))}
         {!pending.rows && rows.map((row) => {
-          const progress = row.pieces.total ? Math.max(0.15, row.pieces.proved / row.pieces.total) : 0.15;
           const showSummary = !compact && row.summary && !row.summary.startsWith(row.title.replace(/[….]+$/, "").slice(0, 40));
           return (
             <tr key={row.id} className="group align-top hover:bg-band/60">
@@ -125,12 +120,7 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
                 </td>
               )}
               <td className={`min-w-0 py-3 pe-4 ${vote ? "" : "ps-3 sm:ps-4"}`}>
-                <div className="flex items-start gap-3">
-                  {/* The strip; the status is written in the first chip, so colour is never the only signal. */}
-                  <span className="pt-0.5">
-                    <StatusMark status={row.status} label={copy.statuses[row.status]} progress={progress} badge={false} />
-                  </span>
-                  <div className="min-w-0 flex-1">
+                <div className="min-w-0">
                     <Link to={problemHref(locale, row)} className="font-semibold text-balance group-hover:underline group-hover:underline-offset-4">
                       {row.title}
                     </Link>
@@ -157,7 +147,6 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
                       {pending.numbers && <Skeleton inline className={`ms-1 h-3 w-20 ${compact ? "" : "md:hidden"}`} />}
                     </p>
                     {showSummary && <p className="mt-1.5 truncate text-sm text-muted-foreground max-sm:hidden">{row.summary}</p>}
-                  </div>
                 </div>
               </td>
               <td className={`${numbers} py-3 pe-4 text-end tabular-nums`}>{count(row.answers)}</td>

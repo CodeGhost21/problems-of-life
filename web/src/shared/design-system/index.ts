@@ -20,7 +20,6 @@ export { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 
 // Ours, built on them where they fit.
 export { StatusBadge, type Status } from "./components/StatusBadge";
-export { LitmusStrip } from "./components/LitmusStrip";
 export { CopyButton } from "./components/CopyButton";
 export { Command } from "./components/Command";
 export { CodeBlock } from "./components/CodeBlock";

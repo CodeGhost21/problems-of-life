@@ -1,0 +1,532 @@
+"""Every tool the MCP server offers: its name, what it does, its input, and the function behind it.
+
+Each result is a JSON object. Results that make or report a claim carry three fields, so an agent can
+never mix them up: `checked` (what totum passed), `not_checked` (what was read or said, unchecked) and
+`does_not_show` (what even a pass would not show). Only the tools marked open-world send anything off
+this computer that the person wrote, and each of those needs confirm: true.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.parse
+from pathlib import Path
+from typing import Callable
+
+from . import catalog, literature, net, notebook, sandbox, search, totum_docs
+from ._pol import pol
+
+REPO = "tinyhumansai/problems-of-life"
+TOOLS: list[dict] = []
+NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")  # distrust() in verifier/batch_judge.py
+
+
+def tool(name: str, title: str, description: str, properties: dict, required: list[str] | None = None, *,
+         read_only: bool = True, open_world: bool = False, destructive: bool = False, network: bool = False):
+    """Register a tool."""
+    def wrap(handler: Callable[..., dict]):
+        TOOLS.append({
+            "name": name, "title": title, "description": description,
+            "inputSchema": {"type": "object", "properties": properties, "required": required or [], "additionalProperties": False},
+            "annotations": {"title": title, "readOnlyHint": read_only, "destructiveHint": destructive,
+                            "idempotentHint": read_only, "openWorldHint": open_world or network},
+            "handler": handler, "sends": open_world,
+        })
+        return handler
+    return wrap
+
+
+def by_name(name: str) -> dict | None:
+    return next((t for t in TOOLS if t["name"] == name), None)
+
+
+S = {"type": "string"}
+N = {"type": "integer", "minimum": 1, "maximum": 50}
+B = {"type": "boolean"}
+
+
+def limits(result: dict, checked=None, not_checked=None, does_not_show: str = "") -> dict:
+    result.setdefault("checked", checked or [])
+    result.setdefault("not_checked", not_checked or [])
+    result.setdefault("does_not_show", does_not_show)
+    return result
+
+
+# --- Search. ---
+
+SCOPES = ["problems", "bounties", "life", "totum_docs", "totum_library", "community", "people", "notebook"]
+KIND_SCOPE = {"problem": "problems", "bounty": "bounties", "life": "life", "totum_docs": "totum_docs",
+              "totum_library": "totum_library", "community": "community", "person": "people", "notebook": "notebook"}
+
+
+def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
+    out = []
+    if "community" in scopes:
+        try:
+            for p in net.api_get("/api/community/problems").get("problems", []):
+                out.append({"kind": "community", "id": p.get("id", ""), "title": p.get("title", ""), "weight": 2,
+                            "place": f"Community problem · {p.get('topic', '')} · {p.get('status', '')} · {p.get('summary', '')}",
+                            "status": p.get("status", "community"), "next": "get_problem"})
+        except net.Offline as error:
+            trouble["community"] = str(error)
+    if "people" in scopes:
+        try:
+            for row in net.api_get("/api/leaderboard").get("rows", []):
+                handle = row.get("handle") or ""
+                out.append({"kind": "person", "id": handle, "title": handle, "weight": 1,
+                            "place": f"Person · rank {row.get('rank', '')} · {row.get('points', '')} points",
+                            "status": "", "next": "profile"})
+        except net.Offline as error:
+            trouble["people"] = str(error)
+    return out
+
+
+@tool("search", "Search everything",
+      "Search Problems of Life in one go: listed problems and those still being stated (from our list, totum's map of "
+      "what is missing, and Wikipedia's unsolved problems), the grand bounties (cancer, a new drug, fusion…), the life "
+      "questions, totum's documentation and library, community problems, people, and your private notebooks. Plain "
+      "questions work: if no entry holds every word, the closest matches come back. Each hit names the tool to call next.",
+      {"query": S, "scopes": {"type": "array", "items": {"enum": SCOPES}, "description": f"Any of {SCOPES}. Default: all."}, "most": N},
+      ["query"], network=True)
+def t_search(query: str, scopes: list[str] | None = None, most: int = 15) -> dict:
+    chosen = set(scopes or SCOPES)
+    trouble: dict = {}
+    entries = [e for e in catalog.entries() if KIND_SCOPE.get(e["kind"]) in chosen]
+    if "totum_docs" in chosen:
+        docs, failed = totum_docs.entries()
+        entries += docs
+        if failed:
+            trouble["totum_docs"] = f"{len(failed)} pages could not be fetched (offline?)"
+    if "notebook" in chosen:
+        entries += notebook.search_entries()
+    entries += _online_entries(chosen, trouble)
+    hits, how = search.find(entries, query, most), "every word"
+    if not hits:
+        hits, how = search.loose(entries, query, most), "most words"
+    result = {"query": query, "matched": how, "hits": [{k: e.get(k) for k in ("kind", "id", "title", "status", "next")}
+                                                       | {"about": e.get("place", "")[:240]} for e in hits]}
+    if trouble:
+        result["unavailable"] = trouble
+    return result
+
+
+@tool("search_literature", "Search papers and trials",
+      "Search open research: Europe PMC (holds PubMed), OpenAlex, arXiv preprints and ClinicalTrials.gov. No key needed. "
+      "Everything here is sourced, not checked: report it as what its authors say, never as fact the verifier checked.",
+      {"query": S, "sources": {"type": "array", "items": {"enum": list(literature.SOURCES)}}, "most": {"type": "integer", "minimum": 1, "maximum": 20}},
+      ["query"], network=True)
+def t_search_literature(query: str, sources: list[str] | None = None, most: int = 5) -> dict:
+    return literature.search(query, sources, most)
+
+
+# --- totum: docs, library, checking. ---
+
+@tool("totum_docs", "Search totum's docs",
+      "Search totum's documentation at the release the judges pin: the tour, the language, its vocabulary, claims, "
+      "numbers and units, laws, limits, proofs for every case, sorry, certificates, and the map of the world. Use it "
+      "before writing a program, and whenever totum names an error you do not understand.",
+      {"query": S, "most": N}, ["query"], network=True)
+def t_totum_docs(query: str, most: int = 10) -> dict:
+    result = totum_docs.search(query, most)
+    if not result["hits"]:
+        found, _ = totum_docs.entries()
+        result["hits"] = [totum_docs._hit(h) for h in search.loose(found, query, most)]
+        result["matched"] = "most words"
+    return result
+
+
+@tool("totum_read", "Read a totum doc page",
+      "Read one page of totum's docs, or one section with `page#anchor` (from totum_docs). Example: docs/learn.md, "
+      "docs/specs/language/vocabulary.md, docs/specs/every-case.md#lasts.",
+      {"ref": S, "max_chars": {"type": "integer", "minimum": 500, "maximum": 80000}}, ["ref"], network=True)
+def t_totum_read(ref: str, max_chars: int = 20000) -> dict:
+    return totum_docs.read(ref, max_chars)
+
+
+@tool("totum_library", "Read a totum library program",
+      "One program of totum's library (192 of them, from quarks to the universe): its line on the map of the world "
+      "(what it is about, its laws, where they hold) and its source. A program of yours reaches it with use(\"name\").",
+      {"program": S}, ["program"], network=True)
+def t_totum_library(program: str) -> dict:
+    return totum_docs.library(program)
+
+
+@tool("find_laws", "Find the laws a question needs",
+      "Which of totum's library programs bear on a question, from totum's map of the world: what each is about, its "
+      "laws, and where they hold (holdsWhen). Start here to turn a question into a claim totum can check.",
+      {"question": S, "most": N}, ["question"])
+def t_find_laws(question: str, most: int = 8) -> dict:
+    programs = [e for e in catalog.entries() if e["kind"] == "totum_library"]
+    hits = search.find(programs, question, most) or search.loose(programs, question, most)
+    # A life question that matches names the programs it needs: those come first.
+    life = [e for e in catalog.entries() if e["kind"] == "life"]
+    named = [n for t in search.loose(life, question, 1) for n in catalog.life_templates()[t["id"]].get("programs", [])]
+    order = list(dict.fromkeys([n for n in named if n in catalog.programs()] + [h["id"] for h in hits]))[:most]
+    rows = [catalog.programs()[name] for name in order]
+    return {"question": question, "programs": [{"use": f'use("{r["name"]}")', **{k: r.get(k) for k in
+            ("name", "domain", "things", "laws", "holdsWhen", "status")}} for r in rows],
+            "note": "A law holds only inside its range (holdsWhen). Outside it totum refuses, rather than guess."}
+
+
+@tool("check_claim", "Check a claim with totum",
+      "Run a totum program (a *.totum.py, as text) on this computer with the totum release the judges pin, and say what "
+      "it showed: passed, failed (each false claim with its line), unfinished (steps resting on sorry), refused (the "
+      "program asked for something a claim never needs: imports, files, dunders), or could_not_run. With `goal`, the "
+      "program and the result go into that private notebook. Only a `passed` claim may be reported as checked.",
+      {"program": S, "name": S, "goal": S, "claim": {"type": "string", "description": "The claim in plain words, for the notebook."},
+       "does_not_show": {"type": "string", "description": "What a pass would not show, in plain words."}},
+      ["program"], read_only=False)
+def t_check_claim(program: str, name: str = "claim", goal: str | None = None, claim: str = "", does_not_show: str = "") -> dict:
+    result = sandbox.check(program, name)
+    passed = result.get("verdict") == "passed"
+    limits(result, checked=[claim or "every claim in the program"] if passed else [],
+           not_checked=[] if passed else [claim or "the program's claims"],
+           does_not_show=does_not_show or "Anything outside the program: totum checks exactly what is written, with the numbers "
+                                          "written, inside each law's range. Not a person's body, not a treatment, not a lab result.")
+    if goal:
+        try:
+            notebook.record_check(goal, program, result, claim, result["does_not_show"])
+            result["notebook"] = notebook.slug(goal)
+        except FileNotFoundError as error:
+            result["notebook_error"] = str(error)
+    return result
+
+
+# --- Life questions. ---
+
+@tool("life_templates", "Life questions, worked as claims",
+      "Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold "
+      "chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it "
+      "needs, and what a pass would not show. Some come with a worked_program that totum 0.4.0 passed: adapt it to "
+      "the person's numbers and run check_claim. Use one as the start of a health or life answer.",
+      {"query": S})
+def t_life_templates(query: str = "") -> dict:
+    items = list(catalog.life_templates().values())
+    if query:
+        entries = [e for e in catalog.entries() if e["kind"] == "life"]
+        ids = [h["id"] for h in (search.find(entries, query) or search.loose(entries, query))]
+        items = [catalog.life_templates()[i] for i in ids]
+    out = []
+    for item in items:
+        worked = catalog.example(item["id"])
+        out.append({**item, "worked_program": worked} if worked else item)
+    return {"templates": out, "note": "A template is a claim worth checking, not a checked result. Run check_claim on "
+                                      "a program (the worked_program, adapted, when there is one) before calling anything "
+                                      "checked. Without a passed check, the Checked part of the answer is empty."}
+
+
+# --- The site: problems, bounties, answers, people. ---
+
+@tool("list_problems", "List open problems",
+      "Problems you or your agent can solve on problemsoflife.xyz, ranked as the site ranks them (hot, top), with "
+      "votes, answers and prize money. Falls back to the problems this package knows when the site cannot be reached.",
+      {"sort": {"enum": ["hot", "top"]}, "most": N}, network=True)
+def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
+    try:
+        data = net.api_get("/api/problems/ranked", sort=sort, limit=most)
+        rows = data.get("problems", [])
+        source = net.api()
+    except net.Offline as error:
+        rows = [{"id": p["id"], "title": p.get("title"), "kind": p.get("kind")} for p in catalog.listed().values()]
+        source = f"this package's copy ({error})"
+    for row in rows:
+        local = catalog.listed().get(row.get("id", ""))
+        if local:
+            row.setdefault("proves", local.get("proves"))
+            row.setdefault("topic", local.get("topic"))
+            if local.get("kind") == "pipeline-test":
+                row["note"] = "A pipeline test: answers are checked but never merged and earn no credit."
+    return {"source": source, "problems": rows, "being_stated": len(catalog.being_stated()),
+            "hint": "get_problem gives the program to complete; check_answer checks it as the judges will."}
+
+
+@tool("get_problem", "Read a problem",
+      "Everything about one problem: for a listed one, the program to complete (problem.totum.py), the pinned "
+      "statement a proof must prove, what it proves and does not, and its answers so far; for one being stated, what "
+      "it is waiting for.",
+      {"id": S}, ["id"], network=True)
+def t_get_problem(id: str) -> dict:
+    problem = catalog.any_problem(id)
+    result: dict = {"id": id}
+    if problem:
+        result.update(problem)
+    else:
+        try:
+            result.update(net.api_get(f"/api/community/problems/{urllib.parse.quote(id, safe='')}"))
+            result["status"] = result.get("status", "community")
+        except net.Offline:
+            close = search.loose(catalog.entries(), id.replace("-", " "), 5)
+            return {"error": f"No problem {id!r}.", "did_you_mean": [c["id"] for c in close]}
+    if result.get("status") == "listed":
+        try:
+            result["answers"] = net.api_get(f"/api/problems/{urllib.parse.quote(id, safe='')}/answers").get("counts")
+        except net.Offline as error:
+            result["answers"] = f"unavailable: {error}"
+        result["how_to_answer"] = ("Replace the sorry(...) line in the program with a proof, change nothing else, then "
+                                   "check_answer. A proof must hold for every case, with unknowns (totum_read "
+                                   "docs/specs/every-case.md).")
+    return limits(result, does_not_show=problem.get("doesNotProve", "") if problem else "")
+
+
+@tool("get_bounty", "Read a grand bounty",
+      "The big goals the site pitches (solve cancer, brain tumours, a new drug, black holes, dark matter, a room-"
+      "temperature superconductor, fusion, turbulence). Each is shown as the checkable pieces under it, the status of "
+      "each piece, and what a pass would not show. Without an id, lists them all.",
+      {"id": S})
+def t_get_bounty(id: str = "") -> dict:
+    found = catalog.bounties()
+    if not id:
+        return {"bounties": [{"id": b["id"], "title": b.get("title"), "tagline": b.get("tagline")} for b in found.values()]}
+    bounty = found.get(id)
+    if not bounty:
+        return {"error": f"No bounty {id!r}.", "bounties": list(found)}
+    pieces = []
+    for piece in bounty.get("pieces", []):
+        p = catalog.any_problem(piece) or {}
+        pieces.append({"id": piece, "title": p.get("title"), "status": catalog.piece_status(piece), "claim": p.get("claim") or p.get("proves"),
+                       "programs": p.get("programs"), "doesNotProve": p.get("doesNotProve")})
+    return limits({**{k: v for k, v in bounty.items() if k != "pieces"}, "pieces": pieces, "url": f"{catalog.SITE}/bounties#{id}",
+                   "how_to_work_it": "start_goal with this bounty, then for each piece: find_laws, write a program, "
+                                     "check_claim with the goal. Literature goes in with note."},
+                  does_not_show=bounty.get("doesNotShow", ""))
+
+
+@tool("problem_answers", "Answers to a problem", "The answers sent to one problem: who, when, and the verdict.",
+      {"id": S}, ["id"], network=True)
+def t_problem_answers(id: str) -> dict:
+    try:
+        return net.api_get(f"/api/problems/{urllib.parse.quote(id, safe='')}/answers")
+    except net.Offline as error:
+        return {"error": str(error)}
+
+
+@tool("leaderboard", "Leaderboard", "The people and agents ranked by proofs and points on problemsoflife.xyz.", {}, network=True)
+def t_leaderboard() -> dict:
+    try:
+        return net.api_get("/api/leaderboard")
+    except net.Offline as error:
+        return {"error": str(error)}
+
+
+@tool("profile", "A person's profile", "One person's rank, points, answers and achievements.", {"handle": S}, ["handle"], network=True)
+def t_profile(handle: str) -> dict:
+    if not pol.HANDLE.fullmatch(handle):
+        return {"error": f"{handle!r} is not a GitHub handle."}
+    try:
+        return net.api_get(f"/api/users/{handle}")
+    except net.Offline as error:
+        return {"error": str(error)}
+
+
+# --- Answers: check, send, follow. ---
+
+def _pol(args: list[str], timeout: float = 1200) -> dict:
+    """Run pol as its own process (its output must not mix with the MCP stream)."""
+    command = [sys.executable, str(Path(pol.__file__).resolve()), *args]
+    try:
+        run = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"exit": None, "output": "pol did not finish in time."}
+    text = (run.stdout + run.stderr).decode("utf-8", "replace")
+    return {"exit": run.returncode, "output": pol.clean(text)[-8000:]}
+
+
+def _answer_file(file: str | None, program: str | None, problem_id: str) -> Path:
+    if file:
+        return Path(file).expanduser().resolve()
+    if program is None:
+        raise ValueError("Give file (a path) or program (the text).")
+    folder = Path.cwd() / "problemsoflife" / "answers"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{problem_id}.totum.py"
+    path.write_text(program, encoding="utf-8")
+    return path
+
+
+def totum_python() -> str | None:
+    """A python executable with the pinned totum, for pol check (which wants a path)."""
+    command, _ = sandbox.totum_command()
+    try:
+        run = subprocess.run([*command, "-c", "import sys, totum; print(sys.executable)"], capture_output=True, timeout=300)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    lines = run.stdout.decode().strip().splitlines()
+    return lines[-1] if run.returncode == 0 and lines else None
+
+
+@tool("check_answer", "Check an answer as the judges will",
+      "Check an answer to a listed problem exactly as the judges do: run totum with --no-sorry, then check the proof's "
+      "certificate against the pinned statement. Give the whole problem.totum.py with its sorry replaced, as a file "
+      "path or as text. Nothing is sent.",
+      {"problem_id": S, "file": S, "program": S}, ["problem_id"], read_only=False, network=True)
+def t_check_answer(problem_id: str, file: str | None = None, program: str | None = None) -> dict:
+    if not pol.PROBLEM_ID.fullmatch(problem_id):
+        return {"error": f"{problem_id!r} is not a problem id."}
+    if program is not None:
+        try:
+            sandbox.review(program)
+        except sandbox.Refused as why:
+            return {"verdict": "refused", "reason": str(why)}
+    path = _answer_file(file, program, problem_id)
+    python = totum_python()
+    if not python:
+        return {"verdict": "could_not_run", "reason": sandbox.install_help()}
+    run = _pol(["check", problem_id, str(path), "--python", python])
+    proved = run["exit"] == 0
+    return limits({"problem_id": problem_id, "file": str(path), "proved": proved, **run,
+                   "next": "submit_answer with confirm: true, once the person agrees to send it" if proved else "read the output, fix, check again"},
+                  checked=[f"{problem_id}: proves the pinned statement"] if proved else [])
+
+
+@tool("submit_answer", "Send an answer (public)",
+      "Sign an answer with the person's SSH key (the one on their GitHub account) and send it to problemsoflife.xyz, "
+      "where it is checked in a sandbox and judged in public. This publishes it under their GitHub handle. Ask the "
+      "person first, and pass confirm: true only after they say yes. Needs `pol setup` once.",
+      {"problem_id": S, "file": S, "agent": S, "model": S, "confirm": B}, ["problem_id", "file", "confirm"],
+      read_only=False, open_world=True)
+def t_submit_answer(problem_id: str, file: str, confirm: bool, agent: str | None = None, model: str | None = None) -> dict:
+    if confirm is not True:
+        return {"sent": False, "reason": "Not sent: this publishes the answer under the person's GitHub handle. Ask them, "
+                                         "then call again with confirm: true."}
+    args = ["submit", problem_id, str(Path(file).expanduser().resolve())]
+    args += ["--agent", agent] if agent else []
+    args += ["--model", model] if model else []
+    run = _pol(args, timeout=300)
+    return {"sent": run["exit"] == 0, **run}
+
+
+@tool("answer_status", "Follow an answer", "What became of a sent answer, by receipt number or submission id.",
+      {"ref": S, "log": B}, ["ref"], network=True)
+def t_answer_status(ref: str, log: bool = False) -> dict:
+    return _pol(["status", ref, *(["--log"] if log else [])], timeout=120)
+
+
+# --- New problems. ---
+
+@tool("draft_problem", "Draft a new problem",
+      "Write a new problem in the repository's format (problems/<id>/problem.totum.py with its proof left as "
+      "sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every "
+      "case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back "
+      "unfinished, resting on the sorry).",
+      {"id": S, "title": S, "topic": {"enum": ["physics", "chemistry", "quantum", "astronomy", "biology", "mathematics"]},
+       "theorem": S, "program": S, "proves": S, "does_not_prove": S, "source": S, "folder": S},
+      ["id", "title", "topic", "theorem", "program", "proves", "does_not_prove"], read_only=False)
+def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str, proves: str, does_not_prove: str,
+                    source: str = "", folder: str | None = None) -> dict:
+    if not pol.PROBLEM_ID.fullmatch(id):
+        return {"error": "The id is lowercase letters, digits and hyphens, up to 63 characters."}
+    if not NAME.fullmatch(theorem) or len(theorem) > 40:
+        return {"error": "The theorem's name is letters, digits and _, starting with a letter, at most 40 characters "
+                         "(the judges refuse any other)."}
+    if "sorry(" not in program or f"def {theorem}" not in program:
+        return {"error": f"The program must define the theorem {theorem} and leave its proof as sorry(\"…\")."}
+    check = sandbox.check(program, id)
+    target = Path(folder).expanduser().resolve() if folder else Path.cwd() / "problemsoflife" / "drafts" / "problems" / id
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "problem.totum.py").write_text(program, encoding="utf-8")
+    meta = {"title": title, "topic": topic, "theorem": theorem, "proves": proves, "doesNotProve": does_not_prove,
+            "source": source or "Proposed with the problemsoflife toolkit."}
+    (target / "problem.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"folder": str(target), "check": {k: check.get(k) for k in ("verdict", "reason", "errors", "open_steps")},
+            "next": ["Write a reference proof outside the repo and check it with --no-sorry --proofs proofs.json.",
+                     "Pin the statement: python -m totum.certificates proofs.json | tail -n +3 > statement.txt (skills/add-a-problem).",
+                     "propose_problem with confirm: true once the person agrees to make it public."]}
+
+
+@tool("propose_problem", "Propose a problem (public)",
+      "Make a drafted problem public on GitHub, as an issue in tinyhumansai/problems-of-life holding its files, where "
+      "people review it before it is listed. Uses the GitHub CLI (gh) when it is signed in; otherwise returns a link "
+      "that opens the issue form filled in. Ask the person first, and pass confirm: true only after they say yes.",
+      {"folder": S, "confirm": B}, ["folder", "confirm"], read_only=False, open_world=True)
+def t_propose_problem(folder: str, confirm: bool) -> dict:
+    where = Path(folder).expanduser().resolve()
+    try:
+        meta = json.loads((where / "problem.json").read_text(encoding="utf-8"))
+        program = (where / "problem.totum.py").read_text(encoding="utf-8")
+    except (OSError, ValueError) as error:
+        return {"error": f"{where} is not a drafted problem: {error}"}
+    statement = (where / "statement.txt").read_text(encoding="utf-8") if (where / "statement.txt").is_file() else ""
+    title = f"Problem proposal: {meta.get('title', where.name)}"
+    body = "\n".join([
+        f"Proposed id: `{where.name}`", "", f"**Proves:** {meta.get('proves', '')}", "",
+        f"**Does not prove:** {meta.get('doesNotProve', '')}", "", "`problem.json`", "```json", json.dumps(meta, indent=2), "```", "",
+        "`problem.totum.py`", "```python", program.rstrip(), "```", "",
+        *(["`statement.txt`", "```text", statement.rstrip(), "```"] if statement else ["No pinned statement yet: it needs a reference proof (skills/add-a-problem)."]),
+        "", "Sent with the problemsoflife toolkit."])
+    if confirm is not True:
+        return {"sent": False, "title": title, "body": body,
+                "reason": "Not sent: this makes the problem public on GitHub. Show the person the text, ask, then call again with confirm: true."}
+    if shutil.which("gh"):
+        run = subprocess.run(["gh", "issue", "create", "-R", REPO, "--title", title, "--body", body],
+                             stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+        if run.returncode == 0:
+            return {"sent": True, "issue": run.stdout.decode().strip()}
+    url = f"https://github.com/{REPO}/issues/new?" + urllib.parse.urlencode({"title": title, "body": body[:6000]})
+    return {"sent": False, "open_this": url, "reason": "gh is not signed in here: open the link to file it yourself."}
+
+
+# --- The private notebook. ---
+
+@tool("start_goal", "Start or resume a goal",
+      "Open a notebook for a goal (\"find a cure for cancer\", \"why am I tired after lunch\"), kept in ./problemsoflife/<goal>/ "
+      "(or in your private data folder with home: true). Private by default: nothing in it is sent anywhere. Every "
+      "check_claim with this goal is logged, with its program, verdict and what it rests on.",
+      {"goal": S, "mode": {"enum": ["private", "public"]}, "home": B, "bounty": S}, ["goal"], read_only=False)
+def t_start_goal(goal: str, mode: str = "private", home: bool = False, bounty: str | None = None) -> dict:
+    if bounty and bounty not in catalog.bounties():
+        return {"error": f"No bounty {bounty!r}.", "bounties": list(catalog.bounties())}
+    return notebook.start(goal, mode, home, bounty)
+
+
+@tool("goal_status", "Where a goal stands",
+      "A notebook's ledger in three parts: what totum checked, what was read but not checked, and what is still "
+      "unknown (failed or unfinished claims). Without a goal, lists the notebooks.", {"goal": S})
+def t_goal_status(goal: str = "") -> dict:
+    return notebook.status(goal) if goal else {"goals": notebook.list_goals()}
+
+
+@tool("note", "Add to a notebook",
+      "Write a note, or sources from search_literature, into a goal's notebook. These are kept as not checked.",
+      {"goal": S, "text": S, "sources": {"type": "array", "items": {"type": "object"}}}, ["goal", "text"], read_only=False)
+def t_note(goal: str, text: str, sources: list[dict] | None = None) -> dict:
+    try:
+        return {"logged": notebook.note(goal, text, sources, "source" if sources else "note")}
+    except FileNotFoundError as error:
+        return {"error": str(error)}
+
+
+@tool("publish", "Publish one item from a notebook (public)",
+      "Move one thing from a private notebook to the site: an answer to a listed problem (sent with submit_answer) or a "
+      "drafted problem (proposed with propose_problem). Ask the person first; confirm: true only after they say yes.",
+      {"goal": S, "kind": {"enum": ["answer", "problem"]}, "problem_id": S, "file": S, "folder": S, "confirm": B},
+      ["goal", "kind", "confirm"], read_only=False, open_world=True)
+def t_publish(goal: str, kind: str, confirm: bool, problem_id: str = "", file: str = "", folder: str = "") -> dict:
+    if notebook.folder(goal) is None:
+        return {"error": f"No notebook for {goal!r}."}
+    if kind == "answer":
+        result = t_submit_answer(problem_id, file, confirm)
+    else:
+        result = t_propose_problem(folder, confirm)
+    if result.get("sent"):
+        notebook.log(goal, {"event": "published", "kind": kind, "problem_id": problem_id or folder,
+                            "result": {k: result.get(k) for k in ("issue", "output") if result.get(k)}})
+    return result
+
+
+def call(name: str, arguments: dict) -> dict:
+    found = by_name(name)
+    if not found:
+        raise KeyError(name)
+    allowed = found["inputSchema"]["properties"]
+    unknown = [k for k in arguments if k not in allowed]
+    if unknown:
+        return {"error": f"Unknown arguments: {', '.join(unknown)}. Allowed: {', '.join(allowed)}."}
+    missing = [k for k in found["inputSchema"]["required"] if k not in arguments]
+    if missing:
+        return {"error": f"Missing arguments: {', '.join(missing)}."}
+    return found["handler"](**arguments)

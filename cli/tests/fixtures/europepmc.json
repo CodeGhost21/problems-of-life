@@ -1,0 +1,41 @@
+{
+ "resultList": {
+  "result": [
+   {
+    "id": "32560357",
+    "source": "MED",
+    "pmid": "32560357",
+    "doi": "10.3390/ijerph17124324",
+    "title": "The Association between Ethanol Elimination Rate and Hangover Severity.",
+    "authorString": "Mackus M, van de Loo AJ, Garssen J, Kraneveld AD, Scholey A, Verster JC.",
+    "pubYear": "2020",
+    "abstractText": "Assessments in blood and saliva suggests that the amount of ethanol present in the first hours after alcohol consumption and into the following morning is associated with hangover severity. The current analysis determines how ethanol elimination rate is related to hangover severity reported througho",
+    "pubTypeList": {
+     "pubType": [
+      "research-article",
+      "Journal Article"
+     ]
+    },
+    "isOpenAccess": "Y"
+   },
+   {
+    "id": "42937149",
+    "source": "MED",
+    "pmid": "42937149",
+    "doi": "10.1111/acer.70437",
+    "title": "Comparison of Breath and Blood Alcohol Elimination Rates of Non-Alcohol Dependent People After a Heavy Drinking Session.",
+    "authorString": "Muuriaisniemi-Skippari K, Keski-S\u00e4ntti M, Gunnar T, Kuoppasalmi K, H\u00e4kkinen M.",
+    "pubYear": "2026",
+    "abstractText": "<h4>Background</h4>Data on elimination of blood alcohol concentration (BAC) and breath alcohol concentration (BrAC) are important for many purposes, such as in cases of driving under the influence (DUI). Current knowledge on BrAC elimination is based on studies with low-alcohol concentrations, where",
+    "pubTypeList": {
+     "pubType": [
+      "Comparative Study",
+      "research-article",
+      "Journal Article"
+     ]
+    },
+    "isOpenAccess": "Y"
+   }
+  ]
+ }
+}

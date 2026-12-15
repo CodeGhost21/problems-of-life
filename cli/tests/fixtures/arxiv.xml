@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/jpZjm103CZAxUHRxZEcH2HM9Fys</id>
+  <title>arXiv Query: search_query=all:ethanol OR all:metabolism&amp;id_list=&amp;start=0&amp;max_results=1</title>
+  <updated>2026-12-15T06:28:06Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:ethanol+OR+all:metabolism&amp;start=0&amp;max_results=1&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>1</opensearch:itemsPerPage>
+  <opensearch:totalResults>3267</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2606.30439v2</id>
+    <title>On a Generalized Compartment Model for Ethanol Metabolism in the Human Body</title>
+    <updated>2026-07-01T08:28:05Z</updated>
+    <link href="https://arxiv.org/abs/2606.30439v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2606.30439v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce a generalized continuous-time compartment model of ethanol metabolism in the human body that extends a recently developed framework. In the proposed model, we replace the Michaelis-Menten mechanism of the liver's ethanol metabolism rate with a general class of nonlinear rate functions. This modification provides greater modeling flexibility and enables the model to capture a wider range of hepatic ethanol metabolism dynamics. The qualitative behavior of the proposed ethanol metabolism model is analyzed rigorously. More specifically, we investigate the positivity and boundedness of solutions, as well as the global asymptotic stability (GAS) of the unique equilibrium point using an appropriate quadratic Lyapunov function.
+  Second, we formulate a discrete-time counterpart of the proposed continuous-time model and investigate its dynamical properties. We show that, under an appropriate condition on the time step size, the discrete-time model faithfully reproduces the qualitative dynamical behavior of the corresponding continuous-time system.
+  Lastly, we conduct a series of numerical experiments employing several ethanol metabolism rate functions to support the theoretical results.</summary>
+    <category term="math.DS" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-06-29T15:13:57Z</published>
+    <arxiv:comment>A new proof of the global asymptotic stability of the ethanol-free equilibrium has been included</arxiv:comment>
+    <arxiv:primary_category term="math.DS"/>
+    <author>
+      <name>Manh Tuan Hoang</name>
+    </author>
+    <author>
+      <name>Thi Kim Quy Ngo</name>
+    </author>
+    <author>
+      <name>Benjamin Wacker</name>
+    </author>
+  </entry>
+</feed>

@@ -40,3 +40,6 @@ yarn-error.log*
 __pycache__/
 *.pyc
 .venv/
+
+# python package builds
+/cli/dist

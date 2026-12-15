@@ -1,0 +1,25 @@
+{
+  "about": "Shared by find.test.ts and cli/tests/test_toolkit.py: the site's search and the agent toolkit's search must rank these the same way.",
+  "entries": [
+    { "title": "Home", "place": "Page", "href": "/", "weight": 4 },
+    { "title": "Problems", "place": "Page", "href": "/problems", "weight": 4 },
+    { "title": "Solve cancer", "place": "Bounty · Chemistry", "href": "/bounties#cancer", "weight": 3 },
+    { "title": "Brain tumours", "place": "Bounty · Chemistry", "href": "/bounties#brain-tumours", "weight": 3 },
+    { "title": "Choosing the isotope for a targeted radiotherapy", "place": "Worth solving · Physics", "href": "/problems/isotope-half-life-and-dose", "weight": 2 },
+    { "title": "Does a body above escape speed leave for good?", "place": "Problem · Physics", "href": "/problems/escape-for-good", "weight": 3 },
+    { "title": "Escape velocity", "place": "Being stated · Physics", "href": "/problems/escape-velocity", "weight": 1 },
+    { "title": "Why alcohol leaves the body at a fixed rate, not a fixed fraction", "place": "Worth solving · Chemistry", "href": "/problems/alcohol-zero-order", "weight": 2 },
+    { "title": "Dark_matter", "place": "Being stated · Astronomy", "href": "/problems/dark-matter", "weight": 1 }
+  ],
+  "cases": [
+    { "query": "", "titles": ["Home", "Problems"] },
+    { "query": "   ", "titles": ["Home", "Problems"] },
+    { "query": "escape", "titles": ["Escape velocity", "Does a body above escape speed leave for good?"] },
+    { "query": "SPEED escape", "titles": ["Does a body above escape speed leave for good?"] },
+    { "query": "chemistry", "titles": ["Solve cancer", "Brain tumours", "Why alcohol leaves the body at a fixed rate, not a fixed fraction"] },
+    { "query": "physics", "titles": ["Does a body above escape speed leave for good?", "Choosing the isotope for a targeted radiotherapy", "Escape velocity"] },
+    { "query": "dark matter", "titles": ["Dark_matter"] },
+    { "query": "cancer zzz", "titles": [] },
+    { "query": "problems", "titles": ["Problems"] }
+  ]
+}

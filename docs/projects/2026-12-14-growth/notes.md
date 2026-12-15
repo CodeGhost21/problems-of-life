@@ -121,12 +121,15 @@ The site's half of bounty payouts through Stripe. No crypto payouts: a winner is
   button that reads `https://api.github.com/users/<login>/keys` from the browser (the list pol checks).
   A rate-limited or failed lookup says "could not reach GitHub", never "no key".
 - Wallet step reuses `WalletPanel` (Solana, optional). Last step lists open problems.
-- Who has seen the flow is kept in this browser only (`pol:onboarding`, GitHub ids). The Dashboard renders
-  `OnboardingRedirect`: an account not in that list goes to `/welcome` once. So an existing user on a new
-  browser sees it once too. The server has no "first sign-in" field; if it gets one, use it instead.
-- "Linking an agent" has no server record: there is no API for it. The key check is the only signal. A real
-  link (agent seen, or first signed answer) would need a field on `GET /api/auth/session` or a new API route; change
-  `docs/answer-protocol.md` first.
+- The server keeps the state (pol-golang-backend `docs/api.md`, "Onboarding"): `GET /api/auth/session` returns
+  `onboarding: {completedAt, agentLinkedAt}`; `POST /api/onboarding/complete` notes `completedAt` (finish or
+  skip). `agentLinkedAt` is the account's first signed answer or proposal (`users.firstSeenAt`), so the agent
+  step says "linked" once an agent really sent something. The Dashboard's `OnboardingRedirect` sends an
+  account to `/welcome` only when `completedAt` is null. No `onboarding` in the session (older server, or
+  MongoDB unreadable) sends nobody. If the complete call fails the page still moves on, with the flow marked
+  done for that visit, so a failed request cannot loop.
+- Needs the backend change deployed first; before that the flow is reachable at `/welcome` and from the
+  Dashboard's "Finish setting up" but nobody is sent to it.
 
 ## 2026-12-15: error reports and visit counts on the site
 

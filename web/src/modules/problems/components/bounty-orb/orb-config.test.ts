@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getGrandBounties } from "../../lib/grand-bounties";
+import { grandBounties } from "@/shared/testing/catalog-fixture";
 import { orbConfig, orbConfigs, orbFallback, orbTokens } from "./orb-config";
 
-const ids = getGrandBounties().map((b) => b.id);
+const ids = grandBounties.map((b) => b.id);
 
 describe("orb config", () => {
   it("has grand bounty ids that are unique", () => {

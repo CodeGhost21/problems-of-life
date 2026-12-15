@@ -5,6 +5,6 @@ export { LoginPanel } from "./components/LoginPanel";
 export { SessionGreeting } from "./components/SessionGreeting";
 export { SignedInOnly } from "./components/SignedInOnly";
 export { SignOutForm } from "./components/SignOutForm";
-export { useSession } from "./lib/use-session";
+export { forgetSession, setSessionOnboarding, useSession } from "./lib/use-session";
 export { dashboardPath, githubSignInHref, loginPath } from "./lib/login-links";
-export type { SessionState, SessionUser } from "./types";
+export type { Onboarding, SessionState, SessionUser } from "./types";

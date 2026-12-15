@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { getProblems } from "@/modules/problems";
+import type { Problem } from "@/modules/problems";
 import { siteUrl } from "@/shared/site";
 import { llmsText } from "./llms-text";
 
+const problem = (id: string, status: Problem["status"]) => ({ id, title: id, status, kind: "problem" }) as Problem;
+const problems = [problem("escape-for-good", "open"), problem("burn-methane", "proved")];
+
 describe("llms.txt", () => {
-  const text = llmsText(en, "en");
+  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open"), totumVersion: "0.4.0" });
 
   it("follows llmstxt.org: a title, a quoted summary, then sections of links", () => {
     const lines = text.split("\n");
@@ -24,8 +27,12 @@ describe("llms.txt", () => {
   });
 
   it("lists every open problem and no closed one", () => {
-    for (const p of getProblems()) {
+    for (const p of problems) {
       expect(text.includes(`/problems/${p.id})`)).toBe(p.status === "open");
     }
+  });
+
+  it("names the totum release it was given", () => {
+    expect(text).toContain("0.4.0");
   });
 });

@@ -1,9 +1,9 @@
 import { AnswersLive } from "@/modules/answers";
-import { answerIntake } from "@/shared/answer-intake";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab } from "@/shared/site";
 import { localePath } from "@/shared/i18n";
+import { useAnswerIntake } from "../lib/use-catalog";
 
 interface AnswersTableProps {
   problemId: string;
@@ -20,10 +20,12 @@ const profileOf = (locale: string) => (handle: string) => localePath(locale, `/u
 
 const head = "font-semibold text-muted-foreground";
 
-// Answers as data/clean/answer-intake.json says they arrive. With pol: every answer and its verdict,
+// Answers as the API says they arrive (answer-intake.json). With pol: every answer and its verdict,
 // read from the API in the browser (AnswersLive). As pull requests: they are on GitHub, one link away.
 // ponytail: the pull-request table stays empty; fill it from the judge's comments only if pol never ships.
 export function AnswersTable({ problemId, copy, liveCopy, votesCopy, locale, loginHref, pullsUrl }: AnswersTableProps) {
+  const answerIntake = useAnswerIntake();
+  if (answerIntake === null) return null;
   if (answerIntake === "pol") {
     return (
       <Table>

@@ -78,6 +78,20 @@ for (const start of problems.keys()) {
   }
 }
 
+// Grand bounties (data/clean/grand-bounties.json) name only problems that are listed or being stated, once
+// each. The site reads the file through the API (GET /api/catalog/site), so a bad id would show as a gap.
+const clean = (name: string) => JSON.parse(readFileSync(path.join(root, "data/clean", name), "utf8")) as { problems?: { id: string }[]; bounties?: { id: string; pieces: string[]; doesNotShow: string }[] };
+const known = new Set(problems.keys());
+for (const name of ["upcoming-problems", "human-problems", "totum-world-gaps", "wikipedia-being-stated"]) {
+  for (const entry of clean(`${name}.json`).problems ?? []) known.add(entry.id);
+}
+const bounties = clean("grand-bounties.json").bounties ?? [];
+assert.equal(new Set(bounties.map((b) => b.id)).size, bounties.length, "data/clean/grand-bounties.json: two bounties have the same id");
+for (const bounty of bounties) {
+  assert.deepEqual(bounty.pieces.filter((id) => !known.has(id)), [], `grand bounty ${bounty.id}: pieces that are neither listed nor being stated`);
+  assert.ok(bounty.doesNotShow.length > 0, `grand bounty ${bounty.id}: "doesNotShow" is empty`);
+}
+
 // The gap reader itself.
 assert.deepEqual(sorries(`a() and sorry("one piece") and sorry('it\\'s two')`), ["one piece", "it's two"]);
 

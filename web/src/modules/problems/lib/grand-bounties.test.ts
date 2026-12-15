@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { grandBounties } from "@/shared/testing/catalog-fixture";
 import type { GrandBounty, Problem, UpcomingProblem } from "../types";
-import { getGrandBounties, viewGrandBounty } from "./grand-bounties";
-import { getProblems, getUpcomingProblems } from "./get-problems";
+import { viewGrandBounty } from "./grand-bounties";
 
 describe("grand bounties", () => {
-  it("name only pieces that are listed or being stated", () => {
-    const known = new Set([...getProblems(), ...getUpcomingProblems()].map((p) => p.id));
-    for (const bounty of getGrandBounties()) {
-      expect(bounty.pieces.filter((id) => !known.has(id)), bounty.id).toEqual([]);
-      expect(bounty.doesNotShow.length, bounty.id).toBeGreaterThan(0);
-    }
-  });
-
   it("have unique ids", () => {
-    const ids = getGrandBounties().map((b) => b.id);
+    const ids = grandBounties.map((b) => b.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

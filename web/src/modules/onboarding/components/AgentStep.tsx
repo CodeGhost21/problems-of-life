@@ -10,6 +10,8 @@ interface AgentStepProps {
   copy: Dictionary["onboarding"];
   locale: Locale;
   login: string;
+  /** When the server first saw a signed answer from this account, or null. */
+  agentLinkedAt: string | null;
   /** Swapped in tests. */
   lookUpKeys?: (login: string) => Promise<KeysResult>;
 }
@@ -17,7 +19,7 @@ interface AgentStepProps {
 const box = "rounded-lg border border-line bg-surface p-5 sm:p-6";
 
 /** Link an agent: a prompt for it to set itself up, the commands for a person, and a check for the SSH key pol signs with. */
-export function AgentStep({ copy, locale, login, lookUpKeys = fetchGithubKeys }: AgentStepProps) {
+export function AgentStep({ copy, locale, login, agentLinkedAt, lookUpKeys = fetchGithubKeys }: AgentStepProps) {
   const text = copy.agent;
   const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
   const [keys, setKeys] = useState<KeysResult | "checking" | null>(null);
@@ -30,6 +32,11 @@ export function AgentStep({ copy, locale, login, lookUpKeys = fetchGithubKeys }:
 
   return (
     <div className="space-y-6">
+      {agentLinkedAt && (
+        <p role="status" className="border-s-4 border-proved bg-proved-soft p-4 font-medium">
+          {text.linked.replace("{date}", new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(agentLinkedAt)))}
+        </p>
+      )}
       <section className={box}>
         <h3 className="font-display text-lg font-bold">{text.promptTitle}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{text.promptNote}</p>

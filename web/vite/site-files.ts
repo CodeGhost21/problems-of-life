@@ -5,20 +5,25 @@ import path from "node:path";
 import { createServer, type Plugin } from "vite";
 import { cardPath, headTags, type PageHead } from "../src/shared/seo/head-tags.ts";
 import { type Card, shareCard } from "./share-card.ts";
-import { repoData } from "./repo-data.ts";
-import { siteUrlFromEnv } from "./repo-root.ts";
+import { defines } from "./defines.ts";
+import { siteUrlFromEnv } from "./env.ts";
 
 const webRoot = path.resolve(import.meta.dirname, "..");
 
 /**
- * The files Next used to generate, written into dist/ when the site is built: robots.txt, sitemap.xml,
- * manifest.webmanifest, join.txt and llms.txt. They use the site's own modules (the dictionary, the problem list,
- * joinText), loaded in Node through a throwaway Vite server so there is one copy of that logic.
+ * The files Next used to generate, written into dist/ when the site is built: robots.txt, sitemap.xml
+ * and manifest.webmanifest. They use the site's own modules (the dictionary), loaded in Node through a
+ * throwaway Vite server so there is one copy of that logic.
  * Also fills the <!--site-meta--> marker in index.html with the home page's meta tags, and writes every
- * page as its own index.html (dist/join/index.html) with that page's title, description, canonical
+ * static page as its own index.html (dist/join/index.html) with that page's title, description, canonical
  * and share tags, and its share picture (dist/cards/join.jpg). Link previews and crawlers read the
  * HTML without running the app, so the tags have to be in the file; the server sends that file for the
  * page's address, and the app still routes it in the browser.
+ *
+ * The build reads no problem data. The problems come from the API at runtime, and the API's server
+ * handles what depends on them: it puts each problem page's head tags into the page it sends, serves the
+ * problems' sitemap at /sitemap-problems.xml, and serves /join.txt and /llms.txt (the open problems and
+ * the totum release change without a build).
  */
 export function siteFiles(): Plugin {
   const siteUrl = siteUrlFromEnv();
@@ -29,7 +34,7 @@ export function siteFiles(): Plugin {
       configFile: false,
       logLevel: "silent",
       appType: "custom",
-      plugins: [repoData()],
+      plugins: [defines()],
       resolve: { alias: { "@": path.join(webRoot, "src") } },
       server: { middlewareMode: true, hmr: false, watch: null },
       optimizeDeps: { noDiscovery: true },
@@ -48,9 +53,6 @@ export function siteFiles(): Plugin {
   /** Every page the site has, in every language, with what it says about itself. The home page first. */
   async function pages(): Promise<Page[]> {
     const { locales } = await load<typeof import("../src/shared/i18n/config")>("/src/shared/i18n/config.ts");
-    const problems = await load<typeof import("../src/modules/problems/lib/get-problems")>(
-      "/src/modules/problems/lib/get-problems.ts",
-    );
     const list: Page[] = [];
     // The static pages are the default language's; others are the same page with ?lang= in the browser.
     for (const locale of locales.slice(0, 1)) {
@@ -77,18 +79,6 @@ export function siteFiles(): Plugin {
       page("/login", dict.account.login.title, dict.account.login.lede, { noindex: true });
       page("/welcome", dict.onboarding.title, dict.onboarding.lede, { noindex: true });
       page("/dashboard", dict.dashboard.title, dict.account.login.lede, { noindex: true });
-      for (const problem of problems.getProblems()) {
-        page(`/problems/${problem.id}`, problem.title, problem.proves, {}, {
-          section: `${dict.search.places.problem} · ${dict.problems.topic[problem.topic]}`,
-          status: { label: dict.status[problem.status], tone: problem.status },
-        });
-      }
-      for (const stated of problems.getUpcomingProblems()) {
-        page(`/problems/${stated.id}`, stated.title, stated.summary, {}, {
-          section: `${dict.search.places.problem} · ${dict.problems.topic[stated.topic]}`,
-          status: { label: dict.stated.badge, tone: "stated" },
-        });
-      }
     }
     return list;
   }
@@ -150,7 +140,7 @@ export function siteFiles(): Plugin {
           }),
         );
       }
-      this.info(`wrote ${list.length} pages with their own share tags and pictures`);
+      this.info(`wrote ${list.length} static pages with their own share tags and pictures`);
     },
 
     async generateBundle() {
@@ -161,19 +151,11 @@ export function siteFiles(): Plugin {
       const { default: en } = await load<{ default: typeof import("../src/shared/i18n/dictionaries/en.json") }>(
         "/src/shared/i18n/dictionaries/en.json",
       );
-      const { getProblems } = await load<typeof import("../src/modules/problems/lib/get-problems")>(
-        "/src/modules/problems/lib/get-problems.ts",
-      );
-      const { joinText } = await load<typeof import("../src/modules/join/lib/join-text")>(
-        "/src/modules/join/lib/join-text.ts",
-      );
-      const { llmsText } = await load<typeof import("../src/modules/join/lib/llms-text")>(
-        "/src/modules/join/lib/llms-text.ts",
-      );
 
-      emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+      // The second sitemap lists the problems; the API serves it.
+      emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/sitemap-problems.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy", ...getProblems().map((p) => `/problems/${p.id}`)];
+      const pages = ["", "/problems", "/join", "/leaderboard", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy"];
       const entries = pages.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}${page}${l === locales[0] ? "" : `?lang=${l}`}" />`)
@@ -199,11 +181,6 @@ export function siteFiles(): Plugin {
           icons: manifestIcons,
         }),
       );
-
-      // For agents: the join page as plain text, from the same steps and problems.
-      emit("join.txt", joinText(en, locales[0]));
-      // For agents: the site in llmstxt.org form, every open problem and the rules first.
-      emit("llms.txt", llmsText(en, locales[0]));
     },
   };
 }

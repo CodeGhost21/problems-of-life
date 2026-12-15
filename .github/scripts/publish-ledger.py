@@ -73,6 +73,9 @@ def worktree() -> Path:
         git("sparse-checkout", "disable", cwd=WORKTREE, check=False)
     else:
         git("worktree", "add", "--orphan", "-b", "ledger", str(WORKTREE))
+        # The source workflow checks out only .github/scripts. A new orphan worktree
+        # inherits that sparse cone too, so git add would refuse ledger/<date>/ files.
+        git("sparse-checkout", "disable", cwd=WORKTREE)
         (WORKTREE / "README.md").write_text(README)
         git("add", "README.md", cwd=WORKTREE)
         git(*BOT, "commit", "-m", "Start the ledger", cwd=WORKTREE)

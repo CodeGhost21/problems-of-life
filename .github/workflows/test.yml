@@ -106,6 +106,8 @@ jobs:
         # check_claim's tests run real totum through uvx (totum==<verifier/totum-version.txt>). No network
         # otherwise: literature and the site are faked.
         run: python3 -m unittest discover -s cli/tests -v
+      - name: Ledger publisher tests
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
       - name: The tools doc is current
         run: python3 cli/build_tools_doc.py --check
       - name: The oldest Python the package supports

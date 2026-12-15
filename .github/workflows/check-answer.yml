@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # totum (tinyhumansai/totum, called litmas until 2026-12-14) v0.4.0, the commit of PyPI totum 0.4.0:
+  # totum (tinyhumansai/totum) v0.4.0, the commit of PyPI totum 0.4.0:
   # --proofs and certificates.py (#102), plain unknown names only (#132, which closes a certificate
   # forgery), the package and command `totum`, and programs named *.totum.py (*.chem.py is refused). It
   # needs Python 3.14 or later. PyPI totum 0.3.0 still wants *.chem.py. Keep in step with

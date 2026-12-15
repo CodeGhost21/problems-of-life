@@ -34,7 +34,7 @@ an answer or a log: the Actions log is public.
    run longer. It reads at most `size + 1` bytes. A file whose size or SHA-256 differs from the claim
    is refused (`hash_mismatch`) and never runs. A good file is written 0644 to a new folder in `--work`.
 2. Sets up once per batch. It pulls the image if it is missing. It installs the totum spec in the
-   claim's `litmas` field (totum's old name) with `pip install --no-deps --target`, as the GitHub
+   claim's `totum` field with `pip install --no-deps --target`, as the GitHub
    tarball of that commit (the image has no git),
    into `~/.cache/pol-runner/totum-<sha256 of the spec>`, kept for later batches. It reads totum's
    console script from the install (`totum.cli:main`) and runs `totum --help` in the sandbox,

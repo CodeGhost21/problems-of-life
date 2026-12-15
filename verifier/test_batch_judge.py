@@ -155,7 +155,7 @@ TOTUM = f"git+https://github.com/tinyhumansai/totum@{INSTALLED}"
 
 def inputs(answers: list, **changes) -> dict:
     """Judge inputs as the server sends them (protocol 4.3), naming the totum installed here."""
-    return {"batchId": str(uuid.uuid4()), "litmas": TOTUM, "answers": answers, **changes}
+    return {"batchId": str(uuid.uuid4()), "totum": TOTUM, "answers": answers, **changes}
 
 
 def text_of(proofs: bytes, theorem: str) -> str | None:
@@ -577,37 +577,37 @@ def run_checks(tmp: Path, base: str) -> None:
     # Judge with the totum the answers ran with, or not at all: exit 3, no verdicts file, one line on stderr.
     other = "0" * 40 if INSTALLED != "0" * 40 else "1" * 40
     missing = inputs(batch.answers[:1])
-    del missing["litmas"]
+    del missing["totum"]
     for case, given, says in (
         ("name no totum", missing, "do not name the totum"),
-        ("name a null totum", inputs(batch.answers[:1], litmas=None), "do not name the totum"),
-        ("name another commit", inputs(batch.answers[:1], litmas=TOTUM.replace(INSTALLED, other)),
+        ("name a null totum", inputs(batch.answers[:1], totum=None), "do not name the totum"),
+        ("name another commit", inputs(batch.answers[:1], totum=TOTUM.replace(INSTALLED, other)),
          f"ran with totum {other}, but {INSTALLED} is installed"),
-        ("name a branch", inputs(batch.answers[:1], litmas=TOTUM.replace(INSTALLED, "main")), "do not name"),
-        ("name another repository", inputs(batch.answers[:1], litmas=TOTUM.replace("tinyhumansai", "someone")),
+        ("name a branch", inputs(batch.answers[:1], totum=TOTUM.replace(INSTALLED, "main")), "do not name"),
+        ("name another repository", inputs(batch.answers[:1], totum=TOTUM.replace("tinyhumansai", "someone")),
          "do not name"),
-        ("name a commit with a line break after it", inputs(batch.answers[:1], litmas=TOTUM + "\n"), "do not name"),
+        ("name a commit with a line break after it", inputs(batch.answers[:1], totum=TOTUM + "\n"), "do not name"),
     ):
         run, verdicts = judge(tmp, given)
         assert run.returncode == 3 and verdicts is None, f"inputs that {case}: exit {run.returncode}, {verdicts}"
         assert not run.stdout and len(run.stderr.splitlines()) == 1 and says in run.stderr, f"{case}: {run.stderr!r}"
     assert batch_judge.installed_totum() == INSTALLED, "the judge reads another commit than pip recorded"
     assert batch_judge.wrong_totum(TOTUM, INSTALLED) is None
-    old_name = TOTUM.replace("/totum@", "/litmas@")
-    assert batch_judge.wrong_totum(old_name, INSTALLED) is None, "a batch claimed before the rename names litmas"
+    other_repo = TOTUM.replace("/totum@", "/somebody-else@")
+    assert batch_judge.wrong_totum(other_repo, INSTALLED), "a spec from another repository should be refused"
     assert "recorded no commit" in batch_judge.wrong_totum(TOTUM, None), "a totum with no commit should be refused"
     print("ok  the judge refuses inputs that name no totum, or another one than is installed, and writes no verdicts")
 
-    # A batch claimed before the pin moved to 3ae335d names 50ac9f0, under either name of the repository.
-    # This totum does not judge it: exit 3, no verdicts. The server takes its answers back after the deadline.
-    for old in (OLD_PIN_SPEC, OLD_PIN_SPEC.replace("/totum@", "/litmas@")):
-        run, verdicts = judge(tmp, inputs(batch.answers[:1], litmas=old))
+    # A batch claimed before the pin moved to 3ae335d names 50ac9f0. This totum does not judge it: exit 3,
+    # no verdicts. The server takes its answers back after the deadline.
+    for old in (OLD_PIN_SPEC,):
+        run, verdicts = judge(tmp, inputs(batch.answers[:1], totum=old))
         assert run.returncode == 3 and verdicts is None, f"a batch at the old pin was judged: exit {run.returncode}"
         assert f"ran with totum {OLD_PIN}, but {INSTALLED} is installed" in run.stderr, run.stderr
     # judge.yml installs the totum the batch names, so for that batch the judge has the old package, chemlean,
     # and no `totum`. It must say so and judge nothing, not fail on an import.
     inputs_file, out = tmp / "inputs.json", tmp / "verdicts.json"
-    inputs_file.write_text(json.dumps(inputs(batch.answers[:1], litmas=OLD_PIN_SPEC)), encoding="utf-8")
+    inputs_file.write_text(json.dumps(inputs(batch.answers[:1], totum=OLD_PIN_SPEC)), encoding="utf-8")
     out.unlink(missing_ok=True)
     without = ("import runpy, sys; sys.modules['totum'] = None; sys.argv = sys.argv[1:]; "
                "sys.path.insert(0, sys.argv[0].rsplit('/', 1)[0]); runpy.run_path(sys.argv[0], run_name='__main__')")

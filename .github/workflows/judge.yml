@@ -49,10 +49,8 @@ jobs:
           echo "answers to judge: $count"
           echo "count=$count" >> "$GITHUB_OUTPUT"
           [ "$count" -gt 0 ] || exit 0
-          # The field keeps totum's old name, litmas (protocol 4.3). So may a batch claimed before the
-          # rename: GitHub sends tinyhumansai/litmas to tinyhumansai/totum.
-          totum=$(jq -r '.litmas | strings' "$RUNNER_TEMP/inputs.json")
-          pinned='^git\+https://github\.com/tinyhumansai/(totum|litmas)@[0-9a-f]{40}$'
+          totum=$(jq -r '.totum | strings' "$RUNNER_TEMP/inputs.json")
+          pinned='^git\+https://github\.com/tinyhumansai/totum@[0-9a-f]{40}$'
           if [[ ! "$totum" =~ $pinned ]]; then
             echo "The judge inputs name no pinned totum commit (docs/answer-protocol.md 4.3)." >&2
             exit 1

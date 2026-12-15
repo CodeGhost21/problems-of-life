@@ -925,7 +925,7 @@ def main(argv: list[str] | None = None) -> int:
 
     box, setup_error = None, ""
     try:
-        box = prepare(docker, args.image, args.runtime, claim.get("litmas"), work)
+        box = prepare(docker, args.image, args.runtime, claim.get("totum"), work)
     except SetupError as error:
         setup_error = str(error)
     except Exception as error:  # say so in every answer's meta.json rather than stop without reporting

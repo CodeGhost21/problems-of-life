@@ -135,8 +135,9 @@ export type LeaderboardWindow = "24h" | "7d" | "all";
 export interface LeaderboardResponse {
   rows: LeaderboardRow[];
   scoringVersion?: number;
+  /** Available GitHub-star multiplier, before or after scoring launches. */
   starMultiplier?: number;
-  /** Pre-launch fixed star bonus. */
+  /** Pre-launch fixed star bonus when the multiplier is off. */
   starBonusPoints?: number;
 }
 

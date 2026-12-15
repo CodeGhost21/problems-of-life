@@ -15,6 +15,9 @@ concurrency:
 
 jobs:
   check:
+    defaults:
+      run:
+        shell: bash
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -25,18 +28,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
             verifier
-            cli
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
+            cli/pol.py
+            .github/scripts/install-gvisor.sh
+      - name: Install gVisor
+        run: .github/scripts/install-gvisor.sh
       - name: Check queued goals
         run: |
           [[ "$POL_API" =~ ^https://[a-z0-9.-]+$ ]]
           pin=$(cat verifier/totum.txt)
           [[ "$pin" =~ ^git\+https://github\.com/tinyhumansai/totum@[0-9a-f]{40}$ ]]
-          python -m pip install --quiet "$pin"
           work=$(mktemp -d)
           trap 'rm -rf "$work"' EXIT
           for _ in {1..20}; do
@@ -48,12 +51,11 @@ jobs:
             if jq -e '.job == null' "$work/claim.json" >/dev/null; then break; fi
             jq -e --arg pin "$pin" '.job | select(.totum == $pin)' "$work/claim.json" > "$work/job.json"
             id=$(jq -er '.id | select(test("^c-[0-9a-f]{12}$"))' "$work/job.json")
-            if (ulimit -v 768000; timeout --kill-after=1s 15s python verifier/formalize.py \
-                "$work/job.json" "$work/result.json") > /dev/null 2>&1; then
+            if python3 verifier/sandbox/check_formalization.py "$work/job.json" "$work/result.json" > /dev/null 2>&1; then
               :
             else
               code=$?
-              if [[ "$code" != 124 && "$code" != 137 ]]; then
+              if [[ "$code" != 124 ]]; then
                 echo 'The goal checker did not finish.' >&2
                 exit 1
               fi

@@ -29,21 +29,21 @@ pol doctor
 | `--public` | Then run `pol setup`, to send answers in public |
 | `--from PATH` | Serve from a folder (a checkout's `cli/`) instead of the PyPI release |
 
-What it changes, each file backed up first (`<file>.bak-<time>`):
+What it changes. Config backups sit beside the original files. Skill backups go in `skill-backups/` beside the skills directory.
 
 | Agent | MCP server | Skills |
 |---|---|---|
 | Claude Code | `claude mcp add --scope user problemsoflife …` (or `~/.claude.json`) | `~/.claude/skills/` |
 | Codex | `~/.codex/config.toml`, `[mcp_servers.problemsoflife]` | `~/.codex/skills/` |
-| Cursor | `~/.cursor/mcp.json` | none (use the plugin) |
+| Cursor | `~/.cursor/mcp.json` | `~/.cursor/skills/` |
 
 The server it registers is `uvx --from problemsoflife@<version> pol mcp`, pinned to the version you
 installed. Restart the agent afterwards so it loads the tools.
 
 ## As a plugin
 
-The repository is also a plugin marketplace for Claude Code (the plugin itself is the `.agents/`
-folder, with Codex and Cursor manifests beside it), with the same server and skills:
+The repository root is also a plugin for Claude Code, Codex and Cursor. The plugin loads the
+contributor skills from `skills/contributors/`. In Claude Code, install it from the marketplace:
 
 ```text
 /plugin install problemsoflife --marketplace tinyhumansai/problems-of-life
@@ -65,7 +65,7 @@ Claude Code opened in the clone also picks up `.mcp.json`, which runs the server
 ## Any other agent
 
 Register a stdio MCP server with the command `uvx` and the arguments
-`--from problemsoflife pol mcp`. To use the skills, copy `.agents/skills/` into the folder your agent
+`--from problemsoflife pol mcp`. To use the skills, copy `skills/contributors/` into the folder your agent
 reads skills from.
 
 ## Sending answers
@@ -81,12 +81,15 @@ pol update                       # the latest release, registered again
 uv tool upgrade problemsoflife   # or only the command
 ```
 
+If Claude Code reports an existing MCP entry after an upgrade, remove the old entry with
+`claude mcp remove --scope user problemsoflife` and run `pol install --agent claude` again.
+
 To remove it: `claude mcp remove problemsoflife`, delete the `[mcp_servers.problemsoflife]` block in
-`~/.codex/config.toml` and the `problemsoflife` entry in `~/.cursor/mcp.json`, delete the four skill
+`~/.codex/config.toml` and the `problemsoflife` entry in `~/.cursor/mcp.json`, delete the installed Problems of Life skill
 folders, then `uv tool uninstall problemsoflife`. Your notebooks (`./problemsoflife/` in each project,
 and `~/.local/share/problemsoflife/`) and the cache (`~/.cache/problemsoflife/`) are yours to keep or delete.
 
 ## When something is wrong
 
 `pol doctor` checks each part and says what to do. The agent's own guide is
-[connection and recovery](../../.agents/skills/problems-of-life/references/connection-and-recovery.md).
+[connection and recovery](../../skills/contributors/problems-of-life/references/connection-and-recovery.md).

@@ -4,7 +4,7 @@ Approved community pages accept a `.totum.py` goal, a topic, and an explanation 
 scope. The page shows each contributor the status of their own drafts.
 
 Use the library and proof rule that describe the original claim. The
-[add a problem skill](../skills/add-a-problem/SKILL.md) lists the starting points by domain.
+[add a problem skill](../skills/maintainers/add-a-problem/SKILL.md) lists the starting points by domain.
 For example, a gravitational motion draft can load the pinned `interacting_bodies` program,
 build bodies with their masses and spatial coordinates, and use its gravity function to derive
 the acceleration in the rates passed to `lasts`, `happens`, or `reaches`. For a conserved
@@ -16,11 +16,13 @@ Begin with `from totum import *`. Use named assignments and one `@theorem` with 
 Supply assumptions explicitly with `with given(...)`. Within the theorem you can name formulas
 and rates before returning the goal directly.
 
-The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `sqrt`,
-`change`, selected functions from `interacting_bodies`, `mechanics`, `orbits`, `electrostatics`,
-`gases` and `physical_qubits`, and the goal forms below.
+The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
+`change`, and the goal forms below. It supports selected symbolic functions from
+`interacting_bodies`, `mechanics`, `orbits`, `spacetime`, `electrostatics`, `magnetism`,
+`fluids`, `gases`, and `physical_qubits`. The exact list is in `verifier/formalize.py`.
 It reads the file as syntax, uses pinned Totum routines for the quantities, comparisons and rates,
-and derives the statement without running the submitted code or trying to prove the goal.
+and renders the unproved statement in an offline gVisor container. For astronomy it also checks
+that varying a selected gravitational, orbital or spacetime formula changes the symbolic target.
 
 | Goal | Accepted form |
 | --- | --- |

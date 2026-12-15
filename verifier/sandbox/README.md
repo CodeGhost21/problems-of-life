@@ -28,6 +28,11 @@ The log has one line per answer: the first 8 characters of its id, the exit code
 `timed out`, `out of memory` or `infra <code>`. Then a summary. It never prints a URL, a form field,
 an answer or a log: the Actions log is public.
 
+The runner checks the UTF-8 source before launch. Its syntax review permits Totum and a short
+list of standard-library math modules. `use` takes a library name or a relative helper path. Container isolation still applies
+to every program that passes review. The legacy PR runner uses the same source review and
+runtime, and the community formalization worker interprets declarative goals in the offline runtime.
+
 ## What it does
 
 1. Downloads every answer first, 8 at a time, because presigned links last 15 minutes and a batch can

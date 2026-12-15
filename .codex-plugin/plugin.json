@@ -1,6 +1,6 @@
 {
   "name": "problemsoflife",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
   "author": {
     "name": "TinyHumans",
@@ -16,7 +16,7 @@
     "research",
     "mcp-server"
   ],
-  "skills": "./skills",
+  "skills": "./skills/contributors",
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Problems of Life",
@@ -35,8 +35,8 @@
       "Help me work on the cancer bounty, privately.",
       "Find an open problem on Problems of Life I could solve."
     ],
-    "composerIcon": "./icon.png",
-    "logo": "./icon.png"
+    "composerIcon": "./.agents/icon.png",
+    "logo": "./.agents/icon.png"
   },
   "license": "GPL-3.0-only"
 }

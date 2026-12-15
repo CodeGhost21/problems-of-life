@@ -147,3 +147,23 @@ Approved community statements now have a formalization draft form. The scheduled
 open goals at the Totum pin and records the library and proof constructs for reviewers. The
 review prepares a catalog entry that an admin publishes through the catalog API. The add-a-problem and solver skills give examples of choosing physical
 models, including the interacting-bodies library for orbital claims.
+
+## 2026-12-15
+
+Expanded the problem-solving skill to cover model selection, proof rules and reductions. The hosted runners review answer source, and the legacy pull request check uses the batch sandbox. The legacy workflow reports certificates for maintainer source review. The community goal worker runs in gVisor and checks the effect of the selected astronomy model.
+
+Added separate stating and formalization skills, moved problem reads to the live APIs, and removed the GitHub issue fallback from signed proposals. The formalization draft tool bundles the same syntax checker as the hosted worker and returns the payload for the site form.
+
+## 2026-12-15 — State a problem in toolkit 0.3.1
+
+The published 0.3.0 wheel did not have the stating skill. Version 0.3.1 ships it and exposes
+the `state-a-problem` MCP prompt. The earlier prompt name remains an alias. Skills live under
+`.agents/skills/`, with `skills` as the repo alias. The plugin and wheel ship the contributor
+directory. The installer copies it for Claude Code, Codex and Cursor and updates the Codex pin
+when the existing entry matches its generated config.
+
+## 2026-12-15 — Skills at the repository root
+
+`skills/` is the source for both groups. `.agents/skills` points to it. The root plugin manifests
+and the Python build read `skills/contributors/` directly. The Claude marketplace also names
+that directory, so its default scan skips the maintainer skills.

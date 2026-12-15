@@ -6,7 +6,7 @@ Thank you for helping. There are four ways in, from least to most code:
   [the answer guide](https://problemsoflife.xyz/join.txt). The judges decide; nobody needs to review it.
 - **Propose a problem.** Open an issue with the *Propose a problem* form, or let your agent do it
   (`draft_problem`, then `propose_problem`). A problem must state a claim for every case, with unknowns:
-  see `skills/add-a-problem/SKILL.md`.
+  see `skills/maintainers/add-a-problem/SKILL.md`.
 - **Share a showcase.** Used the toolkit on something real? Open an issue with the *Share a showcase*
   form: the question, the program, totum's output, and what it does not show.
 - **Change the code.** Read [`AGENTS.md`](AGENTS.md) first: the folder map and the house rules. Agents
@@ -34,7 +34,7 @@ cd cli && python3 -m problemsoflife mcp     # the MCP server, from the checkout
 - Tools live in `cli/problemsoflife/tools.py`. A tool that sends anything takes `confirm` and refuses
   without it; `test_every_tool_that_sends_needs_confirm_and_says_so` checks that.
 - The rules agents follow are in `cli/problemsoflife/guide.py` and in
-  `.agents/skills/problems-of-life/SKILL.md`. Change both; a test checks they agree.
+  `skills/contributors/problems-of-life/SKILL.md`. Change both; a test checks they agree.
 - Nothing of totum is copied into the package: its docs and library are fetched at the pinned commit
   and cached, so an agent reads what the judges run.
 - The version is in `cli/problemsoflife/__init__.py`, `cli/pyproject.toml`, the three plugin manifests in
@@ -77,7 +77,7 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 
 - `web/` is the site: a Vite single-page app (React 19, Tailwind 4, `react-router`). Run `npm` there.
 - `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
-  Listed problems are not files here: they live in the API's database (`skills/add-a-problem/`).
+  Listed problems are not files here: they live in the API's database (`skills/maintainers/add-a-problem/`).
 - `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
 - The API is not here: it is a separate service that serves the same `/api/*` JSON as
   `docs/answer-protocol.md`.
@@ -86,7 +86,7 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 
 - **Languages:** English only for now. Routing by `:lang`, the `navigator.languages` redirect,
   plural forms, right-to-left support and the language picker in the header are in place; adding a
-  language is a dictionary file and one line (`skills/add-a-language/`).
+  language is a dictionary file and one line (`skills/maintainers/add-a-language/`).
 - **Designs:** dark (the default) and light, switched with the sun button in the header, saved in a
   cookie and applied before first paint by an inline script in `web/index.html`. Archivo for text
   (bold and condensed for headings), JetBrains Mono for code, with Python coloured as on the totum

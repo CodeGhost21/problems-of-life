@@ -1,5 +1,5 @@
 // Every language the site speaks. English only for now; the routing, proxy, switcher and
-// right-to-left support are all in place. To add one, see skills/add-a-language/SKILL.md.
+// right-to-left support are all in place. To add one, see skills/maintainers/add-a-language/SKILL.md.
 export const locales = ["en"] as const;
 export type Locale = (typeof locales)[number];
 

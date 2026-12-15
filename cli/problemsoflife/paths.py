@@ -43,6 +43,6 @@ def pin_file() -> Path:
 
 
 def skills_dir() -> Path:
-    """The skills for people's agents: .agents/skills/ in a checkout, data/skills/ in a wheel."""
-    checkout = HERE.parents[1] / ".agents" / "skills"
+    """The skills for people's agents: skills/contributors/ in a checkout, data/skills/ in a wheel."""
+    checkout = HERE.parents[1] / "skills" / "contributors"
     return checkout if checkout.is_dir() else HERE / "data" / "skills"

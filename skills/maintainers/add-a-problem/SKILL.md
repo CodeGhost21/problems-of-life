@@ -7,6 +7,8 @@ The server stores the document in MongoDB and the program in the private S3 buck
 Anyone else proposes one with `pol propose`: it is screened, formalized and scored for fidelity, then an
 admin reviews it (tinyhumansai/pol-golang-backend `docs/api.md`, "Community" and "Pipelines").
 
+Contributor instructions are in [state a problem](../../contributors/state-a-problem/SKILL.md).
+
 A problem has these parts (the admin API's fields):
 
 | Field | What it is |
@@ -55,7 +57,7 @@ A law holds only inside its range. totum's water-wave laws, for one, refuse wave
    `upcoming-problems.json`), or the id stays taken.
 
 When the totum pin moves, move it to a commit that is a PyPI release: change `verifier/totum.txt`, the
-`TOTUM:` line in `check-answer.yml` and `judge-answer.yml`, and `verifier/totum-version.txt` together, and
+`TOTUM:` line in `judge-answer.yml`, and `verifier/totum-version.txt` together, and
 regenerate `web/src/shared/design-system/lib/totum-vocabulary.json`. Then repeat steps 1 and 2 for every
 listed problem with the new totum, and diff each new statement against the stored one. A changed statement
 changes what counts as an answer, and a problem with answers keeps its statement (409 `statement_locked`).
@@ -88,5 +90,10 @@ State what the result would establish and what the model leaves out in `proves` 
 `doesNotProve`. During review, trace the conclusion back to the equations and to the source.
 Check that changing or removing a relevant force, rate or condition would change the goal.
 If the model cannot express the original claim, describe the narrower claim explicitly and get
-agreement on the scope before listing it. Use [community formalizations](../../docs/community-formalizations.md)
+agreement on the scope before listing it. Use [community formalizations](../../../docs/community-formalizations.md)
 for drafts whose proof is still open.
+
+Before review, record which library outputs appear in the assumptions, rates, or conclusion.
+Check the relevant boundary cases in Totum and confirm that the exact pinned goal changes when a
+necessary model term changes. [Model, prove, and reduce](../../contributors/problems-of-life/references/model-prove-reduce.md)
+has the proof and reduction workflow.

@@ -267,6 +267,8 @@ def judge(answer: dict, folder: Path) -> dict:
     if type(code) is not int:
         return done("infra_error", BAD_META)
     if code != 0:
+        if code == 1 and meta.get("started") is False:
+            return done("not_proved", "The source review refused the answer. The log says why.")
         return done("not_proved", f"totum did not accept the answer (exit code {code}). The log says why.")
 
     proofs = fetch(outputs["proofs"], MAX_PROOFS_BYTES + 1)

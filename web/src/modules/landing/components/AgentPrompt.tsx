@@ -5,7 +5,7 @@ import type { Dictionary } from "@/shared/i18n/dictionaries";
 export function AgentPrompt({ copy, llmsUrl }: { copy: Dictionary["home"]; llmsUrl: string }) {
   const prompt = copy.agents.prompt.replace("{url}", llmsUrl);
   return (
-    <section aria-labelledby="agents" className="rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+    <section aria-labelledby="agents" className="rounded-xl border border-line bg-surface p-5 shadow-sm sm:p-6 lg:mt-2">
       <h2 id="agents" className="font-display font-bold">{copy.agents.title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{copy.agents.body}</p>
       <p className="mt-4 rounded-md bg-band p-3 font-mono text-sm [overflow-wrap:anywhere]">{prompt}</p>

@@ -9,7 +9,7 @@ name they had on the day (litmas#88 is now totum#88).
 
 This site exists to find the unbelievable. Copy may name any goal, however big, as something to set
 out and do: "Solve Problems of Life", "Solve cancer", "Find a cure for cancer", "Reverse aging",
-"Build a new drug", "Understand black holes". That goes for the hero, the grand bounties, share cards
+"Build a new drug", "Understand black holes". That goes for the hero, the bounties, share cards
 and posts. (Decided by the site's owner, 2026-12-14; it replaces the earlier rule that headline
 problems are shown only as the checkable claims under them.)
 

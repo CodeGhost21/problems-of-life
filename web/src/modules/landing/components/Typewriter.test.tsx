@@ -35,7 +35,7 @@ describe("Typewriter", () => {
     motion(false);
     const { container } = await render(<Typewriter phrases={phrases} label="For example: {goals}" />);
     expect(container.querySelector(".sr-only")!.textContent).toBe("For example: Find a cure. Tame it.");
-    expect(container.querySelector("[data-typed]")!.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("[data-typed]")!.closest("[aria-hidden=true]")).not.toBeNull();
   });
 
   it("swaps whole goals without typing when the reader asks for less motion", async () => {
@@ -44,5 +44,24 @@ describe("Typewriter", () => {
     expect(typed(container)).toBe("Find a cure.");
     await wait(3200 + 10);
     expect(typed(container)).toBe("Tame it.");
+  });
+
+  it("puts the goal on the same line as its lead, and reads both to screen readers once", async () => {
+    motion(false);
+    const { container } = await render(<h1><Typewriter lead="Solve it." phrases={phrases} label="For example: {goals}" phraseClassName="text-litmus" /></h1>);
+    await wait(55 * 4);
+    const visible = container.querySelector("[data-typed]")!.parentElement!;
+    expect(visible.textContent!.replace("\u200b", "")).toBe("Solve it. Find");
+    expect(container.querySelector("[data-typed]")!.className).toBe("text-litmus");
+    expect([...container.querySelectorAll(".sr-only")].map((s) => s.textContent).join("")).toBe("Solve it. For example: Find a cure. Tame it.");
+  });
+
+  it("keeps the caret on the line of the last word, so it never wraps alone", async () => {
+    motion(true);
+    const { container } = await render(<Typewriter phrases={["Build a new drug."]} label="{goals}" />);
+    const last = container.querySelector("[data-typed] [data-last-word]")!;
+    expect(last.className).toContain("whitespace-nowrap");
+    expect(last.textContent!.replace("\u200b", "")).toBe("drug.");
+    expect(last.querySelector(".typewriter-caret")).not.toBeNull();
   });
 });

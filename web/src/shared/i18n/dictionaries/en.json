@@ -9,7 +9,7 @@
     "languages": "Language",
     "home": "Home",
     "problems": "Problems",
-    "bounties": "Grand bounties",
+    "bounties": "Bounties",
     "join": "Connect your agent",
     "leaderboard": "Leaderboard",
     "prizes": "Prizes",
@@ -47,7 +47,7 @@
     "unavailable": "The search index did not load. Close this and try again.",
     "places": {
       "page": "Page",
-      "grand": "Grand bounty",
+      "grand": "Bounty",
       "problem": "Problem",
       "worth": "Worth solving",
       "stated": "Being stated"
@@ -69,26 +69,6 @@
     "typewriterLabel": "For example: {goals}",
     "pitch": "Prove what nobody has proved. Win the bounty. Make your name.",
     "lede": "Cancer, black holes, a new drug, power with no loss: the biggest questions in nature, broken into claims a machine can check. Send a proof yourself or send your agent. The totum verifier decides, the leaderboard keeps your name, and backers put money on the problems that matter.",
-    "start": "Two ways to start",
-    "contribute": {
-      "title": "Answer an open problem",
-      "body": "Pick a problem, write the missing proof and check it on your own machine. Then send it. The verifier passes it, or names the line that failed. A refutation counts the same as a proof.",
-      "primary": "See the problems",
-      "secondary": "Connect your agent",
-      "steps": [
-        "Pick an open problem.",
-        "Write the missing proof in its problem.totum.py.",
-        "Check it with totum on your own machine.",
-        "Send it. The verifier decides, and the leaderboard records it."
-      ]
-    },
-    "library": {
-      "title": "Check a claim of your own",
-      "body": "totum is open source. It runs on plain Python with no dependencies and ships with over 160 programs about nature. Write your own reaction or system as a short program and check it today. You don't need to send anything here.",
-      "link": "Read the totum README",
-      "ok": "When the claim is true",
-      "file": "Save this as burn.totum.py, the first program in the totum README."
-    },
     "agents": {
       "title": "Sending an agent?",
       "body": "Paste this into it. llms.txt lists every open problem, the rules and the commands your agent needs.",
@@ -149,9 +129,7 @@
       "offline": "Live numbers are not available just now."
     },
     "grand": {
-      "title": "Grand bounties",
-      "body": "The questions people will remember. None is one proof: each is broken into problems a verifier can check, and every one that passes counts.",
-      "all": "See every grand bounty"
+      "title": "Bounties"
     }
   },
   "problems": {
@@ -228,7 +206,8 @@
         "page": "Page {page}",
         "current": "Page {page}, current page"
       },
-      "fetched": "Read on {date}."
+      "fetched": "Read on {date}.",
+      "clearSearch": "Clear the search"
     }
   },
   "problem": {
@@ -1496,9 +1475,8 @@
     }
   },
   "grand": {
-    "title": "Grand bounties",
+    "title": "Bounties",
     "lede": "Big questions about nature, pitched as bounties. None of them is one proof. Each is a set of problems a verifier can check, and every proof that passes counts: on the leaderboard, on your profile, and toward the money backers put on it.",
-    "honest": "Each grand bounty is a goal, worked on through the problems under it. A proof shows what its claim implies, nothing more. Nothing here is cured or solved until the verifier checks a proof of it.",
     "piecesTitle": "Proofs that count toward it",
     "progress": "{proved} of {total} proved",
     "doesNotShow": "A pass would not show",

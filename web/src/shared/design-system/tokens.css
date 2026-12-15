@@ -28,6 +28,16 @@
   --glow-open: rgb(139 61 255 / 0.55);
   --glow-proved: rgb(37 99 255 / 0.52);
   --glow-refuted: rgb(255 46 99 / 0.45);
+  /*
+    The grand bounty orbs (bounty-orb/): brighter, neon cuts of the three litmus colours for the rims and
+    the particles, a hot white for the hottest bits, the highlight, and the near-black of the glossy body.
+  */
+  --orb-litmus: #c69bff;
+  --orb-proved: #6f9cff;
+  --orb-refuted: #ff5f87;
+  --orb-hot: #ffe0ea;
+  --orb-spark: #f6f1ff;
+  --orb-body: #08070c;
   /* Code colours (CodeBlock, the totum site's palette): each at least 5.5:1 on the code background. */
   --tok-keyword: #e3a8ff;
   --tok-mark: #ff9aae;
@@ -73,6 +83,12 @@
   --glow-open: rgb(139 61 255 / 0.4);
   --glow-proved: rgb(37 99 255 / 0.36);
   --glow-refuted: rgb(255 46 99 / 0.32);
+  --orb-litmus: #8f4fe8;
+  --orb-proved: #2f62e8;
+  --orb-refuted: #e8335f;
+  --orb-hot: #d61f57;
+  --orb-spark: #fbf8ff;
+  --orb-body: #0c0a12;
   --tok-keyword: #7a1fa2;
   --tok-mark: #b3123b;
   --tok-definition: #1f4fb5;

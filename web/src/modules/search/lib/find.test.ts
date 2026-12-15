@@ -9,7 +9,7 @@ const index = searchIndex(en, "en");
 describe("site search", () => {
   it("lists the pages before anything is typed", () => {
     const found = find(index, "  ");
-    expect(found.map((e) => e.title)).toEqual(["Home", "Problems", "Grand bounties", "Submit a problem", "Connect your agent", "Leaderboard", "Prizes", "Sponsor", "Research"]);
+    expect(found.map((e) => e.title)).toEqual(["Home", "Problems", "Bounties", "Submit a problem", "Connect your agent", "Leaderboard", "Prizes", "Sponsor", "Research"]);
   });
 
   it("finds a grand bounty by its title, on the bounties page", () => {

@@ -70,6 +70,9 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   sharp). A new route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. Live data (answers, leaderboard) comes from the API at runtime:
   always through `apiUrl("/api/...")` from `@/shared/site`, which prefixes `API_URL` (build time; production builds
   set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in (`/api/auth/*`) stays a plain same-origin path.
+- Client state: zustand, one store per feature inside its module (`modules/votes/lib/votes-store.ts`). A store
+  that survives a reload wraps `persist` with `persisted(name, version)` from `@/shared/state` (localStorage,
+  `pol:<name>`). Persist only what can be stale; the server stays the source of truth. The theme stays a cookie.
 - Dev: `npm run dev` on port 5173, `/api` proxied to the Go backend at `http://127.0.0.1:8080` (`POL_API_URL`).
 - Before you say done, from `web/`: `npx tsc -b`, `npx eslint .`, `npm run check`, `npm test`, `npm run build`.
   Then `npx vite preview` and open the page.

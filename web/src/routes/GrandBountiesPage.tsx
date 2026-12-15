@@ -13,7 +13,6 @@ export default function GrandBountiesPage() {
     <div className="pt-12">
       <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{dict.grand.title}</h1>
       <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{dict.grand.lede}</p>
-      <p className="mt-4 max-w-3xl border-s-4 border-litmus ps-4 text-sm">{dict.grand.honest}</p>
       <div className="mt-10">
         <GrandBounties pools={pools} dict={dict} locale={locale} />
       </div>

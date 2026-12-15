@@ -10,9 +10,9 @@
       "topic": "chemistry",
       "pieces": [
         "goal-cancer",
-        "isotope-half-life-and-dose",
+        "isotope-half-life-and-dose-v1",
         "heavy-hydrogen-slows-a-drug",
-        "dopamine-charge-at-blood-ph"
+        "dopamine-charge-at-blood-ph-v1"
       ]
     },
     {
@@ -24,8 +24,8 @@
       "topic": "chemistry",
       "pieces": [
         "goal-brain-tumours",
-        "dopamine-charge-at-blood-ph",
-        "isotope-half-life-and-dose"
+        "dopamine-charge-at-blood-ph-v1",
+        "isotope-half-life-and-dose-v1"
       ]
     },
     {
@@ -38,7 +38,7 @@
       "pieces": [
         "goal-new-drug",
         "heavy-hydrogen-slows-a-drug",
-        "dopamine-charge-at-blood-ph",
+        "dopamine-charge-at-blood-ph-v1",
         "enzyme-kinetics",
         "protein-folding-problem",
         "protein-design"
@@ -133,6 +133,8 @@
     "goal-room-temperature-superconductor",
     "goal-fusion",
     "goal-turbulence",
-    "goal-three-body"
+    "goal-three-body",
+    "isotope-half-life-and-dose-v1",
+    "dopamine-charge-at-blood-ph-v1"
   ]
 }

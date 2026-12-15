@@ -1,0 +1,8 @@
+{
+  "title": "Why a cup of coffee spills and a glass of wine does not",
+  "topic": "physics",
+  "theorem": "a_mug_sloshes_faster_than_a_walk",
+  "proves": "For every mug 3 to 5 cm in radius and at least 3/4 of a radius deep, the lowest sloshing mode of the liquid is between 2.5 and 4.5 hertz: above the 1.4 to 2.5 hertz of a step, and near twice it.",
+  "doesNotProve": "Whether anyone spills. A hand is a controller, and people adjust their grip and their gait without noticing. It also takes the first root of J1' (1.84 to 1.85) and tanh(xi h / R) above 0.88 as given, since totum has neither.",
+  "source": "Mayer and Krechetnikov, Walking with coffee: why does it spill? (Phys. Rev. E, 2012). Sloshing formula: w^2 = (g xi / R) tanh(xi h / R), xi = 1.8412."
+}

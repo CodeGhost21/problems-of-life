@@ -37,6 +37,6 @@ itself passes the judge.
 - `/problems` shows each parent's progress ("2 of 5 pieces proved") and can list only pieces
   (`?shape=pieces`). A piece's page links up to its parent and shows the gap it fills; a parent's page
   shows its plan and every piece with its status.
-- `GET /api/problems` and `GET /api/problems/{id}` in pol-golang-backend carry `parent`, `gap`, `children`
+- `GET /api/problems` and `GET /api/problems/{id}` carry `parent`, `gap`, `children`
   and `reduction`. Proving a piece counts for the `piece-solver` achievement, and a merged plan for
   `reducer`.

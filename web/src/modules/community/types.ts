@@ -1,4 +1,4 @@
-// Community problems (docs/plans/growth.md in pol-golang-backend, section 3). People submit them and
+// Community problems. People submit them and
 // an admin approves them. They have no verifier: they are for discussion, votes and bounties.
 
 export type CommunityStatus = "pending" | "approved" | "rejected";

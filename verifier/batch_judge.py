@@ -58,7 +58,7 @@ RETRY_SECONDS = 1.0  # doubles after each retry
 CHECK_CPU_SECONDS = 20
 CHECK_MEMORY_BYTES = 2 << 30
 CHECK_WALL_SECONDS = 60
-# What the API takes (the batch routes of the Go backend, tinyhumansai/pol-golang-backend), counted as JavaScript does: in UTF-16
+# What the API takes (its batch routes), counted as JavaScript does: in UTF-16
 # code units. One verdict over a limit would make it refuse the whole batch.
 MAX_REASON = 2_000
 MAX_PROVED_INSTEAD = 20_000
@@ -89,8 +89,7 @@ RESULTS = ("proved", "not_proved", "infra_error")
 NOT_THEIR_FAULT = "This is not the answer's fault."
 BAD_META = f"The runner's meta.json is not as docs/answer-protocol.md 4.2 says. {NOT_THEIR_FAULT}"
 # The totum the runner installed, as the claim gave it and the judge inputs repeat it (protocol 4.1, 4.3).
-# litmas is the repository's old name: GitHub sends it to totum, and batches claimed before the rename name it.
-TOTUM_SPEC = re.compile(r"git\+https://github\.com/tinyhumansai/(?:totum|litmas)@([0-9a-f]{40})")
+TOTUM_SPEC = re.compile(r"git\+https://github\.com/tinyhumansai/totum@([0-9a-f]{40})")
 
 
 class DownloadFailed(Exception):
@@ -102,8 +101,7 @@ class DownloadFailed(Exception):
 
 def read_inputs(path: Path) -> tuple[list[dict], object]:
     """The answers of protocol 4.3, with the fields this uses, and the totum spec as the inputs give it
-    in `litmas`, the field's name from before the rename (checked by wrong_totum()). A ValueError says
-    what is wrong."""
+    in `totum` (checked by wrong_totum()). A ValueError says what is wrong."""
     inputs = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(inputs, dict) or not isinstance(inputs.get("answers"), list):
         raise ValueError("there is no list of answers")
@@ -139,7 +137,7 @@ def read_inputs(path: Path) -> tuple[list[dict], object]:
                 "outputs": links,
             }
         )
-    return answers, inputs.get("litmas")
+    return answers, inputs.get("totum")
 
 
 def installed_totum() -> str | None:

@@ -16,5 +16,5 @@ web/src/modules/<name>/
    it lacks? `npx shadcn@latest add <name>` (from `web/`) puts it in `web/src/shared/design-system/ui/`; export it from
    the design system's `index.ts` and check it in every theme.
 4. A module never imports another module's internals. If two need the same thing, move it to `shared/`.
-5. Repo data (`data/clean/`, `problems/`) comes through `virtual:repo-data` (`web/vite/repo-data.ts`), read at build time; live data comes from `/api/...` (the Go backend). Both go through `lib/`. Never from `data/raw/`.
+5. Repo data (`data/clean/`, `problems/`) comes through `virtual:repo-data` (`web/vite/repo-data.ts`), read at build time; live data comes from `/api/...` (the API). Both go through `lib/`. Never from `data/raw/`.
 6. Add the page under `web/src/routes/`, register it in `web/src/router.tsx`, keep the page thin, and add its strings to every dictionary.

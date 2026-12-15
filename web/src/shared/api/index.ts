@@ -1,4 +1,4 @@
-// Calling the Go backend, from any module. See docs/plans/growth.md in pol-golang-backend.
+// Calling the API, from any module.
 export * from "./api";
 export { httpsUrl } from "./https-url";
 export { dollarsToCents, formatCents } from "./money";

@@ -40,9 +40,8 @@ Open, for an owner:
   then `uv tool install problemsoflife` fails; `uv tool install ./cli` works from a clone.
 - The Cursor plugin manifest and the Codex marketplace file follow REA's shape; neither was loaded in
   a real Cursor or Codex here. The Claude plugin passes `claude plugin validate`.
-- A pol-signed `POST /api/community/problems` in `tinyhumansai/pol-golang-backend`, so
-  `propose_problem` can post to the site instead of opening a GitHub issue. Describe it in
-  `docs/answer-protocol.md` first.
+- ~~A pol-signed `POST /api/community/problems` in the API~~: done the same
+  day, see below.
 - The plugin root is `.agents/`, not the repo root: Claude Code also loads a plugin's default `skills/`
   folder, and at the root that is this repo's own skills (add a language, add a theme). `claude plugin
   validate .agents` lists only the four toolkit skills. It also says the directory would refuse a
@@ -76,4 +75,28 @@ Open, for an owner:
   `cli/`; a symlink was packed broken), and a test keeps the two the same.
 - The toolkit claim lines are approved and moved into `docs/brand/2026-12-11-approved-claims.md`.
 - PyPI trusted publishing is set up by the owner. Merged straight to main, as asked, and tagged `cli-v0.1.0`.
-- The pol-signed problem endpoint goes into `tinyhumansai/pol-golang-backend` next.
+- The pol-signed problem endpoint goes into the API next.
+
+## 2026-12-15: proposing a problem from the agent
+
+- `docs/answer-protocol.md` section 9: `pol propose` signs a manifest of its own (`problems-of-life
+  problem v1`, namespace `problems-of-life-problem`, so an answer's signature never works as a problem's
+  or back) and sends `POST /api/community/problems/signed`. The API
+  checks it like an answer (signature, 15 minutes, key on GitHub, nonce), then stores it as a pending
+  community problem under that account, five a day shared with the site.
+- `pol` 1.1.0 has `pol propose --title --body-file [--tag]`. The toolkit's `propose_problem` uses it by
+  default (`to: "site"`) and falls back to a GitHub issue when pol is not set up or the server has no
+  route yet.
+- The backend's integration test runs this repo's `cli/pol.py propose` against its own router, so the
+  client and the server are checked against each other.
+
+## 2026-12-15: 0.2.0, and the repo names only totum
+
+- The toolkit is 0.2.0: `propose_problem` sends to the site with `pol propose`, and `pol` (1.1.0) reads the
+  totum spec from the API's `totum` field. The API also still sends it under the old field name for pol 1.0.0, which
+  the 0.1.0 wheel carries.
+- As the owner asked, this public repo no longer names the private API server's repository or totum's old
+  name. The runner, the judge and `judge.yml` read `totum`; the judge takes only `tinyhumansai/totum`.
+- The 24 stated problems from totum's world map (and three bounty pieces) now have `totum-…` ids. The API
+  moves the votes, bounties and payouts stored under the old ids when it starts, and its nginx sends old
+  links to the new pages.

@@ -269,7 +269,7 @@ def entry(store: Storage, batch: str, ident: str, content: bytes, *, sha256: str
 
 
 def claim(batch: str, answers: list[dict], parallel: int = 4) -> dict:
-    return {"batchId": batch, "deadline": "2026-12-14T23:59:59Z", "parallel": parallel, "litmas": TOTUM,
+    return {"batchId": batch, "deadline": "2026-12-14T23:59:59Z", "parallel": parallel, "totum": TOTUM,
             "answers": answers}
 
 

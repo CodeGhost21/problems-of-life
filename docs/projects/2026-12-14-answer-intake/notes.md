@@ -12,7 +12,7 @@ ran 3ae335d, an answer could pass on a laptop and fail in CI. So the pin moved t
 `git+https://github.com/tinyhumansai/totum@f5708a7f9f13b90b3485c8284a8b93e84ce6865b`.
 
 - The pin stays a git spec with a full commit: the batch judge refuses a totum installed with no
-  commit, and the protocol's `litmas` field carries the spec. Only the commit changed.
+  commit, and the protocol carries the spec. Only the commit changed.
 - `verifier/totum-version.txt` names the release (0.4.0). The site reads it through `virtual:repo-data`
   for the install lines (problem pages, join page, join.txt, llms.txt, the home page's `uvx` line).
   `test.yml` checks that the pin is the tag `v<version>` and that the pin installs that version.
@@ -28,8 +28,8 @@ ran 3ae335d, an answer could pass on a laptop and fail in CI. So the pin moved t
 - `totum-vocabulary.json` is regenerated from v0.4.0: one new word, `comes_back`. It is the `__all__` of
   `totum` minus those of `totum.atoms` and `totum.molecules`, then those two, each sorted.
 
-The answers API reads `verifier/totum.txt` through its submodule in `tinyhumansai/pol-golang-backend`,
-so pol batches move to 0.4.0 when that submodule is bumped.
+The answers API reads `verifier/totum.txt` from its copy of this repo, so pol batches move to 0.4.0
+when the API server takes this commit.
 
 ## 2026-12-14, late: the pin moves to totum main (3ae335d)
 
@@ -66,25 +66,6 @@ Not moved: the world map (`scripts/ingest-totum-world.ts`, `data/clean/totum-wor
 e7eb869). At 3ae335d its `world.md` adds two gaps ("Genotype to phenotype", "Enzyme rates") and the
 biochemistry and genetics rows; re-ingesting there is a change of its own.
 
-## 2026-12-14, evening: litmas is now totum
-
-The verifier's repository was renamed: `tinyhumansai/litmas` is now `tinyhumansai/totum` (PyPI `totum`
-0.3.0). Every current reference here says totum: docs, skills, workflows, the judges, pol, the site
-copy, and the pin file, now `verifier/totum.txt`. The pin stays at 50ac9f0, which is in totum's history
-(main is 352 commits ahead). At that commit the Python package and command are still `chemlean` and
-programs end in `.chem.py`, so imports, the `chemlean` command and file names are unchanged. Moving
-to a totum main commit means `import totum`, the `totum` command and `.totum.py`, in the judges, the
-runner, pol and every problem file, and new pinned statements: a change of its own.
-
-Kept as they were, because stored data and deployed clients use them: the JSON field `litmas` (claim,
-judge inputs, `GET /api/problems/{id}`, the `batches` collection). The judge accepts a spec naming
-either `tinyhumansai/litmas` or `tinyhumansai/totum`, so batches claimed before the rename still judge.
-The pull-request status context is now `totum / answer`; no branch rule requires the old one.
-The world map's gaps (`scripts/ingest-totum-world.ts`, `data/clean/totum-world-gaps.json`, regenerated
-at the same commit) keep ids like `litmas-dark-matter`, because those are live page URLs; the raw
-export `data/raw/2026-12-14-litmas-world-map.md` keeps its name, as data/raw/ is never edited.
-Entries below keep the old name.
-
 ## 2026-12-14: first build of the pol flow
 
 What it is: contributors send an answer with `cli/pol.py`, signed with the SSH key on their GitHub
@@ -110,7 +91,7 @@ Built and tested locally:
   chain by SHA-256 and are never edited.
 - Tests: `npm test` (unit), `npm run test:integration` (MongoDB + S3 stand-in via compose.dev.yaml),
   `python3 cli/test_pol.py`, `verifier/test_batch_judge.py`, `verifier/sandbox/test_run_batch.py`.
-- End to end on a laptop (dev server, compose.dev.yaml, Docker without gVisor, real litmas at the pin,
+- End to end on a laptop (dev server, compose.dev.yaml, Docker without gVisor, real totum at the pin,
   `scripts/dev/check-batch.sh` playing the two workflows): `pol submit` of the reference proof, of
   `return True`, and of a renamed copy of the proof gave receipts #1 to #3; the batch ran in the sandbox
   and was judged #1 proved, #2 not proved ("no theorem named..."), #3 proved with the same certificate
@@ -120,8 +101,8 @@ Built and tested locally:
 - Before any answer runs, the runner checks the sandbox once per batch: a known answer must write to
   `/out` and be read back. If not, every answer gets `infra docker_error` and is retried.
 
-Security fix in the same change: litmas is pinned at 50ac9f0 (litmas#132), which refuses unknown names
-that could imitate a statement. Both pull-request workflows and `verifier/litmas.txt` move together, and
+Security fix in the same change: totum is pinned at 50ac9f0 (totum#132), which refuses unknown names
+that could imitate a statement. Both pull-request workflows and `verifier/totum.txt` move together, and
 `problems/escape-for-good/statement.txt` is re-pinned (multi-word names now print in brackets:
 `(G M)`). The batch judge also refuses non-plain names, duplicate unknown names and statements that
 conclude nothing (`distrust()`); `verifier/judge.py` now runs the same check, so pull requests get it too.
@@ -132,8 +113,8 @@ Not done here, needs a person:
   a person (AGENTS.md "Never").
 - Decisions still open from team#78: are answers public before their verdict (built: private until
   judged), the answers' licence, the credit rules' details.
-- Both judges still compare rendered text, now behind `distrust()` and the litmas pin, which close
-  every forgery found so far. A structured match is the real fix (with the litmas maintainers).
+- Both judges still compare rendered text, now behind `distrust()` and the totum pin, which close
+  every forgery found so far. A structured match is the real fix (with the totum maintainers).
 - Not yet run anywhere: gVisor (`runsc`), a Linux Actions runner, real S3, the GitHub App and OIDC.
   The first real batch is the test; the runner's self-test stops a broken sandbox from judging.
 - Problem status on the problem list still comes from the file's `sorry(`; the problem page and the
@@ -146,8 +127,8 @@ An independent review of the change found 27 problems (12 major, none critical).
   write, and the scheduler finishes any recompute a request did not. (A report of merged pull requests to
   the API, `POST /api/pr-proofs`, was built here and removed the same night: see "One way in" below.)
 - Batches: the deadline is set in the claim's binding write; a claim the server did not finish is
-  finished by the same run claiming again; litmas and each statement version are fixed per batch and the
-  judge installs exactly that litmas (`judge-inputs.litmas`). A check that never started (`started:
+  finished by the same run claiming again; totum and each statement version are fixed per batch and the
+  judge installs exactly that totum (the judge inputs name it). A check that never started (`started:
   false` in meta.json) is not counted; a batch that fails as a whole pauses dispatch (1 to 30 minutes);
   dispatch counts only answers a claim can take; the reaper rechecks live runs every 5 minutes.
 - Intake: the time is checked before any GitHub request; limits are read before the file is stored;
@@ -167,9 +148,9 @@ An independent review of the change found 27 problems (12 major, none critical).
 
 Checked: 133 TypeScript tests (16 against MongoDB and the S3 stand-in), batch judge, pull-request judge,
 pol (41), sandbox runner (27, real Docker), actionlint and shellcheck, both builds; then real batches on
-a laptop: proved, not proved, ledger file 2 with each entry's litmas commit.
+a laptop: proved, not proved, ledger file 2 with each entry's totum commit.
 
-Left as they are, for a person to decide: the trusted judges install litmas from git with an unpinned
+Left as they are, for a person to decide: the trusted judges install totum from git with an unpinned
 build backend; `deploy-site.yml` restores an npm cache that a sandbox escape on a verify run could write
 (npm's integrity hashes are the guard); `.env.mongo` stays in the mongo container's environment.
 Deploy order for later changes to the judge contract: the API first, then the workflow.
@@ -213,7 +194,7 @@ first deploy, a Cloudflare rule so programs reach `/api/`, the API rule above, a
 ledger job, safer key and secret handling on the server, and backups that keep the root password out of
 `ps`. All in `deploy/README.md`.
 
-## 2026-12-14: the site is a Vite app; the API moved to Go
+## 2026-12-14: the site is a Vite app; the API moved out
 
 - `nextjs/` is now `web/`: a Vite + React 19 + Tailwind 4 single-page app with `react-router` (library mode,
   `createBrowserRouter`). Same URLs: `/:lang`, `/:lang/problems`, `/:lang/problems/:id`, `/:lang/join`,
@@ -221,8 +202,7 @@ ledger job, safer key and secret handling on the server, and backups that keep t
 - The server half is gone from this repo: `src/app/api/`, `src/shared/server/`, `instrumentation.ts`, the
   server libs of `src/modules/answers/`, their tests, the Dockerfile, both compose files, `deploy/` and
   `deploy-server.yml`. The API (same `/api/*` endpoints and JSON shapes, `docs/answer-protocol.md`) is
-  `tinyhumansai/pol-golang-backend` (Gin, MongoDB), which includes this repo as a git submodule, serves
-  `web/dist` and owns the image, the compose file and the deploy.
+  a separate service.
 - Repo content (`problems/`, `data/clean/`, the `check-answer.yml` pin) is still read at build time, now by a
   Vite plugin (`web/vite/repo-data.ts`, the module `virtual:repo-data`). `robots.txt`, `sitemap.xml`,
   `manifest.webmanifest` and `join.txt` are written into `dist/` at build (`web/vite/site-files.ts`).
@@ -234,7 +214,7 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   the URL holds a search. The old field took most of the row and showed two focus marks at once: its own
   border and the site-wide `:focus-visible` outline in `globals.css`, which sits outside Tailwind's layers
   and so beat `focus:outline-none`. The field now shows only its border (`outline-none!`).
-- The API has its own host, `https://api.problemsoflife.xyz` (nginx on the server, same Go containers
+- The API has its own host, `https://api.problemsoflife.xyz` (nginx on the server, the same API containers
   behind one upstream, so more instances can be added). The site reads public data through `apiUrl()`
   (`web/src/shared/site.ts`, `API_URL` at build time); sign-in stays on `problemsoflife.xyz/api/auth/*`,
   where its cookie lives. `pol` defaults to the api host; `https://problemsoflife.xyz/api/*` still works

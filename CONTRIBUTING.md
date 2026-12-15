@@ -42,7 +42,7 @@ cd cli && python3 -m problemsoflife mcp     # the MCP server, from the checkout
 
 ## The site, the judges and the checkers
 
-totum was called litmas until 2026-12-14. Install it from PyPI. The judges run totum 0.4.0, so to
+Install totum from PyPI. The judges run totum 0.4.0, so to
 check an answer the same way:
 
 ```sh
@@ -61,14 +61,14 @@ checks the two agree. Programs end in `.totum.py`. An answer is the whole
 ```sh
 cd web
 npm install
-npm run dev        # http://localhost:5173, redirects to your language; /api goes to the Go backend
+npm run dev        # http://localhost:5173, redirects to your language; /api goes to the API
 npm run check      # language negotiation, plural and filter tests
 npm test           # unit tests
 npm run build      # type-checks, then writes the site to web/dist; must pass before you push
 npx vite preview   # serves web/dist
 ```
 
-`/api` is the Go backend ([`tinyhumansai/pol-golang-backend`](https://github.com/tinyhumansai/pol-golang-backend)),
+`/api` is the API server, a separate service,
 expected at `http://127.0.0.1:8080` (set `POL_API_URL` to change it). Without it the site still runs; the
 answers and the leaderboard show their "could not load" state. `SITE_URL` (default
 `https://problemsoflife.xyz`) sets the links in `sitemap.xml`, `robots.txt`, `join.txt` and the share tags.
@@ -79,8 +79,8 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
 - `problems/`, `data/`, `verifier/`, `cli/` and `.github/` are shared with the checkers and stay at the root.
   The site reads `problems/`, `data/clean/` and `verifier/totum-version.txt` when it is built (`web/vite/`).
 - `docs/` holds the answer protocol, the brand notes (`docs/brand/`) and project notes (`docs/projects/`).
-- The API is not here: it lives in `tinyhumansai/pol-golang-backend`, which includes this repo as a git
-  submodule, serves the built `web/dist` and owns the image, the compose file and the deploy.
+- The API is not here: it is a separate service that serves the same `/api/*` JSON as
+  `docs/answer-protocol.md`.
 
 ### What is in place
 
@@ -99,24 +99,24 @@ answers and the leaderboard show their "could not load" state. `SITE_URL` (defau
   `join`, `leaderboard`, `prizes`, `research`, `search`, `account` (sign in with GitHub),
   `dashboard` and `answers`.
 - **Sign in:** `/login` signs in with GitHub; `/dashboard` is the signed-in view of the
-  problems. The session lives in the Go backend (`/api/auth/*`); the site only reads it.
+  problems. The session lives in the API (`/api/auth/*`); the site only reads it.
 - **For agents:** `/llms.txt` is the whole site in one Markdown file (llmstxt.org); `/join.txt` is
   the answer guide as plain text. Both are written into `dist/` from the dictionary and the problem list.
 
 ### Deploying
 
 `npm run build` writes a static site to `web/dist` (`index.html`, `assets/`, `robots.txt`, `sitemap.xml`,
-`manifest.webmanifest`, `join.txt`). The Go backend serves it from its static dir, with the SPA fallback to
-`index.html` for page URLs, and serves `/api/*` itself. The Go repo owns the image and the deploy.
+`manifest.webmanifest`, `join.txt`). nginx serves it (`deploy/README.md`) and sends `/api/*` to the API
+server.
 
 ### Sending an answer with pol (no pull request)
 
-`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API (the
-Go backend). The backend stores it, checks it in a batch on GitHub Actions (each answer in its own gVisor
+`cli/pol.py` signs an answer with the SSH key on your GitHub account and sends it to the site's API. The
+API stores it, checks it in a batch on GitHub Actions (each answer in its own gVisor
 sandbox, `verify.yml`), judges it without running it (`judge.yml`), and publishes the verdict on branch
 `ledger` (`ledger.yml`). The contract is `docs/answer-protocol.md`; `cli/README.md` shows the commands.
 
-To play one batch against a local Go backend: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
+To play one batch against a local API server: `scripts/dev/check-batch.sh` (claims it, runs it in Docker,
 judges it, sends the verdicts).
 
 ### How an answer is checked (pull requests)

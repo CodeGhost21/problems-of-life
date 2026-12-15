@@ -7,11 +7,13 @@ One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen f
     pol check <problem-id> <file> [--python PATH]     run totum on an answer, as the checker will
     pol submit <problem-id> <file> [--agent A] [--model M]
     pol status <id-or-receipt-number> [--log]
+    pol propose --title T --body-file F [--tag X]...  send a problem for review on the site
     pol version
 
 What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
 sha256), its SSH signature, and the answer file. The private key never leaves this computer:
-ssh-keygen signs here. The format is docs/answer-protocol.md in tinyhumansai/problems-of-life.
+ssh-keygen signs here. pol propose sends the problem's title, text and tags with a manifest of its own.
+The format is docs/answer-protocol.md in tinyhumansai/problems-of-life.
 
 Settings live in $XDG_CONFIG_HOME/pol/ (default ~/.config/pol/). POL_API, POL_HANDLE, POL_KEY,
 POL_AGENT and POL_MODEL override them. Exit codes: 0 ok, 1 failure, 2 usage error.
@@ -47,12 +49,17 @@ from pathlib import Path
 if sys.version_info < (3, 9):
     sys.exit("pol needs Python 3.9 or newer.")
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PROTOCOL = 1
 DEFAULT_API = "https://api.problemsoflife.xyz"
 DEFAULT_KEY = "~/.ssh/id_ed25519"
 GITHUB_KEYS_URL = "https://github.com/{handle}.keys"
 NAMESPACE = "problems-of-life-submit"
+# A problem proposed with pol has its own manifest and namespace (docs/answer-protocol.md, section 9).
+PROBLEM_NAMESPACE = "problems-of-life-problem"
+PROBLEM_FIRST_LINE = "problems-of-life problem v1"
+MAX_PROBLEM_BYTES = 120_000
+TAG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 FIRST_LINE = "problems-of-life submission v1"
 
 # The grammar of docs/answer-protocol.md, section 1. Always used with fullmatch.
@@ -418,7 +425,7 @@ def wait_words(seconds: int | None) -> str:
 
 
 def fetch_problem(api: str, problem_id: str) -> dict:
-    """GET /api/problems/{id}: its theorem, statement, statementSha256, open, litmas (the totum spec) and limits."""
+    """GET /api/problems/{id}: its theorem, statement, statementSha256, open, totum (the totum spec) and limits."""
     try:
         reply = send("GET", f"{api}/api/problems/{problem_id}")
     except NetworkError as error:
@@ -537,7 +544,7 @@ def ssh_keygen() -> str:
     return found
 
 
-def sign_manifest(manifest: str, key: Path) -> str:
+def sign_manifest(manifest: str, key: Path, namespace: str = NAMESPACE) -> str:
     """The armored SSH signature of the manifest, made by ssh-keygen with the private key, here."""
     program = ssh_keygen()
     with tempfile.TemporaryDirectory(prefix="pol-sign-") as folder:
@@ -545,7 +552,7 @@ def sign_manifest(manifest: str, key: Path) -> str:
         path.write_bytes(manifest.encode("utf-8"))
         signature = Path(f"{path}.sig")
         # stdin stays connected, so that ssh-keygen can ask for the key's passphrase.
-        run = subprocess.run([program, "-Y", "sign", "-f", str(key), "-n", NAMESPACE, str(path)],
+        run = subprocess.run([program, "-Y", "sign", "-f", str(key), "-n", namespace, str(path)],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if run.returncode != 0 or not signature.is_file():
             detail = clean(run.stderr.decode("utf-8", "replace")).strip()
@@ -725,7 +732,7 @@ def problem_limits(problem: dict) -> dict:
 
 def totum_spec(problem: dict) -> str:
     """The pip spec of the totum the checker uses, if the server gave a sensible one."""
-    spec = problem.get("litmas")
+    spec = problem.get("totum")
     spec = spec.strip() if isinstance(spec, str) else ""
     return spec if spec and all(c.isprintable() and not c.isspace() for c in spec) else ""
 
@@ -981,6 +988,107 @@ def cmd_submit(args: argparse.Namespace) -> int:
     return 0
 
 
+def problem_content(title: str, body: str, tags: list[str]) -> str:
+    """The problem's JSON text (docs/answer-protocol.md 9.1), checked by the server's rules. Raises ValueError."""
+    title, body = (title or "").strip(), (body or "").strip()
+    if not 8 <= len(title) <= 140 or any(ord(c) < 32 or 127 <= ord(c) < 160 for c in title):
+        raise ValueError("The title must be 8 to 140 characters on one line.")
+    if not 40 <= len(body) <= 20_000 or any((ord(c) < 32 and c not in "\n\r\t") or 127 <= ord(c) < 160 for c in body):
+        raise ValueError("The text must be 40 to 20,000 characters.")
+    clean_tags = []
+    for tag in tags or []:
+        tag = tag.strip().lower()
+        if not TAG.fullmatch(tag):
+            raise ValueError(f"{tag!r} is not a tag: 1 to 32 lower-case letters, digits and dashes.")
+        if tag not in clean_tags:
+            clean_tags.append(tag)
+    if len(clean_tags) > 5:
+        raise ValueError("Give at most five tags.")
+    text = json.dumps({"title": title, "body": body, "tags": clean_tags}, ensure_ascii=False)
+    if len(text.encode("utf-8")) > MAX_PROBLEM_BYTES:
+        raise ValueError(f"As JSON the problem is over {MAX_PROBLEM_BYTES:,} bytes.")
+    return text
+
+
+def build_problem_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
+                           size: int, sha256: str) -> str:
+    """The manifest of docs/answer-protocol.md, section 9.1. Raises ValueError when a field breaks its rule."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = (
+        (HANDLE.fullmatch(handle or ""), f"{handle!r} is not a GitHub handle."),
+        (TIME.fullmatch(sent_at or ""), f"The time {sent_at!r} is not UTC as YYYY-MM-DDTHH:MM:SSZ."),
+        (NONCE.fullmatch(nonce or ""), "The nonce must be 32 lowercase hex characters."),
+        (type(size) is int and 1 <= size <= MAX_PROBLEM_BYTES, f"The problem must be 1 to {MAX_PROBLEM_BYTES} bytes."),
+        (HEX64.fullmatch(sha256 or ""), "The sha256 must be 64 lowercase hex characters."),
+    )
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    lines = (PROBLEM_FIRST_LINE, f"handle {handle}", f"agent {agent}", f"model {model}", f"time {sent_at}",
+             f"nonce {nonce}", f"content {size} {sha256}")
+    return "\n".join(lines) + "\n"
+
+
+def site_of(api: str) -> str:
+    """The site an API serves: https://api.problemsoflife.xyz serves https://problemsoflife.xyz."""
+    return re.sub(r"^(https?://)api\.", r"\1", api)
+
+
+def cmd_propose(args: argparse.Namespace) -> int:
+    current = settings()
+    handle = current["handle"]
+    if not handle:
+        raise usage("No GitHub handle is set. Run: pol setup --handle <your GitHub handle>")
+    if not HANDLE.fullmatch(handle):
+        raise usage(f"{handle!r} is not a GitHub handle. Run pol setup again, or fix POL_HANDLE.")
+    try:
+        agent = label(args.agent if args.agent is not None else os.environ.get("POL_AGENT"), "agent")
+        model = label(args.model if args.model is not None else os.environ.get("POL_MODEL"), "model")
+    except ValueError as error:
+        raise usage(str(error))
+    try:
+        text = sys.stdin.read() if args.body_file == "-" else Path(args.body_file).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failure(f"Could not read {args.body_file}: {error}")
+    try:
+        content = problem_content(args.title, text, args.tag or [])
+    except ValueError as error:
+        raise usage(str(error))
+    api = api_base(current["api"])
+    key = Path(current["key"]).expanduser()
+    if not key.is_file():
+        raise Failure(f"There is no private key at {key}. Run pol setup --key <your private key>.")
+    data = content.encode("utf-8")
+    manifest = build_problem_manifest(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
+                                      size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    signature = sign_manifest(manifest, key, PROBLEM_NAMESPACE)
+    body = json.dumps({"manifest": manifest, "signature": signature, "problem": content}, ensure_ascii=False).encode("utf-8")
+    try:
+        reply = send("POST", f"{api}/api/community/problems/signed", body=body, timeout=60)
+    except NetworkError as error:
+        raise Failure(f"Could not send the problem to {api} ({error}). It may not have arrived; run pol propose again "
+                      "to send it once more (a new copy, if the first one did arrive).")
+    if reply.status == 404 or reply.code() == "not_configured":
+        raise Failure(f"{api} does not take proposed problems yet. Send it from the site instead: {site_of(api)}/submit")
+    if reply.status == 429:
+        raise Failure(f"Not sent: {api_error(reply)}\nTry again {wait_words(retry_after(reply.headers.get('Retry-After')))}.")
+    if reply.status >= 500:
+        raise Failure(f"The server could not take the problem now: {api_error(reply)}\nTry again later.")
+    if reply.status not in (200, 201):
+        hint = HINTS.get(reply.code())
+        raise Failure(f"The server refused the problem: {api_error(reply)}" + (f"\n{hint}" if hint else ""))
+    result = reply.json()
+    problem_id = result.get("id") if isinstance(result, dict) else None
+    if not isinstance(problem_id, str) or not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
+        raise Failure(f"The server answered HTTP {reply.status}, but its reply could not be read.")
+    status = result.get("status") if isinstance(result.get("status"), str) else "pending"
+    say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
+    if status == "pending":
+        say("Until an admin approves it, only you (signed in on the site) and the admins can see it.")
+    say(f"Page: {site_of(api)}/community/{problem_id}")
+    return 0
+
+
 def find_submission(ref: str, records: dict, api: str) -> tuple[str, dict | None]:
     """A submission id and its saved record, from an id or a receipt number."""
     if ref in records:
@@ -1102,6 +1210,13 @@ def parser() -> argparse.ArgumentParser:
     submit.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
     submit.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
 
+    propose = commands.add_parser("propose", help="sign a problem and send it for review on the site")
+    propose.add_argument("--title", required=True, help="8 to 140 characters, one line")
+    propose.add_argument("--body-file", required=True, help="the text, 40 to 20,000 characters of markdown (- reads stdin)")
+    propose.add_argument("--tag", action="append", help="a tag, up to five (repeat the flag)")
+    propose.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
+    propose.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
+
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")
     status.add_argument("--log", action="store_true", help="also show the totum log (the sender only)")
@@ -1110,7 +1225,8 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-COMMANDS = {"setup": cmd_setup, "check": cmd_check, "submit": cmd_submit, "status": cmd_status, "version": cmd_version}
+COMMANDS = {"setup": cmd_setup, "check": cmd_check, "submit": cmd_submit, "propose": cmd_propose, "status": cmd_status,
+            "version": cmd_version}
 
 
 def main(argv: list[str] | None = None) -> int:

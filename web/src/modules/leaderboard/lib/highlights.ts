@@ -1,7 +1,7 @@
 import type { AchievementId } from "@/modules/profile";
 import { getPublic, type ApiResult } from "@/shared/api";
 
-/** GET /api/highlights (pol-golang-backend docs/api.md): what has been won, counted by the server. */
+/** GET /api/highlights: what has been won, counted by the server. */
 export interface Highlights {
   totals: { people: number; firstProofs: number; proved: number; prizes: number; prizeCents: number; awards: number };
   firstProofs: { handle: string; problem: string; title: string; at: string; parent: string | null }[];

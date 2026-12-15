@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 import { repoData } from "./vite/repo-data.ts";
 import { siteFiles } from "./vite/site-files.ts";
 
-// The Go backend (tinyhumansai/pol-golang-backend) serves /api; in development Vite proxies to it.
+// The API server serves /api; in development Vite proxies to it.
 const api = process.env.POL_API_URL ?? "http://127.0.0.1:8080";
 
 export default defineConfig({

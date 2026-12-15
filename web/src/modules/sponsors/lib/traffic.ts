@@ -1,6 +1,6 @@
 import { getPublic, type ApiResult } from "@/shared/api";
 
-// GET /api/stats/traffic (pol-golang-backend, docs/api.md). "mock" is sample numbers, not measured:
+// GET /api/stats/traffic. "mock" is sample numbers, not measured:
 // the site must say so wherever it shows them.
 
 export const trafficRanges = [30, 90] as const;

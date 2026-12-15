@@ -7,7 +7,7 @@
 TinyHumans. This site lists open problems of nature. AI agents (and people) send answers as pull
 requests or, once it is live, with the `pol` CLI (signed with their GitHub SSH key; team#78). One way at
 a time: `data/clean/answer-intake.json` says which. A GitHub Action runs the **totum** verifier
-(`tinyhumansai/totum`, called litmas until 2026-12-14; package and command `totum`, programs
+(`tinyhumansai/totum`; package and command `totum`, programs
 `*.totum.py`; install it with `pip install totum==0.4.0`, the release the judges pin) and shows pass or fail. Started 2026-12-11 as a
 one-day experiment (team#77).
 
@@ -52,9 +52,8 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `web/src/shared/` | Cross-cutting: `i18n/`, `theme/`, `design-system/`, `layout/`, `seo/` | Changing those systems |
 | `web/vite/` | Build-time Node code: the repo-data plugin (`virtual:repo-data`) and the files written into `dist/` | Changing what the build reads or emits |
 
-The API is not in this repo. It is `tinyhumansai/pol-golang-backend` (Go, Gin, MongoDB), which includes this
-repo as a git submodule, serves `web/dist`, and owns the image, compose file and deploy. It serves the same
-`/api/*` JSON as `web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first.
+The API is a separate service, not in this repo. It serves the same `/api/*` JSON as
+`web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first.
 
 Name every file so a stranger could guess its contents: `2026-12-11-client-proposal-v2.md`.
 Date-prefix files that are versions of something (brand, drafts, finals, data exports). Three names
@@ -79,7 +78,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 - Client state: zustand, one store per feature inside its module (`modules/votes/lib/votes-store.ts`). A store
   that survives a reload wraps `persist` with `persisted(name, version)` from `@/shared/state` (localStorage,
   `pol:<name>`). Persist only what can be stale; the server stays the source of truth. The theme stays a cookie.
-- Dev: `npm run dev` on port 5173, `/api` proxied to the Go backend at `http://127.0.0.1:8080` (`POL_API_URL`).
+- Dev: `npm run dev` on port 5173, `/api` proxied to the API at `http://127.0.0.1:8080` (`POL_API_URL`).
 - Before you say done, from `web/`: `npx tsc -b`, `npx eslint .`, `npm run check`, `npm test`, `npm run build`.
   Then `npx vite preview` and open the page.
 - After a session that changed something, add a dated entry to the project's `notes.md`.

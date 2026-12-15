@@ -1,6 +1,6 @@
 import { apiUrl } from "@/shared/site";
 
-// Three ways to call the Go backend, and one answer shape for all of them.
+// Three ways to call the API, and one answer shape for all of them.
 // - getPublic: a public, cookie-free GET, through apiUrl() (the api host in production).
 // - getSession and postSession: routes that need the sign-in cookie, on the site's own origin.
 // A feature whose settings are missing on the server answers 503 not_configured: callers hide it.

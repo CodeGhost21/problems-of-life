@@ -16,7 +16,7 @@
   Solve cancer, Beat brain tumours, Find a new drug, Understand black holes.
 - Leaderboard: the TINY panel moved to the bottom.
 - Problems table: an upvote starts every row and carries the count (the votes column is gone), with
-  side padding on the first and last cells. Votes on problems being stated need pol-golang-backend's
+  side padding on the first and last cells. Votes on problems being stated need the API's
   stated-votes change (votes on `data/clean` ids, and `GET /api/votes/counts`); until it is deployed the
   table falls back to the ranked counts and a vote on a stated problem is refused.
 - Later the same day: the typed goal runs on the heading's line. The problem filters are shadcn Input and

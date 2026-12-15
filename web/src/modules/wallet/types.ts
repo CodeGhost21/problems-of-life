@@ -1,4 +1,4 @@
-// Wallets and TINY (docs/plans/growth.md in pol-golang-backend, section 6, and docs/plans/siws.md).
+// Wallets and TINY, with Sign in with Solana (SIWS).
 // A wallet only proves TINY holdings for the leaderboard boost; bounties are paid through Stripe.
 
 /** GET /api/wallets/mine, and POST /api/wallets/verify and /refresh. `address` is null with no wallet. */

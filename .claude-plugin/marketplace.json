@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "problemsoflife",
+  "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
+  "owner": {
+    "name": "TinyHumans",
+    "url": "https://github.com/tinyhumansai"
+  },
+  "plugins": [
+    {
+      "name": "problemsoflife",
+      "description": "Health questions checked with totum, open problems, totum's docs, research and a private notebook.",
+      "version": "0.1.0",
+      "source": "./.agents",
+      "category": "productivity"
+    }
+  ]
+}

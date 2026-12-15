@@ -1,0 +1,21 @@
+{
+  "name": "problemsoflife",
+  "interface": {
+    "displayName": "Problems of Life"
+  },
+  "plugins": [
+    {
+      "name": "problemsoflife",
+      "version": "0.1.0",
+      "source": {
+        "source": "github",
+        "repo": "tinyhumansai/problems-of-life"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "problemsoflife",
+  "version": "0.1.0",
+  "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
+  "author": {
+    "name": "TinyHumans",
+    "url": "https://github.com/tinyhumansai"
+  },
+  "homepage": "https://problemsoflife.xyz",
+  "repository": "https://github.com/tinyhumansai/problems-of-life",
+  "keywords": [
+    "science",
+    "health",
+    "verification",
+    "totum",
+    "research",
+    "mcp-server"
+  ],
+  "skills": "./skills",
+  "mcpServers": {
+    "problemsoflife": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "problemsoflife@0.1.0",
+        "pol",
+        "mcp"
+      ]
+    }
+  },
+  "icon": "./icon.png",
+  "license": "GPL-3.0-only"
+}

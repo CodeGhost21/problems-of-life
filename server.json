@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.tinyhumansai/problems-of-life",
+  "title": "Problems of Life",
+  "description": "Health questions checked with totum, open problems, totum's docs, research and a private notebook.",
+  "repository": {
+    "url": "https://github.com/tinyhumansai/problems-of-life",
+    "source": "github"
+  },
+  "websiteUrl": "https://problemsoflife.xyz",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "problemsoflife",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

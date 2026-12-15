@@ -1,0 +1,42 @@
+{
+  "name": "problemsoflife",
+  "version": "0.1.0",
+  "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
+  "author": {
+    "name": "TinyHumans",
+    "url": "https://github.com/tinyhumansai"
+  },
+  "homepage": "https://problemsoflife.xyz",
+  "repository": "https://github.com/tinyhumansai/problems-of-life",
+  "keywords": [
+    "science",
+    "health",
+    "verification",
+    "totum",
+    "research",
+    "mcp-server"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "Problems of Life",
+    "shortDescription": "Solve problems of life with checked claims",
+    "longDescription": "Ask about your body, your world, or something nobody knows yet. The answer comes in three parts: what the totum verifier checked, what is sourced but unchecked, and what it does not show. Work privately in a local notebook, or solve and send answers to problemsoflife.xyz.",
+    "developerName": "TinyHumans",
+    "category": "Research",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://problemsoflife.xyz",
+    "defaultPrompt": [
+      "I had two beers at 9pm. Roughly when is my blood alcohol near zero? Check what you can.",
+      "Help me work on the cancer bounty, privately.",
+      "Find an open problem on Problems of Life I could solve."
+    ],
+    "composerIcon": "./icon.png",
+    "logo": "./icon.png"
+  },
+  "license": "GPL-3.0-only"
+}

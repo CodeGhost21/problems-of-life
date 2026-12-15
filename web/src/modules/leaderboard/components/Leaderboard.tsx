@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 import { LeaderboardLive, type LeaderboardSort } from "@/modules/answers";
-import { answerIntake } from "@/shared/answer-intake";
+import { useAnswerIntake } from "@/modules/problems";
 import { Alert, AlertDescription, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { AwardsWall, FirstsAndPrizes, HighlightsLoading, Podium, SuccessNumbers, TinyBoost, useHighlights } from "./Showcase";
 import { localePath } from "@/shared/i18n";
 
-// With pol (data/clean/answer-intake.json), rows come from the API in the browser (LeaderboardLive).
+// With pol (answer-intake.json, read from the API), rows come from the API in the browser (LeaderboardLive).
 // While answers arrive as pull requests the table stays empty, as before.
 interface LeaderboardProps {
   copy: Dictionary["leaderboard"];
@@ -24,7 +24,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
     ["firstProofs", copy.sort.firstProofs, localePath(locale, "/leaderboard")],
     ["points", copy.sort.points, localePath(locale, "/leaderboard?sort=points")],
   ];
-  const pol = answerIntake === "pol";
+  const pol = useAnswerIntake() === "pol";
   const highlights = useHighlights();
   const data = highlights.kind === "ready" ? highlights.data : null;
   // Highlights hide when off or failing; while they load, their sections stand in outline.

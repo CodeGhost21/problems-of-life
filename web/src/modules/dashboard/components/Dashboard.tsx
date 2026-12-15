@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { SessionGreeting, SignedInOnly } from "@/modules/account";
 import { PayoutsSection } from "@/modules/payouts";
-import { ProblemShortList, type Problem, type UpcomingProblem } from "@/modules/problems";
-import { answerIntake } from "@/shared/answer-intake";
-import { LitmusStrip, type Status } from "@/shared/design-system";
+import { Fetched, ProblemShortList, useAnswerIntake, type CatalogData } from "@/modules/problems";
+import type { Loaded } from "@/shared/api";
+import { LitmusStrip, Skeleton, type Status } from "@/shared/design-system";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { newTab, pypiUrl } from "@/shared/site";
@@ -14,9 +14,9 @@ import { localePath } from "@/shared/i18n";
 interface DashboardProps {
   dict: Dictionary;
   locale: Locale;
-  problems: Problem[];
-  upcoming: UpcomingProblem[];
-  worth: UpcomingProblem[];
+  /** Every problem, from the API. */
+  catalog: Loaded<CatalogData>;
+  reload: () => void;
 }
 
 const card = "rounded-lg border border-line bg-surface p-5 sm:p-6";
@@ -25,11 +25,13 @@ const stepLink = "font-medium underline underline-offset-4 hover:text-litmus";
 
 /**
  * The signed-in view: the same problems as the public pages, arranged as a dashboard. The problems are
- * built into the site; who is signed in, and their answers, come from the API.
+ * come from the API (GET /api/catalog); who is signed in, and their answers, come from the API.
  */
-export function Dashboard({ dict, locale, problems, upcoming, worth }: DashboardProps) {
+export function Dashboard({ dict, locale, catalog, reload }: DashboardProps) {
   const copy = dict.dashboard;
-  const summary = summarize(problems, upcoming, worth);
+  const intake = useAnswerIntake();
+  const data = catalog.kind === "ready" ? catalog.data : null;
+  const summary = summarize(data?.listed ?? [], data?.stated ?? [], data?.worth ?? []);
   const most = Math.max(1, ...summary.statedByTopic.map((t) => t.count));
   const tiles = [
     ...statuses.map((status) => ({ key: status, label: copy.stats[status], value: summary.byStatus[status], status })),
@@ -59,7 +61,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
                 {tile.status && <LitmusStrip status={tile.status} progress={0.5} />}
                 <div>
                   <dt className="text-sm text-muted-foreground">{tile.label}</dt>
-                  <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{new Intl.NumberFormat(locale).format(tile.value)}</dd>
+                  <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{data ? new Intl.NumberFormat(locale).format(tile.value) : <Skeleton inline className="h-7 w-10" />}</dd>
                 </div>
               </div>
             ))}
@@ -72,7 +74,9 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <h2 className="font-display text-xl font-bold">{copy.open.title}</h2>
               <p className="mt-2 text-muted-foreground">{copy.open.lede}</p>
               <div className="mt-6">
-                <ProblemShortList problems={problems} dict={dict} locale={locale} />
+                <Fetched state={catalog} reload={reload} copy={dict.problems.load} rows={4}>
+                  {({ listed }) => <ProblemShortList problems={listed} dict={dict} locale={locale} />}
+                </Fetched>
               </div>
               <Link to={localePath(locale, "/problems")} className="mt-5 inline-block font-medium underline underline-offset-4 hover:text-litmus">
                 {copy.open.all}
@@ -83,6 +87,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <h2 className="font-display text-xl font-bold">{copy.stated.title}</h2>
               <p className="mt-2 text-muted-foreground">{copy.stated.lede}</p>
               <ul className={`${card} mt-6 space-y-4`}>
+                {!data && <li><Skeleton className="h-10 w-full" /></li>}
                 {summary.statedByTopic.map(({ topic, count }) => (
                   <li key={topic}>
                     <Link to={localePath(locale, `/problems?utopic=${topic}#being-stated`)} className="group block">
@@ -106,7 +111,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
               <h2 className="font-display text-xl font-bold">{copy.worth.title}</h2>
               <p className="mt-2 text-muted-foreground">{copy.worth.lede}</p>
               <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {worth.map((problem) => (
+                {(data?.worth ?? []).map((problem) => (
                   <li key={problem.id}>
                     <Link to={localePath(locale, `/problems/${problem.id}`)} className={`${card} block h-full hover:border-litmus`}>
                       <span className="block font-semibold text-balance">{problem.title}</span>
@@ -122,7 +127,7 @@ export function Dashboard({ dict, locale, problems, upcoming, worth }: Dashboard
             <section className={card}>
               <h2 className="font-display text-lg font-bold">{copy.you.title}</h2>
               <div className="mt-4">
-                <YourAnswers copy={copy.you} intake={answerIntake} />
+                <YourAnswers copy={copy.you} intake={intake} />
               </div>
             </section>
             <PayoutsSection copy={dict.payouts} locale={locale} className={card} />

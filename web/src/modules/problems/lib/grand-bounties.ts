@@ -1,11 +1,4 @@
-import { grand } from "virtual:repo-data";
 import type { GrandBounty, Problem, UpcomingProblem } from "../types";
-import { getProblems, getUpcomingProblems } from "./get-problems";
-
-/** Every grand bounty, in the order the data file gives. */
-export function getGrandBounties(): GrandBounty[] {
-  return grand.bounties as GrandBounty[];
-}
 
 export type GrandPiece =
   | { id: string; kind: "listed"; title: string; status: Problem["status"] }
@@ -20,14 +13,14 @@ export interface GrandBountyView extends GrandBounty {
 }
 
 /**
- * A grand bounty with its pieces looked up. `pools` maps problem ids to the money on them (the ranked
- * API's bountyCents); leave it out while the API has not answered.
+ * A grand bounty (GET /api/catalog/site) with its pieces looked up in the catalog. `pools` maps problem
+ * ids to the money on them (the ranked API's bountyCents); undefined while the API has not answered.
  */
 export function viewGrandBounty(
   bounty: GrandBounty,
-  pools?: Map<string, number>,
-  listed: Problem[] = getProblems(),
-  stated: UpcomingProblem[] = getUpcomingProblems(),
+  pools: Map<string, number> | undefined,
+  listed: Problem[],
+  stated: UpcomingProblem[],
 ): GrandBountyView {
   const byId = new Map<string, GrandPiece>();
   for (const s of stated) byId.set(s.id, { id: s.id, kind: "stated", title: s.title, status: "stated" });

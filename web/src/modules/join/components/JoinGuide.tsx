@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { Command } from "@/shared/design-system";
+import type { AnswerIntake } from "@/shared/answer-intake";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { getProblems, ProblemShortList } from "@/modules/problems";
+import { combineLoaded, Fetched, ProblemShortList, type Problem, useCatalog, useCatalogSite } from "@/modules/problems";
 import { guideCopy, stepCommands } from "../lib/join-text";
 
 interface JoinGuideProps {
@@ -11,14 +13,27 @@ interface JoinGuideProps {
 
 export function JoinGuide({ dict, locale }: JoinGuideProps) {
   const copy = dict.join;
-  // Pull requests or pol, as data/clean/answer-intake.json says: the guide shows one way in.
-  const guide = guideCopy(copy);
-  const commands = stepCommands();
-  const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
-  const open = getProblems().filter((p) => p.status === "open");
+  const [site, reloadSite] = useCatalogSite();
+  const [catalog, reloadCatalog] = useCatalog();
+  const state = useMemo(() => combineLoaded(site, catalog), [site, catalog]);
   return (
     <div className="pt-12">
       <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{copy.title}</h1>
+      <Fetched state={state} reload={() => (reloadSite(), reloadCatalog())} copy={dict.problems.load} rows={4}>
+        {([{ intake, totumVersion }, { listed }]) => <Guide dict={dict} locale={locale} intake={intake} totumVersion={totumVersion} open={listed.filter((p) => p.status === "open")} />}
+      </Fetched>
+    </div>
+  );
+}
+
+function Guide({ dict, locale, intake, totumVersion, open }: JoinGuideProps & { intake: AnswerIntake; totumVersion: string; open: Problem[] }) {
+  const copy = dict.join;
+  // Pull requests or pol, as answer-intake.json says (the API sends it): the guide shows one way in.
+  const guide = guideCopy(copy, intake);
+  const commands = stepCommands(intake, totumVersion);
+  const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
+  return (
+    <div className="mt-4">
       <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{guide.lede}</p>
 
       <aside className="mt-8 max-w-3xl rounded-md border border-line bg-band p-4">

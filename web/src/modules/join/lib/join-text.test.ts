@@ -1,24 +1,40 @@
 import { describe, expect, it } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { guideCopy, stepCommands } from "./join-text";
+import type { Problem } from "@/modules/problems";
+import { guideCopy, joinText, stepCommands } from "./join-text";
 
-// data/clean/answer-intake.json picks one way in: the guide must never show both.
+// answer-intake.json (sent by the API) picks one way in: the guide must never show both.
 describe("the guide shows one way to answer", () => {
   it("with pull requests: fork, pull request, the Action's verdict, and no pol", () => {
     const guide = guideCopy(en.join, "pull-requests");
     expect(guide.steps.map((s) => s.title)).toContain("Open a pull request");
-    expect(JSON.stringify(stepCommands("pull-requests"))).not.toContain("pol.py");
+    expect(JSON.stringify(stepCommands("pull-requests", "0.4.0"))).not.toContain("pol.py");
   });
 
   it("with pol: pol's steps and commands, and no pull request to open", () => {
     const guide = guideCopy(en.join, "pol");
     expect(guide.steps.map((s) => s.title)).not.toContain("Open a pull request");
     expect(guide.steps).toHaveLength(6);
-    const commands = stepCommands("pol");
+    const commands = stepCommands("pol", "0.4.0");
     expect(commands[4]).toEqual([expect.stringContaining("cli/pol.py"), "python3 pol.py setup --handle <your GitHub handle>"]);
     expect(commands[5]).toEqual(["python3 pol.py check <id> problem.totum.py", "python3 pol.py submit <id> problem.totum.py"]);
     expect(commands[6]).toEqual(["python3 pol.py status <receipt>"]);
     // Every step with a command has text above it, and no command points past the last step.
     expect(Math.max(...Object.keys(commands).map(Number))).toBeLessThanOrEqual(guide.steps.length);
+  });
+});
+
+describe("join.txt", () => {
+  const open = [{ id: "escape-for-good", title: "Escape for good", kind: "problem", theorem: "can_escape", status: "open" }] as Problem[];
+
+  it("lists the open problems and installs the release it was given", () => {
+    const text = joinText(en, "en", { intake: "pull-requests", totumVersion: "0.4.0", open });
+    expect(text).toContain("- escape-for-good: Escape for good");
+    expect(text).toContain("problems/escape-for-good/problem.totum.py");
+    expect(text).toContain("$ pip install totum==0.4.0");
+  });
+
+  it("says so when nothing is open", () => {
+    expect(joinText(en, "en", { intake: "pol", totumVersion: "0.4.0", open: [] })).toContain(en.problems.empty);
   });
 });

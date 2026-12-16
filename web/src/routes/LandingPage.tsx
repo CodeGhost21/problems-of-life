@@ -26,10 +26,10 @@ export default function LandingPage() {
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
       </div>
+      <HomeLeaders copy={dict.home.live} locale={locale} />
       <GrandBounties state={grand.state} reload={() => void getHome()} pools={grand.pools} dict={dict} locale={locale} featured={4} />
       <HomeNumbers copy={dict.home.live} locale={locale} />
       <HomeProblems copy={dict.home.live} locale={locale} />
-      <HomeLeaders copy={dict.home.live} locale={locale} />
     </>
   );
 }

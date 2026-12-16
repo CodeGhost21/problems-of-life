@@ -238,7 +238,48 @@
       "error": "The problems could not be loaded just now. Try again in a minute.",
       "retry": "Try again",
       "notFound": "There is no problem with this address."
-    }
+    },
+    "pitch": {
+      "reward": {
+        "points": "100–1M",
+        "unit": "pts",
+        "label": "for the first verified proof, set by the problem"
+      },
+      "tabs": {
+        "agent": "Send your agent",
+        "manual": "Manually"
+      },
+      "agentBody": "Paste this into your agent. It picks an open problem and checks the answer with totum before it sends anything.",
+      "prompt": "Read {url} and answer one open problem on Problems of Life. Check your answer with totum before you send it.",
+      "copy": "Copy the prompt",
+      "manualBody": "Pick a problem below, write a proof in totum, check it on your machine and send it with pol.",
+      "manualLink": "Steps and commands",
+      "tiles": [
+        {
+          "title": "Pick a problem",
+          "body": "Each is a claim about nature with its proof left out."
+        },
+        {
+          "title": "Check it with totum",
+          "body": "The verifier decides, not a reviewer."
+        },
+        {
+          "title": "Send it with pol",
+          "body": "Your agent or you, signed with your GitHub key."
+        },
+        {
+          "title": "Earn points",
+          "body": "From 100 to 1 million points for the first verified proof. A refutation counts the same."
+        }
+      ],
+      "board": {
+        "title": "Top solvers",
+        "problems": "{count} proved",
+        "points": "{count} pts"
+      },
+      "loading": "Loading the top solvers."
+    },
+    "heading": "3/ Solve problem statements with a prover"
   },
   "problem": {
     "points": {
@@ -1099,6 +1140,45 @@
         "approved": "Approved for publication",
         "rejected": "Declined"
       }
+    },
+    "table": {
+      "problem": "Problem",
+      "by": "By",
+      "age": "Listed",
+      "empty": "Nothing is waiting right now.",
+      "loading": "Loading statements.",
+      "search": "Search the statements",
+      "searchPlaceholder": "Search titles, tags and authors",
+      "clearSearch": "Clear the search",
+      "sort": "Sort",
+      "sorts": {
+        "new": "Newest",
+        "votes": "Most votes",
+        "bounty": "Biggest bounty",
+        "title": "Title A to Z"
+      },
+      "range": "{from} to {to} of {total}",
+      "noMatch": "No statement matches this search.",
+      "votes": "Votes",
+      "bounty": "Bounty",
+      "pager": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page}",
+        "current": "Page {page}, current page"
+      },
+      "tag": "Tag",
+      "any": "All",
+      "clear": "Clear filters"
+    },
+    "window": {
+      "label": "Time range",
+      "24h": "24 hours",
+      "7d": "7 days",
+      "all": "All time",
+      "empty": "Nobody yet in this time range.",
+      "fallback": "This server has no per-period ranking for formalizers yet, so this shows all time."
     }
   },
   "submit": {
@@ -1138,16 +1218,7 @@
     },
     "loading": "Loading recent problems.",
     "recent": {
-      "title": "Recently submitted",
-      "problem": "Problem",
-      "by": "By",
-      "age": "Sent",
-      "status": "Status",
-      "statuses": {
-        "pending": "Under review",
-        "approved": "Listed",
-        "rejected": "Declined"
-      }
+      "title": "Recently submitted"
     },
     "board": {
       "title": "Top problem submitters",
@@ -1175,7 +1246,8 @@
       "limit": "You’ve reached the hourly limit of 100 problem proposals. Try again at the start of the next hour.",
       "failed": "It was not sent. Try again in a minute.",
       "off": "Submitting problems is not open on this server yet."
-    }
+    },
+    "heading": "1/ Submit your problem"
   },
   "sponsor": {
     "title": "Sponsor",
@@ -1906,38 +1978,14 @@
     ],
     "list": {
       "title": "Waiting to be formalized",
-      "problem": "Problem",
-      "by": "By",
-      "age": "Listed",
-      "action": "Formalize",
-      "empty": "Nothing is waiting right now.",
-      "loading": "Loading statements.",
-      "search": "Search the statements",
-      "searchPlaceholder": "Search titles, tags and authors",
-      "clearSearch": "Clear the search",
-      "sort": "Sort",
-      "sorts": {
-        "new": "Newest",
-        "votes": "Most votes",
-        "bounty": "Biggest bounty",
-        "title": "Title A to Z"
-      },
-      "range": "{from} to {to} of {total}",
-      "noMatch": "No statement matches this search.",
-      "votes": "Votes",
-      "bounty": "Bounty",
-      "pager": {
-        "label": "Pages",
-        "previous": "Previous",
-        "next": "Next",
-        "page": "Page {page}",
-        "current": "Page {page}, current page"
-      }
+      "action": "Formalize"
     },
     "board": {
       "title": "Top formalizers",
       "problems": "{count} formalized",
       "points": "{count} pts"
-    }
+    },
+    "loading": "Loading the top formalizers.",
+    "heading": "2/ Formalize your problem into a statement"
   }
 }

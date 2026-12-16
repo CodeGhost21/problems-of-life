@@ -86,10 +86,10 @@ describe("ProblemsPage", () => {
     expect(rows.findIndex((row) => row.includes(checkable))).toBeLessThan(rows.findIndex((row) => row.includes(proposed)));
   });
 
-  it("asks one query for the page, and only the ranking's further pages besides", async () => {
+  it("asks one query for the page, the mini board's one, and only the ranking's further pages besides", async () => {
     await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
     await settle();
     const names = fetch.mock.calls.map(([url]) => new URL(String(url), "http://x").searchParams.get("operationName"));
-    expect(names).toEqual(["ProblemsPage", "RankedProblems", "RankedProblems"]);
+    expect(names).toEqual(["LeaderboardRows", "ProblemsPage", "RankedProblems", "RankedProblems"]);
   });
 });

@@ -36,6 +36,7 @@ export {
 export { Fetched } from "./components/Fetched";
 export { useProblemPage, type ProblemPageData } from "./lib/problem-page";
 export { useProblemsPage } from "./lib/problems-page";
+export { useTopSolvers } from "./lib/top-solvers";
 export {
   blankCatalogQuery,
   buildCatalog,

@@ -159,7 +159,7 @@
       "any": "All",
       "status": "Status",
       "topic": "Topic",
-      "source": "Source",
+      "stage": "Stage",
       "effort": "Effort",
       "reach": "People reached",
       "use": "What it is for",
@@ -172,10 +172,9 @@
         "refuted": "Refuted",
         "stated": "Being stated"
       },
-      "sources": {
-        "listed": "Listed",
-        "stated": "Being stated",
-        "community": "Community"
+      "stages": {
+        "formalized": "Formalized · ready to solve",
+        "formalizing": "Not formalized yet"
       },
       "shapes": {
         "all": "Whole problems and pieces",

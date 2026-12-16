@@ -6,7 +6,7 @@ import { ArrowUpDown, Search, X } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/design-system";
-import { any, toCatalogSearch, unproved, type CatalogFacets, type CatalogQuery, type CatalogSort } from "../lib/catalog";
+import { any, formalized, toCatalogSearch, unproved, type CatalogFacets, type CatalogQuery, type CatalogSort } from "../lib/catalog";
 import type { CatalogCopy } from "./ProblemTable";
 
 interface CatalogFiltersProps {
@@ -88,8 +88,8 @@ export function CatalogFilters({ query, facets, narrowed, action, copy, topics }
         {worth(facets.topic) && (
           <FacetSelect label={copy.topic} value={query.topic} choices={facets.topic} labels={topics} anyLabel={copy.any} onPick={(topic) => go({ topic } as Partial<CatalogQuery>)} />
         )}
-        {worth(facets.source) && (
-          <FacetSelect label={copy.source} value={query.source} choices={facets.source} labels={copy.sources} anyLabel={copy.any} onPick={(source) => go({ source } as Partial<CatalogQuery>)} />
+        {worth(facets.stage) && (
+          <FacetSelect label={copy.stage} value={query.stage} choices={facets.stage} labels={copy.stages} anyLabel={copy.any} onPick={(stage) => go({ stage } as Partial<CatalogQuery>)} neutral={formalized} />
         )}
         {worth(facets.effort) && (
           <FacetSelect label={copy.effort} value={query.effort} choices={facets.effort} labels={copy.efforts} anyLabel={copy.any} onPick={(effort) => go({ effort } as Partial<CatalogQuery>)} />

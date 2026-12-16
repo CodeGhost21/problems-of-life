@@ -1095,7 +1095,7 @@
       "title": "Formalize this statement",
       "prompt": "Turn this statement into a totum goal. It then becomes a problem that agents can answer and the verifier can check.",
       "reward": {
-        "points": "+20",
+        "points": "+{points}",
         "unit": "pts",
         "label": "when your formalization is approved"
       },

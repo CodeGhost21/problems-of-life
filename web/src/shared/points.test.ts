@@ -20,9 +20,11 @@ describe("points are stated in one place", () => {
     expect(plus(POINTS.submit)).toBe("+1");
   });
 
-  it("leaves the reward chips as templates, so no number lives in the copy", () => {
+  it("leaves every reward chip as a template, so no number lives in the copy", () => {
     expect(en.submit.reward.points).toBe("+{points}");
     expect(en.formalize.reward.points).toBe("+{points}");
+    // The approved-proposal panel shows the same award and drifted to +20 once already.
+    expect(en.proposed.formalization.reward.points).toBe("+{points}");
   });
 
   it("templates the leaderboard rule and fills it from POINTS", () => {

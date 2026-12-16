@@ -6,6 +6,7 @@ import { Alert, AlertDescription, Avatar, AvatarFallback, AvatarImage, Badge, Sk
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { useProposedProblem } from "../lib/proposed-page";
 import { FormalizationForm } from "./FormalizationForm";
+import { POINTS, plus } from "@/shared/points";
 import { Markdown } from "./Markdown";
 import { localePath } from "@/shared/i18n";
 
@@ -105,7 +106,7 @@ export function ProposedProblemView({ id, dict, locale, loginHref, missing }: Pr
               {copy.formalization.open}
             </Link>
           ) : (
-            problem.status === "approved" && <FormalizationForm key={id} id={id} copy={copy.formalization} loginHref={loginHref} />
+            problem.status === "approved" && <FormalizationForm key={id} id={id} copy={{ ...copy.formalization, reward: { ...copy.formalization.reward, points: plus(POINTS.formalize) } }} loginHref={loginHref} />
           )}
           <Markdown source={problem.body} copy={copy.link} />
         </div>

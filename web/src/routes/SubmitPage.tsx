@@ -55,7 +55,7 @@ export default function SubmitPage() {
         manual={manual}
         tiles={copy.benefits.map((item, i) => ({ ...item, icon: icons[i] }))}
       />
-      <div className="mt-4"><SubmitBoard copy={copy} locale={locale} /></div>
+      <div className="mt-4"><SubmitBoard copy={copy} windowCopy={dict.community.window} locale={locale} /></div>
       <hr className="mt-8 border-line" />
       <CommunityTable title={copy.recent.title} copy={dict.community.table} locale={locale} />
     </div>

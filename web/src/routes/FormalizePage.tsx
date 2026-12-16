@@ -1,6 +1,7 @@
 import { BookOpen, Calculator, Globe, Send } from "lucide-react";
-import { CommunityTable, TopSubmitters, useTopFormalizers } from "@/modules/community";
-import { PagePitch, Skeleton } from "@/shared/design-system";
+import { useState } from "react";
+import { BoardSkeleton, CommunityTable, defaultBoardWindow, TopSubmitters, useTopFormalizers, type BoardWindow } from "@/modules/community";
+import { PagePitch } from "@/shared/design-system";
 import { useDictionary, useLocale, localePath } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
 import { repoUrl, siteUrl, newTab } from "@/shared/site";
@@ -12,7 +13,8 @@ export default function FormalizePage() {
   const locale = useLocale();
   const copy = dict.formalize;
   usePageMeta({ title: copy.title, description: copy.lede, path: localePath(locale, "/formalize"), siteName: dict.meta.title });
-  const formalizers = useTopFormalizers();
+  const [window, setWindow] = useState<BoardWindow>(defaultBoardWindow);
+  const { state: formalizers, approximate } = useTopFormalizers(window);
   const guide = `${repoUrl}/blob/main/skills/contributors/formalize-a-community-problem/SKILL.md`;
 
   const manual = (
@@ -38,13 +40,17 @@ export default function FormalizePage() {
         numbered
       />
       <div className="mt-4">
-        {formalizers.kind === "loading" && (
-          <div aria-busy className="rounded-xl border border-line bg-surface px-4 py-3">
-            <Skeleton className="h-4 w-44" />
-            <div className="mt-3 flex flex-wrap gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-44 rounded-full" />)}</div>
-          </div>
+        {formalizers.kind === "loading" && <BoardSkeleton label={copy.loading} />}
+        {formalizers.kind === "ready" && (
+          <TopSubmitters
+            id="top-formalizers"
+            copy={copy.board}
+            locale={locale}
+            rows={formalizers.data}
+            empty={dict.community.window.empty}
+            time={{ window, onWindow: setWindow, copy: dict.community.window, note: approximate && formalizers.data.length > 0 ? dict.community.window.fallback : undefined }}
+          />
         )}
-        {formalizers.kind === "ready" && <TopSubmitters id="top-formalizers" copy={copy.board} locale={locale} rows={formalizers.data} />}
       </div>
       <hr className="mt-8 border-line" />
       <CommunityTable title={copy.list.title} copy={dict.community.table} locale={locale} action={copy.list.action} />

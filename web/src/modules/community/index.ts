@@ -9,3 +9,4 @@ export { BoardSkeleton } from "./components/BoardSkeleton";
 export { CommunityTable } from "./components/CommunityTable";
 export { TopSubmitters } from "./components/TopSubmitters";
 export { useTopFormalizers } from "./lib/formalizers";
+export { defaultBoardWindow, boardWindows, type BoardWindow } from "./lib/top-submitters";

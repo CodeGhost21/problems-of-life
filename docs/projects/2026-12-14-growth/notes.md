@@ -239,3 +239,8 @@ window and says it is an estimate, with the number of days measured (today count
 ## 2026-12-16 · Cached contributor rankings
 
 - The 30-minute leaderboard worker publishes the points, statement and formalization rankings together. The Leaderboard page shows the all-time contributor rankings beneath the combined points board. Submit and Formalize use the same stored results.
+
+## 2026-12-16: Submit, Formalize and Solve share one layout; mini boards have a time range
+
+- Each page: pitch card (`PagePitch`), mini board, search and table. Solve says first proofs earn 100 to 1M points.
+- Mini boards open on 24 hours, with 7 days and all time. Solve's come from the leaderboard window. Submit's are counted from the public list by the day each statement was sent. The API ranks formalizers over all time only (the schema has no period argument), so Formalize shows all-time rows with a note on 24 hours and 7 days. A `window` argument on `topFormalizers` in the API would fix that.

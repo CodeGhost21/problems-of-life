@@ -1170,6 +1170,14 @@
       "tag": "Tag",
       "any": "All",
       "clear": "Clear filters"
+    },
+    "window": {
+      "label": "Time range",
+      "24h": "24 hours",
+      "7d": "7 days",
+      "all": "All time",
+      "empty": "Nobody yet in this time range.",
+      "fallback": "This server has no per-period ranking for formalizers yet, so this shows all time."
     }
   },
   "submit": {
@@ -1974,6 +1982,7 @@
       "title": "Top formalizers",
       "problems": "{count} formalized",
       "points": "{count} pts"
-    }
+    },
+    "loading": "Loading the top formalizers."
   }
 }

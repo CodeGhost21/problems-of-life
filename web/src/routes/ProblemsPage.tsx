@@ -1,7 +1,8 @@
 import { useLocation, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { Calculator, Send, Trophy, Target } from "lucide-react";
-import { BoardSkeleton, TopSubmitters } from "@/modules/community";
+import { BoardSkeleton, defaultBoardWindow, TopSubmitters, type BoardWindow } from "@/modules/community";
+import { useState } from "react";
 import { Fetched, ProblemCatalog, useProblemsPage, useTopSolvers, type LiveState } from "@/modules/problems";
 import { PagePitch } from "@/shared/design-system";
 import { Link } from "react-router";
@@ -26,7 +27,8 @@ export default function ProblemsPage() {
   // One request for the whole page: it primes the catalog, the site data and the vote counts below.
   // Votes, answers, bounties and the hot score for every problem, and the community problems, come with
   // it. The table works without them.
-  const solvers = useTopSolvers();
+  const [window, setWindow] = useState<BoardWindow>(defaultBoardWindow);
+  const solvers = useTopSolvers(window);
   const pitch = dict.problems.pitch;
   const { settled, credit, ranked, reload } = useProblemsPage();
   const live: LiveState =
@@ -54,7 +56,7 @@ export default function ProblemsPage() {
       />
       <div className="mt-4">
         {solvers.kind === "loading" && <BoardSkeleton label={pitch.loading} />}
-        {solvers.kind === "ready" && <TopSubmitters id="top-solvers" copy={pitch.board} locale={locale} rows={solvers.data} />}
+        {solvers.kind === "ready" && <TopSubmitters id="top-solvers" copy={pitch.board} locale={locale} rows={solvers.data} empty={dict.community.window.empty} time={{ window, onWindow: setWindow, copy: dict.community.window }} />}
       </div>
       <hr className="mt-8 border-line" />
       <div className="mt-6">

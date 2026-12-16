@@ -57,12 +57,13 @@ so the number of requests and their order matter most, then the bytes.
 `/problems` before: GraphQL `ProblemsPage` (the catalog, 717 problems, and the first 1,000 of 2,137
 ranked rows) then `RankedProblems` twice, one after the other, for rows 1,000 to 2,137. The "asked
 twice" in the network panel was those two further pages: there were more than 1,000 rows. Together
-959 KB of JSON (281 KB gzipped) and three round trips, to show 25 rows, of which 1,420 rows were
+994 KB of JSON (286 KB gzipped) and three round trips, to show 25 rows, of which 1,420 rows were
 proposed problems the default view hides.
 
 `/problems` now: one `ProblemsPage` with the URL's filters as variables. The API's new GraphQL field
 `problemTable` (pol-golang-backend `internal/proposals/table.go`) filters, sorts, counts the facets and
-cuts the page of 25, with the rules `lib/catalog.ts` had; their tests moved with them. A filter or a page
+cuts the page of 25 (about 13 KB of JSON for 25 rows of production-sized text, against 994 KB), with
+the rules `lib/catalog.ts` had; their tests moved with them. A filter or a page
 is one more request (the server's response cache keeps each for 30 s), and the last page stays up,
 marked busy, while it comes. The mini board of solvers asks for `LeaderboardRows` only when it nears the
 screen (`shared/lazy`, `useNearViewport`). `fetchAllRanked` and the `RankedProblems` query are gone; the

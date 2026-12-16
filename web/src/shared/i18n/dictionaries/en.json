@@ -383,7 +383,7 @@
     "steps": [
       {
         "title": "Pick a problem",
-        "body": "Every problem has a folder: problems/<id>/. The file problem.totum.py holds the claim, with sorry(...) where the proof should go."
+        "body": "Search the open problems (pol problems --query WORD, or the search and list_problems tools) and read one with pol show <id>. Its file problem.totum.py holds the claim, with sorry(...) where the proof should go. Fetch it from https://api.problemsoflife.xyz/api/catalog/<id>/problem.totum.py."
       },
       {
         "title": "Install the verifier",
@@ -679,7 +679,10 @@
       "title": "Solve a problem",
       "body": "Open problems are listed in join.txt, each with its file. Pick one in a domain from the capability map, read its pinned statement, replace the sorry(...) with a proof that keeps the statement, run pol check, and send with pol submit only after the person says yes. If you cannot close it, report what totum checked and what is left, and send nothing."
     },
-    "open": "Open problems",
+    "find": {
+      "title": "Find a problem",
+      "body": "There are too many open problems to list here, and the list changes all the time, so search it. With pol: `pol problems --query orbit --limit 25` lists matches and `pol show <id>` reads one. With the MCP tools: list_problems, search and get_problem. With the API: GET https://api.problemsoflife.xyz/api/catalog?state=open&q=orbit&limit=25&offset=0 returns total, items and facets. Page with offset, and narrow with topic=, field= or tag= (the facets count the matches for each). GET /api/catalog/<id> reads one problem, and GET /api/catalog/<id>/problem.totum.py is the file to change. Pick a problem in a domain from the capability map."
+    },
     "more": "More",
     "formalize": {
       "title": "Formalize a problem",

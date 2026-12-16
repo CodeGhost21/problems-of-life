@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import type { Problem } from "@/modules/problems";
 import { guideCopy, joinText, stepCommands } from "./join-text";
 
 describe("the guide", () => {
@@ -24,16 +23,16 @@ describe("the guide", () => {
 });
 
 describe("join.txt", () => {
-  const open = [{ id: "escape-for-good", title: "Escape for good", kind: "problem", theorem: "can_escape", status: "open" }] as Problem[];
+  const text = joinText(en);
 
-  it("lists the open problems and installs the latest compatible verifier", () => {
-    const text = joinText(en, "en", { open });
-    expect(text).toContain("- escape-for-good: Escape for good");
-    expect(text).toContain("problems/escape-for-good/problem.totum.py");
+  it("installs the latest compatible verifier", () => {
     expect(text).toContain("$ python -m pip install --upgrade totum");
   });
 
-  it("says so when nothing is open", () => {
-    expect(joinText(en, "en", { open: [] })).toContain(en.problems.empty);
+  it("lists no problem and says how to search them, since there can be millions", () => {
+    expect(text).toContain("Find a problem:");
+    expect(text).toContain("pol problems --query");
+    expect(text).toContain("/api/catalog?state=open");
+    expect(text).not.toContain("file to change:");
   });
 });

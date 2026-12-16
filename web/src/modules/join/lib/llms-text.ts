@@ -5,8 +5,9 @@ import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/sh
 
 /**
  * llms.txt (llmstxt.org): the whole site for an agent, in Markdown. What the site is, the two ways
- * to help, every page with one line about it, and every open problem. The steps and commands
- * themselves are in join.txt, which this file points to first.
+ * to help, every page with one line about it, and how to find a problem. The steps and commands
+ * themselves are in join.txt, which this file points to first. It lists no problems: there can be
+ * millions, so it says how to search them.
  * The site does not build this file (it would go stale with the problems); the API serves it from the
  * same facts: the open problems and the totum release.
  */
@@ -45,14 +46,10 @@ export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Pro
     "",
     dict.llms.formalize.body,
     "",
-    `## ${dict.llms.open}`,
+    `## ${dict.llms.find.title}`,
     "",
+    dict.llms.find.body,
   ];
-  for (const p of open) {
-    const tag = p.kind === "pipeline-test" ? ` (${dict.problems.kind["pipeline-test"]})` : "";
-    lines.push(`- [${p.title}](${page(`problems/${p.id}`)}): ${p.id}${tag}, problems/${p.id}/problem.totum.py`);
-  }
-  if (open.length === 0) lines.push(`- ${dict.problems.empty}`);
   lines.push(
     "",
     `## ${dict.llms.more}`,

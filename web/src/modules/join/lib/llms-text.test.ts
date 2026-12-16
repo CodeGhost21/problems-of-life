@@ -26,10 +26,11 @@ describe("llms.txt", () => {
     expect(text).toContain("https://discord.tinyhumans.ai/");
   });
 
-  it("lists every open problem and no closed one", () => {
-    for (const p of problems) {
-      expect(text.includes(`/problems/${p.id})`)).toBe(p.status === "open");
-    }
+  it("lists no problem, and says how to find one", () => {
+    expect(text).not.toContain("/problems/escape-for-good)");
+    expect(text).toContain("## Find a problem");
+    expect(text).toContain("pol problems --query");
+    expect(text).toContain("list_problems");
   });
 
   it("points to the latest verifier", () => {

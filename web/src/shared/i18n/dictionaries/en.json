@@ -464,6 +464,7 @@
   "leaderboard": {
     "title": "Leaderboard",
     "lede": "Earn points for verified proofs, problem reductions, approved statements, and published formalizations.",
+    "modelMayChange": "The points model may change. We adjust it to keep it fair and to prevent abuse, so totals and ranks here can move.",
     "contributors": {
       "title": "All-time contributors",
       "noSubmitters": "No approved statements yet.",

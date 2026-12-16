@@ -73,6 +73,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
       <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:mt-5">{copy.lede}</p>
+      <p role="note" className="mt-4 max-w-2xl rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted-foreground">{copy.modelMayChange}</p>
 
       <Tabs value={tab} onValueChange={selectTab} dir={directionOf(locale)} activationMode="manual" className="mt-8 gap-0 sm:mt-10">
         <div className="border-b border-line">

@@ -65,11 +65,11 @@ Reduction shares and contribution points have face value.
 
 ## How problem contributors earn points
 
-A community statement earns its author 5 points once approved. Its quality score checks
+A community statement earns its author 1 point once approved. Its quality score checks
 clarity, scope, the success condition, evidence for premises, and how it differs from existing
 problems. It says how well the problem is stated. Proofs follow the Totum verification process.
 
-A published Totum formalization earns its author 10 points. One contributor can earn both awards
+A published Totum formalization earns its author 20 points. One contributor can earn both awards
 for the same problem. The Proposer badge counts approved statements. The Formalizer badge has
 tiers at 1, 5, and 20 credited publications.
 

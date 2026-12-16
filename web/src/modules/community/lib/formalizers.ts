@@ -3,7 +3,7 @@ import { loadQuery, ProfileDocument } from "@/shared/graphql";
 import type { Submitter } from "./top-submitters";
 
 /** Points for a formalization once it is published (docs/answer-protocol.md, section 9). */
-export const POINTS_PER_FORMALIZATION = 10;
+export const POINTS_PER_FORMALIZATION = 20;
 
 /** The people with the most published formalizations. Same row shape as the submitters: `problems` counts formalizations. */
 export function topFormalizers(people: readonly { handle: string; formalized: number }[], limit = 5): Submitter[] {

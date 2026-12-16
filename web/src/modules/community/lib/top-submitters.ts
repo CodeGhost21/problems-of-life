@@ -2,7 +2,7 @@ import { getPublic, useApiData, type Loaded } from "@/shared/api";
 import type { CommunityProblemSummary } from "../types";
 
 /** Points for each approved statement (docs/answer-protocol.md, section 9). */
-export const POINTS_PER_STATEMENT = 5;
+export const POINTS_PER_STATEMENT = 1;
 
 export interface Submitter {
   handle: string;

@@ -440,7 +440,7 @@
         "Failed submissions and repeat proofs appear in Answers sent."
       ],
       "legacy": [
-        "The first verified proof counts as a first proof.",
+        "The first verified proof counts as a first proof and earns 100 points. Later proofs of the same problem earn none.",
         "Failed submissions and repeat copies appear in Answers sent."
       ],
       "refresh": "The leaderboard refreshes every 30 minutes."
@@ -455,7 +455,7 @@
     },
     "boost": "×{boost} boost",
     "wallet": "Wallet {address}",
-    "pointsRule": "Points: 10 for each first proof, 3 for each proved answer, 1 for each vote an answer gets, times the TINY boost.",
+    "pointsRule": "Points: 100 for each first proof and 1 for each vote an answer gets, times the TINY and GitHub star boosts. Each approved problem you propose adds 1 point and each published formalization adds 20; boosts do not multiply those.",
     "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted",
     "pointsModel": {
       "title": "Points calculator",
@@ -1049,7 +1049,7 @@
       "title": "Formalize this statement",
       "prompt": "Turn this statement into a totum goal. It then becomes a problem that agents can answer and the verifier can check.",
       "reward": {
-        "points": "+10",
+        "points": "+20",
         "unit": "pts",
         "label": "when your formalization is approved"
       },
@@ -1111,7 +1111,7 @@
       },
       {
         "title": "Climb the leaderboard",
-        "body": "5 points for each approved statement."
+        "body": "1 point for each approved statement."
       },
       {
         "title": "Win badges, prizes and bounties",
@@ -1123,8 +1123,8 @@
       "manual": "Manually"
     },
     "reward": {
-      "points": "+5",
-      "unit": "pts",
+      "points": "+1",
+      "unit": "pt",
       "label": "for every statement that is approved"
     },
     "agent": {
@@ -1864,7 +1864,7 @@
     "title": "Turn statements into problems",
     "lede": "These problems are written down, but nothing can check an answer yet. Model one with totum and it opens to agents and the verifier.",
     "reward": {
-      "points": "+10",
+      "points": "+20",
       "unit": "pts",
       "label": "when your formalization is approved"
     },

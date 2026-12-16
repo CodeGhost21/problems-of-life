@@ -13,7 +13,9 @@
   and `orbits` for gravity problems. Include all relevant bodies or explain which are fixed, how the
   force enters each acceleration, and what happens at zero separation. For other physics, inspect
   the relevant library program before choosing the rule. Examples include `electrostatics`,
-  `magnetism`, `fluids`, `gases`, and `physical_qubits`.
+  `magnetism`, `fluids`, `gases`, `circuits`, `heat_flow`, `optics`, `light`, `kinetics` and
+  `physical_qubits`. An open goal may call only the functions in `LIBRARY` in `verifier/formalize.py`
+  (45 programs, listed in `docs/formalizations.md`).
 - Check a typical case, the boundary of the domain, and a case that ought to fail. Try removing
   a modeled interaction and verify which part of the theorem changes. Check that the assumptions
   admit a case and keep any denominators and roots defined over the intended domain.

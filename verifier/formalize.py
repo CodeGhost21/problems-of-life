@@ -19,16 +19,63 @@ DISPLAY_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
 ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
                ast.Eq: operator.eq, ast.NotEq: operator.ne}
+# The library functions an open goal may call. Each one, given unknowns, returns an exact formula, so the
+# statement can be rendered without running anything; a function that simulates, samples or needs a decimal
+# constant inside (orbits.orbit_period multiplies by a decimal 2 pi) cannot state a goal for every case, and
+# the renderer has no exact form for exp, log or sin, so laws written with them (first-order decay, Beer's law,
+# Snell's law) are left out.
+# test_formalize.test_every_enabled_function_renders_a_goal calls each one through check().
 LIBRARY = {
+    # Motion and gravity
     "interacting_bodies": {"body", "gravity", "spring", "energy_of_motion"},
-    "mechanics": {"fall_time", "kinetic_energy", "momentum", "work"},
+    "mechanics": {"fall_time", "kinetic_energy", "momentum", "work", "rest_energy"},
+    "guided_motion": {"atwood_acceleration", "atwood_with_pulley"},
+    "rubbing": {"critical_damping", "damping_rate", "driven_amplitude", "natural_frequency", "quality_factor"},
     "orbits": {"orbit_period", "orbit_speed", "escape_speed", "two_body_period"},
+    "tides": {"sea_rise"},
     "spacetime": {"interval"},
+    "curved_spacetime": {"bend_of_light", "schwarzschild_radius"},
+    "distances": {"distance_from_parallax"},
+    "expansion": {"redshift"},
+    "blast_waves": {"front_pressure", "front_speed"},
+    # Fluids, gases, heat
+    "fluids": {"pressure_below", "floating_share", "flow_energy", "reynolds", "pressed_force"},
+    "gases": {"ideal_gas_volume"},
+    "waves": {"liquid_sound_speed"},
+    "surfaces": {"curvature", "surface_energy"},
+    "heat_flow": {"diffusivity", "rayleigh", "resistance"},
+    "convection": {"cooling_time_constant", "prandtl_number", "reynolds_number", "transfer_coefficient"},
+    "diffusion": {"forgetting_time", "mean_square", "spread_rate"},
+    "statistical_mechanics": {"mean_square_speed", "peak_wavelength"},
+    "glasses": {"maxwell_strain", "maxwell_time"},
+    "polymers": {"shear_modulus", "youngs_modulus"},
+    # Electricity and magnetism
     "electrostatics": {"force", "potential_energy"},
     "magnetism": {"field_of_wire", "field_in_coil", "force_on_charge", "circle_radius"},
-    "fluids": {"pressure_below", "floating_share", "flow_energy", "reynolds"},
-    "gases": {"ideal_gas_volume"},
+    "circuits": {"heat_per_time", "power", "stored_energy"},
+    "coils": {"energy_in_coil"},
+    "charges_in_fields": {"filter_speed"},
+    "conduction": {"conductivity", "drift_speed", "hall_coefficient", "hall_resistance", "hall_voltage"},
+    "electromagnetism": {"light_pressure"},
+    "magnetic_moments": {"level_energy", "push", "resonance", "turning_round"},
+    "noise": {"signal_to_noise", "thermal_noise"},
+    # Light and quantum
+    "light": {"matter_wavelength", "photon_energy", "photon_momentum", "threshold"},
+    "matter_waves": {"wavelength"},
+    "optics": {"reflected_share", "sharpest_angle"},
+    "polarization": {"glare_angle_tangent"},
+    "photon_scattering": {"depth"},
     "physical_qubits": {"turning_rate", "pulse_time"},
+    # Chemistry and nuclei
+    "kinetics": {"half_life_second_order", "left_second_order"},
+    "thermodynamics": {"gibbs_change"},
+    "heat_and_pressure": {"helmholtz_change"},
+    "electrochemistry": {"cell_gibbs_change"},
+    "solutions": {"absorbance"},
+    "catalysts": {"michaelis_constant", "saturation", "top_speed"},
+    "weak_attractions": {"lennard_jones_energy"},
+    "molecular_spectra": {"reduced_mass"},
+    "gamma_decay": {"recoil"},
 }
 
 
@@ -347,7 +394,7 @@ def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
     if any(uses_library(rate, definitions, "interacting_bodies", {"gravity"}) for rate in rate_nodes):
         candidates.add("interacting_bodies.gravity")
     if kind == "show":
-        for program in ("orbits", "spacetime"):
+        for program in ("orbits", "spacetime", "curved_spacetime"):
             candidates.update(f"{program}.{name}" for name in LIBRARY[program]
                               if uses_library(call, definitions, program, {name}))
     original = astronomy_target(theorem, data)

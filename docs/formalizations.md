@@ -17,9 +17,20 @@ Supply assumptions explicitly with `with given(...)`. Within the theorem you can
 and rates before returning the goal directly.
 
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
-`change`, and the goal forms below. It supports selected symbolic functions from
-`interacting_bodies`, `mechanics`, `orbits`, `spacetime`, `electrostatics`, `magnetism`,
-`fluids`, `gases`, and `physical_qubits`. The exact list is in `verifier/formalize.py`.
+`change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
+motion and gravity (`interacting_bodies`, `mechanics`, `guided_motion`, `rubbing`, `orbits`, `tides`,
+`spacetime`, `curved_spacetime`, `distances`, `expansion`, `blast_waves`), fluids, gases and heat
+(`fluids`, `gases`, `waves`, `surfaces`, `heat_flow`, `convection`, `diffusion`,
+`statistical_mechanics`, `glasses`, `polymers`), electricity and magnetism (`electrostatics`,
+`magnetism`, `circuits`, `coils`, `charges_in_fields`, `conduction`, `electromagnetism`,
+`magnetic_moments`, `noise`), light and quantum (`light`, `matter_waves`, `optics`, `polarization`,
+`photon_scattering`, `physical_qubits`), and chemistry and nuclei (`kinetics`, `thermodynamics`,
+`heat_and_pressure`, `electrochemistry`, `solutions`, `catalysts`, `weak_attractions`,
+`molecular_spectra`, `gamma_decay`). The exact functions are in `LIBRARY` in `verifier/formalize.py`.
+Only functions that give an exact formula are there: the renderer has no exact form for exp, log or
+sin, and a function with a decimal constant inside (Coulomb's constant, mu_0, the 2 pi of
+`orbits.orbit_period`) cannot state a goal for every case. For a period, use `orbits.orbit_speed` and
+write 2 pi as an exact bound that says which way it errs.
 It reads the file as syntax, uses pinned Totum routines for the quantities, comparisons and rates,
 and renders the unproved statement in an offline gVisor container. For astronomy it also checks
 that varying a selected gravitational, orbital or spacetime formula changes the symbolic target.

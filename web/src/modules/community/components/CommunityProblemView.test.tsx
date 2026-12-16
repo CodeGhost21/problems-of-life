@@ -55,7 +55,7 @@ describe("CommunityProblemView", () => {
     await settle();
     expect(container.textContent).toContain(en.community.pending);
     expect(container.querySelector("h1")?.textContent).toBe(problem.title);
-    expect(fetch.mock.calls.find((call) => call[0] === `/api/community/problems/${id}`)?.[1]?.credentials).toBe("same-origin");
+    expect(fetch.mock.calls.find((call) => call[0] === `/api/community/problems/${id}`)?.[1]?.credentials).toBe("include");
   });
 
   it("shows the not-found page when there is no such problem", async () => {

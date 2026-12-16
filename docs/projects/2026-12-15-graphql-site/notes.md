@@ -31,3 +31,10 @@ Requests (public API, local production-mode run, persisted queries only):
 
 Still on REST: the session, votes of the signed-in person, wallets, payouts, checkouts, the account,
 sending answers and problems, the community problem a person has pending, point notices, admin.
+
+## 2026-12-16
+
+The static site now has its own Nginx image and EKS release workflow. Browser
+requests use the API origin. Nginx includes the API's live problem metadata
+and passes through generated public documents and social cards. The API
+loads persisted operations from its pinned repository snapshot.

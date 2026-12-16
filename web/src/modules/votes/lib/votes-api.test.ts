@@ -11,7 +11,7 @@ describe("castVote", () => {
     expect(await castVote("problem", "three-bodies", true)).toEqual({ ok: true, data: { id: "three-bodies", votes: 4, voted: true } });
     const [url, init] = fetch.mock.calls[0];
     expect(url).toBe("/api/votes");
-    expect(init.credentials).toBe("same-origin");
+    expect(init.credentials).toBe("include");
     expect(JSON.parse(init.body)).toEqual({ target: "problem", id: "three-bodies", up: true });
   });
 });

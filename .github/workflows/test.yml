@@ -47,6 +47,18 @@ jobs:
         env:
           SITE_URL: https://problemsoflife.xyz
 
+      - name: Smoke-test the static site image
+        working-directory: .
+        run: |
+          docker build -t pol-site:ci --build-arg CONTENT_UPSTREAM=http://127.0.0.1:9 .
+          docker run -d --name pol-site --read-only --tmpfs /tmp:rw,mode=1777 \
+            --cap-drop=ALL -p 127.0.0.1:8080:8080 pol-site:ci
+          trap 'docker logs pol-site; docker rm -f pol-site >/dev/null' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 --max-time 3 http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/join | grep '<title>'
+          curl -fsS http://localhost:8080/problems/smoke-test | grep '<title>Problems of Life</title>'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/auth/session)" = 404
+
   judge:
     runs-on: ubuntu-latest
     timeout-minutes: 20

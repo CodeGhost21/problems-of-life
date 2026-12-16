@@ -1,21 +1,27 @@
 # Deploying the website
 
-**Deploy site** runs after changes to the site or bundled data land on `main`.
-To deploy on demand, open **Actions → Deploy site → Run workflow** and select
-`main`. The run links to the backend deploy and reports its result.
+The frontend Dockerfile builds the Vite site and copies its output into an
+unprivileged Nginx image. The browser sends requests to
+`https://api.problemsoflife.xyz`, including sign-in and signed-in actions. Nginx
+serves the site HTML and fetches the problem metadata, live sitemaps,
+text files, and social cards from the API.
 
-The backend's `deploy-prod.yml` checks out frontend `main`, builds the site and
-API into one Docker image, pushes it to ECR, uploads the static assets, and
-rolls the production EKS Deployment to the image digest. Both repositories use
-the same rollout queue. The backend publishes the two source commits with the
-image and rolls back an unhealthy rollout.
+**Deploy site** uses GitHub OIDC to publish
+`tinyhumansai/problems-of-life-site` to ECR and roll the site Deployment. It
+uploads the hashed build assets to `s3://problems-of-life-static-prod/assets/`
+before changing the pods. CloudFront serves them at
+`https://static.problemsoflife.xyz`. An older browser tab can still load assets
+from its original build.
 
-## GitHub setup
+The GitHub `production` environment admits only the `main` branch. Its
+`AWS_ROLE_ARN` variable names `GitHubActionsProblemsOfLifeSiteDeploy`.
+The dedicated role can publish the site image and asset files and roll only the
+site Deployment. The repository variable `SPLIT_PRODUCTION_ENABLED` must be
+`true` to allow a rollout. A manual run with **publish_only** builds and publishes
+the first image without touching Kubernetes.
 
-Configure the frontend's `production` environment to admit only the branch
-`main`. Set the environment variable `DEPLOY_APP_CLIENT_ID` and environment
-secret `DEPLOY_APP_PRIVATE_KEY` for a dedicated organization GitHub App.
-Install the app only on `tinyhumansai/pol-golang-backend` with repository
-**Actions: read and write**. The frontend exchanges the key for a short-lived
-installation token to start and track the workflow. The backend uses its own
-GitHub OIDC role for AWS.
+When editing a persisted GraphQL query, coordinate its manifest update with
+the API before deploying the new frontend. For local development, Vite can
+still proxy API requests. For the Docker setup, build with `API_URL` pointing
+to the browser-visible API origin and `CONTENT_UPSTREAM` pointing to the
+API address that Nginx can reach using its own network.

@@ -20,10 +20,8 @@ const webRoot = path.resolve(import.meta.dirname, "..");
  * HTML without running the app, so the tags have to be in the file; the server sends that file for the
  * page's address, and the app still routes it in the browser.
  *
- * The build reads no problem data. The problems come from the API at runtime, and the API's server
- * handles what depends on them: it puts each problem page's head tags into the page it sends, serves the
- * problems' sitemap at /sitemap-problems.xml, and serves /join.txt and /llms.txt (the open problems and
- * the totum release change without a build).
+ * The build reads no problem data. Nginx includes the API's head tags in the problem page template.
+ * The API also serves the live problem sitemap, join.txt and llms.txt.
  */
 export function siteFiles(): Plugin {
   const siteUrl = siteUrlFromEnv();
@@ -126,6 +124,14 @@ export function siteFiles(): Plugin {
       const start = template.indexOf("<title>");
       const end = template.indexOf("<meta name=\"application-name\"");
       if (start < 0 || end < start) throw new Error("site-files: index.html lost its <title> or application-name tag");
+      // Nginx includes the current problem's metadata and uses the fallback if it is unavailable.
+      const problemHead = [
+        '<!--# block name="default_problem_head" -->',
+        template.slice(start, end),
+        '<!--# endblock -->',
+        '<!--# include virtual="/__problem-head/$site_problem_id" stub="default_problem_head" -->',
+      ].join("\n    ");
+      await writeFile(path.join(options.dir, "problem.html"), template.slice(0, start) + problemHead + template.slice(end));
       const host = new URL(siteUrl).host;
       const list = await pages();
       // A few at a time: each card is a satori layout and a JPEG encode.

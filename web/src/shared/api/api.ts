@@ -2,7 +2,7 @@ import { apiUrl } from "@/shared/site";
 
 // Three ways to call the API, and one answer shape for all of them.
 // - getPublic: a public, cookie-free GET, through apiUrl() (the api host in production).
-// - getSession and postSession: routes that need the sign-in cookie, on the site's own origin.
+// - getSession and postSession: routes that need the sign-in cookie on the API origin.
 // A feature whose settings are missing on the server answers 503 not_configured: callers hide it.
 
 export type ApiError =
@@ -51,15 +51,15 @@ export function getPublicText(path: Path): Promise<ApiResult<string>> {
 
 /** A GET that needs the sign-in cookie: a relative path on the site's own origin. */
 export function getSession<T>(path: Path): Promise<ApiResult<T>> {
-  return read<T>(() => fetch(path, { cache: "no-store", credentials: "same-origin" }));
+  return read<T>(() => fetch(apiUrl(path), { cache: "no-store", credentials: "include" }));
 }
 
 /** A POST with a JSON body that needs the sign-in cookie, on the site's own origin. */
 export function postSession<T>(path: Path, body: unknown): Promise<ApiResult<T>> {
   return read<T>(() =>
-    fetch(path, {
+    fetch(apiUrl(path), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     }),

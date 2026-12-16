@@ -60,6 +60,10 @@ type CatalogDetail {
   entry: JSON
   sourceInfo: CatalogSource
   credit: String
+  "Who proposed a problem published from a community proposal."
+  proposedBy: CatalogPerson
+  "Who formalized it; draftedBy is \"pipeline\" when the pipeline drafted it on the proposer's behalf."
+  formalizedBy: CatalogPerson
 
   "GET /api/bounties?problemId= for this problem (batched)."
   bounty: BountyPool @related
@@ -75,6 +79,11 @@ type CatalogDetail {
   answers(limit: Int, before: Int): ProblemAnswers @related
   "GET /api/problems/{id}/proofs for this problem."
   proofs: ProblemProofs @related
+}
+
+type CatalogPerson {
+  handle: String!
+  draftedBy: String
 }
 
 type CatalogSourceRef {

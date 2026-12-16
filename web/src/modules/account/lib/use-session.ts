@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getSession } from "@/shared/api";
 import type { Onboarding, SessionState, SessionUser } from "../types";
 
 // One request to /api/auth/session per page load, shared by the header and the page. Pages stay
@@ -13,10 +14,8 @@ let pending: Promise<Session> | undefined;
 const listeners = new Set<(session: Session) => void>();
 
 function fetchSession(): Promise<Session> {
-  pending ??= fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" })
-    .then((r) => (r.ok ? r.json() : { user: null }))
-    .then((body: Session) => ({ user: body.user, onboarding: body.onboarding }))
-    .catch(() => ({ user: null }));
+  pending ??= getSession<Session>("/api/auth/session")
+    .then((result) => (result.ok ? result.data : { user: null }));
   return pending;
 }
 

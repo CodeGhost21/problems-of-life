@@ -1,7 +1,8 @@
 import type { Locale } from "@/shared/i18n";
 import { localePath } from "@/shared/i18n";
+import { apiUrl } from "@/shared/site";
 
-// Where the sign-in buttons and links point. The routes themselves live in app/api/auth/.
+// The API starts GitHub sign-in and redirects the browser back to the site.
 
 export const loginErrors = ["denied", "expired", "failed", "not-configured"] as const;
 export type LoginError = (typeof loginErrors)[number];
@@ -16,7 +17,7 @@ export function loginPath(locale: Locale, next = dashboardPath(locale)): string 
 /** Off to GitHub, then back to `next` (a path on this site; the server checks it again). */
 export function githubSignInHref(locale: Locale, next: string | null): string {
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : dashboardPath(locale);
-  return `/api/auth/github?next=${encodeURIComponent(target)}`;
+  return apiUrl(`/api/auth/github?next=${encodeURIComponent(target)}`);
 }
 
 /** The error the callback sent back in ?error=, if it is one we have words for. */

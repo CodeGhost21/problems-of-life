@@ -13,7 +13,7 @@ describe("fetchOwnCommunityProblem", () => {
     vi.stubGlobal("fetch", fetch);
     expect(await fetchOwnCommunityProblem("c-0123456789ab")).toMatchObject({ ok: true, data: { status: "pending" } });
     expect(fetch.mock.calls[0][0]).toBe("/api/community/problems/c-0123456789ab");
-    expect(fetch.mock.calls[0][1]?.credentials).toBe("same-origin");
+    expect(fetch.mock.calls[0][1]?.credentials).toBe("include");
   });
 });
 

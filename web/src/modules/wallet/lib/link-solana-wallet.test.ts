@@ -73,8 +73,8 @@ describe("linkSolanaWallet", () => {
     expect(calls.map((c) => c.feature)).toEqual(["standard:connect", "solana:signIn"]);
     expect(calls[1].args).toEqual([input]);
     expect(fetch.mock.calls.map(([url, init]) => [String(url), init?.credentials])).toEqual([
-      ["/api/wallets/challenge", "same-origin"],
-      ["/api/wallets/verify", "same-origin"],
+      ["/api/wallets/challenge", "include"],
+      ["/api/wallets/verify", "include"],
     ]);
     expect(bodies(fetch)).toEqual([
       { chain: "solana", address },

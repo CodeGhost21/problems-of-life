@@ -41,11 +41,11 @@ describe("getPublic", () => {
 });
 
 describe("getSession", () => {
-  it("reads a session route on the site's own origin, with the cookie", async () => {
+  it("reads a session route through the API origin, with the cookie", async () => {
     const fetch = vi.fn().mockResolvedValue(json(200, { ids: ["a"] }));
     vi.stubGlobal("fetch", fetch);
     expect(await getSession("/api/votes/mine?target=problem")).toEqual({ ok: true, data: { ids: ["a"] } });
-    expect(fetch).toHaveBeenCalledWith("/api/votes/mine?target=problem", { cache: "no-store", credentials: "same-origin" });
+    expect(fetch).toHaveBeenCalledWith(apiUrl("/api/votes/mine?target=problem"), { cache: "no-store", credentials: "include" });
   });
 
   it("calls a 401 unauthorized", async () => {
@@ -55,14 +55,14 @@ describe("getSession", () => {
 });
 
 describe("postSession", () => {
-  it("posts JSON on the site's own origin, with the cookie", async () => {
+  it("posts JSON through the API origin, with the cookie", async () => {
     const fetch = vi.fn().mockResolvedValue(json(200, { url: "https://checkout.stripe.com/x" }));
     vi.stubGlobal("fetch", fetch);
     const result = await postSession("/api/bounties/checkout", { problemId: "p", amountCents: 500 });
     expect(result).toEqual({ ok: true, data: { url: "https://checkout.stripe.com/x" } });
-    expect(fetch).toHaveBeenCalledWith("/api/bounties/checkout", {
+    expect(fetch).toHaveBeenCalledWith(apiUrl("/api/bounties/checkout"), {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ problemId: "p", amountCents: 500 }),
     });

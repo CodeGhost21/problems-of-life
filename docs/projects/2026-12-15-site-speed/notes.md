@@ -48,3 +48,30 @@ Not done, for later:
 - Put `problemsoflife.xyz` and `api.problemsoflife.xyz` on CloudFront too (the load balancer as origin,
   DNS only in Cloudflare): no cache and cookies forwarded on `/api/auth/*`, CORS kept on `/api/*`, HTML
   not cached for long. That is the largest part left.
+
+## 2026-12-16: one page of the problems table, and a lighter problem page
+
+Measured from a browser in India, every API round trip is 250 to 350 ms and the Go handlers 1 to 5 ms,
+so the number of requests and their order matter most, then the bytes.
+
+`/problems` before: GraphQL `ProblemsPage` (the catalog, 717 problems, and the first 1,000 of 2,137
+ranked rows) then `RankedProblems` twice, one after the other, for rows 1,000 to 2,137. The "asked
+twice" in the network panel was those two further pages: there were more than 1,000 rows. Together
+959 KB of JSON (281 KB gzipped) and three round trips, to show 25 rows, of which 1,420 rows were
+proposed problems the default view hides.
+
+`/problems` now: one `ProblemsPage` with the URL's filters as variables. The API's new GraphQL field
+`problemTable` (pol-golang-backend `internal/proposals/table.go`) filters, sorts, counts the facets and
+cuts the page of 25, with the rules `lib/catalog.ts` had; their tests moved with them. A filter or a page
+is one more request (the server's response cache keeps each for 30 s), and the last page stays up,
+marked busy, while it comes. The mini board of solvers asks for `LeaderboardRows` only when it nears the
+screen (`shared/lazy`, `useNearViewport`). `fetchAllRanked` and the `RankedProblems` query are gone; the
+API keeps their old texts so open tabs still work.
+
+The problem page before: `ProblemPage` read the whole catalog (`catalog(limit: 1000)`, about 100 KB of
+its 131 KB) to name a parent and the pieces, and the newest answers, the points and the bounty, which
+sit behind closed tabs. Now it asks `related` (the parent and the pieces) and only what the first screen
+shows; the answers, points and bounty ask for themselves when their tab opens. Its MongoDB reads were
+already batched (no read per answer or per account): on a cold cache, 10 commands, all on indexes.
+
+Checked: tsc, eslint, `npm run check`, `npm test` (444 tests) and the build pass; the API's `make check`.

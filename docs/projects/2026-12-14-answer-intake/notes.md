@@ -2,6 +2,31 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-17: open goals may call 45 library programs, not 9
+
+Asked for by Steven on Discord, after a read of the precise claim of all 1,431 approved proposals found none that
+an open goal could state in full: `LIBRARY` in `verifier/formalize.py` let a goal call 9 programs.
+- **What was enabled.** Every public function of the 214 programs at the 0.6.0 pin was called with positive
+  unknowns; about 180 gave an exact formula. The ones that model a law a proposal would need went in: 99
+  functions in 45 programs (motion and gravity, fluids and heat, circuits and magnetism, light, chemistry;
+  the list with groups is in `docs/formalizations.md`). Left out: maths helpers (`calculus`, `columns`,
+  `matrices`), the fixed example systems (`hamiltonian_motion`, `least_action`, `maxwell`), and functions
+  whose formula has exp, log or sin (`kinetics.left_first_order`, `photon_scattering.share_left`,
+  `optics.sine_after`, `circuits.discharging` and others): `canonical_goal` has no exact form for them, so
+  `check` says "Use supported exact formulas". `currents.moment_of_loop` returns a vector.
+- **Astronomy.** `check_astronomy` also counts a `curved_spacetime` formula (`schwarzschild_radius`,
+  `bend_of_light`) as the physics a goal must depend on.
+- **Test.** `test_every_enabled_function_renders_a_goal` runs each enabled function through `check()`, so a
+  function added later that cannot render fails CI.
+- **Found, not changed.** `electrostatics.force`/`potential_energy`, `magnetism.field_of_wire`/`field_in_coil`
+  and `orbits.orbit_period` multiply by a decimal constant (Coulomb's constant, mu_0, 2 pi), so they are
+  refused for every input ("is not exact"). They were listed before and stay listed; the test names them.
+  For a period, `orbits.orbit_speed` with an exact bound on 2 pi works.
+- **Still out of reach.** Laws (`@law`, such as `orbits.kepler_third`) carry their range with units, and an
+  open goal cannot write a quantity with units, so a law's range check refuses it. Allowing `quantity("...")`
+  in open goals would be the next step. Production still renders goals at the 0.4.0 pin until the backend
+  bumps its `third_party/problems-of-life` gitlink.
+
 ## 2026-12-16, late: the pin moves to totum v0.6.0
 
 `verifier/totum.txt` pins `git+https://github.com/tinyhumansai/totum@f7e2dec6bc6dd285d4b1c345e355072f04dedd27`

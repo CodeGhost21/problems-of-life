@@ -196,6 +196,54 @@ def positive():
                 report = check_isolated(proofs, "positive", open_goal=True)
                 self.assertEqual(report["found"][0]["text"] == goal["statement"], verdict == "proved")
 
+    def test_every_enabled_function_renders_a_goal(self):
+        # Each enabled function, called with positive unknowns, must give a goal the renderer can state exactly.
+        # These were enabled before this test and need inputs of a given shape: units (kinetic_energy,
+        # flow_energy, the qubit pulses), vectors (spacetime.interval, force_on_charge), a valid range
+        # (floating_share, orbit_speed), or they carry a decimal constant (Coulomb's, mu_0, 2 pi) and so
+        # cannot state any goal yet. interacting_bodies builds bodies and has its own tests above.
+        needs_inputs = {"mechanics.kinetic_energy", "fluids.flow_energy", "fluids.floating_share",
+                        "orbits.orbit_speed", "orbits.orbit_period", "spacetime.interval",
+                        "magnetism.force_on_charge", "magnetism.field_of_wire", "magnetism.field_in_coil",
+                        "electrostatics.force", "electrostatics.potential_energy",
+                        "physical_qubits.turning_rate", "physical_qubits.pulse_time"}
+        import annotationlib
+        import inspect
+        from formalize import LIBRARY
+        from totum import library
+        for program, names in sorted(LIBRARY.items()):
+            if program == "interacting_bodies":
+                continue
+            module = library.use(program)
+            for name in sorted(names):
+                if f"{program}.{name}" in needs_inputs:
+                    continue
+                signature = inspect.signature(getattr(module, name), annotation_format=annotationlib.Format.STRING)
+                if any(p.kind == p.VAR_POSITIONAL for p in signature.parameters.values()):
+                    continue
+                args = [f"a{i}" for i, p in enumerate(signature.parameters.values()) if p.default is inspect._empty]
+                program_text = "\n".join([
+                    "from totum import *", f'lib = use("{program}")', *(f'{a} = unknown("{a}")' for a in args),
+                    "@theorem", "def goal():", f"    with given({', '.join(f'{a} > 0' for a in args)}):",
+                    f"        value = lib.{name}({', '.join(args)})", "        return show(value * value >= 0)", ""])
+                with self.subTest(function=f"{program}.{name}"):
+                    self.assertIn(f"{program}.{name}", check(program_text, "physics")["constructs"])
+
+    def test_astronomy_goal_can_use_curved_spacetime(self):
+        program = """from totum import *
+curved = use("curved_spacetime")
+GM = unknown("GM", "m^3 s^-2")
+r = unknown("r", "m")
+@theorem
+def horizon_is_inside():
+    with given(GM > 0, r > 0):
+        horizon = curved.schwarzschild_radius(GM)
+        return show(r - horizon < r)
+"""
+        result = check(program, "astronomy")
+        self.assertIn("curved_spacetime.schwarzschild_radius", result["constructs"])
+        self.assertIn("GM", result["statement"])
+
     def test_refuses_prose_and_does_not_execute_calls(self):
         for body in ('return sorry("trust me")','return show(True)','return show(__import__("os"))'):
             with self.subTest(body=body), self.assertRaises(Invalid):

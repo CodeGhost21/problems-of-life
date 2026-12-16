@@ -1,0 +1,13 @@
+query SubmitActivity {
+  topProblemSubmitters {
+    handle
+    problems
+    points
+  }
+  recent: communityProblems(limit: 6) {
+    id
+    title
+    author { handle }
+    createdAt
+  }
+}

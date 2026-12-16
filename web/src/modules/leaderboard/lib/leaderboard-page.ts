@@ -20,6 +20,8 @@ export interface LeaderboardPage {
   waiting: boolean;
   highlights: Loaded<Highlights>;
   tiers: Loaded<Tiers>;
+  submitters: LeaderboardPageQuery["topProblemSubmitters"];
+  formalizers: LeaderboardPageQuery["topFormalizers"];
   /** How answers arrive ("pol"), or null while unknown. */
   intake: string | null;
 }
@@ -52,7 +54,10 @@ export function useLeaderboardPage(sort: LeaderboardSort, window: LeaderboardWin
     return { kind: "ready", data: { chain: t.data.chain === "evm" ? "evm" : "solana", token: t.data.token, tiers: t.data.tiers ?? [] } };
   }, [query]);
 
-  return { waiting: query.state.kind === "loading", highlights, tiers, intake: data?.catalogSite?.intake ?? null };
+  return {
+    waiting: query.state.kind === "loading", highlights, tiers, intake: data?.catalogSite?.intake ?? null,
+    submitters: data?.topProblemSubmitters ?? null, formalizers: data?.topFormalizers ?? null,
+  };
 }
 
 function primeParts(first: { sort: LeaderboardSort; window: LeaderboardWindow; byPoints: boolean }, data: LeaderboardPageQuery, errors: readonly FieldError[]) {

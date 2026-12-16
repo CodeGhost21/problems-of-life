@@ -60,6 +60,10 @@ type Query {
   rankedProblems(sort: String, limit: Int, offset: Int): RankedPage
   "GET /api/community/problems?status=approved&limit=: approved community problems, newest first. limit is 1 to 200."
   communityProblems(limit: Int): [CommunityProblem!]
+  "The five accounts with the most approved community proposals across all time."
+  topProblemSubmitters: [ProblemSubmitter!]
+  "The five accounts with the most published human-authored formalizations across all time."
+  topFormalizers: [ProblemSubmitter!]
   "GET /api/community/problems/{id}: one approved community problem with its text."
   communityProblem(id: ID!): CommunityProblemDetail
 

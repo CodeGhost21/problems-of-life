@@ -6,14 +6,14 @@ import type { Submitter } from "../lib/top-submitters";
 
 const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=64`;
 
-/** People who earned points for submitting problems, not for solving them. Hidden until there is one. */
-export function TopSubmitters({ copy, locale, rows, id = "top-submitters" }: { copy: { title: string; problems: string; points: string }; locale: Locale; rows: Submitter[]; id?: string }) {
-  if (!rows.length) return null;
+/** Contributors ranked by their number of approved submissions. */
+export function TopSubmitters({ copy, locale, rows, empty, id = "top-submitters" }: { copy: { title: string; problems: string; points: string }; locale: Locale; rows: Submitter[]; empty?: string; id?: string }) {
+  if (!rows.length && !empty) return null;
   const number = new Intl.NumberFormat(locale);
   return (
     <section aria-labelledby={id} className="rounded-xl border border-line bg-surface px-4 py-3">
       <h2 id={id} className="font-display text-sm font-bold uppercase tracking-wide text-muted-foreground">{copy.title}</h2>
-      <ol className="mt-2 flex flex-wrap gap-2">
+      {rows.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{empty}</p> : <ol className="mt-2 flex flex-wrap gap-2">
         {rows.map((row, i) => (
           <li key={row.handle}>
             <Link
@@ -31,7 +31,7 @@ export function TopSubmitters({ copy, locale, rows, id = "top-submitters" }: { c
             </Link>
           </li>
         ))}
-      </ol>
+      </ol>}
     </section>
   );
 }

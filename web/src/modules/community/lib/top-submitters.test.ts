@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageOf, topSubmitters } from "./top-submitters";
-
-const p = (handle: string, status: "approved" | "pending" | "rejected" = "approved") => ({ author: { handle }, status });
-
-describe("top submitters", () => {
-  it("ranks authors by approved problems and gives 1 point for each", () => {
-    expect(topSubmitters([p("a"), p("b"), p("b"), p("c", "pending"), p("c", "rejected")])).toEqual([
-      { handle: "b", problems: 2, points: 2 },
-      { handle: "a", problems: 1, points: 1 },
-    ]);
-  });
-  it("keeps only the first few", () => {
-    expect(topSubmitters([p("a"), p("b"), p("c")], 2)).toHaveLength(2);
-  });
-});
+import { ageOf } from "./top-submitters";
 
 describe("age", () => {
   const now = Date.parse("2026-12-15T12:00:00Z");

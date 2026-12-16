@@ -192,3 +192,25 @@ it("opens Badges from its direct link while the awards load", async () => {
     page.unmount();
   }
 });
+
+it("shows statement submitters and formalizers alongside the combined points board", async () => {
+  const fetch = fakeApi({
+    "GQL LeaderboardPage": () => gql(pageData({
+      topProblemSubmitters: [{ handle: "statement-writer", problems: 1016, points: 25 }],
+      topFormalizers: [{ handle: "formalizer", problems: 3, points: 30 }],
+    })),
+  });
+  vi.stubGlobal("fetch", fetch);
+  const page = await render(<Leaderboard copy={en.leaderboard} items={en.profile.items} locale="en" sort="points" />, "/leaderboard");
+  try {
+    await settle();
+    expect(page.container.querySelector("#leaderboard-submitters")?.textContent).toBe(en.submit.board.title);
+    expect(page.container.querySelector("#leaderboard-formalizers")?.textContent).toBe(en.formalize.board.title);
+    expect(page.container.querySelector('a[href="/u/statement-writer"]')?.textContent).toContain("1,016");
+    expect(page.container.querySelector('a[href="/u/formalizer"]')?.textContent).toContain("30");
+    expect(page.container.querySelector("table")).not.toBeNull();
+    expect(graphqlCalls(fetch)).toEqual(["LeaderboardPage"]);
+  } finally {
+    page.unmount();
+  }
+});

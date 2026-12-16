@@ -643,6 +643,15 @@ problem `pending` for a person. `categories` are among `profanity`, `hate`, `sex
 `prompt_injection`, `personal_data`, `off_topic`, `low_quality`. Scores, model names and the formalization's draft are
 never in these fields. Both fields are advisory: only `status` says whether a problem is approved.
 
+### 9.6 Public contributor rankings
+
+The public Submit page ranks the five accounts with the most approved proposals across all time.
+Its GraphQL field `topProblemSubmitters` returns `handle`, `problems` and `points`. Points reflect
+statement credit under the scoring rules. The `topFormalizers` field has the same shape. It counts
+published formalizations by their human author, and points reflect formalization credit. The worker
+publishes both rankings alongside the combined points leaderboard every 30 minutes. The recent
+proposal list has its own limit.
+
 ## 10. Reading the problem program
 
 `GET /api/catalog/{id}/problem.totum.py` returns the listed problem's raw Totum Python as

@@ -288,15 +288,24 @@ def check(program, topic):
     if topic == "astronomy":
         check_astronomy(theorem, data, model, nodes, local, assumptions, call)
     kind = call.func.id
-    starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"",
-                         "@theorem",f"def {theorem}():"])
+    # The goal stays code, in a function that nothing calls, and the theorem holds only the sorry.
+    # Since totum 0.6.0 (ADR 67) a theorem that reads an unknown and shows nothing is refused, even
+    # when it returns sorry(...), so the old starter (given and the goal inside the theorem) no longer ran.
+    goal = f"{theorem}_goal"
+    require(goal not in definitions and all(goal not in {t.id for t in ast.walk(n) if isinstance(t, ast.Name)}
+                                            for n in nodes), f"Do not name anything {goal}.")
+    starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"","",
+                         f"def {goal}():",
+                         f"    \"\"\"What {theorem} has to show. Move this body into the theorem and prove it there.\"\"\""])
     indent = "    "
     if assumptions:
         starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}):"
         indent *= 2
     for node in local:
         starter += f"\n{indent}{ast.unparse(node)}"
-    starter += f"\n{indent}# Goal: return {ast.unparse(call)}\n{indent}return sorry(\"Prove the formal goal.\")\n"
+    starter += (f"\n{indent}return {ast.unparse(call)}\n\n\n@theorem\ndef {theorem}():\n"
+                f"    # Goal: {goal}() above, with the same given and the same claim.\n"
+                "    return sorry(\"Prove the formal goal.\")\n")
     constructs = {kind,*model.constructs}
     if assumptions:
         constructs.add("given")

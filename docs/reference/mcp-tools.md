@@ -107,7 +107,7 @@ Run a totum program (a *.totum.py, as text) on this computer with the totum rele
 
 ## `life_templates`
 
-Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it needs, and what a pass would not show. Some come with a worked_program that totum 0.4.0 passed: adapt it to the person's numbers and run check_claim. Use one as the start of a health or life answer.
+Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it needs, and what a pass would not show. Some come with a worked_program that totum 0.6.0 passed: adapt it to the person's numbers and run check_claim. Use one as the start of a health or life answer.
 
 | Argument | Type | Required |
 |---|---|---|
@@ -222,7 +222,7 @@ What became of a sent answer, by receipt number or submission id.
 
 ## `draft_problem`
 
-Prepare a local draft for site review (problem.totum.py with its proof left as sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back unfinished, resting on the sorry).
+Prepare a local draft for site review (problem.totum.py with its proof left as sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back unfinished, resting on the sorry). totum refuses a theorem that reads unknowns and shows nothing, sorry or not: keep the goal (its given and show) in a function the theorem does not call, and let the theorem return only the sorry.
 
 | Argument | Type | Required |
 |---|---|---|

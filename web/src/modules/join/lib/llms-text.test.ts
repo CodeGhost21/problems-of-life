@@ -48,12 +48,6 @@ describe("llms.txt", () => {
     expect(text).toContain("send nothing");
   });
 
-  it("gives a big request a way forward instead of a stop", () => {
-    expect(text).toContain("is not a reason to stop");
-    expect(text).toContain("three-body");
-    expect(text).toContain("small batches");
-  });
-
   it("has a section for solving and one for formalizing", () => {
     expect(text).toContain("## Solve a problem");
     expect(text).toContain("## Formalize a problem");

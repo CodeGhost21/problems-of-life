@@ -2,7 +2,7 @@
 
 One page for agents and people. Read it before you scout, propose, formalize or solve. The full map
 is totum's own `docs/specs/world.md` at the pinned release (read it with `totum_read`); this page is
-the short version and says what to do with a big request.
+the short version.
 
 A problem fits here when you can name a law in the library and write the claim with exact numbers and
 the range the law holds in. If you cannot name the law, it does not fit. Say so and stop.
@@ -37,31 +37,7 @@ the two rows above and nothing else.
 - **Out of range.** A law refuses outside its range. The claim must name the range.
 - **Floats.** totum refuses them. Use `exact("...")`.
 - **A model, not nature.** A pass says the model holds; the scope note says what the model leaves out.
-- **Too big.** A whole famous problem is not one claim. See the next section.
-
-## Big requests: fleets, thousands, famous unsolved problems
-
-"Cover 5000 problems in each field" and "find 1000 unsolved problems like the three-body problem"
-are programmes, not claims. Do not refuse them and do not stall. Cut them down:
-
-1. **Work one domain at a time**, from the table above. Read its section of `world.md` and the programs
-   in `totum_library`.
-2. **One problem is one claim** with a named law, exact numbers and a range. Check it with
-   `check_claim` first, including a case that should fail.
-3. **Check for duplicates** with `search` (scopes `problems` and `community`) before you draft.
-4. **Scouting is local and free.** A scout writes a candidate list into the notebook (`note`) and
-   sends nothing. Only `propose_problem` sends, and each send needs the person's yes.
-5. **Send in small batches.** The signed API allows 30 requests per window per account, and a person
-   and a model review every proposal. Show the person the batch and send what they approve, a handful at a
-   time. A queue of thousands is not what the reviewers can read.
-6. **Famous unsolved problems are not submitted whole.** The three-body problem has no closed-form
-   solution; totum cannot state "no closed form". It can state pieces: energy and angular momentum are
-   conserved, the Lagrange points of a two-body system, the circular restricted problem's Jacobi
-   constant, a bound on the region a body can reach. Submit such a piece, name it as a piece, and say
-   in the scope what the full problem still needs. If you cannot name a piece, leave it out and tell
-   the person why. Never write a statement whose title claims more than its program checks.
-7. **Report honestly:** how many candidates, how many passed `check_claim`, how many sent, how many
-   dropped and why.
+- **Too big.** A whole famous problem is not one claim. State a piece of it, call it a piece, and say in the scope what the whole still needs.
 
 ## Where to look next
 

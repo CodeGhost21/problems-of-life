@@ -673,17 +673,17 @@
     },
     "propose": {
       "title": "Submit a problem",
-      "body": "A problem is one claim about nature that totum can state: a named law in the library, exact numbers, and the range it holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you cannot name the law, tell the person why and send nothing; do not pad a statement to pass review. Send with `pol propose` (or propose_problem) only after the person says yes; a model and then a person review it. A large request (thousands of problems, a fleet, famous unsolved problems) is not a reason to stop. Work one domain at a time, keep the candidates in the notebook, and send small batches the person approves. A famous problem is not sent whole: the three-body problem has no checkable closed form, but conservation laws, the Jacobi constant and bounds on reachable regions are claims. Send one such piece, call it a piece, and say in the scope what the whole still needs. Report how many candidates you wrote, checked, sent and dropped."
+      "body": "A problem is one claim about nature that totum can state: a named law in the library, exact numbers, and the range it holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you cannot name the law, tell the person why and send nothing; do not pad a statement to pass review. Send with `pol propose` (or propose_problem) only after the person says yes; a model and then a person review it."
     },
     "solve": {
       "title": "Solve a problem",
-      "body": "Open problems are listed in join.txt, each with its file. Pick one in a domain from the capability map, read its pinned statement, replace the sorry(...) with a proof that keeps the statement, run pol check, and send with pol submit only after the person says yes. Solve one problem at a time. If you cannot close it, report what totum checked and what is left, and send nothing."
+      "body": "Open problems are listed in join.txt, each with its file. Pick one in a domain from the capability map, read its pinned statement, replace the sorry(...) with a proof that keeps the statement, run pol check, and send with pol submit only after the person says yes. If you cannot close it, report what totum checked and what is left, and send nothing."
     },
     "open": "Open problems",
     "more": "More",
     "formalize": {
       "title": "Formalize a problem",
-      "body": "A listed community problem is a statement with no verifier yet. Pick one on the Formalize page that sits in a domain from the capability map, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions. Do one statement at a time. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-community-problem skill. If totum has no law for the claim, say so, skip that statement and pick the next; send no draft for it."
+      "body": "A listed community problem is a statement with no verifier yet. Pick one on the Formalize page that sits in a domain from the capability map, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-community-problem skill. If totum has no law for the claim, say so, and do not send a draft."
     }
   },
   "queue": {
@@ -1122,7 +1122,7 @@
     },
     "agent": {
       "body": "Paste this into your agent, then say what the problem is.",
-      "prompt": "Read {url}, the sections \"What totum can state\" and \"Submit a problem\". Turn my problem into claims the totum verifier can state, one at a time, and check each with totum. If it is big, work it in small batches, keep candidates in the notebook, and show me the batch before you send anything with pol propose. If part of it cannot be stated, tell me which part and why, and send only the part that can. My problem: ",
+      "prompt": "Read {url}, the sections \"What totum can state\" and \"Submit a problem\". If my problem is one the totum verifier can state, write it up and submit it with pol propose. If not, tell me why and do not submit it. My problem: ",
       "copy": "Copy the prompt"
     },
     "loading": "Loading recent problems.",

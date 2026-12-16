@@ -566,7 +566,7 @@ The detail response adds nullable `qualityScore` (0 to 100). The author and admi
 existing review route. The quality score measures the statement's clarity, scope, success condition,
 support for factual premises, and distinctness. A formal proof follows the Totum answer protocol.
 
-Eligible new statements earn 5 points on approval. An eligible formalizer earns 10 points once the
+Every approved statement earns its author 1 point, a maintainer's too. An eligible formalizer earns 20 points once the
 approved draft's goal and provenance are published in the catalog. Profile and leaderboard responses
 include `contributionPoints`. Profiles include `stats.formalized` and the Formalizer badge.
 

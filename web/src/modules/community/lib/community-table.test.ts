@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import { approvedOnly, parseQueueQuery, readAllApproved, selectQueue, queuePageSize } from "./formalize-queue";
+import { approvedOnly, parseQueueQuery, queueTags, readAllApproved, selectQueue, queuePageSize } from "./community-table";
 import type { CommunityProblemSummary } from "../types";
 
 const make = (id: string, over: Partial<CommunityProblemSummary> = {}): CommunityProblemSummary =>
   ({ id, title: id, tags: [], author: { handle: "a" }, votes: 0, bountyCents: 0, createdAt: "2026-01-01", status: "approved", ...over });
-const q = (over = {}) => ({ q: "", sort: "new" as const, page: 1, ...over });
+const q = (over = {}) => ({ q: "", tag: "all", sort: "new" as const, page: 1, ...over });
 
 test("keeps only approved statements", () => {
   expect(approvedOnly([make("c-1"), make("c-2", { status: "pending" }), make("c-3", { status: "rejected" })]).map((p) => p.id)).toEqual(["c-1"]);
@@ -33,8 +33,8 @@ test("cuts pages and clamps a page past the end", () => {
 });
 
 test("reads the address and ignores bad values", () => {
-  expect(parseQueueQuery(new URLSearchParams("q= core &sort=bounty&page=3"))).toEqual({ q: "core", sort: "bounty", page: 3 });
-  expect(parseQueueQuery(new URLSearchParams("sort=zzz&page=-1"))).toEqual({ q: "", sort: "new", page: 1 });
+  expect(parseQueueQuery(new URLSearchParams("q= core &sort=bounty&page=3"))).toEqual({ q: "core", tag: "all", sort: "bounty", page: 3 });
+  expect(parseQueueQuery(new URLSearchParams("sort=zzz&page=-1"))).toEqual({ q: "", tag: "all", sort: "new", page: 1 });
 });
 
 test("reads page after page until the queue is exhausted", async () => {
@@ -77,4 +77,18 @@ test("drops statements that are not approved, however many pages they came on", 
     data: { problems: [make("c-1"), make("c-2", { status: "pending" })], total: 2 },
   }));
   expect(result.ok && result.data.map((p) => p.id)).toEqual(["c-1"]);
+});
+
+test("filters by one tag and counts what each tag would leave", () => {
+  const rows = [make("c-1", { tags: ["optics", "lasers"] }), make("c-2", { tags: ["optics"] }), make("c-3", { tags: ["seismology"] })];
+  expect(selectQueue(rows, q({ tag: "optics" })).rows.map((p) => p.id).sort()).toEqual(["c-1", "c-2"]);
+  expect(queueTags(rows, q({ tag: "seismology" }))).toEqual([
+    { value: "all", count: 3 },
+    { value: "optics", count: 2 },
+    { value: "lasers", count: 1 },
+    { value: "seismology", count: 1 },
+  ]);
+  // The search narrows the counts too.
+  expect(queueTags(rows, q({ q: "c-3" })).map((t) => t.value)).toEqual(["all", "seismology"]);
+  expect(parseQueueQuery(new URLSearchParams("tag=optics")).tag).toBe("optics");
 });

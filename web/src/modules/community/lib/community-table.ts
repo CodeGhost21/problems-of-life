@@ -5,8 +5,12 @@ export const queueSorts = ["new", "votes", "bounty", "title"] as const;
 export type QueueSort = (typeof queueSorts)[number];
 export const queuePageSize = 10;
 
+export const anyTag = "all";
+
 export interface QueueQuery {
   q: string;
+  /** One tag, or "all". */
+  tag: string;
   sort: QueueSort;
   page: number;
 }
@@ -15,7 +19,7 @@ export interface QueueQuery {
 export function parseQueueQuery(params: URLSearchParams): QueueQuery {
   const sort = params.get("sort") as QueueSort | null;
   const page = Number.parseInt(params.get("page") ?? "1", 10);
-  return { q: (params.get("q") ?? "").trim(), sort: sort && queueSorts.includes(sort) ? sort : "new", page: Number.isFinite(page) && page > 0 ? page : 1 };
+  return { q: (params.get("q") ?? "").trim(), tag: params.get("tag") || anyTag, sort: sort && queueSorts.includes(sort) ? sort : "new", page: Number.isFinite(page) && page > 0 ? page : 1 };
 }
 
 /** Approved statements only: the ones that can be formalized. */
@@ -41,11 +45,27 @@ export interface QueuePage {
 export function selectQueue(problems: readonly CommunityProblemSummary[], query: QueueQuery): QueuePage {
   const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (p: CommunityProblemSummary) => `${p.title} ${p.tags.join(" ")} ${p.author.handle} ${p.id}`.toLowerCase();
-  const rows = problems.filter((p) => words.every((w) => hay(p).includes(w))).sort(sorters[query.sort]);
+  const rows = problems
+    .filter((p) => (query.tag === anyTag || p.tags.includes(query.tag)) && words.every((w) => hay(p).includes(w)))
+    .sort(sorters[query.sort]);
   const pages = Math.max(1, Math.ceil(rows.length / queuePageSize));
   const page = Math.min(query.page, pages);
   const start = (page - 1) * queuePageSize;
   return { rows: rows.slice(start, start + queuePageSize), total: rows.length, page, pages, from: rows.length ? start + 1 : 0, to: Math.min(rows.length, start + queuePageSize) };
+}
+
+/**
+ * The tags to offer, most used first, each with how many statements it would leave. The tag filter itself
+ * is lifted while counting, so the numbers say what picking a tag would show; the search still applies.
+ */
+export function queueTags(problems: readonly CommunityProblemSummary[], query: QueueQuery): { value: string; count: number }[] {
+  const pool = selectQueue(problems, { ...query, tag: anyTag, page: 1 });
+  const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = problems.filter((p) => words.every((w) => `${p.title} ${p.tags.join(" ")} ${p.author.handle} ${p.id}`.toLowerCase().includes(w)));
+  const counts = new Map<string, number>();
+  for (const p of matching) for (const tag of new Set(p.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  const tags = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, count]) => ({ value, count }));
+  return [{ value: anyTag, count: pool.total }, ...tags];
 }
 
 /** The API answers at most this many rows in one read, so a full queue takes several. */

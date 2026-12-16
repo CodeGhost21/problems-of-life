@@ -1,4 +1,4 @@
-import { getPublic, useApiData, type Loaded } from "@/shared/api";
+import { getPublic, useApiData, type ApiError, type Loaded } from "@/shared/api";
 import type { CommunityProblemSummary } from "../types";
 
 export const queueSorts = ["new", "votes", "bounty", "title"] as const;
@@ -48,11 +48,47 @@ export function selectQueue(problems: readonly CommunityProblemSummary[], query:
   return { rows: rows.slice(start, start + queuePageSize), total: rows.length, page, pages, from: rows.length ? start + 1 : 0, to: Math.min(rows.length, start + queuePageSize) };
 }
 
-/** One read of the public list. The list does not say which are formalized; a formalized one links onward from its page. */
+/** The API answers at most this many rows in one read, so a full queue takes several. */
+const queueReadSize = 200;
+/** A stop so a server that ignores `offset` can never loop for ever: 20 reads is 4,000 statements. */
+const queueMaxReads = 20;
+
+/**
+ * Every approved statement, read a page at a time. The list does not say which are formalized; a
+ * formalized one links onward from its page.
+ *
+ * Reading stops as soon as a page brings no id we have not already seen. That is what makes this safe
+ * against a server that caps the rows and ignores `offset`: such a server answers the same first page
+ * for every read, the second read adds nothing new, and we stop with those rows rather than looping.
+ */
 export function useWaitingStatements(): Loaded<CommunityProblemSummary[]> {
-  const [state] = useApiData(async () => {
-    const result = await getPublic<{ problems: CommunityProblemSummary[] }>("/api/community/problems?limit=500");
-    return result.ok ? { ok: true as const, data: approvedOnly(result.data.problems) } : result;
-  }, "formalize-queue");
+  const [state] = useApiData(() => readAllApproved(readQueuePage), "formalize-queue");
   return state;
+}
+
+/** One read of the public list, as the API answers it. */
+export type QueueRead = (offset: number, limit: number) => Promise<QueueReadResult>;
+type QueueReadResult = { ok: true; data: { problems?: CommunityProblemSummary[]; total?: number } } | { ok: false; error: ApiError };
+
+const readQueuePage: QueueRead = (offset, limit) =>
+  getPublic<{ problems: CommunityProblemSummary[]; total?: number }>(`/api/community/problems?limit=${limit}&offset=${offset}`) as Promise<QueueReadResult>;
+
+/**
+ * Read page after page until the queue is exhausted, then keep the approved ones. Pure in `read`, so it
+ * can be tested. A first read that fails is the caller's error; a later one that fails keeps what we have.
+ */
+export async function readAllApproved(read: QueueRead): Promise<{ ok: true; data: CommunityProblemSummary[] } | { ok: false; error: ApiError }> {
+  const all: CommunityProblemSummary[] = [];
+  const seen = new Set<string>();
+  for (let page = 0; page < queueMaxReads; page += 1) {
+    const result = await read(page * queueReadSize, queueReadSize);
+    if (!result.ok) return page === 0 ? result : { ok: true, data: approvedOnly(all) };
+    const rows = result.data.problems ?? [];
+    const fresh = rows.filter((problem) => !seen.has(problem.id));
+    for (const problem of fresh) seen.add(problem.id);
+    all.push(...fresh);
+    if (fresh.length === 0 || rows.length < queueReadSize) break;
+    if (typeof result.data.total === "number" && all.length >= result.data.total) break;
+  }
+  return { ok: true, data: approvedOnly(all) };
 }

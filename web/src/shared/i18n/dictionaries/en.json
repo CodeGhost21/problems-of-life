@@ -740,8 +740,8 @@
   },
   "queue": {
     "title": "Queue",
-    "pitch": "Everything waiting on the site",
-    "lede": "Problems sent for review, formalizations, answers waiting to be checked, and the reviews and payouts that follow. Anyone can read it. It updates every 30 seconds.",
+    "pitch": "Where everything is in the pipeline",
+    "lede": "Problems sent for review, formalizations, answers waiting to be checked, and the reviews and payouts that follow. Each row is one pipeline: the number at each stage is how many things wait there. Anyone can read it. It updates every 30 seconds.",
     "filter": "Show",
     "all": "All",
     "kinds": {
@@ -750,6 +750,13 @@
       "answer": "Answers",
       "points_review": "Points reviews",
       "payout": "Payouts"
+    },
+    "pipelines": {
+      "proposal": "Problems people have sent. Each one is screened, then read by one of us.",
+      "formalization": "Problems being turned into a program the verifier can check, then approved.",
+      "answer": "Answers sent for a problem, waiting for the verifier to check them.",
+      "points_review": "Checked answers waiting for an independent reviewer to confirm the points.",
+      "payout": "Payouts to send once points are confirmed."
     },
     "stages": {
       "awaiting_screening": "Submitted, waiting for screening",
@@ -772,7 +779,11 @@
     "score": "quality {score}/100",
     "since": "sent {date}",
     "more": "Show more",
-    "moreInGroup": "The oldest are listed first. Show more to see the rest."
+    "moreInGroup": "The oldest are listed first. Show more to see the rest.",
+    "inPipelines": "in the pipelines",
+    "listAll": "Everything waiting",
+    "oldest": "oldest sent {age}",
+    "laneEmpty": "Nothing is waiting here right now."
   },
   "footer": {
     "note": "An experiment by TinyHumans, started 11 December 2026."

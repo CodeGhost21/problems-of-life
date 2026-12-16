@@ -6,7 +6,8 @@ import { Avatar, AvatarFallback, AvatarImage, Button, Input, Pager, Select, Sele
 import { localePath } from "@/shared/i18n";
 import type { Locale } from "@/shared/i18n/config";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { anyTag, parseQueueQuery, queueSorts, queueTags, selectQueue, useWaitingStatements, type QueueSort } from "../lib/proposal-table";
+import { useNearViewport } from "../lib/near-viewport";
+import { anyTag, parseQueueQuery, queueSorts, useQueuePage, type QueueSort } from "../lib/proposal-table";
 import { ageOf } from "../lib/top-submitters";
 
 const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=48`;
@@ -22,12 +23,18 @@ interface ProposalTableProps {
 /**
  * The approved proposed statements: a search, a tag filter, a sort, a table and numbered pages, as on
  * the Solve page. The search, tag, sort and page live in the address, so a view can be shared. Submit
- * and Formalize both show it; Formalize adds a button on each row.
+ * and Formalize both show it below the pitch; Formalize adds a button on each row. It asks the server
+ * for one page (useQueuePage) once it nears the viewport, and again when the page or a filter changes.
  */
-export function ProposalTable({ title, copy, locale, action }: ProposalTableProps) {
-  const state = useWaitingStatements();
+export function ProposalTable(props: ProposalTableProps) {
+  const [ref, near] = useNearViewport<HTMLDivElement>();
+  return <div ref={ref}><ProposalTableView {...props} near={near} /></div>;
+}
+
+function ProposalTableView({ title, copy, locale, action, near }: ProposalTableProps & { near: boolean }) {
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
+  const state = useQueuePage(query, near);
   const set = (patch: Record<string, string>, replace = false) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
@@ -49,9 +56,9 @@ export function ProposalTable({ title, copy, locale, action }: ProposalTableProp
     );
   }
   if (state.kind !== "ready") return null;
-  const page = selectQueue(state.data, query);
+  const page = state.data;
   const number = new Intl.NumberFormat(locale);
-  const tags = queueTags(state.data, query);
+  const tags = page.tags;
   const narrowed = query.q !== "" || query.tag !== anyTag;
   const href = (n: number) => {
     const next = new URLSearchParams(params);
@@ -121,7 +128,7 @@ export function ProposalTable({ title, copy, locale, action }: ProposalTableProp
       </div>
 
       {page.total === 0 ? (
-        <p className="mt-2 border-y border-line py-10 text-muted-foreground">{state.data.length ? copy.noMatch : copy.empty}</p>
+        <p className="mt-2 border-y border-line py-10 text-muted-foreground">{narrowed ? copy.noMatch : copy.empty}</p>
       ) : (
         <Table className="mt-2 text-sm">
           <TableHeader>

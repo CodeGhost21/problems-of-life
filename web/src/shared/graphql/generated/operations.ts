@@ -127,6 +127,17 @@ export type ProfileQueryVariables = Exact<{
 
 export type ProfileQuery = { user: { handle: string, githubId: number, renamed: boolean, avatarUrl: string, githubUrl: string, joinedAt: string, rank: number | null, points: number, boost: number, scoringVersion: number | null, proofPoints: number, reductionPoints: number, contributionPoints: number, pointDeductions: number, starMultiplier: number, wallet: string | null, tiny: number | null, updatedAt: string, stats: { sent: number, proved: number, firstProofs: number, pieces: number, reductions: number, topics: number, activeDays: number, votesReceived: number, proposed: number, formalized: number, backed: number, backedCents: number, prizes: number, prizeCents: number }, achievements: Array<{ id: string, kind: string, tier: number, tiers: Array<number> | null, have: number, next: number | null, earnedAt: string | null }> | null, proved: Array<{ problem: string, title: string, credit: string | null, at: string, parent: string | null, topic: string | null }> | null, recent: Array<{ seq: number, problem: string, title: string, topic: string | null, status: string, credit: string | null, receivedAt: string, votes: number }> | null } | null };
 
+export type ProposalTableQueryVariables = Exact<{
+  q?: string | null | undefined;
+  tag?: string | null | undefined;
+  sort?: string | null | undefined;
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+}>;
+
+
+export type ProposalTableQuery = { proposedProblemTable: { total: number, page: number, pages: number, anyTag: number, rows: Array<{ id: string, title: string, votes: number, bountyCents: number, createdAt: string, author: { handle: string } }> | null, tags: Array<{ tag: string, count: number }> | null } | null };
+
 export type ProposedProblemPageQueryVariables = Exact<{
   id: string;
 }>;
@@ -137,7 +148,7 @@ export type ProposedProblemPageQuery = { proposedProblem: { id: string, title: s
 export type SubmitActivityQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type SubmitActivityQuery = { topProblemSubmitters: Array<{ handle: string, problems: number, points: number }> | null, recent: Array<{ id: string, title: string, createdAt: string, author: { handle: string } }> | null };
+export type SubmitActivityQuery = { topProblemSubmitters: Array<{ handle: string, problems: number, points: number }> | null, day: Array<{ handle: string, problems: number, points: number }> | null, week: Array<{ handle: string, problems: number, points: number }> | null };
 
 export type TopFormalizersQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -222,8 +233,9 @@ export const ProblemPageDocument: Operation<ProblemPageQuery, ProblemPageQueryVa
 export const ProblemPointsDocument: Operation<ProblemPointsQuery, ProblemPointsQueryVariables> = { id: "352b53b881f13222db1168108511270dbb1a47a86b98e12baf2039ba5427fe68", name: "ProblemPoints" };
 export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "1a44cb64c3ee0040d1c3a02fa556ae939128ca663cc2f2a774baf37022302a2e", name: "ProblemsPage" };
 export const ProfileDocument: Operation<ProfileQuery, ProfileQueryVariables> = { id: "5280b2344180eae38dabdf49c9ff7cdcdbc32815b8098f6917238819dd70856b", name: "Profile" };
+export const ProposalTableDocument: Operation<ProposalTableQuery, ProposalTableQueryVariables> = { id: "c053104f9f7e4d8949a00994e858779c44c6b6f7a1dd1699a3c97e9ef534ff49", name: "ProposalTable" };
 export const ProposedProblemPageDocument: Operation<ProposedProblemPageQuery, ProposedProblemPageQueryVariables> = { id: "91babcf48f2d1939aceacf9ccb15fed31251003d270516e25562c082a8a92f76", name: "ProposedProblemPage" };
-export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "17e899b417fd4caedd06fa722d8e84b360fe35fac2cc65158838db0d9a3ee414", name: "SubmitActivity" };
+export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "4dc340d85201df367155d80972057ffda5c86bc16544e922afa760e07c66d8de", name: "SubmitActivity" };
 export const TopFormalizersDocument: Operation<TopFormalizersQuery, TopFormalizersQueryVariables> = { id: "20adc4d767d7fcbf5e0afae53bd4438f07157659e827699079e8370915486092", name: "TopFormalizers" };
 export const ProblemVotesDocument: Operation<ProblemVotesQuery, ProblemVotesQueryVariables> = { id: "a9139379334fb67ed81e024c40e0203680cf7c9357615c162b14a80cdd058d66", name: "ProblemVotes" };
 export const RankedProblemsDocument: Operation<RankedProblemsQuery, RankedProblemsQueryVariables> = { id: "c8de7808ef2ccb55ec38900227b40edf749ff58d17b1c7b4af71f8b8080039bb", name: "RankedProblems" };

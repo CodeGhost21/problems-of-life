@@ -1,13 +1,7 @@
+# The Submit page's board of statement submitters: all time, and the last 24 hours and 7 days, so
+# switching the range asks nothing more.
 query SubmitActivity {
-  topProblemSubmitters {
-    handle
-    problems
-    points
-  }
-  recent: proposedProblems(limit: 6) {
-    id
-    title
-    author { handle }
-    createdAt
-  }
+  topProblemSubmitters { handle problems points }
+  day: recentProblemSubmitters(window: "24h") { handle problems points }
+  week: recentProblemSubmitters(window: "7d") { handle problems points }
 }

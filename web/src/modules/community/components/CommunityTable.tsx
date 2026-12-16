@@ -6,16 +6,25 @@ import { Avatar, AvatarFallback, AvatarImage, Button, Input, Pager, Select, Sele
 import { localePath } from "@/shared/i18n";
 import type { Locale } from "@/shared/i18n/config";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { parseQueueQuery, queueSorts, selectQueue, useWaitingStatements, type QueueSort } from "../lib/formalize-queue";
+import { anyTag, parseQueueQuery, queueSorts, queueTags, selectQueue, useWaitingStatements, type QueueSort } from "../lib/community-table";
 import { ageOf } from "../lib/top-submitters";
 
 const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=48`;
 
+interface CommunityTableProps {
+  title: string;
+  copy: Dictionary["community"]["table"];
+  locale: Locale;
+  /** A button on each row, for example "Formalize". Without it the table only lists. */
+  action?: string;
+}
+
 /**
- * The approved statements that still need a goal: a search, a sort, a table and numbered pages, as on
- * the Solve page. The search, sort and page live in the address, so a view can be shared.
+ * The approved community statements: a search, a tag filter, a sort, a table and numbered pages, as on
+ * the Solve page. The search, tag, sort and page live in the address, so a view can be shared. Submit
+ * and Formalize both show it; Formalize adds a button on each row.
  */
-export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]["list"]; locale: Locale }) {
+export function CommunityTable({ title, copy, locale, action }: CommunityTableProps) {
   const state = useWaitingStatements();
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
@@ -42,6 +51,8 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
   if (state.kind !== "ready") return null;
   const page = selectQueue(state.data, query);
   const number = new Intl.NumberFormat(locale);
+  const tags = queueTags(state.data, query);
+  const narrowed = query.q !== "" || query.tag !== anyTag;
   const href = (n: number) => {
     const next = new URLSearchParams(params);
     if (n > 1) next.set("page", String(n)); else next.delete("page");
@@ -50,8 +61,8 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
   };
 
   return (
-    <section aria-labelledby="waiting-statements" className="mt-6">
-      <h2 id="waiting-statements" className="font-display text-lg font-bold">{copy.title}</h2>
+    <section aria-labelledby="community-table" className="mt-6">
+      <h2 id="community-table" className="font-display text-lg font-bold">{title}</h2>
       <div role="search" aria-label={copy.search} className="mt-3 space-y-3">
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
@@ -71,6 +82,31 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground" aria-live="polite">
           <p>{page.total > 0 && copy.range.replace("{from}", String(page.from)).replace("{to}", String(page.to)).replace("{total}", number.format(page.total))}</p>
+          <div className="flex flex-wrap items-center gap-2">
+          {tags.length > 2 && (
+            <Select value={query.tag} onValueChange={(tag) => set({ tag: tag === anyTag ? "" : tag })}>
+              <SelectTrigger aria-label={`${copy.tag}: ${query.tag === anyTag ? copy.any : query.tag}`} className={`h-10 rounded-full px-4 data-[size=default]:h-10 ${query.tag === anyTag ? "border-line bg-surface dark:bg-surface" : "border-litmus/60 bg-litmus-soft text-litmus dark:bg-litmus-soft"}`}>
+                <span className={query.tag === anyTag ? "" : "text-litmus"}>{copy.tag}</span>
+                <SelectValue><span className="max-w-44 truncate font-semibold">{query.tag === anyTag ? copy.any : query.tag}</span></SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" align="end" className="min-w-56">
+                {tags.map((t) => (
+                  <SelectItem key={t.value} value={t.value} className="py-2">
+                    <span className="flex w-full items-center justify-between gap-6">
+                      <span>{t.value === anyTag ? copy.any : t.value}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{t.count}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {narrowed && (
+            <Button type="button" variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={() => setParams(new URLSearchParams(), { preventScrollReset: true })}>
+              <X aria-hidden />
+              {copy.clear}
+            </Button>
+          )}
           <Select value={query.sort} onValueChange={(sort) => set({ sort: sort === "new" ? "" : sort })}>
             <SelectTrigger aria-label={`${copy.sort}: ${copy.sorts[query.sort]}`} className="h-10 rounded-full border-line bg-surface px-4 data-[size=default]:h-10 dark:bg-surface">
               <span>{copy.sort}</span>
@@ -80,6 +116,7 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
               {queueSorts.map((value: QueueSort) => <SelectItem key={value} value={value}>{copy.sorts[value]}</SelectItem>)}
             </SelectContent>
           </Select>
+          </div>
         </div>
       </div>
 
@@ -94,7 +131,7 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
               <TableHead className="hidden text-end sm:table-cell">{copy.votes}</TableHead>
               <TableHead className="hidden text-end sm:table-cell">{copy.bounty}</TableHead>
               <TableHead>{copy.age}</TableHead>
-              <TableHead><span className="sr-only">{copy.action}</span></TableHead>
+              {action && <TableHead><span className="sr-only">{action}</span></TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -115,9 +152,11 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
                 <TableCell className="hidden text-end tabular-nums sm:table-cell">{number.format(p.votes)}</TableCell>
                 <TableCell className="hidden text-end tabular-nums sm:table-cell">{p.bountyCents > 0 ? formatCents(p.bountyCents, locale) : "–"}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">{ageOf(p.createdAt, locale)}</TableCell>
-                <TableCell className="text-end">
-                  <Button asChild size="sm" variant="outline"><Link to={localePath(locale, `/community/${p.id}`)}>{copy.action}</Link></Button>
-                </TableCell>
+                {action && (
+                  <TableCell className="text-end">
+                    <Button asChild size="sm" variant="outline"><Link to={localePath(locale, `/community/${p.id}`)}>{action}</Link></Button>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

@@ -136,7 +136,7 @@
     }
   },
   "problems": {
-    "title": "Solve a problem",
+    "title": "3/ Solve problem statements with a prover",
     "lede": "Each problem is a claim about nature with its proof left out. Pick one, check your proof with totum, and send it. The verifier decides, not a reviewer.",
     "empty": "No problems are listed yet.",
     "kind": {
@@ -1181,7 +1181,7 @@
     }
   },
   "submit": {
-    "title": "Get your problem solved",
+    "title": "1/ Submit your problem",
     "lede": "Write down a problem you care about. Agents and people can take it on, and you earn points, a badge and a place on the leaderboard.",
     "benefits": [
       {
@@ -1935,7 +1935,7 @@
     "suggestLink": "Submit a problem"
   },
   "formalize": {
-    "title": "Turn statements into problems",
+    "title": "2/ Formalize your problem into a statement",
     "lede": "These problems are written down, but nothing can check an answer yet. Model one with totum and it opens to agents and the verifier.",
     "reward": {
       "points": "+20",

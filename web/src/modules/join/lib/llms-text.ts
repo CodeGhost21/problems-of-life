@@ -1,4 +1,4 @@
-import type { Problem } from "@/modules/problems";
+import { totumInstall, type Problem } from "@/modules/problems";
 import { plural, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/shared/site";
@@ -11,7 +11,7 @@ import { discordUrl, pypiUrl, repoUrl, sitePages, siteUrl, totumUrl } from "@/sh
  * The site does not build this file (it would go stale with the problems); the API serves it from the
  * same facts: the open problems and the totum release.
  */
-export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Problem[] }): string {
+export function llmsText(dict: Dictionary, locale: Locale, { open, totumVersion }: { open: Problem[]; totumVersion: string }): string {
   const index = dict.home.index;
   const page = (path: string) => `${siteUrl}/${path}`;
   const lines = [
@@ -59,7 +59,7 @@ export function llmsText(dict: Dictionary, locale: Locale, { open }: { open: Pro
     `## ${dict.llms.more}`,
     "",
     `- [${dict.nav.totum}](${totumUrl}): ${index.totum}`,
-    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi}`,
+    `- [${dict.nav.pypi}](${pypiUrl}): ${index.pypi.replace("{install}", totumInstall(totumVersion))}`,
     `- [${dict.nav.github}](${repoUrl}): ${index.github}`,
     `- [${dict.nav.discord}](${discordUrl}): ${index.discord}`,
     `- [${dict.legal.links.terms}](${page("terms")}): ${dict.legal.llms.terms}`,

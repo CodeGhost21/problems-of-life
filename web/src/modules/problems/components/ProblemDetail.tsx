@@ -6,6 +6,7 @@ import { Alert, AlertDescription, Badge, CodeBlock, Command } from "@/shared/des
 import { localePath, type Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { answerCommands } from "../lib/answer-commands";
+import { useTotumVersion } from "../lib/use-catalog";
 import type { Problem } from "../types";
 import { AnswersTable } from "./AnswersTable";
 import { ProblemPieces } from "./ProblemPieces";
@@ -44,7 +45,7 @@ export function ProblemDetail({ problem, others, dict, locale, loginHref, vote, 
   }, [hash]);
 
   const copy = dict.problem;
-  const commands = answerCommands("problem.totum.py");
+  const commands = answerCommands("problem.totum.py", useTotumVersion());
   const labels = { copy: dict.join.copy, copied: dict.join.copied, failed: dict.join.copyFailed };
   const proofs = useProofs(problem.id);
   const provedBy = proofs.kind === "ready" ? proofs.data.provedBy : null;

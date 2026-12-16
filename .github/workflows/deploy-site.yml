@@ -11,11 +11,6 @@ on:
       - "deploy/nginx-site.conf"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
-    inputs:
-      publish_only:
-        description: Publish the image and assets without a cluster rollout
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -26,9 +21,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (vars.SPLIT_PRODUCTION_ENABLED == 'true' || inputs.publish_only == true)
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment:
@@ -103,22 +96,14 @@ jobs:
         run: printf 'Image %s\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Roll the site to the pushed digest
-        if: inputs.publish_only != true
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@${{ steps.build.outputs.digest }}
         run: |
           aws eks update-kubeconfig --region "$AWS_REGION" --name production
           kubectl -n "$NAMESPACE" set image deployment/problems-of-life-site web="$IMAGE"
-          if kubectl -n "$NAMESPACE" rollout status deployment/problems-of-life-site --timeout=10m; then
-            exit 0
-          fi
-          echo "::error::The site did not become ready; undoing the rollout."
-          kubectl -n "$NAMESPACE" rollout undo deployment/problems-of-life-site
           kubectl -n "$NAMESPACE" rollout status deployment/problems-of-life-site --timeout=10m
-          exit 1
 
       - name: Check the live site
-        if: inputs.publish_only != true
         run: |
           for route in / /problems /llms.txt; do
             curl --silent --show-error --fail --retry 3 --max-time 15 --output /dev/null \

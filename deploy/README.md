@@ -16,9 +16,8 @@ from its original build.
 The GitHub `production` environment admits only the `main` branch. Its
 `AWS_ROLE_ARN` variable names `GitHubActionsProblemsOfLifeSiteDeploy`.
 The dedicated role can publish the site image and asset files and roll only the
-site Deployment. The repository variable `SPLIT_PRODUCTION_ENABLED` must be
-`true` to allow a rollout. A manual run with **publish_only** builds and publishes
-the first image without touching Kubernetes.
+site Deployment. Changes to the site on `main` trigger a release. You can also
+start the **Deploy site** workflow manually on `main`.
 
 When editing a persisted GraphQL query, coordinate its manifest update with
 the API before deploying the new frontend. For local development, Vite can

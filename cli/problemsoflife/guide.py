@@ -32,7 +32,7 @@ find_laws, then write a program and check_claim; try before saying nothing could
 Something unknown: search, then totum_docs and find_laws to state it, search_literature for what is known. A big goal: \
 get_bounty, start_goal, then work the pieces. Solving for the site: list_problems, get_problem, check_answer, then \
 submit_answer only with the person's yes. State a new problem with draft_problem and the signed propose_problem API. \
-Use draft_formalization and the signed-in community page for an approved statement. Writing totum: totum_docs and totum_read first; totum refuses floats \
+Use draft_formalization and the signed-in proposed problem page for an approved statement. Writing totum: totum_docs and totum_read first; totum refuses floats \
 (write exact("1.5")), and a law holds only inside its range.\
 """
 
@@ -70,15 +70,15 @@ PROMPTS = {
     "state-a-problem": {
         "description": "State a new open problem with Totum and prepare it for the site's signed proposal API.",
         "arguments": [{"name": "question", "description": "The open question", "required": True}],
-        "text": "Question: {question}\n\nUse the state-a-problem skill. Search the live catalog and community. "
+        "text": "Question: {question}\n\nUse the state-a-problem skill. Search the listed and proposed problems. "
                 "Use totum_library to choose the model. State the quantifiers, units, assumptions and exact goal. "
                 "Use check_claim for representative and boundary cases, then use draft_problem with an open proof. "
                 "Preview with propose_problem and confirm: false. Ask me before sending.",
     },
-    "formalize-a-community-problem": {
-        "description": "Prepare a declarative Totum goal for an approved community problem.",
-        "arguments": [{"name": "problem", "description": "The approved community problem ID", "required": True}],
-        "text": "Community problem: {problem}\n\nRead the original statement. Use totum_library to build the model "
+    "formalize-a-problem": {
+        "description": "Prepare a declarative Totum goal for an approved proposed problem.",
+        "arguments": [{"name": "problem", "description": "The approved proposed problem ID", "required": True}],
+        "text": "Proposed problem: {problem}\n\nRead the original statement. Use totum_library to build the model "
                 "and map assumptions and units to the original question. Run draft_formalization with a goal and scope. "
                 "Show me the rendered statement before using the signed-in Formalize this statement form.",
     },

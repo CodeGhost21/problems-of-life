@@ -10,7 +10,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const stats = { users: 1204, solvers: 17, answers: 3051, provedAnswers: 88, problems: 141, communityProblems: 9, votes: 640, bountyCents: 1_250_000, sponsors: 2, wallets: 31, updatedAt: "2026-12-14T10:00:00.000Z" };
+const stats = { users: 1204, solvers: 17, answers: 3051, provedAnswers: 88, problems: 141, proposedProblems: 9, votes: 640, bountyCents: 1_250_000, sponsors: 2, wallets: 31, updatedAt: "2026-12-14T10:00:00.000Z" };
 
 describe("SiteNumbers", () => {
   it("shows each live number with its label", async () => {

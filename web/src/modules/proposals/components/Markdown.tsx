@@ -59,7 +59,7 @@ function block(node: Block, key: number, open: Open): ReactNode {
 const SECONDS = 3;
 
 /** The confirm button. It exists only while the warning is open, so each opening counts down afresh. */
-function ConfirmButton({ href, copy, onClose }: { href: string; copy: Dictionary["community"]["link"]; onClose: () => void }) {
+function ConfirmButton({ href, copy, onClose }: { href: string; copy: Dictionary["proposed"]["link"]; onClose: () => void }) {
   const [left, setLeft] = useState(SECONDS);
   useEffect(() => {
     const timer = setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
@@ -79,7 +79,7 @@ function ConfirmButton({ href, copy, onClose }: { href: string; copy: Dictionary
 }
 
 /** The warning before an untrusted address opens. Confirm waits out the countdown. */
-function LinkWarning({ href, copy, onClose }: { href: string | null; copy: Dictionary["community"]["link"]; onClose: () => void }) {
+function LinkWarning({ href, copy, onClose }: { href: string | null; copy: Dictionary["proposed"]["link"]; onClose: () => void }) {
   return (
     <Dialog open={href !== null} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
@@ -98,7 +98,7 @@ function LinkWarning({ href, copy, onClose }: { href: string | null; copy: Dicti
 }
 
 /** A submitted problem's body. Headings start at h2, under the page's own h1. */
-export function Markdown({ source, copy }: { source: string; copy: Dictionary["community"]["link"] }) {
+export function Markdown({ source, copy }: { source: string; copy: Dictionary["proposed"]["link"] }) {
   const [href, setHref] = useState<string | null>(null);
   return (
     <div className="max-w-prose space-y-4">

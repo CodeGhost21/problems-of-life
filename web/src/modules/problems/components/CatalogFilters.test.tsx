@@ -81,7 +81,7 @@ describe("CatalogFilters", () => {
     expect(backlog.container.querySelector("a[href='/problems']")?.textContent).toBe(copy.clear);
     backlog.unmount();
     // An address from before the filter was a stage still opens the stage it meant.
-    const legacy = await render(<Filters />, "/problems?source=community");
+    const legacy = await render(<Filters />, "/problems?source=proposed");
     expect(stage(legacy.container, copy.stages.formalizing)).not.toBeNull();
   });
 

@@ -41,7 +41,7 @@ const stated = (id: string, over: Partial<UpcomingProblem> = {}): UpcomingProble
 });
 const live = (id: string, over: Partial<LiveStats> = {}): LiveStats => ({
   id,
-  kind: "repo",
+  kind: "listed",
   title: id,
   votes: 0,
   bountyCents: 0,
@@ -123,7 +123,7 @@ describe("the problem catalogue", () => {
   });
 
   it("lists only the formalized problems, and the rest only when the stage asks for them", () => {
-    const rows = buildCatalog(listed, [stated("wiki-1")], [live("c-abc", { kind: "community", title: "A question" })]);
+    const rows = buildCatalog(listed, [stated("wiki-1")], [live("c-abc", { kind: "proposed", title: "A question" })]);
     const ids = (query: Partial<typeof blankCatalogQuery>) =>
       selectCatalog(rows, { ...blankCatalogQuery, status: "all", ...query }).rows.map((row) => row.id);
 
@@ -168,7 +168,7 @@ describe("the problem catalogue", () => {
   });
 
   it("counts each stage, so the filter says how many are still being formalized", () => {
-    const rows = buildCatalog(listed, [stated("wiki-1")], [live("c-abc", { kind: "community", title: "A question" })]);
+    const rows = buildCatalog(listed, [stated("wiki-1")], [live("c-abc", { kind: "proposed", title: "A question" })]);
     expect(catalogFacets(rows, { ...blankCatalogQuery, status: "all" }).stage).toEqual([
       { value: "all", count: 6 },
       { value: "formalized", count: 4 },
@@ -187,9 +187,9 @@ describe("the problem catalogue", () => {
     // The filter was a provenance ("source") before it was a stage: those links land where they meant.
     expect(parseCatalogQuery({ source: "listed" }).stage).toBe("formalized");
     expect(parseCatalogQuery({ source: "stated" }).stage).toBe("formalizing");
-    expect(parseCatalogQuery({ source: "community" }).stage).toBe("formalizing");
+    expect(parseCatalogQuery({ source: "proposed" }).stage).toBe("formalizing");
     expect(parseCatalogQuery({ source: "nonsense" }).stage).toBe("formalized");
-    expect(parseCatalogQuery({ source: "community", stage: "all" }).stage).toBe("all");
+    expect(parseCatalogQuery({ source: "proposed", stage: "all" }).stage).toBe("all");
     // The default stage is not a narrowing, so it offers no "Clear filters".
     expect(isCatalogNarrowed(blankCatalogQuery)).toBe(false);
     expect(isCatalogNarrowed({ ...blankCatalogQuery, stage: "all" })).toBe(true);
@@ -209,10 +209,10 @@ describe("the problem catalogue", () => {
     expect(parseCatalogQuery({ effort: "trivial", reach: "everyone" })).toMatchObject({ effort: "all", reach: "all" });
   });
 
-  it("lists real open problems first, then proved, pipeline tests, problems being stated and community ones", () => {
-    const rows = buildCatalog(listed, [stated("wiki-1"), stated("open-one")], [live("c-abc", { kind: "community", title: "Community" })]);
+  it("lists real open problems first, then proved, pipeline tests, problems being stated and proposed ones", () => {
+    const rows = buildCatalog(listed, [stated("wiki-1"), stated("open-one")], [live("c-abc", { kind: "proposed", title: "Proposed" })]);
     expect(rows.map((row) => row.id)).toEqual(["open-one", "piece-a", "proved-one", "test", "wiki-1", "c-abc"]);
-    expect(rows.find((row) => row.id === "c-abc")).toMatchObject({ source: "community", status: "stated" });
+    expect(rows.find((row) => row.id === "c-abc")).toMatchObject({ source: "proposed", status: "stated" });
   });
 
   it("takes every problem's votes from the counts when the API has them, problems being stated too", () => {
@@ -305,7 +305,7 @@ describe("the problem catalogue", () => {
   it("reads an old source address as the stage it meant, and never breaks on a crafted one", () => {
     expect(parseCatalogQuery({ source: "listed" }).stage).toBe("formalized");
     expect(parseCatalogQuery({ source: "stated" }).stage).toBe("formalizing");
-    expect(parseCatalogQuery({ source: "community" }).stage).toBe("formalizing");
+    expect(parseCatalogQuery({ source: "proposed" }).stage).toBe("formalizing");
     // ?source=all showed every source before, so it must still mean every stage.
     expect(parseCatalogQuery({ source: "all" }).stage).toBe("all");
     // An inherited property is not a stage: the lookup must find nothing and fall back.

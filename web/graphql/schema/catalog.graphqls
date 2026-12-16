@@ -60,7 +60,7 @@ type CatalogDetail {
   entry: JSON
   sourceInfo: CatalogSource
   credit: String
-  "Who proposed a problem published from a community proposal."
+  "Who proposed a problem published from a proposal."
   proposedBy: CatalogPerson
   "Who formalized it; draftedBy is \"pipeline\" when the pipeline drafted it on the proposer's behalf."
   formalizedBy: CatalogPerson

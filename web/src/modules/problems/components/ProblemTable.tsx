@@ -29,7 +29,7 @@ interface ProblemTableProps {
    */
   /**
    * What is still loading. `rows`: draw that many placeholder rows instead of the rows, while the order is
-   * not final (community problems and the live sorts come with the ranking).
+   * not final (proposed problems and the live sorts come with the ranking).
    */
   pending?: { numbers?: boolean; votes?: boolean; rows?: number };
   /** Fewer columns, for short lists inside other pages (the dashboard, the join guide). */
@@ -39,7 +39,7 @@ interface ProblemTableProps {
 }
 
 export const problemHref = (locale: Locale, row: Pick<CatalogRow, "id" | "source">): string =>
-  row.source === "community" ? localePath(locale, `/community/${row.id}`) : localePath(locale, `/problems/${row.id}`);
+  row.source === "proposed" ? localePath(locale, `/problems/proposed/${row.id}`) : localePath(locale, `/problems/${row.id}`);
 
 export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pending = {}, compact = false, vote }: ProblemTableProps) {
   const number = new Intl.NumberFormat(locale);
@@ -130,7 +130,7 @@ export function ProblemTable({ rows, copy, topics, locale, titleOf, live, pendin
                       {row.field && <Chip>{row.field}</Chip>}
                       {row.reach && <Chip>{copy.reachBadge.replace("{range}", copy.reaches[row.reach])}</Chip>}
                       {row.test && <Chip>{copy.test}</Chip>}
-                      {row.source === "community" && <Chip>{copy.community}</Chip>}
+                      {row.source === "proposed" && <Chip>{copy.proposed}</Chip>}
                       {row.parent && <span className="ms-1">{copy.pieceOf.replace("{title}", titleOf(row.parent))}</span>}
                       {row.pieces.total > 0 && (
                         <span className="ms-1 font-semibold text-litmus">

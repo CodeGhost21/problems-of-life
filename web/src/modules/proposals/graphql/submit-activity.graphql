@@ -4,7 +4,7 @@ query SubmitActivity {
     problems
     points
   }
-  recent: communityProblems(limit: 6) {
+  recent: proposedProblems(limit: 6) {
     id
     title
     author { handle }

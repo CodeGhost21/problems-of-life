@@ -1,5 +1,5 @@
 import { BookOpen, Calculator, Globe, Send } from "lucide-react";
-import { FormalizeQueue, TopSubmitters, useTopFormalizers } from "@/modules/community";
+import { FormalizeQueue, TopSubmitters, useTopFormalizers } from "@/modules/proposals";
 import { PromptBox, RewardChip, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { useDictionary, useLocale, localePath } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -14,7 +14,7 @@ export default function FormalizePage() {
   usePageMeta({ title: copy.title, description: copy.lede, path: localePath(locale, "/formalize"), siteName: dict.meta.title });
   const formalizers = useTopFormalizers();
   const agentPrompt = copy.agent.prompt.replace("{url}", `${siteUrl}/llms.txt`);
-  const guide = `${repoUrl}/blob/main/skills/contributors/formalize-a-community-problem/SKILL.md`;
+  const guide = `${repoUrl}/blob/main/skills/contributors/formalize-a-problem/SKILL.md`;
 
   return (
     <div className="pt-8">

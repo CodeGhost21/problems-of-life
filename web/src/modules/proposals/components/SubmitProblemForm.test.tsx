@@ -22,7 +22,7 @@ async function fill(container: HTMLElement, title: string, text: string, tags = 
 describe("SubmitProblemForm", () => {
   it("sends the problem with its tags and hands back the new id", async () => {
     const onSent = vi.fn();
-    const fetch = fakeApi({ "POST /api/community/problems": () => json(200, { id: "c-0123456789ab" }) });
+    const fetch = fakeApi({ "POST /api/problems": () => json(200, { id: "c-0123456789ab" }) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(<SubmitProblemForm copy={en.submit} loginHref="/login" onSent={onSent} />);
     await fill(container, "  Cooling tea  ", body, " physics, heat ,, physics ");
@@ -43,19 +43,19 @@ describe("SubmitProblemForm", () => {
   });
 
   it("shows when the hourly proposal limit is reached", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "POST /api/community/problems": () => json(429, { error: "rate_limited" }, { "retry-after": "3600" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "POST /api/problems": () => json(429, { error: "rate_limited" }, { "retry-after": "3600" }) }));
     const { container } = await render(<SubmitProblemForm copy={en.submit} loginHref="/login" onSent={vi.fn()} />);
     await fill(container, "Cooling tea fast", body);
     expect(container.textContent).toContain(en.submit.errors.limit);
   });
 
   it("says when submitting is off, and links to sign-in when the session ended", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "POST /api/community/problems": () => json(503, { error: "not_configured" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "POST /api/problems": () => json(503, { error: "not_configured" }) }));
     const off = await render(<SubmitProblemForm copy={en.submit} loginHref="/login" onSent={vi.fn()} />);
     await fill(off.container, "Cooling tea fast", body);
     expect(off.container.textContent).toContain(en.submit.errors.off);
 
-    vi.stubGlobal("fetch", fakeApi({ "POST /api/community/problems": () => json(401, { error: "unauthorized" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "POST /api/problems": () => json(401, { error: "unauthorized" }) }));
     const signedOut = await render(<SubmitProblemForm copy={en.submit} loginHref="/login?next=%2Fsubmit" onSent={vi.fn()} />);
     await fill(signedOut.container, "Cooling tea fast", body);
     expect(signedOut.container.querySelector("a[href='/login?next=%2Fsubmit']")?.textContent).toBe(en.submit.signedOut);

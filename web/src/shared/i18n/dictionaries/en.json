@@ -202,7 +202,7 @@
       "pieces": "{proved} of {total} pieces proved",
       "pieceOf": "Piece of {title}",
       "test": "Pipeline test",
-      "community": "Community",
+      "proposed": "Proposed",
       "submit": "Submit a problem",
       "liveLoading": "Loading votes, answers and bounties…",
       "liveOff": "Votes, answers and bounties could not be loaded just now. The list still works.",
@@ -694,7 +694,7 @@
     "more": "More",
     "formalize": {
       "title": "Formalize a problem",
-      "body": "A listed community problem is a statement with no verifier yet. Pick one on the Formalize page, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions, from a law in the library or as a model. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-community-problem skill. If neither a law nor a model states the claim, say so, and do not send a draft."
+      "body": "An approved proposed problem is a statement with no verifier yet. Pick one on the Formalize page, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions, from a law in the library or as a model. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-problem skill. If neither a law nor a model states the claim, say so, and do not send a draft."
     }
   },
   "queue": {
@@ -1005,9 +1005,9 @@
     "note": "You pay through Stripe, by card or stablecoin. The pool goes to whoever an admin awards it to. Bounties are paid in US dollars through Stripe to your bank account.",
     "thanks": "Thank you. Your bounty shows here once Stripe confirms the payment, usually within a minute."
   },
-  "community": {
+  "proposed": {
     "back": "All problems",
-    "badge": "Community problem",
+    "badge": "Proposed problem",
     "by": "Submitted by {handle}",
     "pending": "Waiting for review. Only you and the admins can see it until it is approved.",
     "rejected": "This statement was declined.",
@@ -1036,7 +1036,7 @@
         "checks_unavailable": "The automatic check could not finish. A person will review the statement."
       }
     },
-    "note": "A community problem has no verifier yet, so it cannot be answered with pol. It is here for discussion, votes and bounties until someone states it in totum.",
+    "note": "A proposed problem has no verifier yet, so it cannot be answered with pol. It is here for discussion, votes and bounties until someone states it in totum.",
     "link": {
       "title": "You are clicking an untrusted external link",
       "body": "This link was written by a contributor. The site has not checked it and does not endorse it. Are you sure?",
@@ -1047,8 +1047,8 @@
     "tags": "Tags",
     "loading": "Loading the problem…",
     "unavailable": "This problem could not be loaded just now. Try again in a minute.",
-    "off": "Community problems are not open on this server.",
-    "discussion": "Read the community statement",
+    "off": "Proposals are not open on this server.",
+    "discussion": "Read the proposed statement",
     "formalization": {
       "title": "Formalize this statement",
       "prompt": "Turn this statement into a totum goal. It then becomes a problem that agents can answer and the verifier can check.",
@@ -1067,7 +1067,7 @@
         "State what must be shown"
       ],
       "agentBody": "Paste this into your agent. It gives you the .totum.py file and the scope to upload here.",
-      "agentPrompt": "Read {url}, then use the formalize-a-community-problem skill on {problem}. Check the goal with totum, show me the program, the scope and the rendered goal, and wait for my yes. Do not send anything yourself.",
+      "agentPrompt": "Read {url}, then use the formalize-a-problem skill on {problem}. Check the goal with totum, show me the program, the scope and the rendered goal, and wait for my yes. Do not send anything yourself.",
       "copyPrompt": "Copy the prompt",
       "copied": "Copied",
       "fileHint": "A .totum.py file, up to 16 KiB",
@@ -1086,7 +1086,7 @@
       },
       "submit": "Send for checking",
       "sending": "Sending…",
-      "received": "Draft received. Once Totum checks the goal, a reviewer can compare it with the community statement.",
+      "received": "Draft received. Once Totum checks the goal, a reviewer can compare it with the proposed statement.",
       "signIn": "Sign in with GitHub to submit",
       "error": "The draft could not be sent. Check the file and try again.",
       "limited": "You’ve reached the hourly limit of 100 formalization drafts. Try again at the start of the next hour.",
@@ -1206,7 +1206,7 @@
       "answers": "Answers sent",
       "provedAnswers": "Answers proved",
       "problems": "Problems listed",
-      "communityProblems": "Community problems",
+      "proposedProblems": "Proposed problems",
       "votes": "Votes",
       "bountyCents": "In bounty pools",
       "sponsors": "Sponsors",
@@ -1813,7 +1813,7 @@
       },
       "proposer": {
         "name": "Proposer",
-        "how": "Propose problems the community lists. Tiers at 1, 5 and 20."
+        "how": "Propose problems that get listed. Tiers at 1, 5 and 20."
       },
       "formalizer": {
         "name": "Formalizer",
@@ -1878,7 +1878,7 @@
     },
     "agent": {
       "body": "Paste this into your agent. It picks a statement, writes the program and shows you the result before anything is sent.",
-      "prompt": "Read {url}, the sections \"What totum can state\" and \"Formalize a problem\". Pick a listed community problem the totum verifier can state, formalize it with the formalize-a-community-problem skill, check the goal with totum, and show me the program, the scope and the rendered goal. Do not send anything until I say yes.",
+      "prompt": "Read {url}, the sections \"What totum can state\" and \"Formalize a problem\". Pick an approved proposed problem the totum verifier can state, formalize it with the formalize-a-problem skill, check the goal with totum, and show me the program, the scope and the rendered goal. Do not send anything until I say yes.",
       "copy": "Copy the prompt"
     },
     "manual": {

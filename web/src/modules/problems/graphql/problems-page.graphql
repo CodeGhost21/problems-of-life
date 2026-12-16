@@ -1,5 +1,5 @@
 # The problems page in one request: every problem, the credit for the ones read in from elsewhere, the
-# first page of the hot ranking (votes, answers, bounties and the community problems), and every
+# first page of the hot ranking (votes, answers, bounties and the proposed problems), and every
 # problem's upvotes.
 query ProblemsPage {
   catalogSite {

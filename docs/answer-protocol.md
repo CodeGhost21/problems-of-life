@@ -496,7 +496,7 @@ Read-only, public, for the site. `pol` and the runners do not use them.
 
 ## 9. Proposing a problem with pol
 
-A person's agent can send a problem for the site's community list without a browser: `pol propose`
+A person's agent can propose a problem without a browser: `pol propose`
 signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
 by its author and the admins until review decides. An approved statement becomes public.
 
@@ -544,7 +544,7 @@ ssh-keygen -Y sign -f <private key> -n problems-of-life-problem manifest.txt
 The namespace is exactly `problems-of-life-problem`, so a signed answer can never be sent as a problem
 or the other way round. Keys follow 2.1.
 
-`POST /api/community/problems/signed`, `Content-Type: application/json`, body at most 300,000 bytes:
+`POST /api/problems/signed`, `Content-Type: application/json`, body at most 300,000 bytes:
 
 ```json
 { "manifest": "<the manifest text>", "signature": "<the armored SSH signature>", "problem": "<the problem's JSON text>" }
@@ -559,7 +559,7 @@ problem's fields. Each account can send 100 proposals per UTC hour across the we
 `201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem, a
 maintainer's too. `200` with
 `"duplicate": "already_received"`, the same id and its status now when the same account sends the same
-manifest again (a retry). The problem is at `GET /api/community/problems/{id}`, for everyone, while it is pending and after it is
+manifest again (a retry). The problem is at `GET /api/problems/proposed/{id}`, for everyone, while it is pending and after it is
 approved, and it is listed in the public queue (`GET /api/queue`, no sign-in; not part of this protocol). Two
 cases stay private to its author and the admins: a rejected problem, and a pending one that screening blocked
 or found personal data in (the queue only counts those). The screening and the formalization status are the
@@ -606,7 +606,7 @@ read, and the other way round:
 ssh-keygen -Y sign -f <private key> -n problems-of-life-proposals manifest.txt
 ```
 
-`POST /api/community/problems/mine`, `Content-Type: application/json`, body at most 16,384 bytes:
+`POST /api/problems/mine`, `Content-Type: application/json`, body at most 16,384 bytes:
 
 ```json
 { "manifest": "<the manifest text>", "signature": "<the armored SSH signature>" }
@@ -617,7 +617,7 @@ the key on the GitHub account (2.1). The nonce's shape is checked but it is not 
 nothing, and a copy of the request replayed inside the 15 minutes returns only what the signer could read.
 
 `200` with `{"problems": [...]}`: only the problems sent by the signing account, in every status, newest
-first, at most 200. Each item has the fields of `GET /api/community/problems` (`id`, `title`, `tags`,
+first, at most 200. Each item has the fields of `GET /api/problems/proposed` (`id`, `title`, `tags`,
 `author`, `votes`, `bountyCents`, `createdAt`, `status`) and two more: `reviewedAt` (ISO time, or `null` while
 pending) and `note` (the reviewer's reason as stored, or `null`). When the server runs the screening pipeline
 (9.5) an item also has `screening` and `formalization`. No other account's problem is ever in the
@@ -632,8 +632,8 @@ A client falls back, on `404` or `405` from an older server, to what it remember
 A server may screen every new problem with language models and fixed rules before a person reads it. The
 text is untrusted and is only ever shown to a model as data; a model's reply never decides alone and never
 approves a problem unless the server's operator switched that on. Authors see the outcome on their own
-problems (this section's fields appear on `POST /api/community/problems/mine`, on the website's own
-`GET /api/community/problems?status=pending|rejected`, and on `GET /api/community/problems/{id}` for the author).
+problems (this section's fields appear on `POST /api/problems/mine`, on the website's own
+`GET /api/problems/proposed?status=pending|rejected`, and on `GET /api/problems/proposed/{id}` for the author).
 They are omitted until the stage has run, and always when the server has no screening:
 
 ```json
@@ -665,7 +665,7 @@ storage returns 503 `not_configured`. This route needs no sign-in.
 
 ## 11. Search
 
-`GET /api/search?q=<query>` searches filed problems, approved community problems, public proofs,
+`GET /api/search?q=<query>` searches filed problems, approved proposed problems, public proofs,
 and configured public Python repositories. Optional filters are `repository=owner/repo`,
 `problem=<id>`, and `kind=problem|proof|solution|code`. `limit` defaults to 15 and accepts 1–30.
 Queries are required and can be up to 300 characters.
@@ -750,7 +750,7 @@ meaning and their hashes.
 The public catalog shows such a problem as `kind: "stated"`, `state: "stated"`,
 `answerable: false`, with its program and scope. It does not expose the marker as
 a pinned statement or hash. Its official URL remains `/problems/<id>`; it is not
-a community submission. The raw program remains downloadable from the catalog.
+a proposed problem. The raw program remains downloadable from the catalog.
 
 Answer intake rejects it with 409 `formalization_incomplete`, before storing any
 answer. Answer/proof views and answer workspaces return the same error; the raw
@@ -758,11 +758,11 @@ catalog program remains available. It is absent from the answerable problem list
 formalization by replacing the marker with the actual pinned checker statement.
 The existing rule that statements with submissions are locked still applies.
 
-## Community formalizations
+## Formalizations
 
-A formalization proposes an open Totum goal for an approved community statement.
+A formalization proposes an open Totum goal for an approved proposed statement.
 A GitHub session sends `{program, scope, topic}` to
-`POST /api/community/problems/{id}/formalizations`. The program is UTF-8 text up
+`POST /api/problems/proposed/{id}/formalizations`. The program is UTF-8 text up
 to 16 KiB. The scope explains how the goal maps to the original text. The
 session can list its own submissions with GET at the same path. Draft programs
 and their results belong to their author and the review team.
@@ -778,7 +778,7 @@ symbolic rates or conclusion.
 
 Reviewers approve a checked draft against the original text, including its
 assumptions, units, and scope. An approved draft has a catalog bundle for the
-same community problem ID. An admin publishes it through the catalog API.
+same `c-` problem ID. An admin publishes it (`POST /api/admin/formalizations/{id}/publish`).
 
 New pins from an open goal end with `# Totum open goal v1`, indented like the
 statement body. The judge still checks the certificate before comparing its
@@ -789,7 +789,8 @@ comparison. Existing problem pins use their original rendering.
 ## Public problem ranking
 
 `GET /api/problems/ranked` and GraphQL `rankedProblems` include published catalog problems,
-problems being stated, and approved community problems. The Hot sort puts problems with a
+problems being stated, and approved proposed problems. Each row's `kind` is `listed` (a catalog problem or
+one being stated) or `proposed` (an approved proposal with a `c-` id). The Hot sort puts problems with a
 checkable statement first. Within each group it uses logarithmic upvotes, publication time,
 distinct answer submitters, and estimated population reach. Each row gives a `stated` flag,
 an `activeUsers` count and a nullable `reach` band. See the backend API reference for the weights.

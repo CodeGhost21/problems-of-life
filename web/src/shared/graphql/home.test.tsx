@@ -12,7 +12,7 @@ const answer = (users: number, maxAge = 60) =>
         catalogSite: { grandBounties: [] },
         catalog: { items: [] },
         stats: { solvers: users },
-        top: { problems: [{ id: "a", kind: "repo", title: "A" }] },
+        top: { problems: [{ id: "a", kind: "listed", title: "A" }] },
         bounty: { problems: [] },
         leaderboard: { rows: [{ rank: 1, githubId: 1, handle: "ravi", proved: 2, points: 3 }] },
       },

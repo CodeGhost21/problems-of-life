@@ -49,7 +49,7 @@ a gap. Record those dependencies alongside the result.
    with the model, partial proof, failed tests, and exact obligation.
 5. For site review, prepare one proposal that names the listed parent, includes the reduction
    plan, and gives each child statement and its scope. After the person approves the text, send it
-   with `pol propose --title TITLE --body-file proposal.md`. This opens a community review, which
+   with `pol propose --title TITLE --body-file proposal.md`. This opens a review, which
    is where the team can decide whether to publish and link the pieces. Totum's
    `sorry` tracks dependencies even when a plan uses `a() and b()`. Review the implication from
    the child statements to the parent explicitly. When the pieces have proofs, assemble the parent

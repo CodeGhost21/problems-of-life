@@ -1,6 +1,6 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LeaderboardLive, useLeaderboard, type LeaderboardSort, type LeaderboardWindow } from "@/modules/answers";
-import { TopSubmitters } from "@/modules/community";
+import { TopSubmitters } from "@/modules/proposals";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { directionOf, type Locale } from "@/shared/i18n";
 import { loadDictionary, type Dictionary } from "@/shared/i18n/dictionaries";

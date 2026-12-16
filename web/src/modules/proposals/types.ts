@@ -1,8 +1,8 @@
-// Community statements go through review. A published formalization links to the proof catalog.
+// Proposed statements go through review. A published formalization links to the proof catalog.
 
-export type CommunityStatus = "pending" | "approved" | "rejected";
+export type ProposalStatus = "pending" | "approved" | "rejected";
 
-export interface CommunityProblemSummary {
+export interface ProposedProblemSummary {
   /** "c-" and 12 hex digits. */
   id: string;
   title: string;
@@ -11,7 +11,7 @@ export interface CommunityProblemSummary {
   votes: number;
   bountyCents: number;
   createdAt: string;
-  status: CommunityStatus;
+  status: ProposalStatus;
   qualityScore?: number | null;
   review?: {
     rubric?: Record<"clarity" | "scope" | "success" | "evidence" | "distinctness", number> | null;
@@ -19,22 +19,22 @@ export interface CommunityProblemSummary {
   };
 }
 
-/** GET /api/community/problems/:id adds the Markdown body. */
-export interface CommunityProblem extends CommunityProblemSummary {
+/** GET /api/problems/proposed/:id adds the Markdown body. */
+export interface ProposedProblem extends ProposedProblemSummary {
   body: string;
   formalProblemId?: string;
 }
 
-/** POST /api/community/problems */
-export interface NewCommunityProblem {
+/** POST /api/problems */
+export interface NewProposedProblem {
   title: string;
   body: string;
   tags: string[];
   modelReview?: boolean;
 }
 
-/** Community ids keep this form after publication in the proof catalog. */
-export const isCommunityId = (id: string): boolean => /^c-[0-9a-f]+$/.test(id);
+/** Proposed problem ids keep this form after publication in the proof catalog. */
+export const isProposedId = (id: string): boolean => /^c-[0-9a-f]+$/.test(id);
 
 export type FormalizationTopic = "physics" | "chemistry" | "astronomy" | "quantum";
 export type FormalizationStatus = "queued" | "invalid" | "checked" | "approved" | "rejected";

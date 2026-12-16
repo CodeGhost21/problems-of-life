@@ -1,4 +1,4 @@
-# Every problem's upvotes (listed, stated or community), as an object {id: count}. Ids with none are left out.
+# Every problem's upvotes (listed, stated or proposed), as an object {id: count}. Ids with none are left out.
 query VoteCounts($target: String) {
   voteCounts(target: $target)
 }

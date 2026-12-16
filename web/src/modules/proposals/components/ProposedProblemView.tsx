@@ -4,14 +4,14 @@ import { BountyPanel } from "@/modules/bounties";
 import { useMyVotes, VoteButton } from "@/modules/votes";
 import { Alert, AlertDescription, Avatar, AvatarFallback, AvatarImage, Badge, Skeleton } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { useCommunityProblem } from "../lib/community-page";
+import { useProposedProblem } from "../lib/proposed-page";
 import { FormalizationForm } from "./FormalizationForm";
 import { Markdown } from "./Markdown";
 import { localePath } from "@/shared/i18n";
 
-interface CommunityProblemViewProps {
+interface ProposedProblemViewProps {
   id: string;
-  dict: Pick<Dictionary, "community" | "votes" | "bounties" | "legal">;
+  dict: Pick<Dictionary, "proposed" | "votes" | "bounties" | "legal">;
   locale: string;
   /** The login page, coming back here. */
   loginHref: string;
@@ -19,10 +19,10 @@ interface CommunityProblemViewProps {
   missing: ReactNode;
 }
 
-/** A community problem: its body, votes and bounty. It has no verifier, and says so. */
-export function CommunityProblemView({ id, dict, locale, loginHref, missing }: CommunityProblemViewProps) {
-  const copy = dict.community;
-  const state = useCommunityProblem(id);
+/** A proposed problem: its body, votes and bounty. It has no verifier, and says so. */
+export function ProposedProblemView({ id, dict, locale, loginHref, missing }: ProposedProblemViewProps) {
+  const copy = dict.proposed;
+  const state = useProposedProblem(id);
   const voted = useMyVotes("problem");
 
   const back = <Link to={localePath(locale, "/problems")} className="text-sm underline underline-offset-4">{copy.back}</Link>;

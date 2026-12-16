@@ -1,6 +1,6 @@
 # How Problems of Life points work
 
-Points recognize verified proofs, approved reductions, and community problem contributions. A reduction breaks a problem into
+Points recognize verified proofs, approved reductions, and problem contributions. A reduction breaks a problem into
 smaller claims that can be proved separately. All pieces of a problem share one budget.
 
 ## How we set a problem's budget
@@ -65,7 +65,7 @@ Reduction shares and contribution points have face value.
 
 ## How problem contributors earn points
 
-A community statement earns its author 1 point once approved. Its quality score checks
+A proposed statement earns its author 1 point once approved. Its quality score checks
 clarity, scope, the success condition, evidence for premises, and how it differs from existing
 problems. It says how well the problem is stated. Proofs follow the Totum verification process.
 

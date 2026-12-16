@@ -74,7 +74,7 @@ function Catalog({ searchParams, live, dict, locale, votes, data }: ProblemCatal
 
       <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3 text-sm text-muted-foreground" aria-live="polite">
         <p>
-          {/* Community problems come with the ranking, so the total waits for it too. */}
+          {/* Proposed problems come with the ranking, so the total waits for it too. */}
           {live.kind === "loading" && <Skeleton inline className="h-3.5 w-28" />}
           {live.kind !== "loading" &&
             page.total > 0 &&
@@ -97,7 +97,7 @@ function Catalog({ searchParams, live, dict, locale, votes, data }: ProblemCatal
             locale={locale}
             titleOf={(id) => titles.get(id) ?? id}
             live={live.kind === "ready"}
-            // Community problems come with the ranking and can land anywhere in any sort: until it is
+            // Proposed problems come with the ranking and can land anywhere in any sort: until it is
             // in, the page holds placeholder rows rather than rows that would then move.
             pending={{ ...pending, rows: live.kind === "loading" ? page.rows.length : 0 }}
             vote={{ ...votes, voted }}

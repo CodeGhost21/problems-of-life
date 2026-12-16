@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { submitCommunityProblem } from "../lib/community-api";
+import { submitProposedProblem } from "../lib/proposals-api";
 import { readProblemForm, type ProblemFieldErrors, type ProblemFields } from "../lib/problem-form";
 
 interface SubmitProblemFormProps {
@@ -17,7 +17,7 @@ type Note = "none" | "signIn" | "limit" | "failed" | "off";
 
 const field = "mt-1 w-full rounded-md border border-line bg-paper px-3 aria-invalid:border-refuted";
 
-/** The form to send a community problem for review. */
+/** The form to propose a problem for review. */
 export function SubmitProblemForm({ copy, loginHref, onSent }: SubmitProblemFormProps) {
   const [fields, setFields] = useState<ProblemFields>({ title: "", body: "", tags: "" });
   const [errors, setErrors] = useState<ProblemFieldErrors>({});
@@ -34,7 +34,7 @@ export function SubmitProblemForm({ copy, loginHref, onSent }: SubmitProblemForm
     setErrors({});
     setNote("none");
     setSending(true);
-    const result = await submitCommunityProblem(form.problem);
+    const result = await submitProposedProblem(form.problem);
     setSending(false);
     if (result.ok) return onSent(result.data.id);
     const { error } = result;

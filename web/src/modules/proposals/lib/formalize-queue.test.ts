@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { approvedOnly, parseQueueQuery, readAllApproved, selectQueue, queuePageSize } from "./formalize-queue";
-import type { CommunityProblemSummary } from "../types";
+import type { ProposedProblemSummary } from "../types";
 
-const make = (id: string, over: Partial<CommunityProblemSummary> = {}): CommunityProblemSummary =>
+const make = (id: string, over: Partial<ProposedProblemSummary> = {}): ProposedProblemSummary =>
   ({ id, title: id, tags: [], author: { handle: "a" }, votes: 0, bountyCents: 0, createdAt: "2026-01-01", status: "approved", ...over });
 const q = (over = {}) => ({ q: "", sort: "new" as const, page: 1, ...over });
 

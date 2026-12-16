@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { fakeApi, gql, json, loadingView, neverAnswers, render, settle } from "@/shared/testing/render";
-import { CommunityProblemView } from "./CommunityProblemView";
+import { ProposedProblemView } from "./ProposedProblemView";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -22,16 +22,16 @@ const problem = {
   status: "approved",
 };
 const bounty = { problemId: id, totalCents: 2500, funders: [] };
-/** The page's one query: the problem, or a not-found under communityProblem, and its bounty. */
-const page = (communityProblem: unknown) =>
-  gql({ communityProblem, bounty }, communityProblem ? [] : [[["communityProblem"], "unknown_problem"]]);
+/** The page's one query: the problem, or a not-found under proposedProblem, and its bounty. */
+const page = (proposedProblem: unknown) =>
+  gql({ proposedProblem, bounty }, proposedProblem ? [] : [[["proposedProblem"], "unknown_problem"]]);
 /** The author's own read, with the cookie, after the public one finds nothing. */
-const own = `GET /api/community/problems/${id}`;
-const view = <CommunityProblemView id={id} dict={en} locale="en" loginHref="/login" missing={<p>missing</p>} />;
+const own = `GET /api/problems/proposed/${id}`;
+const view = <ProposedProblemView id={id} dict={en} locale="en" loginHref="/login" missing={<p>missing</p>} />;
 
-describe("CommunityProblemView", () => {
+describe("ProposedProblemView", () => {
   it("shows the problem, its body as safe Markdown, its votes and its bounty, from one request", async () => {
-    const fetch = fakeApi({ "GQL CommunityPage": (_, variables) => page(variables.id === id ? problem : null) });
+    const fetch = fakeApi({ "GQL ProposedProblemPage": (_, variables) => page(variables.id === id ? problem : null) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(view);
     await settle();
@@ -43,49 +43,49 @@ describe("CommunityProblemView", () => {
     expect(container.textContent).toContain("heat");
     expect(container.querySelector("button[aria-pressed]")?.textContent).toContain("12");
     expect(container.textContent).toContain("$25");
-    expect(container.textContent).not.toContain(en.community.note);
+    expect(container.textContent).not.toContain(en.proposed.note);
     // The bounty came in the page's query: the panel asked nothing of its own.
     expect(fetch.mock.calls.filter((call) => String(call[0]).includes("/api/graphql"))).toHaveLength(1);
   });
 
   it("tells the author their problem waits for review", async () => {
-    const fetch = fakeApi({ "GQL CommunityPage": () => page(null), [own]: () => json(200, { ...problem, status: "pending" }) });
+    const fetch = fakeApi({ "GQL ProposedProblemPage": () => page(null), [own]: () => json(200, { ...problem, status: "pending" }) });
     vi.stubGlobal("fetch", fetch);
     const { container } = await render(view);
     await settle();
-    expect(container.textContent).toContain(en.community.pending);
+    expect(container.textContent).toContain(en.proposed.pending);
     expect(container.querySelector("h1")?.textContent).toBe(problem.title);
-    expect(fetch.mock.calls.find((call) => call[0] === `/api/community/problems/${id}`)?.[1]?.credentials).toBe("include");
+    expect(fetch.mock.calls.find((call) => call[0] === `/api/problems/proposed/${id}`)?.[1]?.credentials).toBe("include");
   });
 
   it("shows the not-found page when there is no such problem", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GQL CommunityPage": () => page(null), [own]: () => json(404, { error: "not_found" }) }));
+    vi.stubGlobal("fetch", fakeApi({ "GQL ProposedProblemPage": () => page(null), [own]: () => json(404, { error: "not_found" }) }));
     const { container } = await render(view);
     await settle();
     expect(container.textContent).toBe("missing");
   });
 
-  it("says so in a line when community problems are off or the API is down", async () => {
-    vi.stubGlobal("fetch", fakeApi({ "GQL CommunityPage": () => json(503, { error: "not_configured" }) }));
+  it("says so in a line when proposals are off or the API is down", async () => {
+    vi.stubGlobal("fetch", fakeApi({ "GQL ProposedProblemPage": () => json(503, { error: "not_configured" }) }));
     const off = await render(view);
     await settle();
-    expect(off.container.textContent).toContain(en.community.off);
+    expect(off.container.textContent).toContain(en.proposed.off);
     vi.stubGlobal("fetch", fakeApi({}));
     const down = await render(view);
     await settle();
-    expect(down.container.textContent).toContain(en.community.unavailable);
+    expect(down.container.textContent).toContain(en.proposed.unavailable);
   });
 });
 
-describe("CommunityProblemView while it loads", () => {
+describe("ProposedProblemView while it loads", () => {
   it("shows the page in outline with the way back, and the loading words only for screen readers", async () => {
     vi.stubGlobal("fetch", neverAnswers());
     const { container } = await render(view);
     const shown = loadingView(container);
     expect(shown.skeletons).toBeGreaterThan(5);
-    expect(shown.status).toBe(en.community.loading);
+    expect(shown.status).toBe(en.proposed.loading);
     expect(shown.statusHidden).toBe(true);
-    expect(shown.visibleText).not.toContain(en.community.loading);
-    expect(shown.visibleText.trim()).toBe(en.community.back);
+    expect(shown.visibleText).not.toContain(en.proposed.loading);
+    expect(shown.visibleText.trim()).toBe(en.proposed.back);
   });
 });

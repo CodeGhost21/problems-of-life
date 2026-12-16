@@ -6,7 +6,7 @@ query HomePage {
     total
     items { id title kind state source { id } }
   }
-  stats { problems communityProblems solvers answers bountyCents }
+  stats { problems proposedProblems solvers answers bountyCents }
   top: rankedProblems(sort: "top", limit: 5) {
     problems { id kind title votes answers bountyCents }
   }

@@ -45,5 +45,5 @@ an earlier release.
 
 The agent checks representative cases with Totum and prepares a local draft. Once you approve
 the preview, it sends the proposal through the signed Problems of Life API. After the site
-approves the community statement, ask the agent to prepare its declarative goal with
-`draft_formalization` and review it from the signed-in community page.
+approves the statement, ask the agent to prepare its declarative goal with
+`draft_formalization` and review it from the problem's signed-in page (`/problems/proposed/<c-id>`).

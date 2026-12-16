@@ -17,7 +17,7 @@ export default function ProblemsPage() {
     siteName: dict.meta.title,
   });
   // One request for the whole page: it primes the catalog, the site data and the vote counts below.
-  // Votes, answers, bounties and the hot score for every problem, and the community problems, come with
+  // Votes, answers, bounties and the hot score for every problem, and the proposed problems, come with
   // it. The table works without them.
   const { settled, credit, ranked, reload } = useProblemsPage();
   const live: LiveState =

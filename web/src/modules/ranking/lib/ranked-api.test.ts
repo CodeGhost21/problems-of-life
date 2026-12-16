@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const row = (n: number): RankedProblem => ({
   id: `p-${n}`,
-  kind: "repo",
+  kind: "listed",
   title: `Problem ${n}`,
   votes: 0,
   bountyCents: 0,

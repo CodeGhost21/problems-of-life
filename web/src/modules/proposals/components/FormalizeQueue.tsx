@@ -101,7 +101,7 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
             {page.rows.map((p) => (
               <TableRow key={p.id}>
                 <TableCell className="ps-0 whitespace-normal">
-                  <Link to={localePath(locale, `/community/${p.id}`)} className="font-semibold hover:underline">{p.title}</Link>
+                  <Link to={localePath(locale, `/problems/proposed/${p.id}`)} className="font-semibold hover:underline">{p.title}</Link>
                 </TableCell>
                 <TableCell>
                   <Link to={localePath(locale, `/u/${encodeURIComponent(p.author.handle)}`)} className="flex items-center gap-2 hover:underline">
@@ -116,7 +116,7 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
                 <TableCell className="hidden text-end tabular-nums sm:table-cell">{p.bountyCents > 0 ? formatCents(p.bountyCents, locale) : "–"}</TableCell>
                 <TableCell className="whitespace-nowrap text-muted-foreground">{ageOf(p.createdAt, locale)}</TableCell>
                 <TableCell className="text-end">
-                  <Button asChild size="sm" variant="outline"><Link to={localePath(locale, `/community/${p.id}`)}>{copy.action}</Link></Button>
+                  <Button asChild size="sm" variant="outline"><Link to={localePath(locale, `/problems/proposed/${p.id}`)}>{copy.action}</Link></Button>
                 </TableCell>
               </TableRow>
             ))}

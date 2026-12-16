@@ -59,7 +59,7 @@ type Stats {
   answers: Int!
   provedAnswers: Int!
   problems: Int!
-  communityProblems: Int!
+  proposedProblems: Int!
   votes: Int!
   bountyCents: Int!
   sponsors: Int!

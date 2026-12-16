@@ -1,6 +1,6 @@
-# Votes, the ranked list and community problems (internal/community).
+# Votes, the ranked list and proposed problems (internal/proposals).
 
-"GET /api/problems/ranked (community.RankedPage)."
+"GET /api/problems/ranked (proposals.RankedPage)."
 type RankedPage {
   problems: [RankedProblem!]
   total: Int!
@@ -23,18 +23,18 @@ type RankedProblem {
 
   "GET /api/bounties?problemId= for this problem (batched)."
   bounty: BountyPool @related
-  "GET /api/catalog/{id} as a list item; null for a community problem."
+  "GET /api/catalog/{id} as a list item; null for a problem not yet published."
   catalog: CatalogSummary @related
 }
 
-"One row of GET /api/community/problems (community.ProblemSummary)."
-type CommunityProblem {
+"One row of GET /api/problems/proposed (proposals.ProblemSummary)."
+type ProposedProblem {
   qualityScore: Int
   review: StatementReview
   id: ID!
   title: String!
   tags: [String!]
-  author: CommunityAuthor!
+  author: ProblemAuthor!
   votes: Int!
   bountyCents: Int!
   createdAt: String!
@@ -43,14 +43,14 @@ type CommunityProblem {
   formalization: Formalization
 }
 
-"GET /api/community/problems/{id} (community.ProblemDetail)."
-type CommunityProblemDetail {
+"GET /api/problems/proposed/{id} (proposals.ProblemDetail)."
+type ProposedProblemDetail {
   qualityScore: Int
   review: StatementReview
   id: ID!
   title: String!
   tags: [String!]
-  author: CommunityAuthor!
+  author: ProblemAuthor!
   votes: Int!
   bountyCents: Int!
   createdAt: String!
@@ -61,7 +61,7 @@ type CommunityProblemDetail {
   formalProblemId: ID
 }
 
-type CommunityAuthor {
+type ProblemAuthor {
   handle: String!
 
   "The account (batched)."

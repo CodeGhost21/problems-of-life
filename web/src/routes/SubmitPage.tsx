@@ -1,7 +1,7 @@
 import { Bot, Coins, Target, Trophy } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { loginPath, useSession } from "@/modules/account";
-import { SubmitActivity, SubmitProblemForm } from "@/modules/community";
+import { SubmitActivity, SubmitProblemForm } from "@/modules/proposals";
 import { PromptBox, RewardChip, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { useDictionary, useLocale, localePath } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -51,7 +51,7 @@ export default function SubmitPage() {
             </p>
           )}
           {session.kind === "signed-in" && (
-            <SubmitProblemForm copy={copy} loginHref={login} onSent={(id) => navigate(localePath(locale, `/community/${id}`))} />
+            <SubmitProblemForm copy={copy} loginHref={login} onSent={(id) => navigate(localePath(locale, `/problems/proposed/${id}`))} />
           )}
         </TabsContent>
       </Tabs>

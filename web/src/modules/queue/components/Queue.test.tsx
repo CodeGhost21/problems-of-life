@@ -13,7 +13,7 @@ afterEach(() => {
 
 const item = (over: Partial<QueueItem>): QueueItem => ({
   kind: "proposal", id: "c-aaaaaaaaaaaa", title: "Why is the sky blue", stage: "awaiting_screening", stageLabel: "x",
-  since: "2026-12-16T00:00:00.000Z", author: "alice", link: "/community/c-aaaaaaaaaaaa", qualityScore: null, ...over,
+  since: "2026-12-16T00:00:00.000Z", author: "alice", link: "/problems/proposed/c-aaaaaaaaaaaa", qualityScore: null, ...over,
 });
 
 const page = (items: QueueItem[], over: Partial<QueuePage> = {}): QueuePage => ({
@@ -35,7 +35,7 @@ it("groups the queue by stage, with counts, authors and links, and says how many
   await settle();
   const groups = [...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"));
   expect(groups).toEqual(["proposal:awaiting_screening", "answer:awaiting_check"]);
-  expect(container.querySelector("[data-item='c-aaaaaaaaaaaa'] a")?.getAttribute("href")).toBe("/community/c-aaaaaaaaaaaa");
+  expect(container.querySelector("[data-item='c-aaaaaaaaaaaa'] a")?.getAttribute("href")).toBe("/problems/proposed/c-aaaaaaaaaaaa");
   expect(container.textContent).toContain("by alice");
   expect(container.textContent).toContain("2 more are in flight");
   unmount();

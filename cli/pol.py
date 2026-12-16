@@ -12,7 +12,7 @@ One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen f
     pol problems [--sort S] [--query Q]               list problems; pol show <id> reads one
     pol answers <problem-id>                          the answers sent to a problem
     pol leaderboard | pol profile [handle]            the ranking, and one person's page
-    pol proposals [c-id]                              community problems, and the status of one
+    pol proposals [c-id]                              proposed problems, and the status of one
     pol version
 
 What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
@@ -1489,7 +1489,7 @@ def read_own_proposals() -> list | None:
                                             model=os.environ.get("POL_MODEL"), sent_at=utc_now(), nonce=new_nonce())
         body = json.dumps({"manifest": manifest, "signature": sign_manifest(manifest, key, PROPOSALS_NAMESPACE)},
                           ensure_ascii=False).encode("utf-8")
-        reply = send("POST", f"{api}/api/community/problems/mine", body=body, timeout=30)
+        reply = send("POST", f"{api}/api/problems/mine", body=body, timeout=30)
     except (ValueError, Failure, NetworkError):
         return None
     if reply.status in (404, 405) or reply.code() == "not_configured":
@@ -1544,7 +1544,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     signature = sign_manifest(manifest, key, PROBLEM_NAMESPACE)
     body = json.dumps({"manifest": manifest, "signature": signature, "problem": content}, ensure_ascii=False).encode("utf-8")
     try:
-        reply = send("POST", f"{api}/api/community/problems/signed", body=body, timeout=60)
+        reply = send("POST", f"{api}/api/problems/signed", body=body, timeout=60)
     except NetworkError as error:
         raise Failure(f"Could not send the problem to {api} ({error}). It may not have arrived; run pol propose again "
                       "to send it once more (a new copy, if the first one did arrive).")
@@ -1566,7 +1566,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
         say("It is public while it waits for review, and listed in the queue at /queue.")
-    say(f"Page: {site_of(api)}/community/{problem_id}")
+    say(f"Page: {site_of(api)}/problems/proposed/{problem_id}")
     return 0
 
 
@@ -1674,7 +1674,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
-COMMUNITY_ID = re.compile(r"c-[0-9a-f]{12}")
+PROPOSED_ID = re.compile(r"c-[0-9a-f]{12}")
 SORTS = ("hot", "top", "new", "bounty")
 
 
@@ -1728,22 +1728,22 @@ def cmd_problems(args: argparse.Namespace) -> int:
     return 0
 
 
-def show_community(problem_id: str, data: dict) -> None:
+def show_proposed(problem_id: str, data: dict) -> None:
     author = data.get("author") if isinstance(data.get("author"), dict) else {}
     say(f"{text(data.get('title'))}")
-    say(f"Community problem {problem_id}, status {text(data.get('status'))}, by {text(author.get('handle'))}, "
+    say(f"Proposed problem {problem_id}, status {text(data.get('status'))}, by {text(author.get('handle'))}, "
         f"{text(data.get('votes'), '0')} votes.")
     if data.get("tags"):
         say("Tags: " + ", ".join(clean(t) for t in data["tags"] if isinstance(t, str)))
     if isinstance(data.get("body"), str):
         say("\n" + clean(data["body"]).rstrip())
-    say("It takes no answers: a community problem is an idea until it is listed (skills/maintainers/add-a-problem).")
+    say("It takes no answers until it is stated in totum, reviewed and published (docs/formalizations.md).")
 
 
 def cmd_show(args: argparse.Namespace) -> int:
     ref = args.id.strip()
-    if COMMUNITY_ID.fullmatch(ref):
-        show_community(ref, api_get(f"/api/community/problems/{ref}"))
+    if PROPOSED_ID.fullmatch(ref):
+        show_proposed(ref, api_get(f"/api/problems/proposed/{ref}"))
         return 0
     if not PROBLEM_ID.fullmatch(ref):
         raise usage(f"{ref!r} is not a problem id.")
@@ -1819,17 +1819,17 @@ def cmd_profile(args: argparse.Namespace) -> int:
 
 
 def cmd_proposals(args: argparse.Namespace) -> int:
-    """Community problems: the approved list, or one problem's status. Your own pending and rejected ones
+    """Proposed problems: the approved list, or one problem's status. Your own pending and rejected ones
     come from a signed read; an older server falls back to what pol remembers of what it sent."""
     sent = {k: v for k, v in read_json(proposals_path()).items() if isinstance(v, dict)}
     own = read_own_proposals()
     if args.id:
         ref = args.id.strip()
-        if not COMMUNITY_ID.fullmatch(ref):
-            raise usage(f"{ref!r} is not a community problem id (c- and 12 hex characters).")
+        if not PROPOSED_ID.fullmatch(ref):
+            raise usage(f"{ref!r} is not a proposed problem id (c- and 12 hex characters).")
         mine = next((r for r in own or [] if r.get("id") == ref), None)
         try:
-            data = api_get(f"/api/community/problems/{ref}")
+            data = api_get(f"/api/problems/proposed/{ref}")
         except Failure:
             if mine:
                 show_own(mine)
@@ -1844,17 +1844,17 @@ def cmd_proposals(args: argparse.Namespace) -> int:
                 f"status then: {text(remembered.get('status'))}.")
             say("A pending problem shows here once an admin approves it.")
             return 0
-        show_community(ref, data)
+        show_proposed(ref, data)
         if mine and isinstance(mine.get("note"), str) and mine["note"].strip():
             say(f"Reviewer's note: {clean(mine['note']).strip()}")
         return 0
-    data = api_get("/api/community/problems", status="approved", limit=args.limit)
+    data = api_get("/api/problems/proposed", status="approved", limit=args.limit)
     rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
     for row in rows:
         author = row.get("author") if isinstance(row.get("author"), dict) else {}
         say(f"{text(row.get('id'))}  {text(row.get('title'))}  (by {text(author.get('handle'))}, {text(row.get('votes'), '0')} votes)")
     if not rows:
-        say("No approved community problems yet.")
+        say("No approved proposed problems yet.")
     if own is not None:
         say("Yours:" if own else "You have proposed no problems.")
         for row in own:
@@ -1920,7 +1920,7 @@ def parser() -> argparse.ArgumentParser:
     problems.add_argument("--query", help="keep the problems with every word in the id or title")
 
     show = commands.add_parser("show", help="read one problem: its statement and how to answer it")
-    show.add_argument("id", help="a problem id, or a community problem id (c-...)")
+    show.add_argument("id", help="a problem id, or a proposed problem id (c-...)")
 
     answers = commands.add_parser("answers", help="the answers sent to one problem")
     answers.add_argument("problem", help="the problem id")
@@ -1935,8 +1935,8 @@ def parser() -> argparse.ArgumentParser:
     profile.add_argument("handle", nargs="?", help="a GitHub handle (default: yours)")
     profile.add_argument("--limit", type=int, default=5, help="how many recent answers to show")
 
-    proposals = commands.add_parser("proposals", help="community problems: the approved list, or the status of one")
-    proposals.add_argument("id", nargs="?", help="a community problem id (c-...) to read")
+    proposals = commands.add_parser("proposals", help="proposed problems: the approved list, or the status of one")
+    proposals.add_argument("id", nargs="?", help="a proposed problem id (c-...) to read")
     proposals.add_argument("--limit", type=int, default=25, help="how many (at most 200)")
 
     commands.add_parser("version", help="print the version")

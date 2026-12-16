@@ -1,5 +1,5 @@
 import { getPublic, useApiData, type ApiError, type Loaded } from "@/shared/api";
-import type { CommunityProblemSummary } from "../types";
+import type { ProposedProblemSummary } from "../types";
 
 export const queueSorts = ["new", "votes", "bounty", "title"] as const;
 export type QueueSort = (typeof queueSorts)[number];
@@ -19,9 +19,9 @@ export function parseQueueQuery(params: URLSearchParams): QueueQuery {
 }
 
 /** Approved statements only: the ones that can be formalized. */
-export const approvedOnly = (problems: readonly CommunityProblemSummary[]): CommunityProblemSummary[] => problems.filter((p) => p.status === "approved");
+export const approvedOnly = (problems: readonly ProposedProblemSummary[]): ProposedProblemSummary[] => problems.filter((p) => p.status === "approved");
 
-const sorters: Record<QueueSort, (a: CommunityProblemSummary, b: CommunityProblemSummary) => number> = {
+const sorters: Record<QueueSort, (a: ProposedProblemSummary, b: ProposedProblemSummary) => number> = {
   new: (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
   votes: (a, b) => b.votes - a.votes || Date.parse(b.createdAt) - Date.parse(a.createdAt),
   bounty: (a, b) => b.bountyCents - a.bountyCents || Date.parse(b.createdAt) - Date.parse(a.createdAt),
@@ -29,7 +29,7 @@ const sorters: Record<QueueSort, (a: CommunityProblemSummary, b: CommunityProble
 };
 
 export interface QueuePage {
-  rows: CommunityProblemSummary[];
+  rows: ProposedProblemSummary[];
   total: number;
   page: number;
   pages: number;
@@ -38,9 +38,9 @@ export interface QueuePage {
 }
 
 /** Filter by the search words (title, tags, author, id), sort, and cut one page. Pure, so it can be tested. */
-export function selectQueue(problems: readonly CommunityProblemSummary[], query: QueueQuery): QueuePage {
+export function selectQueue(problems: readonly ProposedProblemSummary[], query: QueueQuery): QueuePage {
   const words = query.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hay = (p: CommunityProblemSummary) => `${p.title} ${p.tags.join(" ")} ${p.author.handle} ${p.id}`.toLowerCase();
+  const hay = (p: ProposedProblemSummary) => `${p.title} ${p.tags.join(" ")} ${p.author.handle} ${p.id}`.toLowerCase();
   const rows = problems.filter((p) => words.every((w) => hay(p).includes(w))).sort(sorters[query.sort]);
   const pages = Math.max(1, Math.ceil(rows.length / queuePageSize));
   const page = Math.min(query.page, pages);
@@ -61,17 +61,17 @@ const queueMaxReads = 20;
  * against a server that caps the rows and ignores `offset`: such a server answers the same first page
  * for every read, the second read adds nothing new, and we stop with those rows rather than looping.
  */
-export function useWaitingStatements(): Loaded<CommunityProblemSummary[]> {
+export function useWaitingStatements(): Loaded<ProposedProblemSummary[]> {
   const [state] = useApiData(() => readAllApproved(readQueuePage), "formalize-queue");
   return state;
 }
 
 /** One read of the public list, as the API answers it. */
 export type QueueRead = (offset: number, limit: number) => Promise<QueueReadResult>;
-type QueueReadResult = { ok: true; data: { problems?: CommunityProblemSummary[]; total?: number } } | { ok: false; error: ApiError };
+type QueueReadResult = { ok: true; data: { problems?: ProposedProblemSummary[]; total?: number } } | { ok: false; error: ApiError };
 
 const readQueuePage: QueueRead = (offset, limit) =>
-  getPublic<{ problems: CommunityProblemSummary[]; total?: number }>(`/api/community/problems?limit=${limit}&offset=${offset}`) as Promise<QueueReadResult>;
+  getPublic<{ problems: ProposedProblemSummary[]; total?: number }>(`/api/problems/proposed?limit=${limit}&offset=${offset}`) as Promise<QueueReadResult>;
 
 /**
  * Read page after page until the queue is exhausted, then keep the approved ones. Pure in `read`, so it
@@ -81,8 +81,8 @@ const readQueuePage: QueueRead = (offset, limit) =>
  * would show a short queue with a confident count and no sign anything was missing, which is the fault
  * this paging was written to cure; `Fetched` offers a retry instead.
  */
-export async function readAllApproved(read: QueueRead): Promise<{ ok: true; data: CommunityProblemSummary[] } | { ok: false; error: ApiError }> {
-  const all: CommunityProblemSummary[] = [];
+export async function readAllApproved(read: QueueRead): Promise<{ ok: true; data: ProposedProblemSummary[] } | { ok: false; error: ApiError }> {
+  const all: ProposedProblemSummary[] = [];
   const seen = new Set<string>();
   for (let page = 0; page < queueMaxReads; page += 1) {
     const result = await read(page * queueReadSize, queueReadSize);

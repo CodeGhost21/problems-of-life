@@ -4,12 +4,12 @@ import { useApiData } from "@/shared/api";
 import { Badge, Button, PromptBox, RewardChip, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { siteUrl } from "@/shared/site";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { fetchFormalizations, submitFormalization } from "../lib/community-api";
+import { fetchFormalizations, submitFormalization } from "../lib/proposals-api";
 import type { FormalizationTopic } from "../types";
 
 interface Props {
   id: string;
-  copy: Dictionary["community"]["formalization"];
+  copy: Dictionary["proposed"]["formalization"];
   loginHref: string;
 }
 
@@ -55,7 +55,7 @@ export function FormalizationForm({ id, copy, loginHref }: Props) {
   };
 
   if (drafts.kind === "off") return null;
-  const agentPrompt = copy.agentPrompt.replace("{url}", `${siteUrl}/llms.txt`).replace("{problem}", `${siteUrl}/community/${id}`);
+  const agentPrompt = copy.agentPrompt.replace("{url}", `${siteUrl}/llms.txt`).replace("{problem}", `${siteUrl}/problems/proposed/${id}`);
 
   return (
     <section aria-labelledby="formalize-title" className="rounded-2xl border border-litmus bg-litmus-soft p-4 sm:p-5">
@@ -64,7 +64,7 @@ export function FormalizationForm({ id, copy, loginHref }: Props) {
           <h2 id="formalize-title" className="font-display text-xl font-bold">{copy.title}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{copy.prompt}</p>
         </div>
-        <a className="shrink-0 text-sm underline underline-offset-4" href="https://github.com/tinyhumansai/problems-of-life/blob/main/docs/community-formalizations.md">
+        <a className="shrink-0 text-sm underline underline-offset-4" href="https://github.com/tinyhumansai/problems-of-life/blob/main/docs/formalizations.md">
           {copy.guide}
         </a>
       </div>

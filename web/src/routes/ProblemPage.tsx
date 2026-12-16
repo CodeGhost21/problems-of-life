@@ -1,7 +1,7 @@
 import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { BountyPanel, BountyThanks } from "@/modules/bounties";
-import { isCommunityId } from "@/modules/community";
+import { isProposedId } from "@/modules/proposals";
 import { Fetched, problemFromDetail, ProblemDetail, upcomingFromDetail, UpcomingDetail, useProblemPage } from "@/modules/problems";
 import { ProblemVote } from "@/modules/ranking";
 import { useDictionary, useLocale } from "@/shared/i18n";
@@ -12,7 +12,7 @@ import { localePath } from "@/shared/i18n";
 // Both kinds of problem live on this route: the ones that can be answered, and the ones still being
 // stated. A reader meets them in one list, so one link shape serves both. The page itself never
 // confuses them: an unanswerable problem says so, and shows no statement and no problem file.
-// Community problems have their own page; Stripe sends bounty funders back here, so pass them on.
+// Proposed problems have their own page; Stripe sends bounty funders back here, so pass them on.
 // Everything on the page comes from one GraphQL query (useProblemPage); the server also puts the title and
 // description in the page's head tags, for link previews and crawlers, which do not run this code.
 export default function ProblemPage() {
@@ -21,7 +21,7 @@ export default function ProblemPage() {
   const locale = useLocale();
   const { pathname, search } = useLocation();
   const [params] = useSearchParams();
-  const community = isCommunityId(id);
+  const proposed = isProposedId(id);
   const [state, reload] = useProblemPage(id);
   const detail = state.kind === "ready" ? state.data.detail : null;
 
@@ -33,7 +33,7 @@ export default function ProblemPage() {
   usePageMeta({ ...found, path: localePath(locale, `/problems/${id}`), siteName: dict.meta.title });
 
   if (state.kind === "error" && state.error.kind === "http" && state.error.status === 404) {
-    if (community) return <Navigate to={localePath(locale, `/community/${id}${search}`)} replace />;
+    if (proposed) return <Navigate to={localePath(locale, `/problems/proposed/${id}${search}`)} replace />;
     return <NotFoundView copy={dict.notFound} locale={locale} />;
   }
   const loginHref = loginPath(locale, pathname + search);
@@ -44,7 +44,7 @@ export default function ProblemPage() {
           const problem = problemFromDetail(d);
           return (
             <>
-              {community && <Link className="text-sm underline underline-offset-4" to={localePath(locale, `/community/${id}`)}>{dict.community.discussion}</Link>}
+              {proposed && <Link className="text-sm underline underline-offset-4" to={localePath(locale, `/problems/proposed/${id}`)}>{dict.proposed.discussion}</Link>}
               <ProblemDetail
                 key={problem.id}
                 problem={problem}

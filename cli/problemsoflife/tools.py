@@ -60,9 +60,9 @@ def limits(result: dict, checked=None, not_checked=None, does_not_show: str = ""
 
 # --- Search. ---
 
-SCOPES = ["problems", "bounties", "life", "totum_docs", "totum_library", "community", "people", "notebook"]
+SCOPES = ["problems", "bounties", "life", "totum_docs", "totum_library", "proposed", "people", "notebook"]
 KIND_SCOPE = {"problem": "problems", "bounty": "bounties", "life": "life", "totum_docs": "totum_docs",
-              "totum_library": "totum_library", "community": "community", "person": "people", "notebook": "notebook"}
+              "totum_library": "totum_library", "proposed": "proposed", "person": "people", "notebook": "notebook"}
 
 
 def _live_problem_entries(query: str, most: int, trouble: dict) -> list[dict]:
@@ -77,14 +77,14 @@ def _live_problem_entries(query: str, most: int, trouble: dict) -> list[dict]:
 
 def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
     out = []
-    if "community" in scopes:
+    if "proposed" in scopes:
         try:
-            for p in net.api_get("/api/community/problems").get("problems", []):
-                out.append({"kind": "community", "id": p.get("id", ""), "title": p.get("title", ""), "weight": 2,
-                            "place": f"Community problem · {p.get('topic', '')} · {p.get('status', '')} · {p.get('summary', '')}",
-                            "status": p.get("status", "community"), "next": "get_problem"})
+            for p in net.api_get("/api/problems/proposed").get("problems", []):
+                out.append({"kind": "proposed", "id": p.get("id", ""), "title": p.get("title", ""), "weight": 2,
+                            "place": f"Proposed problem · {p.get('topic', '')} · {p.get('status', '')} · {p.get('summary', '')}",
+                            "status": p.get("status", "proposed"), "next": "get_problem"})
         except net.Offline as error:
-            trouble["community"] = str(error)
+            trouble["proposed"] = str(error)
     if "people" in scopes:
         try:
             for row in net.api_get("/api/leaderboard").get("rows", []):
@@ -100,7 +100,7 @@ def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
 @tool("search", "Search everything",
       "Search Problems of Life in one go: listed problems and those still being stated (from our list, totum's map of "
       "what is missing, and Wikipedia's unsolved problems), the grand bounties (cancer, a new drug, fusion…), the life "
-      "questions, totum's documentation and library, community problems, people, and your private notebooks. Plain "
+      "questions, totum's documentation and library, proposed problems, people, and your private notebooks. Plain "
       "questions work: if no entry holds every word, the closest matches come back. Each hit names the tool to call next.",
       {"query": S, "scopes": {"type": "array", "items": {"enum": SCOPES}, "description": f"Any of {SCOPES}. Default: all."}, "most": N},
       ["query"], network=True)
@@ -249,7 +249,7 @@ def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
 
 @tool("get_problem", "Read a problem",
       "Read the site's current problem, including the Totum program, pinned statement, scope and reduction "
-      "when listed. Also reads the community record for a community ID that has yet to enter the catalog.",
+      "when listed. Also reads a proposed problem (a c- ID) that has yet to enter the catalog.",
       {"id": S}, ["id"], network=True)
 def t_get_problem(id: str) -> dict:
     if not pol.PROBLEM_ID.fullmatch(id):
@@ -261,10 +261,10 @@ def t_get_problem(id: str) -> dict:
             metadata = catalog.any_problem(id)
             return limits(dict(metadata)) if metadata and "program" not in metadata else {"error": str(catalog_error)}
         try:
-            result = dict(net.api_get(f"/api/community/problems/{id}"))
+            result = dict(net.api_get(f"/api/problems/proposed/{id}"))
         except net.Offline as error:
             return {"error": str(error)}
-        result.setdefault("status", "community")
+        result.setdefault("status", "proposed")
         return limits(result)
 
     result.setdefault("url", f"{pol.site_of(net.api())}/problems/{id}")
@@ -320,7 +320,7 @@ def t_problem_answers(id: str) -> dict:
 
 
 @tool("proposed_problems", "Proposed problems and their status",
-      "The community problems people have proposed. Without an id, lists the approved ones, and the person's own "
+      "The problems people have proposed. Without an id, lists the approved ones, and the person's own "
       "(any status, with the reviewer's note) when pol is set up. With an id (c-...), the status of one: approved "
       "problems answer; a pending or rejected one is read only by its author, by the signed key pol uses, and the "
       "answer says so when it cannot be read.",
@@ -329,13 +329,13 @@ def t_proposed_problems(id: str = "", most: int = 25) -> dict:
     mine = pol.read_own_proposals()
     try:
         if not id:
-            data = net.api_get("/api/community/problems", status="approved", limit=most)
+            data = net.api_get("/api/problems/proposed", status="approved", limit=most)
             if mine is not None and isinstance(data, dict):
                 data["mine"] = mine
             return data
         own = next((r for r in mine or [] if r.get("id") == id), None)
         try:
-            data = net.api_get(f"/api/community/problems/{urllib.parse.quote(id, safe='')}")
+            data = net.api_get(f"/api/problems/proposed/{urllib.parse.quote(id, safe='')}")
         except net.Offline:
             if own:
                 return own
@@ -505,7 +505,7 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
     return {"folder": str(target), "check": {k: check.get(k) for k in ("verdict", "reason", "errors", "open_steps")},
             "next": ["Show the person the goal, scope and local check before asking them to send it.",
                      "Call propose_problem with confirm: true after approval. It sends the draft with pol propose.",
-                     "After the community statement is approved, use draft_formalization to check and prepare its open goal."]}
+                     "After the statement is approved, use draft_formalization to check and prepare its open goal."]}
 
 
 FORMALIZATION_TOPICS = ("physics", "chemistry", "astronomy", "quantum")
@@ -524,15 +524,15 @@ runpy.run_path(checker, run_name="__main__")
 """
 
 
-@tool("draft_formalization", "Check and prepare a community formalization",
-      "Render a declarative Totum goal for an approved community problem with the pinned checker. "
+@tool("draft_formalization", "Check and prepare a formalization",
+      "Render a declarative Totum goal for an approved proposed problem with the pinned checker. "
       "Returns the proposed statement, its scope, and the payload for the signed-in problem page. Nothing is sent. "
       "Use for an open claim, with one of show, lasts, happens or reaches in place of a proof hole.",
       {"problem_id": S, "program": S, "scope": S, "topic": {"enum": list(FORMALIZATION_TOPICS)}},
       ["problem_id", "program", "scope", "topic"])
 def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str) -> dict:
     if not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
-        return {"error": "Give the approved community problem's ID."}
+        return {"error": "Give the approved proposed problem's ID."}
     if topic not in FORMALIZATION_TOPICS:
         return {"error": "Choose physics, chemistry, astronomy or quantum."}
     if not program.strip() or len(program.encode("utf-8")) > 16_384 or "\0" in program:
@@ -567,7 +567,7 @@ def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str)
     result.pop("lease", None)
     if "error" in result:
         return result
-    return {**result, "payload": payload, "page": f"{pol.site_of(net.api())}/community/{problem_id}",
+    return {**result, "payload": payload, "page": f"{pol.site_of(net.api())}/problems/proposed/{problem_id}",
             "next": "Review the proposed goal with the person, then use Formalize this statement on the signed-in page."}
 
 

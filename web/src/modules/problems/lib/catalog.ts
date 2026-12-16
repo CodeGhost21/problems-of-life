@@ -1,5 +1,5 @@
 // Every problem the site knows, as rows of one table: the listed ones (problems/), the ones being stated
-// (data/clean/), and approved community problems (from the API). The URL is the whole state: filters,
+// (data/clean/), and approved proposed problems (from the API). The URL is the whole state: filters,
 // sort and page can be linked and shared. Pure functions, so the page and the tests share them.
 //
 // The reader filters by pipeline stage: Solve shows the formalized problems, the ones a totum program
@@ -18,7 +18,7 @@ export type RowStatus = (typeof rowStatuses)[number];
  * Where a row was read from. Provenance, not progress: it says which list the row came off, so a row
  * can be linked to the right page and badged. The reader filters by stage, never by this.
  */
-export const sources = ["listed", "stated", "community"] as const;
+export const sources = ["listed", "stated", "proposed"] as const;
 export type Source = (typeof sources)[number];
 
 /**
@@ -47,7 +47,7 @@ export const catalogPageSize = 25;
 /** Live numbers for a problem, from GET /api/problems/ranked (the ranking module's RankedProblem). */
 export interface LiveStats {
   id: string;
-  kind: "repo" | "community";
+  kind: "listed" | "proposed";
   title: string;
   votes: number;
   bountyCents: number;
@@ -109,7 +109,7 @@ function oneSpellingPerField(rows: readonly { field: string | null }[]): Map<str
 
 /**
  * One row per problem. Listed problems come first (open before proved, real before pipeline tests),
- * then those being stated in their own order, then community problems the API knows. `live` adds votes,
+ * then those being stated in their own order, then proposed problems the API knows. `live` adds votes,
  * bounties, answers and the hot score where the API has them; without it every count is 0. `counts`, when
  * the API has them, are every problem's votes, the ones being stated too; they win over `live`'s. Every
  * row that names the same field gets the same spelling of it (`oneSpellingPerField`).
@@ -162,11 +162,11 @@ export function buildCatalog(
       pieces: { total: 0, proved: 0 },
     }));
   for (const row of statedRows) seen.add(row.id);
-  const communityRows = (live ?? [])
-    .filter((row) => row.kind === "community" && !seen.has(row.id))
+  const proposedRows = (live ?? [])
+    .filter((row) => row.kind === "proposed" && !seen.has(row.id))
     .map((row) => ({
       id: row.id,
-      source: "community" as const,
+      source: "proposed" as const,
       title: row.title,
       summary: "",
       topic: null,
@@ -179,7 +179,7 @@ export function buildCatalog(
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
-  const built = [...listedRows, ...statedRows, ...communityRows];
+  const built = [...listedRows, ...statedRows, ...proposedRows];
   const fields = oneSpellingPerField(built);
   return built.map((row, order) => {
     const s = stats.get(row.id);
@@ -234,7 +234,7 @@ const oneOf = <T extends string>(value: string, allowed: readonly T[], fallback:
 const stageOfSource = new Map<string, Or<Stage>>([
   ["listed", formalized],
   ["stated", "formalizing"],
-  ["community", "formalizing"],
+  ["proposed", "formalizing"],
   [any, any],
 ]);
 

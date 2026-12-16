@@ -1,4 +1,4 @@
-import type { NewCommunityProblem } from "../types";
+import type { NewProposedProblem } from "../types";
 
 export interface ProblemFields {
   title: string;
@@ -10,7 +10,7 @@ export interface ProblemFields {
 export type ProblemFieldErrors = Partial<Record<keyof ProblemFields, true>>;
 
 /** The server's rules: title 8 to 140 characters, body 40 to 20,000, at most five tags. */
-export function readProblemForm(fields: ProblemFields): { ok: true; problem: NewCommunityProblem } | { ok: false; errors: ProblemFieldErrors } {
+export function readProblemForm(fields: ProblemFields): { ok: true; problem: NewProposedProblem } | { ok: false; errors: ProblemFieldErrors } {
   const title = fields.title.trim();
   const body = fields.body.trim();
   const tags = [...new Set(fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean))];

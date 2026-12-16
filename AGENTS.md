@@ -53,8 +53,9 @@ tools to check claims with totum, search, keep a private notebook and send answe
 
 The API is a separate service, not in this repo. It serves the same `/api/*` JSON as
 `web/src/modules/answers/types.ts` and `docs/answer-protocol.md`: change those first. It also owns the
-problems: they are MongoDB data, made with `POST /api/admin/problems` (the pol-admin MCP's
-`pol_create_problem`) or proposed with `pol propose`, and each program is in its private S3 bucket. There
+problems: they are MongoDB data, and each program is in its private S3 bucket. Every problem goes through
+one pipeline: proposed (`pol propose`, `propose_problem` or the site's `/submit`), screened, stated in totum,
+reviewed, published. Admins can edit and unpublish a stored problem but not create one directly. There
 is no `problems/` folder here any more: never add one. `data/clean/` is still copied into the database at
 start, and a problem that leaves the files stays in the database.
 
@@ -101,7 +102,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
 
 ## Skills
 
-- [State a problem](skills/contributors/state-a-problem/SKILL.md) · [Formalize a community problem](skills/contributors/formalize-a-community-problem/SKILL.md)
+- [State a problem](skills/contributors/state-a-problem/SKILL.md) · [Formalize a problem](skills/contributors/formalize-a-problem/SKILL.md)
 - `skills/maintainers/add-a-language/` · `skills/maintainers/add-a-theme/` · `skills/maintainers/add-a-module/` · `skills/maintainers/add-a-problem/`
 
 ## Never

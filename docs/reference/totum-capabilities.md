@@ -120,5 +120,5 @@ library law inside it.
   `GET /api/catalog/<id>/problem.totum.py`.
 - [What it can check](what-it-can-check.md): what a pass means and what it does not show.
 - The skills: [state a problem](../../skills/contributors/state-a-problem/SKILL.md),
-  [formalize a community problem](../../skills/contributors/formalize-a-community-problem/SKILL.md),
+  [formalize a problem](../../skills/contributors/formalize-a-problem/SKILL.md),
   [solve an open problem](../../skills/contributors/solve-an-open-problem/SKILL.md).

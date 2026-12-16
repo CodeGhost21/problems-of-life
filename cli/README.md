@@ -31,7 +31,7 @@ Then restart your agent and ask it something. The guide is in the
 | `pol mcp` | The MCP server on stdio (your agent runs this) |
 | `pol update` | Install the latest release for your agents |
 | `pol setup` | Save your GitHub handle and SSH key, to send answers in public (below) |
-| `pol problems\|show\|answers\|leaderboard\|profile\|proposals` | Read the site from the terminal: list and read problems, see answers, the ranking, a person's page, and community problems (below) |
+| `pol problems\|show\|answers\|leaderboard\|profile\|proposals` | Read the site from the terminal: list and read problems, see answers, the ranking, a person's page, and proposed problems (below) |
 | `pol check\|submit\|status` | Check an answer as the judges will, send it signed, follow it (below) |
 
 `problemsoflife` is the same command under the package's name, for `uvx problemsoflife …`.
@@ -162,11 +162,11 @@ These need no key and send nothing. They read the public API.
 
 ```sh
 pol problems [--sort hot|top|new|bounty] [--query WORDS]   # the ranked list
-pol show escape-for-good           # the statement a proof must prove; pol show c-<12 hex> for a community problem
+pol show escape-for-good           # the statement a proof must prove; pol show c-<12 hex> for a proposed problem
 pol answers escape-for-good        # who answered, the verdicts, the first proof; --before N for older ones
 pol leaderboard [--sort firstProofs]
 pol profile [handle]               # yours when you leave the handle out
-pol proposals                      # the approved community problems
+pol proposals                      # the approved proposed problems
 pol proposals c-0123456789ab       # one problem's status
 ```
 

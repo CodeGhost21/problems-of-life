@@ -1,6 +1,6 @@
-# Formalize a community statement
+# Formalize a proposed statement
 
-Approved community pages accept a `.totum.py` goal, a topic, and an explanation of the model and
+The page of an approved proposed problem (`/problems/proposed/<c-id>`) accepts a `.totum.py` goal, a topic, and an explanation of the model and
 scope. The page shows each contributor the status of their own drafts.
 
 Use the library and proof rule that describe the original claim. The
@@ -32,8 +32,8 @@ that varying a selected gravitational, orbital or spacetime formula changes the 
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
 
 The open-goal format uses explicit `given` assumptions instead of the `above` shorthand, and
-the approval route currently accepts one goal. More elaborate Totum models can still go through
-the existing maintainer-led problem process. When you use `reaches`, distinguish the search
+the approval route currently accepts one goal. More elaborate Totum models go through the same
+pipeline: propose the full program with `pol propose`. When you use `reaches`, distinguish the search
 interval from a mathematical deadline in the statement.
 
 ## Review and publish
@@ -45,12 +45,12 @@ model, and whether the conclusion answers the intended question. A certificate c
 decide whether an assumption or simplification changes the question.
 
 An approval prepares the catalog entry. An admin publishes it with
-`POST /api/admin/community/formalizations/{id}/publish` while the source and Totum pin are current.
+`POST /api/admin/formalizations/{id}/publish` while the source and Totum pin are current.
 The usual catalog writer stores the statement in MongoDB and the program in S3.
-The original community page links to the proof page, and the same ID carries the votes
+The proposed problem's page links to the proof page, and the same ID carries the votes
 and bounty through to the formal problem.
 
 For new drafts, publication credits the formalizer with 20 points after the site matches the
 catalog entry to the approved draft, its source statement, and its pinned goal. The author of
-the community statement can earn 1 point at statement approval. Formalizer badge tiers are
+the proposed statement can earn 1 point at statement approval. Formalizer badge tiers are
 1, 5, and 20 credited publications.

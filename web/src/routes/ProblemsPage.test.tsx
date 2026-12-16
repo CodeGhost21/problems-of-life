@@ -18,8 +18,8 @@ const ranked = (id: string, kind: RankedProblem["kind"], title: string, answers:
   score: 1,
 });
 const rest = {
-  1: [{ ...ranked("heavy-hydrogen-slows-a-drug", "repo", "Heavy hydrogen", 4), reach: "10m-1b" }],
-  2: [{ ...ranked("c-0000000000ab", "community", "A question from the third page", 2), score: 100 }],
+  1: [{ ...ranked("heavy-hydrogen-slows-a-drug", "listed", "Heavy hydrogen", 4), reach: "10m-1b" }],
+  2: [{ ...ranked("c-0000000000ab", "proposed", "A question from the third page", 2), score: 100 }],
 } as Record<number, RankedProblem[]>;
 
 let fetch: ReturnType<typeof fakeApi>;
@@ -33,7 +33,7 @@ beforeEach(() => {
       gql({
         catalogSite,
         catalog: { total: catalogItems.length, items: catalogItems },
-        rankedProblems: { problems: [ranked("escape-for-good", "repo", "Escape", 0)], total: 3, offset: 0 },
+        rankedProblems: { problems: [ranked("escape-for-good", "listed", "Escape", 0)], total: 3, offset: 0 },
         voteCounts: {},
       }),
     "GQL RankedProblems": (_init, v) => gql({ rankedProblems: { problems: rest[Number(v.offset)], total: 3, offset: v.offset } }),
@@ -50,7 +50,7 @@ const rowOf = (container: Element, title: string) =>
   [...container.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes(title))?.textContent ?? "";
 
 // The page read only the first 200 rows of the ranking, the server's cap, of 373: rows past the 200th
-// showed 0 answers, and community problems past it were not listed at all.
+// showed 0 answers, and proposed problems past it were not listed at all.
 describe("ProblemsPage", () => {
   // Solve lists the formalized problems. The rows still being formalized are at /formalize, and here
   // only when the stage filter asks for them, so these tests say which view they are looking at.
@@ -58,7 +58,7 @@ describe("ProblemsPage", () => {
     const solve = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
     await settle();
     expect(rowOf(solve.container, "Heavy hydrogen slows a drug")).not.toBe("");
-    // A problem being stated and a community problem: neither has a program, so neither can be answered.
+    // A problem being stated and a proposed problem: neither has a program, so neither can be answered.
     expect(rowOf(solve.container, "Turbulent flow")).toBe("");
     expect(rowOf(solve.container, "A question from the third page")).toBe("");
     solve.unmount();
@@ -68,22 +68,22 @@ describe("ProblemsPage", () => {
     expect(rowOf(all.container, "A question from the third page")).not.toBe("");
   });
 
-  it("shows the answers of a problem past the first page of the ranking, and the community problems there", async () => {
+  it("shows the answers of a problem past the first page of the ranking, and the proposed problems there", async () => {
     const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
     await settle();
     expect(rowOf(container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
     expect(rowOf(container, "A question from the third page")).toContain("Answers 2");
   });
 
-  it("shows the estimated reach and puts a checkable problem above a higher-scoring community proposal", async () => {
+  it("shows the estimated reach and puts a checkable problem above a higher-scoring proposal", async () => {
     const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
     await settle();
     const checkable = "Heavy hydrogen slows a drug";
-    const community = "A question from the third page";
+    const proposed = "A question from the third page";
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
     expect(rowOf(container, checkable)).toContain("Estimated reach · 10M–1B people");
-    expect(rowOf(container, community)).not.toContain("Estimated reach");
-    expect(rows.findIndex((row) => row.includes(checkable))).toBeLessThan(rows.findIndex((row) => row.includes(community)));
+    expect(rowOf(container, proposed)).not.toContain("Estimated reach");
+    expect(rows.findIndex((row) => row.includes(checkable))).toBeLessThan(rows.findIndex((row) => row.includes(proposed)));
   });
 
   it("asks one query for the page, and only the ranking's further pages besides", async () => {

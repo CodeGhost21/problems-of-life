@@ -160,7 +160,7 @@ It does not check a body, a diagnosis, a treatment or a lab result. See
 - [Installation](docs/getting-started/installation.md): each agent, the plugin, updates, removing it.
 - [The MCP tools](docs/reference/mcp-tools.md): every tool, its arguments, and the rules agents get.
 - [Private and public](docs/reference/private-and-public.md): what stays on your computer, and what is sent.
-- [What totum can state](docs/reference/totum-capabilities.md): one page, by domain, with what to do with a big request.
+- [What totum can state](docs/reference/totum-capabilities.md): one page: the two ways to state a claim, the domains of the library, and how each field on the site is stated.
 - [What it can check](docs/reference/what-it-can-check.md): totum's reach and its limits.
 - [The answer protocol](docs/answer-protocol.md): how a sent answer is checked, judged and recorded.
 

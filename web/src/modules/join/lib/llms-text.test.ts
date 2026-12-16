@@ -43,6 +43,15 @@ describe("llms.txt", () => {
     expect(text.indexOf("## What totum can state")).toBeLessThan(text.indexOf("## Submit a problem"));
   });
 
+  it("does not rule out the fields the site lists problems in, which are stated as models", () => {
+    const section = text.slice(text.indexOf("## What totum can state"), text.indexOf("## Solve a problem"));
+    expect(section).toContain("a model you write in its language");
+    for (const field of ["epidemiology", "ecology", "pharmacokinetics", "physiology", "glaciology"]) {
+      expect(section).toContain(field);
+    }
+    expect(section).not.toMatch(/does not state[^.]*ecology/);
+  });
+
   it("tells agents to submit only problems totum can state", () => {
     expect(text).toContain("## Submit a problem");
     expect(text).toContain("do not pad a statement to pass review");

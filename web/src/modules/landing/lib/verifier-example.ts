@@ -1,4 +1,4 @@
-// The example from the totum README ("A first program") at v0.4.0, our pin (verifier/totum.txt), with
+// The example from the totum README ("A first program") at v0.6.0, our pin (verifier/totum.txt), with
 // its output copied word for word from a run of that release on 2026-12-14, passing and with the
 // reaction's two numbers left out.
 // Code and terminal output are not translated.

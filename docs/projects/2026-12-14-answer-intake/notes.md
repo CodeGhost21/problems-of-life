@@ -2,6 +2,34 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-16, late: the pin moves to totum v0.6.0
+
+`verifier/totum.txt` pins `git+https://github.com/tinyhumansai/totum@f7e2dec6bc6dd285d4b1c345e355072f04dedd27`
+(tag `v0.6.0`, 170 commits after `f5708a7`); `verifier/totum-version.txt` says `0.6.0`. What changed
+there that touches us:
+- **Pinned statements.** ADR 71: the checker's text no longer depends on the proof. Unknowns get their
+  numbers before the proof, the terms of a formula are ordered by what they are, and every bound of an
+  unknown made with `above=` is printed. So one proof of a stored problem now prints
+  `(729/15625000) * E * delta` where the pin, made at 0.4.0, says `delta * E`, and the judge answers
+  "proves a different statement". Of 60 stored problems sampled from the public catalog, 4 could be
+  proved by `show(claim)` and printed their pin at 0.4.0; all 4 print another text at 0.6.0. Every stored
+  problem has to be pinned again from its reference proof (`skills/maintainers/add-a-problem/`, last
+  paragraph). Nothing was re-pinned here: the reference proofs are kept by their authors, and a problem
+  with answers keeps its statement (409 `statement_locked`). New open-goal pins (`# Totum open goal v1`)
+  are rendered by `canonical_goal` and are not affected: `test_formalize.py` checks one against a 0.6.0 proof.
+- **Open programs.** ADR 67: a theorem that reads an unknown (or `given`, `show`, ...) and shows nothing is
+  refused, `sorry` or not. 46 of those 60 stored programs are refused by `totum --sorries` as published.
+  Answers are not affected (they replace the `sorry`, and the sandbox runs them with `--no-sorry`), and the
+  judge reads the program only as text. `verifier/formalize.py` now writes the goal in
+  `def <theorem>_goal():` and leaves only `return sorry(...)` in the theorem, so its starter runs; the
+  goal stays code, so the API's substance rules still see it.
+- ADR 68: the certificate checker itself refuses a statement that concludes nothing (it was the judge's
+  own check before). `test_judge.py` takes either refusal.
+- No library program was removed or renamed: 192 became 214 (`cli/build_snapshot.py`). The vocabulary
+  (`__all__`) is the same; `totum-vocabulary.json` only names the new commit. The landing example prints
+  the same at 0.6.0. The certificate steps are the same set (`KNOWN_STEPS`).
+- `data/clean/totum-world-gaps.json` keeps its own pin (`web/scripts/ingest-totum-world.ts`, `e7eb869`).
+
 ## 2026-12-14, night: the pin moves to totum v0.4.0, the PyPI release
 
 The docs now tell people to install totum from PyPI: `pip install totum==0.4.0`, or one run of

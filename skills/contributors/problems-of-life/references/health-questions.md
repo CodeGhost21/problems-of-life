@@ -37,7 +37,7 @@ Do this before any computing. Do not reassure with numbers.
 
 ## A good answer, in shape
 
-> **Checked** (totum 0.4.0 passed `alcohol.totum.py`): with an enzyme half-saturated at 1 mM, at
+> **Checked** (totum 0.6.0 passed `alcohol.totum.py`): with an enzyme half-saturated at 1 mM, at
 > 20 mM alcohol it runs above 95% of its top speed, and at 10 mM still above 90%. So the amount
 > falls close to a straight line, not by halves. Rests on: its own numbers.
 >

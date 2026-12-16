@@ -84,7 +84,7 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   (`SITE_URL`, default `https://problemsoflife.xyz`) and each static page as its own `index.html` with its title,
   description, canonical and share tags, plus a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and
   sharp). A new static route needs a line in `pages()` in `site-files.ts` as well as its `usePageMeta` call. Nginx includes the API's
-  head tags on each problem page. The API also serves `/sitemap-problems.xml`, `/join.txt`
+  head tags on each problem page (`/problems/<id>`) and each proposed problem's (`/community/<id>`). The API also serves `/sitemap-problems.xml`, `/join.txt`
   and `/llms.txt`. Live data (answers, leaderboard) comes from the API too:
   always through `apiUrl("/api/...")` from `@/shared/site`, which prefixes `API_URL` (build time; production builds
   set `https://api.problemsoflife.xyz`, empty means same origin). Sign-in uses the API origin too.

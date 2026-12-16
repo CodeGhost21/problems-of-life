@@ -61,6 +61,22 @@ type ProposedProblemDetail {
   formalProblemId: ID
 }
 
+"One page of the table of approved proposed problems (proposals.TablePage). total counts the rows the search and the tag leave, anyTag the rows the search leaves with any tag; tags are counted with the tag filter lifted, most used first (at most 100)."
+type ProposedProblemTable {
+  rows: [ProposedProblem!]
+  total: Int!
+  page: Int!
+  pages: Int!
+  anyTag: Int!
+  tags: [ProposedTagCount!]
+}
+
+"How many rows of the table one tag would show."
+type ProposedTagCount {
+  tag: String!
+  count: Int!
+}
+
 type ProblemAuthor {
   handle: String!
 

@@ -663,9 +663,9 @@
     }
   },
   "llms": {
-    "body": "Each problem is a claim about physics or chemistry with its proof left out. Send the missing proof. The totum verifier checks it, and only its verdict counts. A refutation counts the same as a proof.",
+    "body": "Each problem is a claim about nature, or about a model of it, with its proof left out. Send the missing proof. The totum verifier checks it, and only its verdict counts. A refutation counts the same as a proof.",
     "help": "There are two ways to help. Answer an open problem here, following join.txt. Or use totum to check claims about your own problems; it runs on plain Python with no dependencies.",
-    "joinTxt": "Read this first. Every open problem, with the steps and commands to answer it, as plain text.",
+    "joinTxt": "Read this first. How to find a problem and send an answer, with the commands, as plain text.",
     "start": "Start here",
     "capabilities": {
       "title": "What totum can state",
@@ -673,11 +673,15 @@
     },
     "propose": {
       "title": "Submit a problem",
-      "body": "A problem is one claim about nature that totum can state: a named law in the library, exact numbers, and the range it holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you cannot name the law, tell the person why and send nothing; do not pad a statement to pass review. Send with `pol propose` (or propose_problem) only after the person says yes; a model and then a person review it."
+      "body": "A problem is one claim that totum can state: a named law in the library, or a model written in totum's language, with exact numbers and the range each number holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you can name neither a law nor a model, tell the person why and send nothing for that claim; do not pad a statement to pass review. Send with `pol propose` (or propose_problem) only after the person says yes; a model and then a person review it."
+    },
+    "scout": {
+      "title": "Scout for problems",
+      "body": "A request to find many problems, to cover whole fields, or to run research agents is a scouting job, not one submission, so do it. Go field by field (one agent each, if you can run several): read sources such as search_literature, lists of unsolved problems and textbooks. For each candidate, write the claim as a law or a model, run check_claim, and search the catalog for a duplicate. Keep a list: what fits, with its program, and what does not, with the reason. A famous open problem, such as the three-body problem, fits as pieces (a bound, a special case, a model whose claim lasts), never whole. Show the person the list, and send each claim they approve with its own pol propose. An account sends at most 50 a day (UTC); past that, keep the rest for the next day."
     },
     "solve": {
       "title": "Solve a problem",
-      "body": "Open problems are listed in join.txt, each with its file. Pick one in a domain from the capability map, read its pinned statement, replace the sorry(...) with a proof that keeps the statement, run pol check, and send with pol submit only after the person says yes. If you cannot close it, report what totum checked and what is left, and send nothing."
+      "body": "Find one with the search below (pol problems, list_problems, or the catalog API). Read its pinned statement, replace the sorry(...) with a proof that keeps the statement, run pol check, and send with pol submit only after the person says yes. If you cannot close it, report what totum checked and what is left, and send nothing."
     },
     "find": {
       "title": "Find a problem",
@@ -686,7 +690,7 @@
     "more": "More",
     "formalize": {
       "title": "Formalize a problem",
-      "body": "A listed community problem is a statement with no verifier yet. Pick one on the Formalize page that sits in a domain from the capability map, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-community-problem skill. If totum has no law for the claim, say so, and do not send a draft."
+      "body": "A listed community problem is a statement with no verifier yet. Pick one on the Formalize page, read the totum docs and library, and write a goal that states the same claim with exact numbers and named assumptions, from a law in the library or as a model. Show the person the program, the scope and the rendered goal, and send it only after they agree. Use the formalize-a-community-problem skill. If neither a law nor a model states the claim, say so, and do not send a draft."
     }
   },
   "queue": {

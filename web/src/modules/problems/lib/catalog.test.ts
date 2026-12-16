@@ -301,4 +301,19 @@ describe("the problem catalogue", () => {
     expect(pageWindow(1, 4)).toEqual([1, 2, 3, 4]);
     expect(pageWindow(1, 9)).toEqual([1, 2, null, 9]);
   });
+
+  it("reads an old source address as the stage it meant, and never breaks on a crafted one", () => {
+    expect(parseCatalogQuery({ source: "listed" }).stage).toBe("formalized");
+    expect(parseCatalogQuery({ source: "stated" }).stage).toBe("formalizing");
+    expect(parseCatalogQuery({ source: "community" }).stage).toBe("formalizing");
+    // ?source=all showed every source before, so it must still mean every stage.
+    expect(parseCatalogQuery({ source: "all" }).stage).toBe("all");
+    // An inherited property is not a stage: the lookup must find nothing and fall back.
+    expect(parseCatalogQuery({ source: "__proto__" }).stage).toBe("formalized");
+    expect(parseCatalogQuery({ source: "constructor" }).stage).toBe("formalized");
+    expect(parseCatalogQuery({ source: "toString" }).stage).toBe("formalized");
+    expect(parseCatalogQuery({}).stage).toBe("formalized");
+    // An explicit stage always wins over an old source.
+    expect(parseCatalogQuery({ stage: "all", source: "listed" }).stage).toBe("all");
+  });
 });

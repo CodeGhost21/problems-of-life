@@ -227,8 +227,16 @@ const first = (raw: RawQuery, key: string): string => {
 const oneOf = <T extends string>(value: string, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 
-/** An address from before the stage filter asked for a provenance; read it as the stage it meant. */
-const stageOfSource: Record<string, Or<Stage>> = { listed: formalized, stated: "formalizing", community: "formalizing" };
+/**
+ * An address from before the stage filter asked for a provenance; read it as the stage it meant. A Map,
+ * not an object, so a crafted `?source=__proto__` finds nothing instead of an inherited property.
+ */
+const stageOfSource = new Map<string, Or<Stage>>([
+  ["listed", formalized],
+  ["stated", "formalizing"],
+  ["community", "formalizing"],
+  [any, any],
+]);
 
 /** Read a query from the URL. Anything unknown falls back to its default, so no URL breaks the page. */
 export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
@@ -238,7 +246,7 @@ export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
     q: first(raw, "q").trim().slice(0, 200),
     status: oneOf<Or<RowStatus> | typeof unproved>(first(raw, "status"), [...rowStatuses, any, unproved], unproved),
     topic: oneOf<Or<Topic>>(first(raw, "topic"), topics, any),
-    stage: stage ? oneOf<Or<Stage>>(stage, [...stages, any], formalized) : (stageOfSource[first(raw, "source")] ?? formalized),
+    stage: stage ? oneOf<Or<Stage>>(stage, [...stages, any], formalized) : (stageOfSource.get(first(raw, "source")) ?? formalized),
     effort: oneOf<Or<Effort>>(first(raw, "effort"), efforts, any),
     reach: oneOf<Or<Reach>>(first(raw, "reach"), reaches, any),
     use: oneOf<Or<Use>>(first(raw, "use"), uses, any),

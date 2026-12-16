@@ -61,12 +61,13 @@ test("stops when a server ignores offset, instead of looping for ever", async ()
   expect(result.ok && result.data).toHaveLength(200);
 });
 
-test("keeps the pages it already has when a later read fails, and reports a first read that fails", async () => {
+test("reports a failed read rather than passing off a short queue as the whole one", async () => {
   const rows = Array.from({ length: 200 }, (_, i) => make(`c-${i}`));
+  // The first page arrives and the second fails: 200 of 400 is not the queue, so this is an error.
   const late = await readAllApproved(async (offset) =>
     offset === 0 ? { ok: true as const, data: { problems: rows, total: 400 } } : { ok: false as const, error: { kind: "network" as const } },
   );
-  expect(late.ok && late.data).toHaveLength(200);
+  expect(late).toEqual({ ok: false, error: { kind: "network" } });
   expect(await readAllApproved(async () => ({ ok: false as const, error: { kind: "network" as const } }))).toEqual({ ok: false, error: { kind: "network" } });
 });
 

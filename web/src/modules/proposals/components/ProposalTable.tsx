@@ -6,7 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage, Button, Input, Pager, Select, Sele
 import { localePath } from "@/shared/i18n";
 import type { Locale } from "@/shared/i18n/config";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { useNearViewport } from "../lib/near-viewport";
+import { useNearViewport } from "@/shared/lazy";
 import { anyTag, parseQueueQuery, queueSorts, useQueuePage, type QueueSort } from "../lib/proposal-table";
 import { ageOf } from "../lib/top-submitters";
 

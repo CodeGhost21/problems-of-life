@@ -2,7 +2,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { loginPath } from "@/modules/account";
 import { Calculator, Send, Trophy, Target } from "lucide-react";
 import { BoardSkeleton, defaultBoardWindow, TopSubmitters, type BoardWindow } from "@/modules/proposals";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { parseCatalogQuery, ProblemCatalog, useProblemsPage, useTopSolvers } from "@/modules/problems";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import type { Locale } from "@/shared/i18n";
@@ -72,8 +72,7 @@ export default function ProblemsPage() {
 
 /** The people with the most first proofs, asked for only once the board nears the screen. */
 function SolversBoard({ dict, locale }: { dict: Dictionary; locale: Locale }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const near = useNearViewport(ref);
+  const [ref, near] = useNearViewport<HTMLDivElement>();
   return (
     <div ref={ref} className="mt-4">
       {near ? <Solvers dict={dict} locale={locale} /> : <BoardSkeleton label={dict.problems.pitch.loading} />}

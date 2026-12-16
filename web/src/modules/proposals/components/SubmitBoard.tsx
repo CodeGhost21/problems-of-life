@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SubmitActivityDocument, useQuery } from "@/shared/graphql";
 import type { Locale } from "@/shared/i18n/config";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { useNearViewport } from "../lib/near-viewport";
+import { useNearViewport } from "@/shared/lazy";
 import { defaultBoardWindow, type BoardWindow } from "../lib/top-submitters";
 import { BoardSkeleton } from "./BoardSkeleton";
 import { TopSubmitters } from "./TopSubmitters";

@@ -1,26 +1,20 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 
 /**
- * True once the element is within `margin` of the screen, and true from then on: a part below the
- * fold asks for its data only then. Without IntersectionObserver (old browsers, tests) it is true at
- * once, so nothing is left unloaded.
+ * Whether an element has come within `margin` of the viewport; once it has, it stays true. Give the
+ * returned ref to the element. Where there is no IntersectionObserver it is true at once, so nothing is
+ * ever left unasked.
  */
-export function useNearViewport(ref: RefObject<Element | null>, margin = "400px"): boolean {
+export function useNearViewport<T extends Element>(margin = "300px"): [(node: T | null) => void, boolean] {
+  const [node, setNode] = useState<T | null>(null);
   const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
   useEffect(() => {
-    const element = ref.current;
-    if (near || !element) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setNear(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: margin },
-    );
-    observer.observe(element);
+    if (near || !node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+    }, { rootMargin: margin });
+    observer.observe(node);
     return () => observer.disconnect();
-  }, [ref, margin, near]);
-  return near;
+  }, [node, near, margin]);
+  return [setNode, near];
 }

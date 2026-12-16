@@ -58,6 +58,14 @@ describe("llms.txt", () => {
     expect(text).toContain("send nothing");
   });
 
+  it("treats a request for many problems as a scouting job, and lets a model be submitted", () => {
+    expect(text).toContain("## Scout for problems");
+    expect(text).toContain("a scouting job, not one submission, so do it");
+    expect(text.indexOf("## Submit a problem")).toBeLessThan(text.indexOf("## Scout for problems"));
+    const submit = text.slice(text.indexOf("## Submit a problem"), text.indexOf("## Scout for problems"));
+    expect(submit).toContain("or a model written in totum's language");
+  });
+
   it("has a section for solving and one for formalizing", () => {
     expect(text).toContain("## Solve a problem");
     expect(text).toContain("## Formalize a problem");

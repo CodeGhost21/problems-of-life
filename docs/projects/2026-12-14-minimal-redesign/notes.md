@@ -112,3 +112,12 @@ Asked for on review, in this order:
 - Give Problem, Reduction, Contributors and Contribute their own tabs. Old section links open the
   matching tab. Bounty checkout returns to Contribute.
 - Show the S3 program in the Problem tab and link to the same file through the catalog API.
+
+## 2026-12-16: share tags for proposed problems
+
+- A proposed problem's page (`/community/<id>`) had the home page's tags and picture, so a shared link
+  showed "Problems of Life" and `home.jpg`. The build now also writes `community.html`, and nginx includes
+  the API's `/site-meta/community/<id>` in it, as it does for `/problems/<id>`. The API answers 404 for
+  one no one may read, and the page keeps the home page's tags.
+- `/cards/community/<id>.png` goes to the API, beside `/cards/problems/<id>.png`. The API's cards now wrap
+  a long title over up to three lines instead of cutting it to one.

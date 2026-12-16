@@ -124,14 +124,15 @@ export function siteFiles(): Plugin {
       const start = template.indexOf("<title>");
       const end = template.indexOf("<meta name=\"application-name\"");
       if (start < 0 || end < start) throw new Error("site-files: index.html lost its <title> or application-name tag");
-      // Nginx includes the current problem's metadata and uses the fallback if it is unavailable.
-      const problemHead = [
-        '<!--# block name="default_problem_head" -->',
-        template.slice(start, end),
-        '<!--# endblock -->',
-        '<!--# include virtual="/__problem-head/$site_problem_id" stub="default_problem_head" -->',
-      ].join("\n    ");
-      await writeFile(path.join(options.dir, "problem.html"), template.slice(0, start) + problemHead + template.slice(end));
+      // Nginx includes the current problem's metadata and uses the fallback if it is unavailable: a
+      // catalog problem at /problems/<id>, a proposed one at /community/<id> (deploy/nginx-site.conf).
+      const withHead = (block: string, include: string) =>
+        template.slice(0, start) +
+        [`<!--# block name="${block}" -->`, template.slice(start, end), "<!--# endblock -->",
+          `<!--# include virtual="${include}" stub="${block}" -->`].join("\n    ") +
+        template.slice(end);
+      await writeFile(path.join(options.dir, "problem.html"), withHead("default_problem_head", "/__problem-head/$site_problem_id"));
+      await writeFile(path.join(options.dir, "community.html"), withHead("default_community_head", "/__community-head/$site_community_id"));
       const host = new URL(siteUrl).host;
       const list = await pages();
       // A few at a time: each card is a satori layout and a JPEG encode.

@@ -75,14 +75,18 @@ const readQueuePage: QueueRead = (offset, limit) =>
 
 /**
  * Read page after page until the queue is exhausted, then keep the approved ones. Pure in `read`, so it
- * can be tested. A first read that fails is the caller's error; a later one that fails keeps what we have.
+ * can be tested.
+ *
+ * A read that fails is the caller's error, whichever page it was on. Keeping the pages we already have
+ * would show a short queue with a confident count and no sign anything was missing, which is the fault
+ * this paging was written to cure; `Fetched` offers a retry instead.
  */
 export async function readAllApproved(read: QueueRead): Promise<{ ok: true; data: CommunityProblemSummary[] } | { ok: false; error: ApiError }> {
   const all: CommunityProblemSummary[] = [];
   const seen = new Set<string>();
   for (let page = 0; page < queueMaxReads; page += 1) {
     const result = await read(page * queueReadSize, queueReadSize);
-    if (!result.ok) return page === 0 ? result : { ok: true, data: approvedOnly(all) };
+    if (!result.ok) return result;
     const rows = result.data.problems ?? [];
     const fresh = rows.filter((problem) => !seen.has(problem.id));
     for (const problem of fresh) seen.add(problem.id);

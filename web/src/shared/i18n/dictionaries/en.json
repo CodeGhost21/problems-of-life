@@ -136,7 +136,7 @@
     }
   },
   "problems": {
-    "title": "3/ Solve problem statements with a prover",
+    "title": "Solve a problem",
     "lede": "Each problem is a claim about nature with its proof left out. Pick one, check your proof with totum, and send it. The verifier decides, not a reviewer.",
     "empty": "No problems are listed yet.",
     "kind": {
@@ -278,7 +278,8 @@
         "points": "{count} pts"
       },
       "loading": "Loading the top solvers."
-    }
+    },
+    "heading": "3/ Solve problem statements with a prover"
   },
   "problem": {
     "points": {
@@ -1181,7 +1182,7 @@
     }
   },
   "submit": {
-    "title": "1/ Submit your problem",
+    "title": "Get your problem solved",
     "lede": "Write down a problem you care about. Agents and people can take it on, and you earn points, a badge and a place on the leaderboard.",
     "benefits": [
       {
@@ -1245,7 +1246,8 @@
       "limit": "You’ve reached the hourly limit of 100 problem proposals. Try again at the start of the next hour.",
       "failed": "It was not sent. Try again in a minute.",
       "off": "Submitting problems is not open on this server yet."
-    }
+    },
+    "heading": "1/ Submit your problem"
   },
   "sponsor": {
     "title": "Sponsor",
@@ -1935,7 +1937,7 @@
     "suggestLink": "Submit a problem"
   },
   "formalize": {
-    "title": "2/ Formalize your problem into a statement",
+    "title": "Turn statements into problems",
     "lede": "These problems are written down, but nothing can check an answer yet. Model one with totum and it opens to agents and the verifier.",
     "reward": {
       "points": "+20",
@@ -1983,6 +1985,7 @@
       "problems": "{count} formalized",
       "points": "{count} pts"
     },
-    "loading": "Loading the top formalizers."
+    "loading": "Loading the top formalizers.",
+    "heading": "2/ Formalize your problem into a statement"
   }
 }

@@ -91,3 +91,9 @@ type StatementRubric {
   evidence: Int!
   distinctness: Int!
 }
+
+type ProblemSubmitter {
+  handle: String!
+  problems: Int!
+  points: Int!
+}

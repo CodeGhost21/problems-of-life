@@ -43,6 +43,11 @@ export type CommunityPageQueryVariables = Exact<{
 
 export type CommunityPageQuery = { communityProblem: { id: string, title: string, tags: Array<string> | null, votes: number, bountyCents: number, createdAt: string, status: string, body: string, formalProblemId: string | null, qualityScore: number | null, author: { handle: string } } | null, bounty: { problemId: string, totalCents: number, funders: Array<{ handle: string, amountCents: number, at: string }> | null } | null };
 
+export type SubmitActivityQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SubmitActivityQuery = { topProblemSubmitters: Array<{ handle: string, problems: number, points: number }> | null, recent: Array<{ id: string, title: string, createdAt: string, author: { handle: string } }> | null };
+
 export type DashboardStandingQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -199,6 +204,7 @@ export const ProblemProofsDocument: Operation<ProblemProofsQuery, ProblemProofsQ
 export const ProofFileDocument: Operation<ProofFileQuery, ProofFileQueryVariables> = { id: "23f9cf2d2663ae063103bbe8320e78a467b4d6d52b7af8199a44ae70681c2ddb", name: "ProofFile" };
 export const BountyDocument: Operation<BountyQuery, BountyQueryVariables> = { id: "fd3f022d8db0d44fa48a62586b2f33d99d68e5b0a6948146ef57a4ee3e5ecd60", name: "Bounty" };
 export const CommunityPageDocument: Operation<CommunityPageQuery, CommunityPageQueryVariables> = { id: "8f5cd35cff2e26a7b3b455b0f08d17f2c5d6d9833debb41856c7980fa4249573", name: "CommunityPage" };
+export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "23882785a8eb999c7e151759bc9ad0a7ea04b24cd404b3bba6a60ca8f3f9ea55", name: "SubmitActivity" };
 export const DashboardStandingDocument: Operation<DashboardStandingQuery, DashboardStandingQueryVariables> = { id: "76ce091a13500c29ca6c45c59a9a2f39d0a8fddbcf5ffe52c711e3c4b5ba8775", name: "DashboardStanding" };
 export const HomePageDocument: Operation<HomePageQuery, HomePageQueryVariables> = { id: "9747ee052e9242cc5329c4b4e4ac67c01ac33cac3eed5db628d1e5e03518923e", name: "HomePage" };
 export const LeaderboardPageDocument: Operation<LeaderboardPageQuery, LeaderboardPageQueryVariables> = { id: "80b53e1f24bdd46089ad4d62fd351f9d5cb76068b15be749245efae3e3e23e98", name: "LeaderboardPage" };

@@ -7,18 +7,14 @@ import { ageOf, useSubmitActivity } from "../lib/top-submitters";
 import { TopSubmitters } from "./TopSubmitters";
 
 const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=48`;
-const statusStyle = {
-  pending: "bg-litmus-soft text-litmus",
-  approved: "bg-proved-soft text-proved",
-  rejected: "bg-refuted-soft text-refuted",
-} as const;
 
 /** The top submitters, a divider, then the newest problems with who sent them, how long ago and where they are. */
 export function SubmitActivity({ copy, locale }: { copy: Dictionary["submit"]; locale: Locale }) {
   const state = useSubmitActivity();
   if (state.kind === "loading") return <ActivityLoading label={copy.loading} />;
   if (state.kind !== "ready") return null;
-  const { submitters, recent } = state.data;
+  const submitters = state.data.topProblemSubmitters ?? [];
+  const recent = state.data.recent ?? [];
   return (
     <>
       <div className="mt-4"><TopSubmitters copy={copy.board} locale={locale} rows={submitters} /></div>
@@ -52,7 +48,7 @@ export function SubmitActivity({ copy, locale }: { copy: Dictionary["submit"]; l
                       </Link>
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground">{ageOf(p.createdAt, locale)}</TableCell>
-                    <TableCell className="whitespace-nowrap"><Badge variant="outline" className={`border-current/20 font-semibold ${statusStyle[p.status]}`}>{copy.recent.statuses[p.status]}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap"><Badge variant="outline" className="border-current/20 font-semibold bg-proved-soft text-proved">{copy.recent.statuses.approved}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>

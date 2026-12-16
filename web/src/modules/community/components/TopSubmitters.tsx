@@ -6,7 +6,7 @@ import type { Submitter } from "../lib/top-submitters";
 
 const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(handle)}.png?size=64`;
 
-/** People who earned points for submitting problems, not for solving them. Hidden until there is one. */
+/** Contributors ranked by their number of approved submissions. */
 export function TopSubmitters({ copy, locale, rows, id = "top-submitters" }: { copy: { title: string; problems: string; points: string }; locale: Locale; rows: Submitter[]; id?: string }) {
   if (!rows.length) return null;
   const number = new Intl.NumberFormat(locale);

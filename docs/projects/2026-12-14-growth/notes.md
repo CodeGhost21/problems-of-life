@@ -230,3 +230,7 @@ window and says it is an estimate, with the number of days measured (today count
 ## 2026-12-15: Solve hides proved problems by default
 
 - The status filter on `/problems` defaults to "Not proved yet" (everything except proved). "All" or "Proved" brings them back; `?status=all` is the URL for all. Refuted problems stay visible.
+
+## 2026-12-16 · Top problem submitters
+
+- The Submit page reads the five highest counts of approved proposals from GraphQL. The API counts the full history by GitHub account and reports credited statement points. The recent table reads only the six latest approvals.

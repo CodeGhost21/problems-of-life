@@ -718,7 +718,7 @@
     },
     "propose": {
       "title": "Submit a problem",
-      "body": "A problem is one claim that totum can state: a named law in the library, or a model written in totum's language, with exact numbers and the range each number holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you can name neither a law nor a model, tell the person why and send nothing for that claim; do not pad a statement to pass review. Send with `pol propose` or the propose_problem tool only after the person says yes. A model screens it, then a person reviews it if needed. Read what became of it with `pol proposals`."
+      "body": "A problem is one claim that totum can state: a named law in the library, or a model written in totum's language, with exact numbers and the range each number holds in. Before you draft, check the capability map above, search the catalog for duplicates, and run check_claim on a case that should pass and one that should fail. If you can name neither a law nor a model, tell the person why and send nothing for that claim; do not pad a statement to pass review. Send with `pol propose` or the propose_problem tool only after the person says yes. A model screens it, then a person reviews it if needed. Read what became of it with `pol proposals`. Approval does not formalize it; see Formalize a problem."
     },
     "scout": {
       "title": "Scout for problems",
@@ -735,7 +735,7 @@
     "more": "More",
     "formalize": {
       "title": "Formalize a problem",
-      "body": "Pick an approved statement on the Formalize page, or with `pol proposals`. Its id looks like c-<hex>. Use the formalize-a-problem skill. Map the source to a declarative .totum.py program. Encode every part totum can express, including the model, interactions, quantifiers, exact values, units, ranges, initial and boundary conditions, and all conclusions that apply. The fidelity review compares the formal goal with the full approved statement. It checks for missing hypotheses, changed quantifiers, and weaker or stronger conclusions. A special case, a supporting calculation, or a conclusion that exists only in the scope note cannot stand in for the full claim. If totum lacks a required construct, name what is missing. A narrower goal can be proposed as its own statement with the person's approval.\n\nUse totum's library. Find laws with find_laws and totum_library, read one with totum_read, and load it with `use(\"name\")`. Call the laws within their ranges and use their outputs in the theorem or the rates it depends on. For astronomy, use totum's gravity in the rates, or an orbits or spacetime formula in the analytic goal. The checker requires that the law change the goal. If no library law fits, write the scientific model directly with physical quantities, domain constructs, or explicit dynamics. An unused import, decorative units, or a physical story in comments cannot supply scientific substance. A proposal screened as theory can use dimensionless unknowns, but a faithful theory draft without scientific substance goes to a person for review.\n\nUse named assignments and one @theorem that directly returns an open goal with show, lasts, happens or reaches. Run draft_formalization and inspect its rendered statement and recognized constructs. Show the person the program, its scope and its rendered goal. Only after they agree, send it with `pol formalize <c-id> problem.totum.py --scope \"what the goal covers\" --topic physics`, or the submit_formalization tool. The site checks each draft with the pinned totum in a sandbox, then judges it for fidelity and scientific substance, then publishes it. Read its status with `pol formalizations <c-id>`."
+      "body": "The site never drafts a formalization; it only reviews the ones people and their agents send. Approving a proposal does not start one: someone has to write its problem.totum.py. Pick an approved statement on the Formalize page, or with `pol proposals`. Its id looks like c-<hex>. Use the formalize-a-problem skill. Map the source to a declarative .totum.py program. Encode every part totum can express, including the model, interactions, quantifiers, exact values, units, ranges, initial and boundary conditions, and all conclusions that apply. The fidelity review compares the formal goal with the full approved statement. It checks for missing hypotheses, changed quantifiers, and weaker or stronger conclusions. A special case, a supporting calculation, or a conclusion that exists only in the scope note cannot stand in for the full claim. If totum lacks a required construct, name what is missing. A narrower goal can be proposed as its own statement with the person's approval.\n\nUse totum's library. Find laws with find_laws and totum_library, read one with totum_read, and load it with `use(\"name\")`. Call the laws within their ranges and use their outputs in the theorem or the rates it depends on. For astronomy, use totum's gravity in the rates, or an orbits or spacetime formula in the analytic goal. The checker requires that the law change the goal. If no library law fits, write the scientific model directly with physical quantities, domain constructs, or explicit dynamics. An unused import, decorative units, or a physical story in comments cannot supply scientific substance. A proposal screened as theory can use dimensionless unknowns, but a draft without scientific substance is rejected.\n\nUse named assignments and one @theorem that directly returns an open goal with show, lasts, happens or reaches. Run draft_formalization to check it locally, and inspect its rendered statement and recognized constructs. Show the person the program, its scope and its rendered goal. Only after they agree, send it with `pol formalize <c-id> problem.totum.py --scope \"what the goal covers\" --topic physics`, or the submit_formalization tool. Then the site checks it with the pinned totum in a sandbox, and an automatic review judges its fidelity to the proposal, whether the laws are used properly, and its scientific substance. It is published, or rejected with the issues found. Read either with `pol formalizations <c-id>`."
     }
   },
   "queue": {
@@ -754,8 +754,8 @@
     "stages": {
       "awaiting_screening": "Submitted, waiting for screening",
       "awaiting_review": "Waiting for an admin",
-      "awaiting_formalization": "Waiting to be formalized",
-      "formalizing": "Being formalized and checked",
+      "awaiting_formalization": "Approved, waiting for someone to formalize it",
+      "formalizing": "A formalization was sent and is being checked",
       "awaiting_approval": "Formalized, waiting for approval",
       "needs_work": "Formalization needs work",
       "awaiting_check": "Waiting for a check",
@@ -1127,7 +1127,7 @@
       },
       "submit": "Send for checking",
       "sending": "Sending…",
-      "received": "Draft received. Once Totum checks the goal, a reviewer can compare it with the proposed statement.",
+      "received": "Draft received. totum checks it in a sandbox, then an automatic review compares it with the proposed statement. It is published, or sent back with the issues found.",
       "signIn": "Sign in with GitHub to submit",
       "error": "The draft could not be sent. Check the file and try again.",
       "limited": "You’ve reached the hourly limit of 100 formalization drafts. Try again at the start of the next hour.",
@@ -1969,7 +1969,7 @@
       },
       {
         "title": "Send it for checking",
-        "body": "A reviewer compares the goal with the statement."
+        "body": "totum checks it in a sandbox, then an automatic review compares it with the statement."
       },
       {
         "title": "Open it to everyone",

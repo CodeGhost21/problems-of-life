@@ -97,7 +97,11 @@ describe("llms.txt", () => {
     expect(section).toContain("pol formalizations <c-id>");
     expect(section).toContain('use("name")');
     expect(section).toContain("find_laws and totum_library");
-    expect(section).toContain("in a sandbox, then judges it for fidelity and scientific substance, then publishes it");
+    expect(section).toContain("The site never drafts a formalization; it only reviews the ones people and their agents send.");
+    expect(section).toContain("Approving a proposal does not start one");
+    expect(section).toContain("with the pinned totum in a sandbox, and an automatic review judges its fidelity to the proposal");
+    expect(section).toContain("It is published, or rejected with the issues found.");
+    expect(section).not.toContain("goes to a person for review");
     expect(section).not.toContain("signed-in problem page");
   });
 });

@@ -656,6 +656,101 @@ published formalizations by their human author, and points reflect formalization
 publishes both rankings alongside the combined points leaderboard every 30 minutes. The recent
 proposal list has its own limit.
 
+### 9.7 Sending a formalization with pol
+
+An approved proposed problem (`c-<12 hex>`) takes formalizations: Totum programs that state it as an open
+goal ("Formalizations", below). `pol formalize` sends one without a browser, signed with the same key. It
+lands where a draft sent from the site does: queued for the internal checker, seen by its author and the
+review team.
+
+The formalization is UTF-8 JSON text, sent as a string so its bytes are exactly what was signed:
+
+```json
+{ "program": "<the problem.totum.py, 1 to 16,384 bytes>", "scope": "<20 to 2,000 characters>", "topic": "physics" | "chemistry" | "astronomy" | "quantum" }
+```
+
+The rules are those of the site's form. The manifest: UTF-8, `\n` line endings, these lines in this
+order, a final `\n`, at most 4096 bytes.
+
+```
+problems-of-life formalization v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every formalization>
+problem <c-12 hex: the proposed problem it formalizes>
+content <size of the formalization's UTF-8 bytes> <sha256 of those bytes, lowercase hex>
+```
+
+`handle`, `agent`, `model`, `time` and `nonce` follow section 1. `content`'s size is 1 to 60,000 bytes.
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-formalization manifest.txt
+```
+
+The namespace is exactly `problems-of-life-formalization`, so a signed answer or problem can never be sent
+as a formalization, or the other way round. Keys follow 2.1.
+
+`POST /api/problems/proposed/{id}/formalizations/signed`, `Content-Type: application/json`, body at most
+150,000 bytes. `{id}` must be the manifest's `problem`:
+
+```json
+{ "manifest": "<the manifest text>", "signature": "<the armored SSH signature>", "formalization": "<the formalization's JSON text>" }
+```
+
+The server checks, in this order: the body's shape, the manifest, the signature, the time (15
+minutes), the key on the GitHub account (2.1), that `{id}` is the manifest's problem, the content's size
+and sha256, the nonce, then the formalization's fields and the problem (approved, not formalized yet). It
+shares the hourly submission limit of 9.2 with the site's drafts: 100 per UTC hour, maintainers exempt.
+
+`201` with the draft: `{id, problemId, handle, status, createdAt, program, scope, topic, theorem,
+statement, constructs, checkError, note, duplicate: null}`. `status` is `queued`, or `invalid` at once
+with `checkError` when the program states nothing about the world. `200` with
+`"duplicate": "already_received"` and the same draft as it is now when the same account sends the same
+manifest again (a retry).
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `bad_request`, `bad_manifest` | Shape, grammar, `{id}` not the manifest's problem, the content's size or sha256, or the formalization's fields |
+| 401 | `bad_signature`, `unknown_key`, `stale_request` | As in 2.3 |
+| 404 | `unknown_problem` | No approved proposed problem with that id |
+| 409 | `nonce_reused`, `formalization_conflict` | The same nonce with another manifest; the problem is already formalized |
+| 413 | `too_large` | Body over the limit |
+| 429 | `rate_limited` | As in 9.3 |
+| 503 | `github_unavailable`, `busy`, `not_configured` | As in 9.3 |
+
+### 9.8 Reading your own formalizations
+
+The author reads their drafts of one problem back, with their status, without a browser session. The read
+is signed with a manifest of its own:
+
+```
+problems-of-life formalizations v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every request>
+problem <c-12 hex>
+```
+
+Seven lines, `\n` line endings, a final `\n`, at most 4096 bytes. The namespace is exactly
+`problems-of-life-formalizations`:
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-formalizations manifest.txt
+```
+
+`POST /api/problems/proposed/{id}/formalizations/mine`, `Content-Type: application/json`, body at most
+16,384 bytes, `{ "manifest": "...", "signature": "..." }`. `{id}` must be the manifest's `problem`. The
+checks are those of 9.4, then that one. The nonce is checked for shape and not stored.
+
+`200` with `{"formalizations": [...]}`: the signing account's drafts of that problem, newest first, at
+most 50, each with the fields of 9.7 but `duplicate`. `checkError` says why the checker refused a draft,
+and `note` is the reviewer's reason (both `""` when there is none). Errors are those of 9.4, and 400
+`bad_manifest` when `{id}` is not the manifest's problem.
+
 ## 10. Reading the problem program
 
 `GET /api/catalog/{id}/problem.totum.py` returns the listed problem's raw Totum Python as
@@ -764,7 +859,8 @@ A formalization proposes an open Totum goal for an approved proposed statement.
 A GitHub session sends `{program, scope, topic}` to
 `POST /api/problems/proposed/{id}/formalizations`. The program is UTF-8 text up
 to 16 KiB. The scope explains how the goal maps to the original text. The
-session can list its own submissions with GET at the same path. Draft programs
+session can list its own submissions with GET at the same path. `pol formalize` and
+`pol formalizations` do the same without a session, signed with the account's key (9.7 and 9.8). Draft programs
 and their results belong to their author and the review team.
 
 The internal worker claims drafts with

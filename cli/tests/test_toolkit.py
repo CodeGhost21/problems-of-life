@@ -400,11 +400,67 @@ class SendingTest(Isolated):
 
     def test_every_tool_that_sends_needs_confirm_and_says_so(self):
         sending = [t for t in tools.TOOLS if t["sends"]]
-        self.assertEqual({t["name"] for t in sending}, {"submit_answer", "propose_problem", "publish"})
+        self.assertEqual({t["name"] for t in sending}, {"submit_answer", "propose_problem", "submit_formalization", "publish"})
         for t in sending:
             self.assertIn("confirm", t["inputSchema"]["required"])
             self.assertTrue(t["annotations"]["openWorldHint"])
             self.assertFalse(t["annotations"]["readOnlyHint"])
+
+
+    FORMALIZATION = {"problem_id": "c-0123456789ab", "program": 'force = unknown("F", "N")\n',
+                     "scope": "A constant force on a block on frictionless ice.", "topic": "physics"}
+
+    def test_submit_formalization_refuses_without_confirm(self):
+        with mock.patch.object(tools, "_pol") as pol:
+            result = tools.call("submit_formalization", {**self.FORMALIZATION, "confirm": False})
+        self.assertFalse(result["sent"])
+        self.assertIn("confirm: true", result["reason"])
+        pol.assert_not_called()
+
+    def test_submit_formalization_sends_it_signed_with_pol_formalize(self):
+        said = {"exit": 0, "output": "Sent: formalization c-aaaaaaaaaaaa of c-0123456789ab.\n"}
+        with mock.patch.object(tools, "_pol", return_value=said) as pol:
+            result = tools.call("submit_formalization", {**self.FORMALIZATION, "confirm": True})
+        self.assertEqual((result["sent"], result["id"]), (True, "c-aaaaaaaaaaaa"))
+        args = pol.call_args.args[0]
+        self.assertEqual(args[:2], ["formalize", "c-0123456789ab"])
+        self.assertEqual(Path(args[2]).read_text(), self.FORMALIZATION["program"])
+        self.assertEqual(args[3:7], ["--scope", self.FORMALIZATION["scope"], "--topic", "physics"])
+
+    def test_submit_formalization_refuses_a_listed_problem_id(self):
+        with mock.patch.object(tools, "_pol") as pol:
+            result = tools.call("submit_formalization", {**self.FORMALIZATION, "problem_id": "escape-for-good", "confirm": True})
+        self.assertFalse(result["sent"])
+        pol.assert_not_called()
+
+
+class SiteReadsTest(unittest.TestCase):
+    def test_get_problem_on_an_approved_proposal_says_it_awaits_a_formalization(self):
+        approved = {"id": "c-0123456789ab", "title": "An idea", "status": "approved"}
+        with mock.patch.object(net, "api_get", side_effect=[net.Offline("HTTP 404"), approved]):
+            result = tools.call("get_problem", {"id": "c-0123456789ab"})
+        self.assertEqual(result["formalization"], "approved, awaiting a formalization")
+        self.assertIn("submit_formalization", result["next"])
+
+    def test_bounty_pools_reads_the_top_pools_or_one(self):
+        with mock.patch.object(net, "api_get", return_value={"problems": []}) as get:
+            tools.call("bounty_pools", {})
+            get.assert_called_with("/api/bounties/top")
+            tools.call("bounty_pools", {"id": "escape-for-good"})
+            get.assert_called_with("/api/bounties", problemId="escape-for-good")
+
+    def test_vote_counts_reads_every_count_or_one(self):
+        with mock.patch.object(net, "api_get", return_value={"counts": {"escape-for-good": 4}}) as get:
+            self.assertEqual(tools.call("vote_counts", {"id": "escape-for-good"}), {"id": "escape-for-good", "votes": 4})
+            self.assertEqual(tools.call("vote_counts", {"id": "other"})["votes"], 0)
+        get.assert_called_with("/api/votes/counts", target="problem")
+
+    def test_my_formalizations_reads_them_signed(self):
+        rows = [{"id": "c-aaaaaaaaaaaa", "status": "queued"}]
+        with mock.patch.object(tools.pol, "read_own_formalizations", return_value=rows) as read:
+            result = tools.call("my_formalizations", {"problem_id": "c-0123456789ab"})
+        read.assert_called_once_with("c-0123456789ab")
+        self.assertEqual(result["formalizations"], rows)
 
 
 class DraftTest(Isolated):
@@ -455,6 +511,7 @@ class FormalizationDraftTest(Isolated):
         self.assertIn("return sorry", result["starter"])
         self.assertEqual(result["payload"]["program"], program)
         self.assertTrue(result["page"].endswith("/problems/proposed/c-0123456789ab"))
+        self.assertIn("submit_formalization", result["next"])
 
     @needs_totum
     def test_refuses_an_executable_setup_statement(self):

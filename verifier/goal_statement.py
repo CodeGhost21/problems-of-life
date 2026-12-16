@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cli"))
 try:
-    from pol import GOAL_MARKER, canonical_goal as render_canonical_goal
+    from pol import GOAL_MARKER, canonical_goal as render_canonical_goal, canonical_goals as render_canonical_goals
 finally:
     sys.path.pop(0)
 
@@ -17,7 +17,8 @@ def canonical_goal(name, raw):
 
 
 def render_goal(name, data, entry):
+    """The open-goal text of a proved theorem: every statement it shows, as formalize.py renders a goal."""
     shown = entry["shows"]
-    if len(shown) != 1:
+    if not shown:
         return None
-    return canonical_goal(name, data["statements"][shown[0]])
+    return render_canonical_goals(certificates, name, [data["statements"][n] for n in shown])

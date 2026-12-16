@@ -220,6 +220,19 @@ def canonical_goal(certificates, name, raw):
     return name + "\n" + "\n".join("  " + line for line in certificates.in_words(stable)) + GOAL_MARKER
 
 
+def canonical_goals(certificates, name, raws):
+    """Render an open goal of one or more parts: each part as canonical_goal does, sorted, one per block.
+
+    A program may state several goals (`return show(a) and show(b)`); a proof shows each of them. The parts
+    are sorted, so neither the order in which they were written nor the order of the proof matters. With one
+    part the text is exactly canonical_goal's, so goals pinned before stay as they were.
+    """
+    parts = [canonical_goal(certificates, name, raw) for raw in raws]
+    if not parts or any(part is None for part in parts) or len(set(parts)) != len(parts):
+        return None
+    return "\n".join(sorted(parts))
+
+
 # Checks proofs.json with totum's standalone certificate checker, as the judge does, and writes what
 # it found to a file: the problems, and each theorem with what it shows.
 CHECK_CERTIFICATE = """
@@ -233,8 +246,8 @@ with open(sys.argv[2], "w", encoding="utf-8") as out:
     goals = []
     if sys.argv[3] and not checked.problems:
         for entry, (name, _) in zip(data["theorems"], checked.theorems):
-            if name == sys.argv[4] and len(entry["shows"]) == 1:
-                result = canonical_goal(certificates, name, data["statements"][entry["shows"][0]])
+            if name == sys.argv[4] and entry["shows"]:
+                result = canonical_goals(certificates, name, [data["statements"][n] for n in entry["shows"]])
                 if result:
                     goals.append(result)
     json.dump({"problems": [str(problem) for problem in checked.problems], "theorems": theorems, "goals": goals}, out)
@@ -1152,7 +1165,8 @@ def check_certificate(python: str, proofs: Path, folder: Path, theorem: str, ope
     """totum.certificates.check on proofs.json, in a process of its own, as the judge runs it.
     Returns what it found, or None and why it could not run."""
     result, output = folder / "checked.json", folder / "check.log"
-    script = f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + CHECK_CERTIFICATE
+    script = (f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + "\n"
+              + inspect.getsource(canonical_goals) + CHECK_CERTIFICATE)
     code, cpu, _ = run_limited([python, "-I", "-c", script, str(proofs), str(result), "yes" if open_goal else "", theorem], cwd=folder,
                                output=output, wall_seconds=CERTIFICATE_WALL_SECONDS)
     if code is None or (cpu is not None and cpu > CERTIFICATE_CPU_SECONDS):

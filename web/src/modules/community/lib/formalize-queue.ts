@@ -61,9 +61,8 @@ const queueMaxReads = 20;
  * against a server that caps the rows and ignores `offset`: such a server answers the same first page
  * for every read, the second read adds nothing new, and we stop with those rows rather than looping.
  */
-export function useWaitingStatements(): Loaded<CommunityProblemSummary[]> {
-  const [state] = useApiData(() => readAllApproved(readQueuePage), "formalize-queue");
-  return state;
+export function useWaitingStatements(): [Loaded<CommunityProblemSummary[]>, () => void] {
+  return useApiData(() => readAllApproved(readQueuePage), "formalize-queue");
 }
 
 /** One read of the public list, as the API answers it. */
@@ -79,7 +78,7 @@ const readQueuePage: QueueRead = (offset, limit) =>
  *
  * A read that fails is the caller's error, whichever page it was on. Keeping the pages we already have
  * would show a short queue with a confident count and no sign anything was missing, which is the fault
- * this paging was written to cure; `Fetched` offers a retry instead.
+ * this paging was written to cure. The caller shows the error and offers the retry.
  */
 export async function readAllApproved(read: QueueRead): Promise<{ ok: true; data: CommunityProblemSummary[] } | { ok: false; error: ApiError }> {
   const all: CommunityProblemSummary[] = [];

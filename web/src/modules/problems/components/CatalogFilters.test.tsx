@@ -93,4 +93,11 @@ describe("CatalogFilters", () => {
     expect(stage).not.toBeNull();
     expect(stage?.getAttribute("aria-label")).toBe(`${en.problems.catalog.stage}: ${en.problems.catalog.stages.formalized}`);
   });
+
+  it("hides Stage when every row is already formalized, since All is the only other choice", async () => {
+    // catalogFacets always prepends an "all" choice, so it must not count as somewhere else to go.
+    const { container } = await render(<Filters />, "/problems?q=Heavy%20hydrogen");
+    const stage = container.querySelector(`[aria-label^="${en.problems.catalog.stage}: "]`);
+    expect(stage).toBeNull();
+  });
 });

@@ -16,7 +16,7 @@ const avatarOf = (handle: string) => `https://github.com/${encodeURIComponent(ha
  * the Solve page. The search, sort and page live in the address, so a view can be shared.
  */
 export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]["list"]; locale: Locale }) {
-  const state = useWaitingStatements();
+  const [state, reload] = useWaitingStatements();
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
   const set = (patch: Record<string, string>, replace = false) => {
@@ -39,7 +39,14 @@ export function FormalizeQueue({ copy, locale }: { copy: Dictionary["formalize"]
       </div>
     );
   }
-  if (state.kind !== "ready") return null;
+  if (state.kind !== "ready") {
+    return (
+      <div role="alert" className="mt-6 space-y-3 border-y border-line py-8">
+        <p className="text-muted-foreground">{copy.error}</p>
+        <Button variant="outline" onClick={reload}>{copy.retry}</Button>
+      </div>
+    );
+  }
   const page = selectQueue(state.data, query);
   const number = new Intl.NumberFormat(locale);
   const href = (n: number) => {

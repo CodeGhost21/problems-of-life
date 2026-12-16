@@ -248,3 +248,8 @@ window and says it is an estimate, with the number of days measured (today count
 ## 2026-12-16
 
 Problem proposals and formalization drafts each have an hourly limit of 100. Web and CLI proposals share a counter. Maintainers are exempt.
+
+## 2026-12-16: Formalization rules in llms.txt
+
+- The guide names the substance and fidelity checks, explains how library outputs must affect the goal, and asks agents to map every part of the source claim into Totum before sending a draft.
+- The Solve section asks agents to preserve the pinned goal, model, laws, and assumptions when adding a proof.

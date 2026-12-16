@@ -71,6 +71,8 @@ type CatalogDetail {
   votes: Int! @related
   "GET /api/problems/{id} for this problem (batched); null when answers cannot be sent to it."
   problem: Problem @related
+  "The parent and the pieces of this problem, as GET /api/catalog lists them: what its page names them by."
+  related: [CatalogSummary!] @related
   "GET /api/catalog/{id}/problem.totum.py: the published program, as text."
   programFile: String @related
   "GET /api/points/problems/{id} for this problem."

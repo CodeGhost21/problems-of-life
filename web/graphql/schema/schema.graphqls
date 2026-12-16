@@ -58,6 +58,8 @@ type Query {
   voteCounts(target: String = "problem"): JSON
   "GET /api/problems/ranked?sort=&limit=&offset=: listed and proposed problems, ranked, a page at a time with the total. limit is 1 to 1000 (default 50)."
   rankedProblems(sort: String, limit: Int, offset: Int): RankedPage
+  "The problems table on /problems: one page of 25 rows, filtered, sorted and counted here (proposals.Table). Not a REST route. Each argument is the site's URL parameter of the same name; a value the filter does not take reads as its default. page is 1-based."
+  problemTable(q: String, status: String, topic: String, stage: String, effort: String, reach: String, use: String, shape: String, sort: String, page: Int): ProblemTable
   "GET /api/problems/proposed?status=approved&limit=&offset=: approved proposed problems, newest first, a page at a time. limit is 1 to 200; offset is 0 or more. The REST route also answers the total."
   proposedProblems(limit: Int, offset: Int): [ProposedProblem!]
   "The five accounts with the most approved proposals across all time."

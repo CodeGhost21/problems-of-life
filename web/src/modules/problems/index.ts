@@ -1,5 +1,5 @@
 // Public surface of the problems module. Other code imports from here, never from inside.
-export { ProblemCatalog, type LiveState } from "./components/ProblemCatalog";
+export { ProblemCatalog } from "./components/ProblemCatalog";
 export { ProblemTable, problemHref, type CatalogCopy } from "./components/ProblemTable";
 export { GrandBounties, type GrandBountiesData } from "./components/GrandBounties";
 export { grandBountiesFrom, useGrandBountiesPage } from "./lib/grand-bounties-page";
@@ -35,18 +35,17 @@ export {
 } from "./lib/use-catalog";
 export { Fetched } from "./components/Fetched";
 export { useProblemPage, type ProblemPageData } from "./lib/problem-page";
-export { useProblemsPage } from "./lib/problems-page";
+export { useProblemsPage, type TablePage } from "./lib/problems-page";
 export { useTopSolvers } from "./lib/top-solvers";
 export {
   blankCatalogQuery,
   buildCatalog,
   catalogSorts,
   pageWindow,
+  parseCatalogQuery,
   rowStatuses,
-  selectCatalog,
   type CatalogRow,
   type CatalogSort,
-  type LiveStats,
   type RowStatus,
 } from "./lib/catalog";
 export { viewGrandBounty, type GrandBountyView } from "./lib/grand-bounties";

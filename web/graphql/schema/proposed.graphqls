@@ -7,6 +7,54 @@ type RankedPage {
   offset: Int!
 }
 
+"One page of the problems table (proposals.TablePage)."
+type ProblemTable {
+  rows: [ProblemTableRow!]
+  "How many rows match, over every page."
+  total: Int!
+  "The page shown, after clamping to the last."
+  page: Int!
+  pages: Int!
+  "The 1-based places of the first and last row shown; 0 when nothing matches."
+  from: Int!
+  to: Int!
+  facets: ProblemTableFacets!
+}
+
+"One row of the problems table (proposals.TableRow). source is listed, stated or proposed."
+type ProblemTableRow {
+  id: ID!
+  source: String!
+  title: String!
+  summary: String!
+  topic: String
+  status: String!
+  test: Boolean!
+  field: String
+  effort: String
+  reach: String
+  use: String
+  parent: String
+  parentTitle: String
+  pieces: CatalogPieces!
+  votes: Int!
+  bountyCents: Int!
+  answers: Int!
+  createdAt: String
+  score: Float
+}
+
+"The choices of each filter of the problems table, each with how many rows it would leave."
+type ProblemTableFacets {
+  status: [FacetCount!]
+  topic: [FacetCount!]
+  stage: [FacetCount!]
+  effort: [FacetCount!]
+  reach: [FacetCount!]
+  use: [FacetCount!]
+  shape: [FacetCount!]
+}
+
 "One row of GET /api/problems/ranked."
 type RankedProblem {
   id: ID!

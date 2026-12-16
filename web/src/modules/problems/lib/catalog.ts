@@ -1,12 +1,11 @@
-// Every problem the site knows, as rows of one table: the listed ones (problems/), the ones being stated
-// (data/clean/), and approved proposed problems (from the API). The URL is the whole state: filters,
-// sort and page can be linked and shared. Pure functions, so the page and the tests share them.
+// Every problem the site knows, as rows of one table: the listed ones, the ones being stated, and
+// approved proposed problems. The URL is the whole state: filters, sort and page can be linked and
+// shared. The server filters, sorts, counts and pages (proposals.Table, GraphQL problemTable, since
+// 2026-12-16); this file reads and writes the URL and holds the row's shape.
 //
 // The reader filters by pipeline stage: Solve shows the formalized problems, the ones a totum program
 // can check an answer against. What is still being formalized waits at /formalize, and is shown here
 // only when `?stage=formalizing` or `?stage=all` asks for it.
-//
-// Built for thousands of rows: one pass to filter, one sort, and only one page is ever rendered.
 
 import { efforts, reaches, topics, uses, type Effort, type Problem, type Reach, type Topic, type UpcomingProblem, type Use } from "../types";
 
@@ -287,84 +286,15 @@ export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
 /** Lower case, accents removed, so "Erdos" finds "Erdős" and "ESCAPE" finds "escape". */
 export const fold = (text: string): string => text.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-type Field = "status" | "topic" | "stage" | "effort" | "reach" | "use" | "shape";
-
-function matcher(query: CatalogQuery, except?: Field) {
-  const words = fold(query.q).split(/\s+/).filter(Boolean);
-  return (row: CatalogRow): boolean => {
-    if (words.length) {
-      const text = fold(`${row.id}\n${row.title}\n${row.summary}\n${row.field ?? ""}`);
-      if (!words.every((word) => text.includes(word))) return false;
-    }
-    if (except !== "status") {
-      if (query.status === unproved) {
-        if (row.status === "proved") return false;
-      } else if (query.status !== any && row.status !== query.status) return false;
-    }
-    if (except !== "topic" && query.topic !== any && row.topic !== query.topic) return false;
-    // Solve lists what can be answered: a row still being formalized is only shown when it is asked for.
-    if (except !== "stage" && query.stage !== any && stageOf(row) !== query.stage) return false;
-    // A row we have not judged is not a match for a chosen band: it is unknown, not "every band".
-    if (except !== "effort" && query.effort !== any && row.effort !== query.effort) return false;
-    if (except !== "reach" && query.reach !== any && row.reach !== query.reach) return false;
-    if (except !== "use" && query.use !== any && row.use !== query.use) return false;
-    if (except !== "shape" && query.shape === "whole" && row.parent) return false;
-    if (except !== "shape" && query.shape === "pieces" && !row.parent) return false;
-    return true;
-  };
-}
-
-const newest = (row: CatalogRow): number => (row.createdAt ? Date.parse(row.createdAt) || 0 : 0);
-
-/** Each sort falls back to the built-in order, so ties never depend on how the data was read. */
-const compare: Record<Exclude<CatalogSort, "hot">, (a: CatalogRow, b: CatalogRow) => number> = {
-  top: (a, b) => b.votes - a.votes || a.order - b.order,
-  bounty: (a, b) => b.bountyCents - a.bountyCents || a.order - b.order,
-  answers: (a, b) => b.answers - a.answers || a.order - b.order,
-  new: (a, b) => newest(b) - newest(a) || a.order - b.order,
-  title: (a, b) => a.title.localeCompare(b.title) || a.order - b.order,
-};
-
-// Hot puts problems with checkable statements first, then follows the server's score and tie breaks.
-function sorter(sort: CatalogSort) {
-  if (sort !== "hot") return compare[sort];
-  return (a: CatalogRow, b: CatalogRow) => {
-    const tier = Number(b.source === "listed" && !b.test) - Number(a.source === "listed" && !a.test);
-    if (tier) return tier;
-    if (a.score === null && b.score === null) return a.order - b.order;
-    if (a.score === null) return 1;
-    if (b.score === null) return -1;
-    return b.score - a.score || newest(b) - newest(a) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  };
-}
-
-export interface CatalogPage {
-  rows: CatalogRow[];
-  /** How many rows match, over every page. */
-  total: number;
-  /** The page shown, 1-based, after clamping. */
-  page: number;
-  pages: number;
-  /** 1-based positions of the first and last row shown, 0 when nothing matches. */
-  from: number;
-  to: number;
-}
-
-/** Filter, sort and cut out one page. */
-export function selectCatalog(rows: CatalogRow[], query: CatalogQuery, size = catalogPageSize): CatalogPage {
-  const matched = rows.filter(matcher(query)).sort(sorter(query.sort));
-  const pages = Math.max(1, Math.ceil(matched.length / size));
-  const page = Math.min(query.page, pages);
-  const start = (page - 1) * size;
-  const shown = matched.slice(start, start + size);
-  return { rows: shown, total: matched.length, page, pages, from: shown.length ? start + 1 : 0, to: start + shown.length };
-}
-
 export interface CatalogChoice<T extends string> {
   value: Or<T>;
   count: number;
 }
 
+/**
+ * The choices for each filter, with how many rows each would leave, as the server counts them
+ * (proposals.Table): a field's own filter is lifted while counting it, and a value no row has is left out.
+ */
 export interface CatalogFacets {
   status: { value: Or<RowStatus> | typeof unproved; count: number }[];
   topic: CatalogChoice<Topic>[];
@@ -373,41 +303,6 @@ export interface CatalogFacets {
   reach: CatalogChoice<Reach>[];
   use: CatalogChoice<Use>[];
   shape: { value: Shape; count: number }[];
-}
-
-/**
- * The choices for each filter, with how many rows each would leave. A field's own filter is lifted
- * while counting it, so the numbers say what picking a choice would show. A value no row in the pool
- * has is left out, so the bar never offers a choice that would show nothing: with the stage at
- * formalized, the bands only the rows being formalized carry go with them.
- */
-export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogFacets {
-  const count = <T extends string>(field: Field, values: readonly T[], of: (row: CatalogRow) => T | null) => {
-    const pool = rows.filter(matcher(query, field));
-    const present = new Set(pool.map(of));
-    return [
-      { value: any as Or<T>, count: pool.length },
-      ...values.filter((value) => present.has(value)).map((value) => ({ value: value as Or<T>, count: pool.filter((row) => of(row) === value).length })),
-    ];
-  };
-  const shapePool = rows.filter(matcher(query, "shape"));
-  const statusPool = rows.filter(matcher(query, "status"));
-  return {
-    status: [
-      { value: unproved, count: statusPool.filter((row) => row.status !== "proved").length },
-      ...count("status", rowStatuses, (row) => row.status),
-    ],
-    topic: count("topic", topics, (row) => row.topic),
-    stage: count("stage", stages, stageOf),
-    effort: count("effort", efforts, (row) => row.effort),
-    reach: count("reach", reaches, (row) => row.reach),
-    use: count("use", uses, (row) => row.use),
-    shape: [
-      { value: "all", count: shapePool.length },
-      { value: "whole", count: shapePool.filter((row) => !row.parent).length },
-      { value: "pieces", count: shapePool.filter((row) => row.parent).length },
-    ],
-  };
 }
 
 /**

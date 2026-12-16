@@ -37,7 +37,7 @@ export default function ProblemsPage() {
   return (
     <div className="pt-8">
       <PagePitch
-        title={dict.problems.title}
+        title={dict.problems.heading}
         lede={dict.problems.lede}
         reward={pitch.reward}
         tabs={pitch.tabs}

@@ -27,7 +27,7 @@ export default function FormalizePage() {
   return (
     <div className="pt-8">
       <PagePitch
-        title={copy.title}
+        title={copy.heading}
         lede={copy.lede}
         reward={copy.reward}
         tabs={copy.tabs}

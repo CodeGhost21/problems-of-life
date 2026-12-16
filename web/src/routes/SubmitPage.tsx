@@ -44,7 +44,7 @@ export default function SubmitPage() {
   return (
     <div className="pt-8">
       <PagePitch
-        title={copy.title}
+        title={copy.heading}
         lede={copy.lede}
         reward={copy.reward}
         tabs={copy.tabs}

@@ -52,15 +52,31 @@ const rowOf = (container: Element, title: string) =>
 // The page read only the first 200 rows of the ranking, the server's cap, of 373: rows past the 200th
 // showed 0 answers, and community problems past it were not listed at all.
 describe("ProblemsPage", () => {
+  // Solve lists the formalized problems. The rows still being formalized are at /formalize, and here
+  // only when the stage filter asks for them, so these tests say which view they are looking at.
+  it("lists the formalized problems only, and leaves what is still being formalized to /formalize", async () => {
+    const solve = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+    await settle();
+    expect(rowOf(solve.container, "Heavy hydrogen slows a drug")).not.toBe("");
+    // A problem being stated and a community problem: neither has a program, so neither can be answered.
+    expect(rowOf(solve.container, "Turbulent flow")).toBe("");
+    expect(rowOf(solve.container, "A question from the third page")).toBe("");
+    solve.unmount();
+    const all = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
+    await settle();
+    expect(rowOf(all.container, "Turbulent flow")).not.toBe("");
+    expect(rowOf(all.container, "A question from the third page")).not.toBe("");
+  });
+
   it("shows the answers of a problem past the first page of the ranking, and the community problems there", async () => {
-    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
     await settle();
     expect(rowOf(container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
     expect(rowOf(container, "A question from the third page")).toContain("Answers 2");
   });
 
   it("shows the estimated reach and puts a checkable problem above a higher-scoring community proposal", async () => {
-    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
     await settle();
     const checkable = "Heavy hydrogen slows a drug";
     const community = "A question from the third page";

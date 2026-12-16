@@ -2,6 +2,10 @@
 // (data/clean/), and approved community problems (from the API). The URL is the whole state: filters,
 // sort and page can be linked and shared. Pure functions, so the page and the tests share them.
 //
+// The reader filters by pipeline stage: Solve shows the formalized problems, the ones a totum program
+// can check an answer against. What is still being formalized waits at /formalize, and is shown here
+// only when `?stage=formalizing` or `?stage=all` asks for it.
+//
 // Built for thousands of rows: one pass to filter, one sort, and only one page is ever rendered.
 
 import { efforts, reaches, topics, uses, type Effort, type Problem, type Reach, type Topic, type UpcomingProblem, type Use } from "../types";
@@ -10,9 +14,26 @@ import { efforts, reaches, topics, uses, type Effort, type Problem, type Reach, 
 export const rowStatuses = ["open", "proved", "refuted", "stated"] as const;
 export type RowStatus = (typeof rowStatuses)[number];
 
-/** Where a row comes from. */
+/**
+ * Where a row was read from. Provenance, not progress: it says which list the row came off, so a row
+ * can be linked to the right page and badged. The reader filters by stage, never by this.
+ */
 export const sources = ["listed", "stated", "community"] as const;
 export type Source = (typeof sources)[number];
+
+/**
+ * How far along the pipeline a row is: submitted, verified, formalized, solved. `formalized` rows have
+ * a totum program, so an answer can be checked; `formalizing` rows are still waiting for one and belong
+ * to /formalize. Solve lists the formalized ones.
+ */
+export const stages = ["formalized", "formalizing"] as const;
+export type Stage = (typeof stages)[number];
+
+/** The default stage: only what can be answered. Pick "all" to see what is still being formalized too. */
+export const formalized: Stage = "formalized";
+
+/** Listed problems are the ones with a program; everything being stated or sent in still needs one. */
+export const stageOf = (row: Pick<CatalogRow, "source">): Stage => (row.source === "listed" ? "formalized" : "formalizing");
 
 /** Whole problems, or only the pieces of a reduction (docs/reductions.md). */
 export const shapes = ["all", "whole", "pieces"] as const;
@@ -69,10 +90,29 @@ export interface CatalogRow {
 const statusRank: Record<RowStatus, number> = { open: 0, proved: 1, refuted: 2, stated: 3 };
 
 /**
+ * One spelling for each field. The same field arrives capitalised from the lists read in (Wikipedia's
+ * headings) and in lower case from the problems made through the API, so "Fluid dynamics" and "fluid
+ * dynamics" would read as two fields and split the rows between them. Spellings are matched with
+ * `fold`, and the one that sorts first wins, which is the capitalised one: house sentence case, and the
+ * same answer whatever order the rows arrived in.
+ */
+function oneSpellingPerField(rows: readonly { field: string | null }[]): Map<string, string> {
+  const best = new Map<string, string>();
+  for (const { field } of rows) {
+    if (!field) continue;
+    const key = fold(field);
+    const seen = best.get(key);
+    if (seen === undefined || field < seen) best.set(key, field);
+  }
+  return best;
+}
+
+/**
  * One row per problem. Listed problems come first (open before proved, real before pipeline tests),
  * then those being stated in their own order, then community problems the API knows. `live` adds votes,
  * bounties, answers and the hot score where the API has them; without it every count is 0. `counts`, when
- * the API has them, are every problem's votes, the ones being stated too; they win over `live`'s.
+ * the API has them, are every problem's votes, the ones being stated too; they win over `live`'s. Every
+ * row that names the same field gets the same spelling of it (`oneSpellingPerField`).
  */
 export function buildCatalog(
   listed: Problem[],
@@ -139,11 +179,14 @@ export function buildCatalog(
       parent: null,
       pieces: { total: 0, proved: 0 },
     }));
-  return [...listedRows, ...statedRows, ...communityRows].map((row, order) => {
+  const built = [...listedRows, ...statedRows, ...communityRows];
+  const fields = oneSpellingPerField(built);
+  return built.map((row, order) => {
     const s = stats.get(row.id);
     return {
       ...row,
       order,
+      field: row.field === null ? null : (fields.get(fold(row.field)) ?? row.field),
       reach: s?.reach === undefined ? row.reach : reaches.find((band) => band === s.reach) ?? null,
       votes: counts ? (counts.get(row.id) ?? 0) : (s?.votes ?? 0),
       bountyCents: s?.bountyCents ?? 0,
@@ -163,7 +206,7 @@ export interface CatalogQuery {
   q: string;
   status: Or<RowStatus> | typeof unproved;
   topic: Or<Topic>;
-  source: Or<Source>;
+  stage: Or<Stage>;
   effort: Or<Effort>;
   reach: Or<Reach>;
   use: Or<Use>;
@@ -173,7 +216,7 @@ export interface CatalogQuery {
   page: number;
 }
 
-export const blankCatalogQuery: CatalogQuery = { q: "", status: unproved, topic: any, source: any, effort: any, reach: any, use: any, shape: "all", sort: "hot", page: 1 };
+export const blankCatalogQuery: CatalogQuery = { q: "", status: unproved, topic: any, stage: formalized, effort: any, reach: any, use: any, shape: "all", sort: "hot", page: 1 };
 
 export type RawQuery = Record<string, string | string[] | undefined>;
 
@@ -184,14 +227,18 @@ const first = (raw: RawQuery, key: string): string => {
 const oneOf = <T extends string>(value: string, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 
+/** An address from before the stage filter asked for a provenance; read it as the stage it meant. */
+const stageOfSource: Record<string, Or<Stage>> = { listed: formalized, stated: "formalizing", community: "formalizing" };
+
 /** Read a query from the URL. Anything unknown falls back to its default, so no URL breaks the page. */
 export function parseCatalogQuery(raw: RawQuery): CatalogQuery {
   const page = Number.parseInt(first(raw, "page"), 10);
+  const stage = first(raw, "stage");
   return {
     q: first(raw, "q").trim().slice(0, 200),
     status: oneOf<Or<RowStatus> | typeof unproved>(first(raw, "status"), [...rowStatuses, any, unproved], unproved),
     topic: oneOf<Or<Topic>>(first(raw, "topic"), topics, any),
-    source: oneOf<Or<Source>>(first(raw, "source"), sources, any),
+    stage: stage ? oneOf<Or<Stage>>(stage, [...stages, any], formalized) : (stageOfSource[first(raw, "source")] ?? formalized),
     effort: oneOf<Or<Effort>>(first(raw, "effort"), efforts, any),
     reach: oneOf<Or<Reach>>(first(raw, "reach"), reaches, any),
     use: oneOf<Or<Use>>(first(raw, "use"), uses, any),
@@ -207,7 +254,7 @@ export function toCatalogSearch(query: CatalogQuery): string {
   if (query.q) params.set("q", query.q);
   if (query.status !== unproved) params.set("status", query.status);
   if (query.topic !== any) params.set("topic", query.topic);
-  if (query.source !== any) params.set("source", query.source);
+  if (query.stage !== formalized) params.set("stage", query.stage);
   if (query.effort !== any) params.set("effort", query.effort);
   if (query.reach !== any) params.set("reach", query.reach);
   if (query.use !== any) params.set("use", query.use);
@@ -223,7 +270,7 @@ export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
   query.q !== "" ||
   query.status !== unproved ||
   query.topic !== any ||
-  query.source !== any ||
+  query.stage !== formalized ||
   query.effort !== any ||
   query.reach !== any ||
   query.use !== any ||
@@ -232,7 +279,7 @@ export const isCatalogNarrowed = (query: CatalogQuery): boolean =>
 /** Lower case, accents removed, so "Erdos" finds "Erdős" and "ESCAPE" finds "escape". */
 export const fold = (text: string): string => text.normalize("NFKD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-type Field = "status" | "topic" | "source" | "effort" | "reach" | "use" | "shape";
+type Field = "status" | "topic" | "stage" | "effort" | "reach" | "use" | "shape";
 
 function matcher(query: CatalogQuery, except?: Field) {
   const words = fold(query.q).split(/\s+/).filter(Boolean);
@@ -247,7 +294,8 @@ function matcher(query: CatalogQuery, except?: Field) {
       } else if (query.status !== any && row.status !== query.status) return false;
     }
     if (except !== "topic" && query.topic !== any && row.topic !== query.topic) return false;
-    if (except !== "source" && query.source !== any && row.source !== query.source) return false;
+    // Solve lists what can be answered: a row still being formalized is only shown when it is asked for.
+    if (except !== "stage" && query.stage !== any && stageOf(row) !== query.stage) return false;
     // A row we have not judged is not a match for a chosen band: it is unknown, not "every band".
     if (except !== "effort" && query.effort !== any && row.effort !== query.effort) return false;
     if (except !== "reach" && query.reach !== any && row.reach !== query.reach) return false;
@@ -312,7 +360,7 @@ export interface CatalogChoice<T extends string> {
 export interface CatalogFacets {
   status: { value: Or<RowStatus> | typeof unproved; count: number }[];
   topic: CatalogChoice<Topic>[];
-  source: CatalogChoice<Source>[];
+  stage: CatalogChoice<Stage>[];
   effort: CatalogChoice<Effort>[];
   reach: CatalogChoice<Reach>[];
   use: CatalogChoice<Use>[];
@@ -321,12 +369,14 @@ export interface CatalogFacets {
 
 /**
  * The choices for each filter, with how many rows each would leave. A field's own filter is lifted
- * while counting it, so the numbers say what picking a choice would show. Values no row has are left out.
+ * while counting it, so the numbers say what picking a choice would show. A value no row in the pool
+ * has is left out, so the bar never offers a choice that would show nothing: with the stage at
+ * formalized, the bands only the rows being formalized carry go with them.
  */
 export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogFacets {
   const count = <T extends string>(field: Field, values: readonly T[], of: (row: CatalogRow) => T | null) => {
     const pool = rows.filter(matcher(query, field));
-    const present = new Set(rows.map(of));
+    const present = new Set(pool.map(of));
     return [
       { value: any as Or<T>, count: pool.length },
       ...values.filter((value) => present.has(value)).map((value) => ({ value: value as Or<T>, count: pool.filter((row) => of(row) === value).length })),
@@ -340,7 +390,7 @@ export function catalogFacets(rows: CatalogRow[], query: CatalogQuery): CatalogF
       ...count("status", rowStatuses, (row) => row.status),
     ],
     topic: count("topic", topics, (row) => row.topic),
-    source: count("source", sources, (row) => row.source),
+    stage: count("stage", stages, stageOf),
     effort: count("effort", efforts, (row) => row.effort),
     reach: count("reach", reaches, (row) => row.reach),
     use: count("use", uses, (row) => row.use),

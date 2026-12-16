@@ -67,4 +67,21 @@ describe("CatalogFilters", () => {
     expect(status?.className).toContain("text-litmus");
     expect(narrowed.container.querySelector("a[href='/problems']")?.textContent).toBe(en.problems.catalog.clear);
   });
+
+  it("stands at the formalized stage without calling it a filter, and marks any other stage as one", async () => {
+    const copy = en.problems.catalog;
+    const stage = (c: HTMLElement, label: string) => c.querySelector(`[aria-label="${copy.stage}: ${label}"]`);
+    const plain = await render(<Filters />, "/problems");
+    // The default stage is where Solve stands, so the pill is not marked as narrowing the list.
+    expect(stage(plain.container, copy.stages.formalized)?.className).not.toContain("text-litmus");
+    expect(plain.container.textContent).not.toContain(copy.clear);
+    plain.unmount();
+    const backlog = await render(<Filters />, "/problems?stage=formalizing");
+    expect(stage(backlog.container, copy.stages.formalizing)?.className).toContain("text-litmus");
+    expect(backlog.container.querySelector("a[href='/problems']")?.textContent).toBe(copy.clear);
+    backlog.unmount();
+    // An address from before the filter was a stage still opens the stage it meant.
+    const legacy = await render(<Filters />, "/problems?source=community");
+    expect(stage(legacy.container, copy.stages.formalizing)).not.toBeNull();
+  });
 });

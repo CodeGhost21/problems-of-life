@@ -42,7 +42,7 @@ describe("SubmitProblemForm", () => {
     expect(container.querySelector("[name=title]")?.getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("says when today's problems are used up", async () => {
+  it("shows when the hourly proposal limit is reached", async () => {
     vi.stubGlobal("fetch", fakeApi({ "POST /api/community/problems": () => json(429, { error: "rate_limited" }, { "retry-after": "3600" }) }));
     const { container } = await render(<SubmitProblemForm copy={en.submit} loginHref="/login" onSent={vi.fn()} />);
     await fill(container, "Cooling tea fast", body);

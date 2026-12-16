@@ -143,7 +143,11 @@ with the same manifest, or the same bytes to the same problem version: `"duplica
 "The same bytes" is the same file SHA-256 for version 1, and the same files hash (1.1) for version 2.
 When those same bytes from the same user had ended in `error` (the check could not run), they go back in
 the queue under their first receipt and place in the order: `200` with `"duplicate": "requeued"`. This
-counts against the limits like a new answer.
+counts against the hourly limit like a new answer.
+
+Each account can send 10 answers per UTC hour during its first 30 days on GitHub and 100 per hour
+after that. A retry that returns an existing receipt without requeueing uses no slot. Maintainers
+are exempt from submission rate limits.
 
 ```json
 {
@@ -190,8 +194,8 @@ Errors are `{ "error": "<code>", "message": "<plain words>" }`:
 | 404 | `unknown_problem` | No such problem |
 | 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; an answer sent again while its earlier result is being published |
 | 413 | `too_large` | Body over the limit |
-| 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
-| 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
+| 429 | `rate_limited` | The account reached its hourly submission limit. `Retry-After` gives seconds until the next UTC hour. |
+| 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the budget for GitHub key lookups is used up for the minute; the file could not be stored |
 
 Every `503` and `429` carries `Retry-After`.
 
@@ -498,7 +502,7 @@ by its author and the admins until review decides. An approved statement becomes
 
 Every problem goes through the site's review pipeline: the configured model provider reads its title,
 text and tags (9.5), then a person decides. The server decides this, not the sender. A maintainer's
-problem goes the same way; a maintainer only skips the daily limit. Every member of the `tinyhumansai`
+problem goes the same way; a maintainer skips the hourly submission limit. Every member of the `tinyhumansai`
 GitHub organization is a maintainer, and so is any login the server's operators add. The server finds
 the signer's GitHub login from the key (2.1) and asks GitHub whether it belongs to the organization
 (kept for up to 5 minutes, a "no" for 1). When GitHub cannot say, the limit applies.
@@ -548,7 +552,7 @@ or the other way round. Keys follow 2.1.
 
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), the nonce, the content's size and sha256, then the
-problem's fields and the daily limit (50 a day per account, shared with the site).
+problem's fields. Each account can send 100 proposals per UTC hour across the website and CLI combined. Maintainers are exempt.
 
 ### 9.3 Response
 
@@ -577,7 +581,7 @@ include `contributionPoints`. Profiles include `stats.formalized` and the Formal
 | 403 | `blocked` | The account may not send |
 | 409 | `nonce_reused` | The same nonce with another manifest |
 | 413 | `too_large` | Body over the limit |
-| 429 | `rate_limited` | Over 50 today, or too many requests from one address; `Retry-After` says when |
+| 429 | `rate_limited` | The account reached its hourly submission limit. `Retry-After` gives seconds until the next UTC hour. |
 | 503 | `github_unavailable`, `busy`, `not_configured` | As in 2.3; `not_configured` when the server has no answers API or no database |
 
 ### 9.4 Reading your own proposals

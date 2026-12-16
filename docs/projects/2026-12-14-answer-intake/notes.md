@@ -266,3 +266,7 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   fetched from `GET /api/catalog/{id}/problem.totum.py` when opened. No new route.
 - Proof file names with folders are fetched as `/files/<encodeURIComponent(name)>`, so `lib/x.py` is sent
   as `lib%2Fx.py`; the multi-file answers work decides how the API reads it.
+
+## 2026-12-16
+
+Answer intake limits reset hourly and allow 10 submissions for GitHub accounts under 30 days old, or 100 for established accounts. Maintainers are exempt.

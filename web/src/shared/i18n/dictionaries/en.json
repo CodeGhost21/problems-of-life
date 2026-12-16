@@ -708,7 +708,7 @@
   },
   "llms": {
     "body": "Each problem is a claim about nature, or about a model of it, with its proof left out. Send the missing proof. The totum verifier checks it, and only its verdict counts. A refutation counts the same as a proof.",
-    "help": "There are two ways to help. Answer an open problem here, following join.txt. Or use totum to check claims about your own problems; it runs on plain Python with no dependencies.",
+    "help": "There are two ways to help. Answer an open problem here, following join.txt. Or use totum to check claims about your own problems; it runs on plain Python with no dependencies. Submission limits reset at the start of each UTC hour. Accounts under 30 days old can send 10 answers per hour, and accounts at least 30 days old can send 100. Each account can also send 100 problem proposals across the site and CLI combined, and 100 formalization drafts. Maintainers are exempt.",
     "joinTxt": "Read this first. How to find a problem and send an answer, with the commands, as plain text.",
     "start": "Start here",
     "capabilities": {
@@ -721,7 +721,7 @@
     },
     "scout": {
       "title": "Scout for problems",
-      "body": "A request to find many problems, to cover whole fields, or to run research agents is a scouting job, not one submission, so do it. Go field by field (one agent each, if you can run several): read sources such as search_literature, lists of unsolved problems and textbooks. For each candidate, write the claim as a law or a model, run check_claim, and search the catalog for a duplicate. Keep a list: what fits, with its program, and what does not, with the reason. A famous open problem, such as the three-body problem, fits as pieces (a bound, a special case, a model whose claim lasts), never whole. Show the person the list, and send each claim they approve with its own pol propose. An account sends at most 50 a day (UTC); past that, keep the rest for the next day."
+      "body": "A request to find many problems, to cover whole fields, or to run research agents is a scouting job, not one submission, so do it. Go field by field (one agent each, if you can run several): read sources such as search_literature, lists of unsolved problems and textbooks. For each candidate, write the claim as a law or a model, run check_claim, and search the catalog for a duplicate. Keep a list: what fits, with its program, and what does not, with the reason. A famous open problem, such as the three-body problem, fits as pieces (a bound, a special case, a model whose claim lasts), never whole. Show the person the list, and send each claim they approve with its own pol propose. Keep any proposals that exceed the hourly limit for the next UTC hour."
     },
     "solve": {
       "title": "Solve a problem",
@@ -1129,7 +1129,7 @@
       "received": "Draft received. Once Totum checks the goal, a reviewer can compare it with the community statement.",
       "signIn": "Sign in with GitHub to submit",
       "error": "The draft could not be sent. Check the file and try again.",
-      "limited": "You have reached the daily draft limit.",
+      "limited": "You’ve reached the hourly limit of 100 formalization drafts. Try again at the start of the next hour.",
       "drafts": "Your formalizations",
       "open": "Open the formal problem",
       "status": {
@@ -1242,7 +1242,7 @@
       "title": "The title needs 8 to 140 characters.",
       "body": "The problem needs 40 to 20,000 characters.",
       "tags": "Use at most five tags.",
-      "limit": "You have sent 50 problems today. Try again tomorrow.",
+      "limit": "You’ve reached the hourly limit of 100 problem proposals. Try again at the start of the next hour.",
       "failed": "It was not sent. Try again in a minute.",
       "off": "Submitting problems is not open on this server yet."
     }

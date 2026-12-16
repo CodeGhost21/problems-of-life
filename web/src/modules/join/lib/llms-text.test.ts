@@ -26,6 +26,12 @@ describe("llms.txt", () => {
     expect(text).toContain("https://discord.tinyhumans.ai/");
   });
 
+  it("states the hourly limits and the maintainer exemption", () => {
+    expect(text).toContain("Accounts under 30 days old can send 10 answers per hour, and accounts at least 30 days old can send 100.");
+    expect(text).toContain("100 problem proposals across the site and CLI combined, and 100 formalization drafts.");
+    expect(text).toContain("Maintainers are exempt.");
+  });
+
   it("lists no problem, and says how to find one", () => {
     expect(text).not.toContain("/problems/escape-for-good)");
     expect(text).toContain("## Find a problem");

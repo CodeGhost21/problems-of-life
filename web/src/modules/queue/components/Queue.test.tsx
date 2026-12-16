@@ -41,6 +41,16 @@ it("groups the queue by stage, with counts, authors and links, and says how many
   unmount();
 });
 
+it("draws every pipeline with its stage counts in order, even one with nothing waiting", async () => {
+  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue?limit=200": () => json(200, page(both)) }));
+  const { container, unmount } = await render(view());
+  await settle();
+  expect([...container.querySelectorAll("section[data-pipeline]")].map((s) => s.getAttribute("data-pipeline"))).toEqual(["proposal", "formalization", "answer", "points_review", "payout"]);
+  expect(container.querySelector("[data-stage-count='proposal:awaiting_screening']")?.textContent).toContain("1");
+  expect(container.querySelector("[data-pipeline='formalization']")?.textContent).toContain(en.queue.laneEmpty);
+  unmount();
+});
+
 it("filters by kind through the API", async () => {
   const fetch = fakeApi({
     "GET /api/queue?limit=200": () => json(200, page(both)),
@@ -52,6 +62,9 @@ it("filters by kind through the API", async () => {
   await click([...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith(en.queue.kinds.answer)) ?? null);
   await settle();
   expect([...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"))).toEqual(["answer:awaiting_check"]);
+  // The pipelines stay whole while the list is filtered.
+  expect(container.querySelectorAll("section[data-pipeline]")).toHaveLength(5);
+  expect(container.querySelector("[data-stage-count='proposal:awaiting_screening']")).not.toBeNull();
   unmount();
 });
 

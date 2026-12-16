@@ -1,5 +1,6 @@
 import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, Typewriter, useHomeGrandBounties } from "@/modules/landing";
 import { GrandBounties } from "@/modules/problems";
+import { HomeTitleSponsor } from "@/modules/sponsors";
 import { getHome } from "@/shared/graphql";
 import { useDictionary, useLocale } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
@@ -26,6 +27,7 @@ export default function LandingPage() {
           <AgentPrompt copy={dict.home} llmsUrl={`${siteUrl}/llms.txt`} />
         </div>
       </div>
+      <HomeTitleSponsor copy={dict.sponsorStrip} locale={locale} />
       <HomeLeaders copy={dict.home.live} locale={locale} />
       <GrandBounties state={grand.state} reload={() => void getHome()} pools={grand.pools} dict={dict} locale={locale} featured={4} />
       <HomeNumbers copy={dict.home.live} locale={locale} />

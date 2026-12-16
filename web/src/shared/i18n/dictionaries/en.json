@@ -1367,7 +1367,8 @@
     "label": "Sponsors",
     "title": "Sponsored by",
     "become": "Become a sponsor",
-    "presentedBy": "Presented by"
+    "presentedBy": "Presented by",
+    "homePitch": "This work is presented by {name}, whose sponsorship pays for the checks that verify every answer."
   },
   "wallet": {
     "title": "Wallet",

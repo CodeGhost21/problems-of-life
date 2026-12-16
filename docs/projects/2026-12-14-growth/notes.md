@@ -239,3 +239,7 @@ window and says it is an estimate, with the number of days measured (today count
 ## 2026-12-16 · Cached contributor rankings
 
 - The 30-minute leaderboard worker publishes the points, statement and formalization rankings together. The Leaderboard page shows the all-time contributor rankings beneath the combined points board. Submit and Formalize use the same stored results.
+
+## 2026-12-16
+
+Problem proposals and formalization drafts each have an hourly limit of 100. Web and CLI proposals share a counter. Maintainers are exempt.

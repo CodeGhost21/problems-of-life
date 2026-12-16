@@ -2,14 +2,11 @@ import { useMemo } from "react";
 import type { Loaded } from "@/shared/api";
 import {
   AnswerIntakeDocument,
-  BountyDocument,
   CatalogProgramDocument,
   errorsUnder,
   fieldState,
   graphql,
-  ProblemAnswersDocument,
   ProblemPageDocument,
-  ProblemPointsDocument,
   ProblemProofsDocument,
   ProblemVotesDocument,
   useQuery,
@@ -21,14 +18,15 @@ import { detailFromGraph, problemFromSummary, summaryFromGraph, type CatalogDeta
 
 export interface ProblemPageData {
   detail: CatalogDetail;
-  /** Every listed problem's title, state and pieces: the parent and the pieces are named with them. */
+  /** The parent and the pieces (related): the page names them with these. */
   others: Problem[];
 }
 
 /**
- * Everything /problems/:id shows, in one request (graphql/problem-page.graphql). The parts of the page
- * that ask on their own elsewhere (the program, proofs, answers, points, bounty and vote) find their
- * answers already kept: this primes each of their queries with its part of the page's answer.
+ * What /problems/:id shows first, in one request (graphql/problem-page.graphql). The parts of the page
+ * that ask on their own elsewhere (the program, proofs and vote) find their answers already kept: this
+ * primes each of their queries with its part of the page's answer. The answers, points and bounty sit
+ * behind tabs and ask for themselves when one opens.
  */
 export function useProblemPage(id: string | null): [Loaded<ProblemPageData>, () => void] {
   const query = useQuery(ProblemPageDocument, id === null ? null : { id });
@@ -47,7 +45,7 @@ export function useProblemPage(id: string | null): [Loaded<ProblemPageData>, () 
       kind: "ready",
       data: {
         detail: detailFromGraph(item.data),
-        others: (data.catalog?.items ?? []).filter((s) => s.kind !== "stated").map((s) => problemFromSummary(summaryFromGraph(s))),
+        others: (item.data.related ?? []).filter((s) => s.kind !== "stated").map((s) => problemFromSummary(summaryFromGraph(s))),
       },
     };
   }, [query, data]);
@@ -60,9 +58,6 @@ function primeParts(id: string, data: ProblemPageQuery, errors: readonly FieldEr
   if (!item || item.kind === "stated") return;
   const under = (field: string, as: string) => errorsUnder(errors, ["catalogItem", field], [as]);
   graphql.prime(CatalogProgramDocument, { id }, { catalogProgram: item.programFile }, under("programFile", "catalogProgram"));
-  graphql.prime(ProblemPointsDocument, { id }, { problemPoints: item.points }, under("points", "problemPoints"));
-  graphql.prime(BountyDocument, { problemId: id }, { bounty: item.bounty }, under("bounty", "bounty"));
   graphql.prime(ProblemVotesDocument, { id }, { catalogItem: { id: item.id, votes: item.votes } });
-  graphql.prime(ProblemAnswersDocument, { id, limit: 50 }, { problemAnswers: item.answers }, under("answers", "problemAnswers"));
   graphql.prime(ProblemProofsDocument, { id }, { problemProofs: item.proofs }, under("proofs", "problemProofs"));
 }

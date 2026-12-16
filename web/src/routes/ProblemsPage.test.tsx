@@ -1,42 +1,57 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCatalogCache } from "@/modules/problems/lib/catalog-api";
-import type { RankedProblem } from "@/modules/ranking";
 import { LocaleProvider } from "@/shared/i18n/LocaleProvider";
-import { catalogItems, catalogRoutes, catalogSite } from "@/shared/testing/catalog-fixture";
+import { catalogRoutes, catalogSite } from "@/shared/testing/catalog-fixture";
 import { fakeApi, gql, render, settle } from "@/shared/testing/render";
 import ProblemsPage from "./ProblemsPage";
 
-const ranked = (id: string, kind: RankedProblem["kind"], title: string, answers: number): RankedProblem => ({
+// One row of the server's problems table (GraphQL problemTable).
+const row = (id: string, title: string, over: Record<string, unknown> = {}) => ({
   id,
-  kind,
+  source: "listed",
   title,
+  summary: "",
+  topic: "chemistry",
+  status: "open",
+  test: false,
+  field: null,
+  effort: null,
+  reach: null,
+  use: null,
+  parent: null,
+  parentTitle: null,
+  pieces: { total: 0, proved: 0 },
   votes: 0,
   bountyCents: 0,
-  answers,
+  answers: 0,
   createdAt: "2026-12-15T00:00:00.000Z",
   score: 1,
+  ...over,
 });
-const rest = {
-  1: [{ ...ranked("heavy-hydrogen-slows-a-drug", "listed", "Heavy hydrogen", 4), reach: "10m-1b" }],
-  2: [{ ...ranked("c-0000000000ab", "proposed", "A question from the third page", 2), score: 100 }],
-} as Record<number, RankedProblem[]>;
+const facets = {
+  status: [{ value: "unproved", count: 2 }, { value: "all", count: 2 }, { value: "open", count: 2 }],
+  topic: [{ value: "all", count: 2 }],
+  stage: [{ value: "all", count: 3 }, { value: "formalized", count: 2 }, { value: "formalizing", count: 1 }],
+  effort: [{ value: "all", count: 2 }],
+  reach: [{ value: "all", count: 2 }],
+  use: [{ value: "all", count: 2 }],
+  shape: [{ value: "all", count: 2 }, { value: "whole", count: 1 }, { value: "pieces", count: 1 }],
+};
+const table = (rows: unknown[]) => ({ rows, total: rows.length, page: 1, pages: 1, from: rows.length ? 1 : 0, to: rows.length, facets });
+const formalized = [
+  row("heavy-hydrogen-slows-a-drug", "Heavy hydrogen slows a drug", { answers: 4, reach: "10m-1b" }),
+  row("enzyme-kinetics", "Enzyme kinetics", { parent: "heavy-hydrogen-slows-a-drug", parentTitle: "Heavy hydrogen slows a drug" }),
+];
+const everyStage = [...formalized, row("c-0000000000ab", "A proposed question", { source: "proposed", status: "stated", answers: 2, score: 100 })];
 
 let fetch: ReturnType<typeof fakeApi>;
 beforeEach(() => {
   resetCatalogCache();
-  // A server that gives one row a page, so the rows the page needs are on the second and third pages.
-  // The page's one query holds the first page; the rest are asked for with RankedProblems.
   fetch = fakeApi({
     ...catalogRoutes(),
-    "GQL ProblemsPage": () =>
-      gql({
-        catalogSite,
-        catalog: { total: catalogItems.length, items: catalogItems },
-        rankedProblems: { problems: [ranked("escape-for-good", "listed", "Escape", 0)], total: 3, offset: 0 },
-        voteCounts: {},
-      }),
-    "GQL RankedProblems": (_init, v) => gql({ rankedProblems: { problems: rest[Number(v.offset)], total: 3, offset: v.offset } }),
+    "GQL ProblemsPage": (_init, v) => gql({ catalogSite, problemTable: table(v.stage === "all" ? everyStage : formalized), voteCounts: {} }),
+    "GQL LeaderboardRows": () => gql({ leaderboard: { rows: [] } }),
   });
   vi.stubGlobal("fetch", fetch);
 });
@@ -46,50 +61,61 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const page = (path: string) => render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, path);
 const rowOf = (container: Element, title: string) =>
   [...container.querySelectorAll("tbody tr")].find((tr) => tr.textContent?.includes(title))?.textContent ?? "";
+// The GraphQL operations asked, in order (the session and this account's votes stay on REST).
+const operations = () =>
+  fetch.mock.calls.map(([url]) => new URL(String(url), "http://x")).filter((u) => u.pathname === "/api/graphql").map((u) => u.searchParams.get("operationName"));
+const variablesOf = (name: string) =>
+  fetch.mock.calls
+    .map(([url]) => new URL(String(url), "http://x").searchParams)
+    .filter((p) => p.get("operationName") === name)
+    .map((p) => JSON.parse(p.get("variables") ?? "{}"));
 
-// The page read only the first 200 rows of the ranking, the server's cap, of 373: rows past the 200th
-// showed 0 answers, and proposed problems past it were not listed at all.
 describe("ProblemsPage", () => {
-  // Solve lists the formalized problems. The rows still being formalized are at /formalize, and here
-  // only when the stage filter asks for them, so these tests say which view they are looking at.
-  it("lists the formalized problems only, and leaves what is still being formalized to /formalize", async () => {
-    const solve = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
+  // /problems asked ProblemsPage (the catalog, 1,000 ranked rows) and then RankedProblems twice more for
+  // rows 1,000 to 2,137: three requests, about 1 MB, to show 25 rows. One page is asked now, and the
+  // server filters, sorts and counts.
+  it("asks one query for the page, with the URL's filters, and no further pages of the ranking", async () => {
+    await page("/problems?stage=all&sort=bounty&page=2");
     await settle();
-    expect(rowOf(solve.container, "Heavy hydrogen slows a drug")).not.toBe("");
-    // A problem being stated and a proposed problem: neither has a program, so neither can be answered.
-    expect(rowOf(solve.container, "Turbulent flow")).toBe("");
-    expect(rowOf(solve.container, "A question from the third page")).toBe("");
+    expect(operations().filter((name) => name !== "LeaderboardRows")).toEqual(["ProblemsPage"]);
+    expect(variablesOf("ProblemsPage")).toEqual([
+      { q: "", status: "unproved", topic: "all", stage: "all", effort: "all", reach: "all", use: "all", shape: "all", sort: "bounty", page: 2 },
+    ]);
+  });
+
+  it("shows the server's rows: the formalized ones by default, every stage when asked", async () => {
+    const solve = await page("/problems");
+    await settle();
+    expect(rowOf(solve.container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
+    expect(rowOf(solve.container, "Heavy hydrogen slows a drug")).toContain("Estimated reach · 10M–1B people");
+    expect(rowOf(solve.container, "Enzyme kinetics")).toContain("Heavy hydrogen slows a drug");
+    expect(rowOf(solve.container, "A proposed question")).toBe("");
     solve.unmount();
-    const all = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
+    const all = await page("/problems?stage=all");
     await settle();
-    expect(rowOf(all.container, "Turbulent flow")).not.toBe("");
-    expect(rowOf(all.container, "A question from the third page")).not.toBe("");
+    expect(rowOf(all.container, "A proposed question")).toContain("Answers 2");
   });
 
-  it("shows the answers of a problem past the first page of the ranking, and the proposed problems there", async () => {
-    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
+  it("does not ask for the leaderboard board until it nears the screen", async () => {
+    let seen: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    await page("/problems");
     await settle();
-    expect(rowOf(container, "Heavy hydrogen slows a drug")).toContain("Answers 4");
-    expect(rowOf(container, "A question from the third page")).toContain("Answers 2");
-  });
-
-  it("shows the estimated reach and puts a checkable problem above a higher-scoring proposal", async () => {
-    const { container } = await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems?stage=all");
+    expect(operations()).not.toContain("LeaderboardRows");
+    seen([{ isIntersecting: true }]);
     await settle();
-    const checkable = "Heavy hydrogen slows a drug";
-    const proposed = "A question from the third page";
-    const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent ?? "");
-    expect(rowOf(container, checkable)).toContain("Estimated reach · 10M–1B people");
-    expect(rowOf(container, proposed)).not.toContain("Estimated reach");
-    expect(rows.findIndex((row) => row.includes(checkable))).toBeLessThan(rows.findIndex((row) => row.includes(proposed)));
-  });
-
-  it("asks one query for the page, the mini board's one, and only the ranking's further pages besides", async () => {
-    await render(<LocaleProvider locale="en"><ProblemsPage /></LocaleProvider>, "/problems");
-    await settle();
-    const names = fetch.mock.calls.map(([url]) => new URL(String(url), "http://x").searchParams.get("operationName"));
-    expect(names).toEqual(["LeaderboardRows", "ProblemsPage", "RankedProblems", "RankedProblems"]);
+    expect(operations()).toContain("LeaderboardRows");
   });
 });

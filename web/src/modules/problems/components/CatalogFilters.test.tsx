@@ -4,9 +4,7 @@ import { useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
 import { click, render, type } from "@/shared/testing/render";
-import { buildCatalog, catalogFacets, isCatalogNarrowed, parseCatalogQuery, type RawQuery } from "../lib/catalog";
-import { catalogItems } from "@/shared/testing/catalog-fixture";
-import { splitCatalog } from "../lib/catalog-api";
+import { isCatalogNarrowed, parseCatalogQuery, type CatalogFacets, type CatalogQuery, type RawQuery } from "../lib/catalog";
 import { CatalogFilters, SEARCH_DELAY_MS } from "./CatalogFilters";
 
 beforeEach(() => vi.useFakeTimers());
@@ -15,7 +13,20 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const catalog = splitCatalog(catalogItems as Parameters<typeof splitCatalog>[0]);
+// The facets the server would send (GraphQL problemTable) for 4 listed problems and 36 being stated.
+// A search for one stated row leaves only the formalizing stage.
+function facetsFor(query: CatalogQuery): CatalogFacets {
+  const all = (count: number) => [{ value: "all" as const, count }];
+  return {
+    status: [{ value: "unproved", count: 39 }, { value: "all", count: 40 }, { value: "open", count: 2 }, { value: "proved", count: 1 }, { value: "stated", count: 36 }],
+    topic: all(40),
+    stage: query.q ? [{ value: "all", count: 1 }, { value: "formalizing", count: 1 }] : [{ value: "all", count: 40 }, { value: "formalized", count: 4 }, { value: "formalizing", count: 36 }],
+    effort: all(40),
+    reach: all(40),
+    use: all(40),
+    shape: [{ value: "all", count: 40 }, { value: "whole", count: 40 }, { value: "pieces", count: 0 }],
+  };
+}
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -25,11 +36,10 @@ function Where() {
 function Filters() {
   const { search } = useLocation();
   const raw = Object.fromEntries(new URLSearchParams(search)) as RawQuery;
-  const rows = buildCatalog(catalog.listed, catalog.stated, null);
   const query = parseCatalogQuery(raw);
   return (
     <>
-      <CatalogFilters query={query} facets={catalogFacets(rows, query)} narrowed={isCatalogNarrowed(query)} action="/problems" copy={en.problems.catalog} topics={en.problems.topic} />
+      <CatalogFilters query={query} facets={facetsFor(query)} narrowed={isCatalogNarrowed(query)} action="/problems" copy={en.problems.catalog} topics={en.problems.topic} />
       <Where />
     </>
   );

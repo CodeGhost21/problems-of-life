@@ -1,12 +1,9 @@
-# Everything /problems/:id shows, in one request: the problem in full, its program, proofs, newest
-# answers, points, bounty and votes; the totum release and how answers arrive; and every problem's
-# title and state, for the parent and the pieces.
+# What /problems/:id shows on its first screen, in one request: the problem in full, its program, its
+# proofs (the "proved by" badge) and votes, its parent and pieces by name (related), the totum release
+# and how answers arrive. The answers, the points and the bounty sit behind tabs: each asks for itself
+# when its tab opens.
 query ProblemPage($id: ID!) {
   catalogSite { totumVersion intake }
-  catalog(limit: 1000) {
-    total
-    items { id title kind state parent pieces { total proved } }
-  }
   catalogItem(id: $id) {
     id
     title
@@ -35,17 +32,8 @@ query ProblemPage($id: ID!) {
     credit
     sourceInfo { id file label note attribution license fetched count }
     votes
-    bounty { problemId totalCents funders { handle amountCents at } }
-    points { budget reviewed reason source }
+    related { id title kind state parent pieces { total proved } }
     programFile
-    answers(limit: 50) {
-      problem
-      state
-      firstProof { seq handle }
-      counts { sent waiting proved }
-      answers { seq handle receivedAt status credit provisional votes }
-      nextBefore
-    }
     proofs {
       problem
       proofs {

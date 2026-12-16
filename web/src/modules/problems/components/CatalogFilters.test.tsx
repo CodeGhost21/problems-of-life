@@ -84,4 +84,13 @@ describe("CatalogFilters", () => {
     const legacy = await render(<Filters />, "/problems?source=community");
     expect(stage(legacy.container, copy.stages.formalizing)).not.toBeNull();
   });
+
+  it("keeps Stage reachable when a search matches only unformalized rows", async () => {
+    // "Turbulent flow" is a stated row, which the default stage hides. If Stage disappeared with it the
+    // reader would see no matches and no way back to them.
+    const { container } = await render(<Filters />, "/problems?q=Turbulent%20flow");
+    const stage = container.querySelector(`[aria-label^="${en.problems.catalog.stage}: "]`);
+    expect(stage).not.toBeNull();
+    expect(stage?.getAttribute("aria-label")).toBe(`${en.problems.catalog.stage}: ${en.problems.catalog.stages.formalized}`);
+  });
 });

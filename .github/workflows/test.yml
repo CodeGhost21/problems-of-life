@@ -22,6 +22,17 @@ defaults:
     shell: bash
 
 jobs:
+  nginx:
+    # The site's nginx config (deploy/nginx-site.conf) in its real image: its redirects, old links included.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Redirects
+        run: deploy/test-nginx.sh
+
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 20

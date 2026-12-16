@@ -17,3 +17,11 @@ waiting for a check, and the reviews and payouts after them.
 The site deploy now starts the backend's EKS release. That release builds
 frontend main into the production image and reports its result back to the
 site workflow.
+
+## 2026-12-16: old proposed-problem links redirect
+
+Proposed problems moved from `/community/<id>` to `/problems/proposed/<id>` (one pipeline, no
+"community" problems), and shared links broke. `deploy/nginx-site.conf` now sends `/community/<id>`
+(query kept) to `/problems/proposed/<id>`, `/cards/community/<id>.png` to `/cards/proposed/<id>.png`, and
+`/community` to `/problems?source=proposed`, all 301. `deploy/test-nginx.sh` runs the config in the site's
+nginx image and checks them; CI runs it as the `nginx` job.

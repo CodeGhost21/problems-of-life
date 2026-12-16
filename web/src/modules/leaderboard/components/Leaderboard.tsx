@@ -6,6 +6,7 @@ import { directionOf, type Locale } from "@/shared/i18n";
 import { loadDictionary, type Dictionary } from "@/shared/i18n/dictionaries";
 import { useLeaderboardPage } from "../lib/leaderboard-page";
 import { AwardsWall, AwardsWallLoading, FirstsAndPrizes, FirstsAndPrizesLoading, Podium, SuccessNumbers, TinyBoost } from "./Showcase";
+import { POINTS } from "@/shared/points";
 import { PointsModel } from "./PointsModel";
 
 const panel = "pt-8 text-base sm:pt-10";
@@ -73,6 +74,9 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
       <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:mt-5">{copy.lede}</p>
+      <p role="note" className="mt-4 max-w-2xl rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted-foreground">
+        {copy.modelMayChange}
+      </p>
 
       <Tabs value={tab} onValueChange={selectTab} dir={directionOf(locale)} activationMode="manual" className="mt-8 gap-0 sm:mt-10">
         <div className="border-b border-line">
@@ -163,7 +167,9 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
             <h2 className="font-display text-xl font-bold">{copy.rules.title}</h2>
             <ul className="mt-3 list-disc space-y-2 ps-5 text-muted-foreground">
               {(scored ? copy.rules.scored : copy.rules.legacy).map((item) => <li key={item}>{item}</li>)}
-              {showBoard && !scored && <li>{copy.pointsRule}</li>}
+              {showBoard && !scored && (
+                <li>{copy.pointsRule.replace("{submit}", String(POINTS.submit)).replace("{formalize}", String(POINTS.formalize))}</li>
+              )}
               <li>{copy.rules.refresh}</li>
             </ul>
           </section>

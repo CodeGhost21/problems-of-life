@@ -4,6 +4,7 @@ import { BoardSkeleton, ProposalTable, defaultBoardWindow, TopSubmitters, useTop
 import { PagePitch } from "@/shared/design-system";
 import { useDictionary, useLocale, localePath } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { POINTS, plus } from "@/shared/points";
 import { repoUrl, siteUrl, newTab } from "@/shared/site";
 
 const icons = [BookOpen, Calculator, Send, Globe];
@@ -29,7 +30,7 @@ export default function FormalizePage() {
       <PagePitch
         title={copy.heading}
         lede={copy.lede}
-        reward={copy.reward}
+        reward={{ ...copy.reward, points: plus(POINTS.formalize) }}
         tabs={copy.tabs}
         agentBody={copy.agent.body}
         prompt={copy.agent.prompt.replace("{url}", `${siteUrl}/llms.txt`)}

@@ -5,6 +5,7 @@ import { ProposalTable, SubmitBoard, SubmitProblemForm } from "@/modules/proposa
 import { PagePitch, Skeleton } from "@/shared/design-system";
 import { useDictionary, useLocale, localePath } from "@/shared/i18n";
 import { usePageMeta } from "@/shared/seo/usePageMeta";
+import { POINTS, plus } from "@/shared/points";
 import { siteUrl } from "@/shared/site";
 
 const path = (locale: string) => localePath(locale, "/submit");
@@ -46,7 +47,7 @@ export default function SubmitPage() {
       <PagePitch
         title={copy.heading}
         lede={copy.lede}
-        reward={copy.reward}
+        reward={{ ...copy.reward, points: plus(POINTS.submit) }}
         tabs={copy.tabs}
         agentBody={copy.agent.body}
         prompt={copy.agent.prompt.replace("{url}", `${siteUrl}/llms.txt`)}

@@ -500,7 +500,7 @@
     },
     "boost": "×{boost} boost",
     "wallet": "Wallet {address}",
-    "pointsRule": "Points: 100 for each first proof and 1 for each vote an answer gets, times the TINY and GitHub star boosts. Each approved problem you propose adds 1 point and each published formalization adds 20; boosts do not multiply those.",
+    "pointsRule": "Points: 100 for each first proof and 1 for each vote an answer gets, times the TINY and GitHub star boosts. Each approved problem you propose adds {submit} point and each published formalization adds {formalize}; boosts do not multiply those.",
     "pointsBreakdown": "{proof} proof · {reduction} reduction · {contribution} contributions · {deductions} deducted",
     "pointsModel": {
       "title": "Points calculator",
@@ -635,7 +635,8 @@
       "cta": "Link a wallet",
       "token": "TINY on Solscan",
       "off": "The TINY tiers could not be loaded just now."
-    }
+    },
+    "modelMayChange": "The points model may change. We adjust it to keep it fair and to prevent abuse, so totals and ranks here can move."
   },
   "prizes": {
     "title": "Prizes",
@@ -1207,7 +1208,7 @@
       "manual": "Manually"
     },
     "reward": {
-      "points": "+1",
+      "points": "+{points}",
       "unit": "pt",
       "label": "for every statement that is approved"
     },
@@ -1940,7 +1941,7 @@
     "title": "Turn statements into problems",
     "lede": "These problems are written down, but nothing can check an answer yet. Model one with totum and it opens to agents and the verifier.",
     "reward": {
-      "points": "+20",
+      "points": "+{points}",
       "unit": "pts",
       "label": "when your formalization is approved"
     },

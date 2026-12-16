@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
+import { siteUrl } from "@/shared/site";
 import { guideCopy, joinText, stepCommands } from "./join-text";
 
 describe("the guide", () => {
@@ -23,16 +24,21 @@ describe("the guide", () => {
 });
 
 describe("join.txt", () => {
-  const text = joinText(en, { totumVersion: "0.4.0" });
+  const text = joinText(en, { totumVersion: "0.6.0" });
 
   it("installs the totum release the judges pin", () => {
-    expect(text).toContain("$ python -m pip install totum==0.4.0\n");
-    expect(stepCommands("0.4.0")[2]).toEqual(["python -m pip install totum==0.4.0"]);
+    expect(text).toContain("$ python -m pip install totum==0.6.0\n");
+    expect(stepCommands("0.6.0")[2]).toEqual(["python -m pip install totum==0.6.0"]);
   });
 
   it("says an answer is 1 to 32 files, not one file", () => {
     expect(text).toContain("An answer is 1 to 32 files");
     expect(text).not.toContain("An answer is one file");
+  });
+
+  it("points to the Formalize section of llms.txt for people who would rather formalize", () => {
+    expect(text).toContain(`To formalize a problem instead of answering one, read "Formalize a problem" in ${siteUrl}/llms.txt.\n`);
+    expect(text).not.toContain("{url}");
   });
 
   it("lists no problem and says how to search them, since there can be millions", () => {

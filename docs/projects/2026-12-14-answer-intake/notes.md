@@ -311,3 +311,12 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
 - An answer is 1 to 32 files (manifest v2), not one file. The hourly limits are by GitHub account age.
   Voting and funding are on the website only, signed in.
 - The library count (192) matches `cli/problemsoflife/data/totum-pin.json`; the API's test checks it.
+
+## 2026-12-16: pol 0.4.1
+
+- The minimum is pol 0.4.1, the first release that pins totum 0.6.0 as the judges do. pol 0.4.0 pins
+  totum 0.4.0 and renders the old starter.
+- The Formalize section names the four topics (physics, chemistry, astronomy, quantum), says where
+  submit_formalization saves a program sent as text (`./problemsoflife/formalizations/<c-id>.totum.py`),
+  and names the my_formalizations tool beside `pol formalizations <c-id>`.
+- join.txt ends with a line (`join.formalizeTxt`) that points to that section of llms.txt.

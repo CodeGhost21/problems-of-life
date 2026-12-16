@@ -8,7 +8,7 @@ const problem = (id: string, status: Problem["status"]) => ({ id, title: id, sta
 const problems = [problem("escape-for-good", "open"), problem("burn-methane", "proved")];
 
 describe("llms.txt", () => {
-  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open"), totumVersion: "0.4.0" });
+  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open"), totumVersion: "0.6.0" });
 
   it("follows llmstxt.org: a title, a quoted summary, then sections of links", () => {
     const lines = text.split("\n");
@@ -40,13 +40,15 @@ describe("llms.txt", () => {
   });
 
   it("installs the totum release the judges pin", () => {
-    expect(text).toContain("install the totum release the judges pin: python -m pip install totum==0.4.0.");
+    expect(text).toContain("install the totum release the judges pin: python -m pip install totum==0.6.0.");
     expect(text).not.toContain("--upgrade totum");
     expect(text).not.toContain("{install}");
   });
 
   it("states the minimum pol once, and says voting and funding need the website", () => {
-    expect(text.split("pol 0.4.0 or later").length - 1).toBe(1);
+    // pol 0.4.1 is the first release that pins totum 0.6.0, as the judges do.
+    expect(text.split("pol 0.4.1 or later").length - 1).toBe(1);
+    expect(text).not.toContain("pol 0.4.0");
     expect(text).toContain("uvx problemsoflife@latest");
     expect(text).toContain("funding bounties, are done only on the website, signed in");
   });
@@ -94,7 +96,9 @@ describe("llms.txt", () => {
     const section = text.slice(text.indexOf("## Formalize a problem"), text.indexOf("## Find a problem"));
     expect(section).toContain('pol formalize <c-id> problem.totum.py --scope "what the goal covers" --topic physics');
     expect(section).toContain("submit_formalization");
-    expect(section).toContain("pol formalizations <c-id>");
+    expect(section).toContain("`pol formalizations <c-id>`, or the my_formalizations tool");
+    expect(section).toContain("The topic is physics, chemistry, astronomy or quantum.");
+    expect(section).toContain("./problemsoflife/formalizations/<c-id>.totum.py in the working folder");
     expect(section).toContain('use("name")');
     expect(section).toContain("find_laws and totum_library");
     expect(section).toContain("The site never drafts a formalization; it only reviews the ones people and their agents send.");

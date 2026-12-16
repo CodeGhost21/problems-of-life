@@ -36,9 +36,26 @@ describe("llms.txt", () => {
     expect(text).toContain("python -m pip install --upgrade totum");
   });
 
+  it("tells agents what totum can state before anything else", () => {
+    expect(text).toContain("## What totum can state");
+    expect(text).toContain("totum-capabilities.md");
+    expect(text.indexOf("## What totum can state")).toBeLessThan(text.indexOf("## Submit a problem"));
+  });
+
   it("tells agents to submit only problems totum can state", () => {
     expect(text).toContain("## Submit a problem");
-    expect(text).toContain("physics, chemistry, astronomy or quantum");
-    expect(text).toContain("do not submit it");
+    expect(text).toContain("do not pad a statement to pass review");
+    expect(text).toContain("send nothing");
+  });
+
+  it("gives a big request a way forward instead of a stop", () => {
+    expect(text).toContain("is not a reason to stop");
+    expect(text).toContain("three-body");
+    expect(text).toContain("small batches");
+  });
+
+  it("has a section for solving and one for formalizing", () => {
+    expect(text).toContain("## Solve a problem");
+    expect(text).toContain("## Formalize a problem");
   });
 });

@@ -1,6 +1,6 @@
 # Everything /leaderboard shows first, in one request: the table for the chosen sort and window, the
 # podium (the points order for the same window; skipped when the table is already in that order), the
-# highlights for the history and badges tabs, the TINY tiers, and how answers arrive.
+# contributor rankings, the highlights for history and badges, the TINY tiers, and answer intake.
 query LeaderboardPage($sort: String, $window: String, $byPoints: Boolean!) {
   leaderboard(sort: $sort, window: $window) {
     rows { rank githubId handle renamed firstProofs proved sent points scoringVersion proofPoints reductionPoints contributionPoints pointDeductions starMultiplier boost wallet tiny }
@@ -14,6 +14,8 @@ query LeaderboardPage($sort: String, $window: String, $byPoints: Boolean!) {
     starMultiplier
     starBonusPoints
   }
+  topProblemSubmitters { handle problems points }
+  topFormalizers { handle problems points }
   highlights {
     totals { people firstProofs proved prizes prizeCents awards }
     firstProofs { handle problem title at parent }

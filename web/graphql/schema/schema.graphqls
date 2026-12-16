@@ -62,6 +62,8 @@ type Query {
   communityProblems(limit: Int): [CommunityProblem!]
   "The five accounts with the most approved community proposals across all time."
   topProblemSubmitters: [ProblemSubmitter!]
+  "The five accounts with the most published human-authored formalizations across all time."
+  topFormalizers: [ProblemSubmitter!]
   "GET /api/community/problems/{id}: one approved community problem with its text."
   communityProblem(id: ID!): CommunityProblemDetail
 

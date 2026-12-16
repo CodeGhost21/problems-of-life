@@ -423,7 +423,12 @@
   },
   "leaderboard": {
     "title": "Leaderboard",
-    "lede": "Earn points for verified proofs and for breaking hard problems into pieces. Each problem has a fixed points budget.",
+    "lede": "Earn points for verified proofs, problem reductions, approved statements, and published formalizations.",
+    "contributors": {
+      "title": "All-time contributors",
+      "noSubmitters": "No approved statements yet.",
+      "noFormalizers": "No published formalizations yet."
+    },
     "columns": {
       "rank": "Rank",
       "who": "Who",

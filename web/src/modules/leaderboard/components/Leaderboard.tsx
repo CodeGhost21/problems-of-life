@@ -1,8 +1,9 @@
 import { Link, useLocation, useSearchParams } from "react-router";
 import { LeaderboardLive, useLeaderboard, type LeaderboardSort, type LeaderboardWindow } from "@/modules/answers";
+import { TopSubmitters } from "@/modules/community";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/design-system";
 import { directionOf, type Locale } from "@/shared/i18n";
-import type { Dictionary } from "@/shared/i18n/dictionaries";
+import { loadDictionary, type Dictionary } from "@/shared/i18n/dictionaries";
 import { useLeaderboardPage } from "../lib/leaderboard-page";
 import { AwardsWall, AwardsWallLoading, FirstsAndPrizes, FirstsAndPrizesLoading, Podium, SuccessNumbers, TinyBoost } from "./Showcase";
 import { PointsModel } from "./PointsModel";
@@ -66,6 +67,7 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
   const highlights = page.highlights;
   const data = highlights.kind === "ready" ? highlights.data : null;
   const highlightsLoading = highlights.kind === "loading";
+  const dictionary = loadDictionary(locale);
   return (
     <div className="pt-8 sm:pt-12">
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
@@ -136,6 +138,16 @@ export function Leaderboard({ copy, items, locale, sort }: LeaderboardProps) {
               )}
             </Table>
           </div>
+
+          {(page.submitters || page.formalizers) && (
+            <section className="mt-10" aria-labelledby="contribution-rankings">
+              <h2 id="contribution-rankings" className="font-display text-xl font-bold">{copy.contributors.title}</h2>
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                {page.submitters && <TopSubmitters id="leaderboard-submitters" copy={dictionary.submit.board} locale={locale} rows={page.submitters} empty={copy.contributors.noSubmitters} />}
+                {page.formalizers && <TopSubmitters id="leaderboard-formalizers" copy={dictionary.formalize.board} locale={locale} rows={page.formalizers} empty={copy.contributors.noFormalizers} />}
+              </div>
+            </section>
+          )}
         </TabsContent>
 
         <TabsContent value="history" className={panel}>

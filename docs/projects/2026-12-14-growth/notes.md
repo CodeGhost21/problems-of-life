@@ -234,3 +234,8 @@ window and says it is an estimate, with the number of days measured (today count
 ## 2026-12-16 · Top problem submitters
 
 - The Submit page reads the five highest counts of approved proposals from GraphQL. The API counts the full history by GitHub account and reports credited statement points. The recent table reads only the six latest approvals.
+
+
+## 2026-12-16 · Cached contributor rankings
+
+- The 30-minute leaderboard worker publishes the points, statement and formalization rankings together. The Leaderboard page shows the all-time contributor rankings beneath the combined points board. Submit and Formalize use the same stored results.

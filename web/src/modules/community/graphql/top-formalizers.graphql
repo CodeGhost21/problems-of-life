@@ -1,0 +1,3 @@
+query TopFormalizers {
+  topFormalizers { handle problems points }
+}

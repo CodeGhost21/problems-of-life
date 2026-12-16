@@ -61,6 +61,12 @@ export function useAnswerIntake(): AnswerIntake | null {
   return state.kind === "ready" && state.data.catalogSite ? (state.data.catalogSite.intake as AnswerIntake) : "pol";
 }
 
+/** The totum release the judges pin ("0.4.0"), or null until the catalog's site facts load. */
+export function useTotumVersion(): string | null {
+  const { state } = useQuery(AnswerIntakeDocument, {}, { ttl: CATALOG_TTL });
+  return state.kind === "ready" ? (state.data.catalogSite?.totumVersion ?? null) : null;
+}
+
 function mapLoaded<A, B>(state: Loaded<A>, map: (data: A) => B): Loaded<B> {
   return state.kind === "ready" ? { kind: "ready", data: map(state.data) } : state;
 }

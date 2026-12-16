@@ -23,10 +23,16 @@ describe("the guide", () => {
 });
 
 describe("join.txt", () => {
-  const text = joinText(en);
+  const text = joinText(en, { totumVersion: "0.4.0" });
 
-  it("installs the latest compatible verifier", () => {
-    expect(text).toContain("$ python -m pip install --upgrade totum");
+  it("installs the totum release the judges pin", () => {
+    expect(text).toContain("$ python -m pip install totum==0.4.0\n");
+    expect(stepCommands("0.4.0")[2]).toEqual(["python -m pip install totum==0.4.0"]);
+  });
+
+  it("says an answer is 1 to 32 files, not one file", () => {
+    expect(text).toContain("An answer is 1 to 32 files");
+    expect(text).not.toContain("An answer is one file");
   });
 
   it("lists no problem and says how to search them, since there can be millions", () => {

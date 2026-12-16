@@ -1,7 +1,7 @@
 import { Command } from "@/shared/design-system";
 import type { Locale } from "@/shared/i18n";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
-import { Fetched, ProblemShortList, type Problem, useCatalogWithIntake } from "@/modules/problems";
+import { Fetched, ProblemShortList, type Problem, useCatalogWithIntake, useTotumVersion } from "@/modules/problems";
 import { guideCopy, stepCommands } from "../lib/join-text";
 
 interface JoinGuideProps {
@@ -26,7 +26,7 @@ export function JoinGuide({ dict, locale }: JoinGuideProps) {
 function Guide({ dict, locale, open }: JoinGuideProps & { open: Problem[] }) {
   const copy = dict.join;
   const guide = guideCopy(copy);
-  const commands = stepCommands();
+  const commands = stepCommands(useTotumVersion());
   const labels = { copy: copy.copy, copied: copy.copied, failed: copy.copyFailed };
   return (
     <div className="mt-4">

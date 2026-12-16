@@ -270,3 +270,16 @@ ledger job, safer key and secret handling on the server, and backups that keep t
 ## 2026-12-16
 
 Answer intake limits reset hourly and allow 10 submissions for GitHub accounts under 30 days old, or 100 for established accounts. Maintainers are exempt.
+
+## 2026-12-16: llms.txt and join.txt for pol 0.4.0
+
+- The install lines pin totum again: `python -m pip install totum==<verifier/totum-version.txt>`
+  (`totumInstall` in `web/src/modules/problems/lib/answer-commands.ts`). The join page and problem pages
+  read the release from the catalog's `totumVersion`; join.txt and llms.txt get it from the API, which
+  reads the same file. `home.index.pypi` carries `{install}` for it.
+- llms.txt lists the Formalize page. The Formalize section sends drafts with `pol formalize <c-id> ...` or
+  `submit_formalization`, and reads them with `pol formalizations <c-id>`. Everything needs pol 0.4.0 or
+  later, said once in `llms.help`; older releases are not supported.
+- An answer is 1 to 32 files (manifest v2), not one file. The hourly limits are by GitHub account age.
+  Voting and funding are on the website only, signed in.
+- The library count (192) matches `cli/problemsoflife/data/totum-pin.json`; the API's test checks it.

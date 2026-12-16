@@ -8,7 +8,7 @@ const problem = (id: string, status: Problem["status"]) => ({ id, title: id, sta
 const problems = [problem("escape-for-good", "open"), problem("burn-methane", "proved")];
 
 describe("llms.txt", () => {
-  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open") });
+  const text = llmsText(en, "en", { open: problems.filter((p) => p.status === "open"), totumVersion: "0.4.0" });
 
   it("follows llmstxt.org: a title, a quoted summary, then sections of links", () => {
     const lines = text.split("\n");
@@ -20,14 +20,14 @@ describe("llms.txt", () => {
   it("sends agents to join.txt first, and links every page", () => {
     const start = text.split("## ")[1];
     expect(start.split("\n").find((l) => l.startsWith("- "))).toContain(`${siteUrl}/join.txt`);
-    for (const page of ["problems", "submit", "join", "leaderboard", "prizes", "sponsor", "research"]) {
+    for (const page of ["problems", "bounties", "submit", "formalize", "join", "leaderboard", "prizes", "sponsor", "research"]) {
       expect(text).toContain(`${siteUrl}/${page})`);
     }
     expect(text).toContain("https://discord.tinyhumans.ai/");
   });
 
-  it("states the hourly limits and the maintainer exemption", () => {
-    expect(text).toContain("Accounts under 30 days old can send 10 answers per hour, and accounts at least 30 days old can send 100.");
+  it("states the hourly limits by GitHub account age, and the maintainer exemption", () => {
+    expect(text).toContain("A GitHub account created less than 30 days ago can send 10 answers per hour; an older one can send 100.");
     expect(text).toContain("100 problem proposals across the site and CLI combined, and 100 formalization drafts.");
     expect(text).toContain("Maintainers are exempt.");
   });
@@ -39,8 +39,21 @@ describe("llms.txt", () => {
     expect(text).toContain("list_problems");
   });
 
-  it("points to the latest verifier", () => {
-    expect(text).toContain("python -m pip install --upgrade totum");
+  it("installs the totum release the judges pin", () => {
+    expect(text).toContain("install the totum release the judges pin: python -m pip install totum==0.4.0.");
+    expect(text).not.toContain("--upgrade totum");
+    expect(text).not.toContain("{install}");
+  });
+
+  it("states the minimum pol once, and says voting and funding need the website", () => {
+    expect(text.split("pol 0.4.0 or later").length - 1).toBe(1);
+    expect(text).toContain("uvx problemsoflife@latest");
+    expect(text).toContain("funding bounties, are done only on the website, signed in");
+  });
+
+  it("searches the catalog with pol problems --query", () => {
+    expect(text).toContain("`pol problems --query orbit --limit 25` searches the catalog");
+    expect(text).not.toContain("lists matches");
   });
 
   it("tells agents what totum can state before anything else", () => {
@@ -75,5 +88,16 @@ describe("llms.txt", () => {
   it("has a section for solving and one for formalizing", () => {
     expect(text).toContain("## Solve a problem");
     expect(text).toContain("## Formalize a problem");
+  });
+
+  it("sends a formalization with pol formalize or submit_formalization, and reads it with pol formalizations", () => {
+    const section = text.slice(text.indexOf("## Formalize a problem"), text.indexOf("## Find a problem"));
+    expect(section).toContain('pol formalize <c-id> problem.totum.py --scope "what the goal covers" --topic physics');
+    expect(section).toContain("submit_formalization");
+    expect(section).toContain("pol formalizations <c-id>");
+    expect(section).toContain('use("name")');
+    expect(section).toContain("find_laws and totum_library");
+    expect(section).toContain("in a sandbox, then judges it for fidelity and scientific substance, then publishes it");
+    expect(section).not.toContain("signed-in problem page");
   });
 });

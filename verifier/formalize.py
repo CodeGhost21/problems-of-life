@@ -158,8 +158,8 @@ class Goal:
         if isinstance(node, ast.BinOp):
             left, right = self.read(node.left), self.read(node.right)
             if isinstance(node.op, ast.Pow):
-                require(isinstance(right, Fraction) and right.denominator == 1 and 0 <= right <= 8,
-                        "Use whole powers from zero to eight.")
+                require(isinstance(right, Fraction) and right.denominator == 1 and -8 <= right <= 8 and right != 0,
+                        "Use whole powers from -8 to 8, excluding zero.")
                 return left ** int(right)
             if type(node.op) in ARITHMETIC:
                 return ARITHMETIC[type(node.op)](left, right)

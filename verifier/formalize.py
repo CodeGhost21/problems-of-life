@@ -81,10 +81,12 @@ LIBRARY = {
 
 # Goals that one open program may state, joined with `and`.
 MAX_GOALS = 8
-# The size of an open goal. The closest three-body goal of #80 is 1,017 syntax nodes with its example
-# and renders to 20,618 bytes. The API stores a rendered goal of up to the same 24 KiB
-# (pol-golang-backend internal/proposals/formalizations.go): raise both together.
-MAX_NODES = 1_200
+# What bounds an open goal (team#91): not a count of syntax nodes, so a large problem can be stated in
+# full, but the size of the program, which the API, `pol` and the site form already cap at 16 KiB, and
+# the size of the rendered goal, which the API stores up to 24 KiB (pol-golang-backend
+# internal/proposals/formalizations.go: raise both together). Each check also runs in its own
+# container with 15 s and 768 MB (pol-golang-backend internal/worker/kube_formalize.go).
+MAX_PROGRAM_BYTES = 16 << 10
 MAX_STATEMENT_BYTES = 24 << 10
 
 
@@ -272,8 +274,9 @@ def string(node):
 
 
 def parse(program):
+    require(len(program.encode("utf-8")) <= MAX_PROGRAM_BYTES,
+            f"The program is too long: keep it to {MAX_PROGRAM_BYTES // 1024} KiB.")
     root = ast.parse(program)
-    require(sum(1 for _ in ast.walk(root)) <= MAX_NODES, f"Keep the formal goal to at most {MAX_NODES:,} syntax nodes.")
     nodes = root.body[:]
     if nodes and isinstance(nodes[0], ast.ImportFrom):
         header = nodes.pop(0)

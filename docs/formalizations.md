@@ -26,6 +26,10 @@ A motion is checked the same way: some state has to meet what is given, what it 
 `throughout`. When those conditions are hard to hit, give `lasts` or `happens` its own example of a
 starting state, as totum does: `happens(..., throughout=[...], example=[x == 0, y == 7])`.
 
+There is no limit on the number of syntax nodes, so a large problem can be stated in full. What bounds a
+goal is its size: the program is at most 16 KiB and its rendered goal at most 24 KiB, and each check runs
+in its own container with 15 seconds and 768 MB.
+
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
 `change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
 motion and gravity (`interacting_bodies`, `mechanics`, `guided_motion`, `rubbing`, `orbits`, `tides`,

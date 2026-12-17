@@ -1,3 +1,4 @@
+import ast
 import json
 import subprocess
 import sys
@@ -86,15 +87,20 @@ def escapes():
 """
         self.assertIn("orbits.escape_speed", check(program, "astronomy")["constructs"])
 
-    def test_a_goal_may_use_up_to_1200_syntax_nodes(self):
-        # The closest three-body goal of #80 is 1,017 nodes; the old cap was 600.
+    def test_a_goal_is_bounded_by_its_size_not_its_syntax_nodes(self):
+        # team#91: no cap on syntax nodes (it was 600, then 1,200). The program is capped at 16 KiB, as the
+        # API, pol and the site form cap it, and the rendered goal at 24 KiB.
         def program(count):
             names = [f"u{i}" for i in range(count)]
             return "\n".join(["from totum import *", *(f'{v} = unknown("{v}")' for v in names), "@theorem",
                               "def big():", f"    return show({' + '.join(f'{v} * {v}' for v in names)} >= 0)\n"])
-        self.assertIn("u59**2", check(program(60), "physics")["statement"])  # 912 nodes
-        with self.assertRaisesRegex(Invalid, "at most 1,200 syntax nodes"):
-            check(program(80), "physics")  # 1,212 nodes
+        large = program(150)
+        self.assertGreater(sum(1 for _ in ast.walk(ast.parse(large))), 2_000)
+        self.assertIn("u149**2", check(large, "physics")["statement"])
+        too_big = program(700)
+        self.assertGreater(len(too_big.encode()), 16 << 10)
+        with self.assertRaisesRegex(Invalid, "keep it to 16 KiB"):
+            check(too_big, "physics")
 
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's

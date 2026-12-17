@@ -46,6 +46,8 @@ export interface Formalization {
   statement: string;
   checkError: string;
   note: string;
+  /** The site's pipeline rewrote this rejected or refused draft for its author and sent it again. */
+  repaired: boolean;
 }
 
 export interface NewFormalization {

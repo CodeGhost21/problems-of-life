@@ -705,7 +705,7 @@ and sha256, the nonce, then the formalization's fields and the problem (approved
 shares the hourly submission limit of 9.2 with the site's drafts: 100 per UTC hour, maintainers exempt.
 
 `201` with the draft: `{id, problemId, handle, status, createdAt, program, scope, topic, theorem,
-statement, constructs, checkError, note, duplicate: null}`. `status` is `queued`, or `invalid` at once
+statement, constructs, checkError, note, repaired, duplicate: null}`. `status` is `queued`, or `invalid` at once
 with `checkError` when the program states nothing about the world. `200` with
 `"duplicate": "already_received"` and the same draft as it is now when the same account sends the same
 manifest again (a retry).
@@ -748,7 +748,9 @@ checks are those of 9.4, then that one. The nonce is checked for shape and not s
 
 `200` with `{"formalizations": [...]}`: the signing account's drafts of that problem, newest first, at
 most 50, each with the fields of 9.7 but `duplicate`. `checkError` says why the checker refused a draft,
-and `note` is the reviewer's reason (both `""` when there is none). Errors are those of 9.4, and 400
+and `note` is the reviewer's reason (both `""` when there is none). `repaired` is true when the site's pipeline
+rewrote a rejected or refused draft for its author and sent it through the check again; the draft stays
+the author's, with its credit. Errors are those of 9.4, and 400
 `bad_manifest` when `{id}` is not the manifest's problem.
 
 ## 10. Reading the problem program

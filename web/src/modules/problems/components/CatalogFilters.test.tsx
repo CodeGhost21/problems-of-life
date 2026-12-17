@@ -20,7 +20,7 @@ function facetsFor(query: CatalogQuery): CatalogFacets {
   return {
     status: [{ value: "unproved", count: 39 }, { value: "all", count: 40 }, { value: "open", count: 2 }, { value: "proved", count: 1 }, { value: "stated", count: 36 }],
     topic: all(40),
-    stage: query.q ? [{ value: "all", count: 1 }, { value: "formalizing", count: 1 }] : [{ value: "all", count: 40 }, { value: "formalized", count: 4 }, { value: "formalizing", count: 36 }],
+    stage: query.q ? [{ value: "all", count: 1 }, { value: query.q === "Heavy hydrogen" ? "formalized" : "formalizing", count: 1 }] : [{ value: "all", count: 40 }, { value: "formalized", count: 4 }, { value: "formalizing", count: 36 }],
     effort: all(40),
     reach: all(40),
     use: all(40),

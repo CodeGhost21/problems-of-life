@@ -24,7 +24,7 @@
 | --- | --- |
 | Algebraic identity or bound for every case | `unknown`, `given`, and `show` |
 | A conserved quantity | `change(quantity, rates)` and `show` |
-| An invariant along motion | `lasts` with strict `always` or weak `never_falls` conditions |
+| An invariant along motion | `lasts` with strict `always` and weak `never_falls` conditions; `always=` is required, so write `always=[]` when every condition is in `never_falls` |
 | Eventual arrival with controlled progress | `happens` with a decreasing quantity and a bound on its rate |
 | Arrival from a specified starting region | `reaches` with explicit start and goal. Read the rule's treatment of the search interval. |
 | A counterexample to a universal claim | An exact admissible assignment verified against the hypotheses and negated conclusion |

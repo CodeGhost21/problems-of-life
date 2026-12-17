@@ -7,8 +7,9 @@
 //! 2. `launch` (once per problem): makes the token and its pool. All the supply goes into one
 //!    single-sided pool, the liquidity is locked for good, and the mint is locked.
 //! 3. `claim_fees` (any time, anyone): pulls the pool's fees out and splits them three ways.
-//!    The solvers' share waits in a vault owned by the program.
-//! 4. `set_root` (the root authority): publishes a Merkle root that says how much of that vault
+//!    Fees are unwrapped and paid in plain SOL. The solvers' share waits in the problem's
+//!    distribution account, which the program owns.
+//! 4. `set_root` (the root authority): publishes a Merkle root that says how much of that SOL
 //!    each solver has earned so far.
 //! 5. `claim_solver` (each solver): proves their leaf and takes what they have not yet claimed.
 //!
@@ -16,12 +17,14 @@
 //!
 //! It does not decide who solved a problem. The verifier and the review process do
 //! (docs/answer-protocol.md); the root authority turns their result into a Merkle root. The
-//! program only guarantees that the root authority can never hand out more than the vault
+//! program only guarantees that the root authority can never hand out more than the SOL
 //! received, and that nobody can pull the pool's liquidity or mint more of the token.
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::program::{invoke, invoke_signed};
 use anchor_spl::associated_token::AssociatedToken;
-use anchor_spl::token::{self, Burn, Mint, MintTo, SetAuthority, Token, TokenAccount, Transfer};
+use anchor_spl::token::{
+    self, Burn, CloseAccount, Mint, MintTo, SetAuthority, Token, TokenAccount,
+};
 
 pub mod damm;
 pub mod merkle;
@@ -70,7 +73,7 @@ pub mod problem_token {
     }
 
     /// Changes how fees split. Admin only. It applies to fees claimed from now on; fees that are
-    /// already in a solver vault stay where they are.
+    /// already waiting in a distribution account stay where they are.
     pub fn set_split(ctx: Context<AdminOnly>, split: Split) -> Result<()> {
         split.validate()?;
         ctx.accounts.config.split = split;
@@ -361,16 +364,18 @@ pub mod problem_token {
 
     /// Pulls the position's unclaimed fees and splits them three ways. Anyone may call it.
     ///
-    /// Fees are claimed into an account the `launch` address owns, then moved out by the
-    /// configured split: the launchpad wallet, the problem's solver vault, and the third wallet.
-    /// The launchpad takes the rounding remainder (a lamport or two), so nothing is left behind and
-    /// a wallet with a 0% share never gets anything.
+    /// The pool pays fees in wrapped SOL into an account the `launch` address owns. This call
+    /// **unwraps it to plain SOL** (closing a wrapped SOL account turns it back into SOL) and pays
+    /// every share in SOL: to the launchpad wallet, to the third wallet, and into the problem's
+    /// distribution account, where the solvers' share waits for their claims. The launchpad takes
+    /// the rounding remainder (a lamport or two), so nothing is left behind and a wallet with a 0%
+    /// share never gets anything. The rent the caller put up for the temporary account is refunded.
+    ///
+    /// A wallet that gets a share must already hold enough SOL to be rent-exempt, or hold enough
+    /// after the share arrives. Otherwise the call fails with `RecipientBelowRent`.
     pub fn claim_fees(ctx: Context<ClaimFees>) -> Result<()> {
         let launch = &ctx.accounts.launch;
         let launch_seeds: &[&[u8]] = &[b"launch", launch.problem_id.as_bytes(), &[launch.bump]];
-
-        // Remember the balance, so we split only what this claim brought in.
-        let before = ctx.accounts.launch_token_b.amount;
 
         // Claim from the pool. `launch` owns the position, so it signs.
         let ix = damm::claim_position_fee_ix(&damm::ClaimAccounts {
@@ -406,8 +411,29 @@ pub mod problem_token {
             &[launch_seeds],
         )?;
 
+        // What the pool paid, and the rent that was put up to hold it. The account is a wrapped
+        // SOL account, so its lamports are its token balance plus its rent reserve.
         ctx.accounts.launch_token_b.reload()?;
-        let claimed = ctx.accounts.launch_token_b.amount.saturating_sub(before);
+        let claimed = ctx.accounts.launch_token_b.amount;
+        let rent_reserve = ctx
+            .accounts
+            .launch_token_b
+            .to_account_info()
+            .lamports()
+            .saturating_sub(claimed);
+
+        // Unwrap: closing a wrapped SOL account sends all its lamports (the balance and the rent
+        // reserve) to the destination. The destination is `launch`, which this program owns, so
+        // it can move the lamports on from there.
+        token::close_account(CpiContext::new_with_signer(
+            ctx.accounts.token_program.key(),
+            CloseAccount {
+                account: ctx.accounts.launch_token_b.to_account_info(),
+                destination: ctx.accounts.launch.to_account_info(),
+                authority: ctx.accounts.launch.to_account_info(),
+            },
+            &[launch_seeds],
+        ))?;
 
         // First use of this problem's distribution account: remember which launch it belongs to.
         let dist = &mut ctx.accounts.distribution;
@@ -422,27 +448,27 @@ pub mod problem_token {
         let to_other = share(claimed, split.other_bps);
         let to_launchpad = claimed - to_solvers - to_other;
 
-        // Move each share out of the account `launch` owns, signing as `launch`.
-        pay_out(
-            &ctx.accounts,
-            &ctx.accounts.launchpad_token_b,
+        // Pay out in plain SOL. Everything that came into `launch` goes back out, so `launch`
+        // stays exactly as rich as it was (and so stays rent-exempt).
+        let from = ctx.accounts.launch.to_account_info();
+        move_lamports(&from, &ctx.accounts.payer.to_account_info(), rent_reserve)?;
+        pay_wallet(
+            &from,
+            &ctx.accounts.launchpad_wallet.to_account_info(),
             to_launchpad,
-            launch_seeds,
         )?;
-        pay_out(
-            &ctx.accounts,
-            &ctx.accounts.solver_vault,
-            to_solvers,
-            launch_seeds,
-        )?;
-        pay_out(
-            &ctx.accounts,
-            &ctx.accounts.other_token_b,
+        pay_wallet(
+            &from,
+            &ctx.accounts.other_wallet.to_account_info(),
             to_other,
-            launch_seeds,
+        )?;
+        move_lamports(
+            &from,
+            &ctx.accounts.distribution.to_account_info(),
+            to_solvers,
         )?;
 
-        // The vault's running total is what `set_root` may hand out, at most.
+        // The distribution account's running total is the most `set_root` may hand out.
         let dist = &mut ctx.accounts.distribution;
         dist.received_total = dist
             .received_total
@@ -465,8 +491,9 @@ pub mod problem_token {
     /// * `allocated_total`: the sum of every leaf's amount.
     ///
     /// The program cannot check the tree, but it can check the total: `allocated_total` may never
-    /// shrink, and may never exceed what the solver vault has received. So a wrong or hostile
-    /// root can at worst split the vault unfairly; it can never pay out money the vault lacks.
+    /// shrink, and may never exceed the SOL the distribution account has received for solvers. So a
+    /// wrong or hostile root can at worst split that SOL unfairly; it can never pay out SOL the
+    /// account lacks.
     pub fn set_root(ctx: Context<SetRoot>, root: [u8; 32], allocated_total: u64) -> Result<()> {
         let dist = &mut ctx.accounts.distribution;
         require!(
@@ -490,7 +517,8 @@ pub mod problem_token {
         Ok(())
     }
 
-    /// A solver takes what they have earned and not yet claimed. The solver signs and pays.
+    /// A solver takes what they have earned and not yet claimed, paid in plain SOL straight to
+    /// their wallet. The solver signs and pays rent for their own claim record.
     ///
     /// * `cumulative`: the total this solver has earned so far, as written in their leaf.
     /// * `proof`: the sibling hashes from their leaf up to the root.
@@ -529,21 +557,16 @@ pub mod problem_token {
             ProblemTokenError::AllocationTooHigh
         );
 
-        // The vault is owned by the distribution PDA, which signs here.
+        // The solvers' SOL sits in the distribution account itself, which this program owns, so
+        // it can pay from there directly. It must stay rent-exempt after paying.
+        let dist_info = ctx.accounts.distribution.to_account_info();
+        let floor = Rent::get()?.minimum_balance(dist_info.data_len());
+        require!(
+            dist_info.lamports() >= floor.saturating_add(owed),
+            ProblemTokenError::VaultBelowRent
+        );
         let launch_key = dist.launch;
-        let seeds: &[&[u8]] = &[b"dist", launch_key.as_ref(), &[dist.bump]];
-        token::transfer(
-            CpiContext::new_with_signer(
-                ctx.accounts.token_program.key(),
-                Transfer {
-                    from: ctx.accounts.solver_vault.to_account_info(),
-                    to: ctx.accounts.solver_token_b.to_account_info(),
-                    authority: ctx.accounts.distribution.to_account_info(),
-                },
-                &[seeds],
-            ),
-            owed,
-        )?;
+        move_lamports(&dist_info, &ctx.accounts.solver.to_account_info(), owed)?;
 
         // Record the payment. The solver's record is created on their first claim.
         if claim.solver == Pubkey::default() {
@@ -563,29 +586,39 @@ pub mod problem_token {
     }
 }
 
-/// Moves `amount` wrapped SOL from the account `claim_fees` collects into, to `to`, signing as
-/// the `launch` PDA that owns it. Does nothing for zero.
-fn pay_out<'info>(
-    a: &ClaimFees<'info>,
-    to: &Account<'info, TokenAccount>,
-    amount: u64,
-    launch_seeds: &[&[u8]],
-) -> Result<()> {
+/// Moves `amount` lamports from `from` to `to` by editing both balances. Only the program that
+/// owns `from` may take lamports out of it, which is why this is used on accounts this program
+/// owns (`launch`, `distribution`). Anyone's account may be credited. Does nothing for zero.
+fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Result<()> {
     if amount == 0 {
         return Ok(());
     }
-    token::transfer(
-        CpiContext::new_with_signer(
-            a.token_program.key(),
-            Transfer {
-                from: a.launch_token_b.to_account_info(),
-                to: to.to_account_info(),
-                authority: a.launch.to_account_info(),
-            },
-            &[launch_seeds],
-        ),
-        amount,
-    )
+    // Take the new balances first, so a failure leaves both untouched.
+    let new_from = from
+        .lamports()
+        .checked_sub(amount)
+        .ok_or(ProblemTokenError::Overflow)?;
+    let new_to = to
+        .lamports()
+        .checked_add(amount)
+        .ok_or(ProblemTokenError::Overflow)?;
+    **from.try_borrow_mut_lamports()? = new_from;
+    **to.try_borrow_mut_lamports()? = new_to;
+    Ok(())
+}
+
+/// Like `move_lamports`, for a wallet: refuses a payment that would leave the wallet with less
+/// than the rent-exempt minimum, because the runtime would reject the whole transaction anyway.
+fn pay_wallet(from: &AccountInfo, wallet: &AccountInfo, amount: u64) -> Result<()> {
+    if amount == 0 {
+        return Ok(());
+    }
+    let floor = Rent::get()?.minimum_balance(wallet.data_len());
+    require!(
+        wallet.lamports().saturating_add(amount) >= floor,
+        ProblemTokenError::RecipientBelowRent
+    );
+    move_lamports(from, wallet, amount)
 }
 
 /// `amount * bps / 10_000`, rounded down. Done in u128 so a large amount cannot overflow.
@@ -596,13 +629,13 @@ fn share(amount: u64, bps: u16) -> u64 {
 /// Where claimed fees go. The three shares are in basis points and add up to 10,000 (100%).
 #[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Split {
-    /// The launchpad's wallet. It receives wrapped SOL.
+    /// The launchpad's wallet. It receives plain SOL.
     pub launchpad_wallet: Pubkey,
     /// The third wallet (a treasury, or the token's creator).
     pub other_wallet: Pubkey,
     /// The launchpad's share, in basis points.
     pub launchpad_bps: u16,
-    /// The solvers' share, in basis points. It goes to the problem's solver vault.
+    /// The solvers' share, in basis points. It goes to the problem's distribution account.
     pub solver_bps: u16,
     /// The third share, in basis points. Set it to 0 for a plain two-way split.
     pub other_bps: u16,
@@ -661,7 +694,7 @@ pub struct LaunchRecord {
 }
 
 /// The solvers' side of one problem's fees. One account per problem, at `["dist", launch]`.
-/// It owns the solver vault (a wrapped SOL account) and holds the current Merkle root.
+/// It holds the solvers' SOL (as its own lamports, above its rent) and the current Merkle root.
 #[account]
 #[derive(InitSpace)]
 pub struct Distribution {
@@ -673,7 +706,7 @@ pub struct Distribution {
     pub root_version: u32,
     /// The sum of all leaves in the current root. Never shrinks. Never above `received_total`.
     pub allocated_total: u64,
-    /// Everything the solver vault has ever received from `claim_fees`.
+    /// All the SOL this account has ever received for solvers from `claim_fees`, in lamports.
     pub received_total: u64,
     /// Everything solvers have taken out so far.
     pub claimed_total: u64,
@@ -808,7 +841,9 @@ pub struct ClaimFees<'info> {
     #[account(seeds = [b"config"], bump = config.bump)]
     pub config: Account<'info, Config>,
     /// The problem's launch record. Its `mint`, `pool` and `position` must match what is passed.
+    /// It is writable because the unwrapped SOL lands here before it is paid out.
     #[account(
+        mut,
         seeds = [b"launch", launch.problem_id.as_bytes()], bump = launch.bump,
         has_one = mint, has_one = pool, has_one = position
     )]
@@ -826,44 +861,27 @@ pub struct ClaimFees<'info> {
         associated_token::mint = mint, associated_token::authority = launch
     )]
     pub launch_token_a: Account<'info, TokenAccount>,
-    /// Where the pool pays fees in wrapped SOL, before they are split.
+    /// Where the pool pays fees in wrapped SOL. It is closed again in the same call, which
+    /// turns the wrapped SOL into plain SOL, so it only lives for one instruction.
     #[account(
         init_if_needed, payer = payer,
         associated_token::mint = token_b_mint, associated_token::authority = launch
     )]
     pub launch_token_b: Account<'info, TokenAccount>,
 
-    /// This problem's solver side. Made on the first claim.
+    /// This problem's solver side. Made on the first claim. It holds the solvers' SOL.
     #[account(
         init_if_needed, payer = payer, space = 8 + Distribution::INIT_SPACE,
         seeds = [b"dist", launch.key().as_ref()], bump
     )]
     pub distribution: Account<'info, Distribution>,
-    /// The solvers' vault: a wrapped SOL account owned by `distribution`.
-    #[account(
-        init_if_needed, payer = payer,
-        associated_token::mint = token_b_mint, associated_token::authority = distribution
-    )]
-    pub solver_vault: Account<'info, TokenAccount>,
 
-    /// CHECK: must be the launchpad wallet saved in the config.
-    #[account(address = config.split.launchpad_wallet)]
+    /// CHECK: must be the launchpad wallet saved in the config. It is paid plain SOL.
+    #[account(mut, address = config.split.launchpad_wallet)]
     pub launchpad_wallet: UncheckedAccount<'info>,
-    /// The launchpad's wrapped SOL account.
-    #[account(
-        init_if_needed, payer = payer,
-        associated_token::mint = token_b_mint, associated_token::authority = launchpad_wallet
-    )]
-    pub launchpad_token_b: Account<'info, TokenAccount>,
-    /// CHECK: must be the third wallet saved in the config.
-    #[account(address = config.split.other_wallet)]
+    /// CHECK: must be the third wallet saved in the config. It is paid plain SOL.
+    #[account(mut, address = config.split.other_wallet)]
     pub other_wallet: UncheckedAccount<'info>,
-    /// The third wallet's wrapped SOL account.
-    #[account(
-        init_if_needed, payer = payer,
-        associated_token::mint = token_b_mint, associated_token::authority = other_wallet
-    )]
-    pub other_token_b: Account<'info, TokenAccount>,
 
     // DAMM v2 accounts. DAMM v2 checks each against the pool.
     /// CHECK: DAMM v2's pool authority PDA.
@@ -909,34 +927,18 @@ pub struct SetRoot<'info> {
 /// Accounts for `claim_solver`.
 #[derive(Accounts)]
 pub struct ClaimSolver<'info> {
-    /// The solver. Signs, pays rent for new accounts, and is the one paid.
+    /// The solver. Signs, pays rent for their claim record, and is the one paid, in plain SOL.
     #[account(mut)]
     pub solver: Signer<'info>,
-    /// The problem's distribution account, which holds the root.
+    /// The problem's distribution account. It holds the root and the solvers' SOL.
     #[account(mut, seeds = [b"dist", distribution.launch.as_ref()], bump = distribution.bump)]
     pub distribution: Account<'info, Distribution>,
-    /// Wrapped SOL.
-    #[account(address = WSOL_MINT)]
-    pub token_b_mint: Account<'info, Mint>,
-    /// The solver vault that `claim_fees` fills.
-    #[account(
-        mut, associated_token::mint = token_b_mint, associated_token::authority = distribution
-    )]
-    pub solver_vault: Account<'info, TokenAccount>,
-    /// The solver's own wrapped SOL account, made if it does not exist.
-    #[account(
-        init_if_needed, payer = solver,
-        associated_token::mint = token_b_mint, associated_token::authority = solver
-    )]
-    pub solver_token_b: Account<'info, TokenAccount>,
     /// What this solver has taken so far from this problem. Made on their first claim.
     #[account(
         init_if_needed, payer = solver, space = 8 + SolverClaim::INIT_SPACE,
         seeds = [b"solver_claim", distribution.key().as_ref(), solver.key().as_ref()], bump
     )]
     pub solver_claim: Account<'info, SolverClaim>,
-    pub token_program: Program<'info, Token>,
-    pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
 }
 
@@ -999,7 +1001,7 @@ pub enum ProblemTokenError {
     BadSplit,
     #[msg("The total allocated can only go up.")]
     AllocationShrank,
-    #[msg("The total allocated is more than the solver vault has received.")]
+    #[msg("The total allocated is more than the distribution account has received.")]
     AllocationTooHigh,
     #[msg("The Merkle proof does not match the root.")]
     BadProof,
@@ -1007,6 +1009,10 @@ pub enum ProblemTokenError {
     NothingToClaim,
     #[msg("A number overflowed.")]
     Overflow,
+    #[msg("The payment would leave the receiving wallet below the rent-exempt minimum.")]
+    RecipientBelowRent,
+    #[msg("The distribution account would fall below its rent-exempt minimum.")]
+    VaultBelowRent,
     #[msg("The prebuy would give the launcher more than the allowed share of the supply.")]
     PrebuyTooLarge,
     #[msg("The prebuy cap is in basis points, so it cannot be over 10,000.")]

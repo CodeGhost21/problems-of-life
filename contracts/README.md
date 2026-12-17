@@ -50,16 +50,20 @@ A launch needs more than the default compute budget. Send a compute budget instr
 
 ### Where the fees go
 
-`claim_fees` pulls the position's fees (wrapped SOL) into an account the `launch` address owns, then
-sends them out by the split in `Config`, in basis points that add up to 10,000:
+`claim_fees` pulls the position's fees into a temporary wrapped SOL account the `launch` address
+owns, **unwraps them to plain SOL** by closing that account, and pays every share in SOL by the split
+in `Config`, in basis points that add up to 10,000. The caller's rent for the temporary account is
+refunded in the same call.
 
 | Share | Goes to | Default |
 |---|---|---|
 | `launchpad_bps` | `launchpad_wallet` | 50% |
-| `solver_bps` | the problem's solver vault (owned by the program) | 50% |
+| `solver_bps` | the problem's distribution account (owned by the program), where it waits for claims | 50% |
 | `other_bps` | `other_wallet` | 0% |
 
-Rounding leftovers (a lamport or two) go to the launchpad. Meteora keeps 20% of the 2% fee first,
+A wallet that gets a share must hold enough SOL to be rent-exempt once the share arrives
+(about 0.00089 SOL for a plain wallet), or the call fails with `RecipientBelowRent`. Rounding
+leftovers (a lamport or two) go to the launchpad. Meteora keeps 20% of the 2% fee first,
 so the position earns 1.6% of volume, and 50% of that is 0.8% of volume per side.
 
 ### How solvers get paid
@@ -69,11 +73,12 @@ root authority turns their result into a Merkle tree and publishes its root with
 
 * A leaf is `(solver wallet, cumulative lamports earned)`. See `src/merkle.rs`. It is cumulative, so
   the root can be replaced as more fees arrive; `claim_solver` pays `cumulative - already claimed`.
-* `set_root(root, allocated_total)`: the total can only go up, and can never exceed what the solver
-  vault has received. So a wrong root can split the vault unfairly, but cannot pay out money the
-  vault lacks.
+* `set_root(root, allocated_total)`: the total can only go up, and can never exceed the SOL the
+  distribution account has received for solvers. So a wrong root can split that SOL unfairly, but
+  cannot pay out SOL the account lacks.
 * `claim_solver(cumulative, proof)`: the solver signs, the proof is checked against the root, and the
-  difference is paid to the solver's wrapped SOL account.
+  difference is paid in plain SOL straight to the solver's wallet. The solver pays a little rent
+  (about 0.0013 SOL) for their claim record on the first claim.
 
 The `client` feature adds `merkle::build`, which makes a root and the proofs from a list of leaves.
 The backend has to build the same tree (sha256, tags `0x00` leaf and `0x01` node, sorted pairs).
@@ -105,6 +110,15 @@ CP_AMM_SO=/tmp/cp_amm.so MPL_METADATA_SO=/tmp/mpl.so cargo test --features clien
 The `client` feature adds `damm::liquidity_for_supply` (sizes the pool so it takes the whole supply)
 and `merkle::build`. The tests need the two dumps; without them they fail, unless
 `POL_SKIP_CHAIN_TESTS=1`.
+
+### CI
+
+The `contracts` job in `.github/workflows/test.yml` checks formatting, builds for Solana and runs
+these tests on every pull request and on `main`. It fetches Meteora's and Metaplex's programs from
+mainnet and checks them against `problem-token/external-programs.sha256`, so a run uses the exact
+bytes the tests were written for. If Meteora upgrades its program the job fails on the hash: read
+their change, re-run the tests locally against the new dump, then update the file
+(`shasum -a 256 cp_amm.so mpl_token_metadata.so`).
 
 ### Before a mainnet deploy
 

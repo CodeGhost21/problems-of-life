@@ -43,3 +43,6 @@ __pycache__/
 
 # python package builds
 /cli/dist
+
+# Programs the contracts CI job fetches from mainnet
+/.ci-programs/

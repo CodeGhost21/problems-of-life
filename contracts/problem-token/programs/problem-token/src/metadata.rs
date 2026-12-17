@@ -3,7 +3,7 @@
 use anchor_lang::prelude::*;
 use anchor_lang::solana_program::instruction::{AccountMeta, Instruction};
 
-/// The Metaplex Token Metadata program's address (the same on every cluster).
+// The Metaplex Token Metadata program's address (the same on every cluster).
 declare_id!("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 
 /// `CreateMetadataAccountV3` is variant 33 of the program's instruction enum.

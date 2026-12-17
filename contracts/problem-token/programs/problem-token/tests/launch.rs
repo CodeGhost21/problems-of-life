@@ -158,13 +158,21 @@ fn setup() -> Option<Env> {
         spl_token::ID,
     );
 
+    // The launchpad and third wallets get plain SOL, so they must already hold enough to be
+    // rent-exempt. 1 SOL each.
+    let (launchpad_wallet, other_wallet) = (Pubkey::new_unique(), Pubkey::new_unique());
+    svm.airdrop(&launchpad_wallet.to_bytes().into(), 1_000_000_000)
+        .unwrap();
+    svm.airdrop(&other_wallet.to_bytes().into(), 1_000_000_000)
+        .unwrap();
+
     Some(Env {
         svm,
         payer,
         payer_wsol,
         root_authority: Keypair::new(),
-        launchpad_wallet: Pubkey::new_unique(),
-        other_wallet: Pubkey::new_unique(),
+        launchpad_wallet,
+        other_wallet,
     })
 }
 
@@ -205,6 +213,20 @@ fn balance(env: &Env, key: Pubkey) -> u64 {
         .get_account(&key.to_bytes().into())
         .map(|a| TokenAcct::unpack(&a.data).unwrap().amount)
         .unwrap_or(0)
+}
+
+/// The lamports an account holds, or 0 if it does not exist.
+fn lamports(env: &Env, key: Pubkey) -> u64 {
+    env.svm.get_balance(&key.to_bytes().into()).unwrap_or(0)
+}
+
+/// The SOL a distribution account holds for solvers: its lamports less its own rent.
+fn solver_sol(env: &Env, l: &Launched) -> u64 {
+    let key = dist_key(l);
+    match env.svm.get_account(&key.to_bytes().into()) {
+        Some(a) => a.lamports - env.svm.minimum_balance_for_rent_exemption(a.data.len()),
+        None => 0,
+    }
 }
 
 /// The default split the launchpad asked for: 50% launchpad, 50% solvers, nothing to the third.
@@ -409,11 +431,8 @@ fn claim_fees(env: &mut Env, l: &Launched, split: &Split) -> Result<u64, String>
             launch_token_a: ata(&l.launch, &l.mint),
             launch_token_b: ata(&l.launch, &WSOL_MINT),
             distribution: dist,
-            solver_vault: ata(&dist, &WSOL_MINT),
             launchpad_wallet: split.launchpad_wallet,
-            launchpad_token_b: ata(&split.launchpad_wallet, &WSOL_MINT),
             other_wallet: split.other_wallet,
-            other_token_b: ata(&split.other_wallet, &WSOL_MINT),
             pool_authority: damm::pool_authority(),
             pool: l.pool,
             position: l.position,
@@ -471,22 +490,27 @@ fn claim_solver(
         accounts: accounts::ClaimSolver {
             solver: pk(solver),
             distribution: dist,
-            token_b_mint: WSOL_MINT,
-            solver_vault: ata(&dist, &WSOL_MINT),
-            solver_token_b: ata(&pk(solver), &WSOL_MINT),
             solver_claim: Pubkey::find_program_address(
                 &[b"solver_claim", dist.as_ref(), pk(solver).as_ref()],
                 &problem_token::ID,
             )
             .0,
-            token_program: anchor_spl::token::ID,
-            associated_token_program: anchor_spl::associated_token::ID,
             system_program: anchor_lang::system_program::ID,
         }
         .to_account_metas(None),
         data: instruction::ClaimSolver { cumulative, proof }.data(),
     };
     send(env, &[ix], &[solver])
+}
+
+/// The rent a solver paid for their claim record, which stays in that account.
+fn claim_record_rent(env: &Env, l: &Launched, solver: &Keypair) -> u64 {
+    let key = Pubkey::find_program_address(
+        &[b"solver_claim", dist_key(l).as_ref(), pk(solver).as_ref()],
+        &problem_token::ID,
+    )
+    .0;
+    lamports(env, key)
 }
 
 /// A new keypair with 1 SOL, to act as a solver.
@@ -563,21 +587,30 @@ fn claim_fees_splits_half_to_the_launchpad_and_half_to_the_solvers() {
     };
     // A 50,000,000 lamport buy pays a 2% fee (1,000,000). Meteora keeps 20% of it, so the
     // position earns 800,000, which splits 400,000 and 400,000.
+    // Each wallet holds 1 SOL already; the shares arrive on top, as plain SOL.
+    let (launchpad_before, other_before) = (
+        lamports(&env, split.launchpad_wallet),
+        lamports(&env, split.other_wallet),
+    );
     trade(&mut env, &l, 50_000_000);
     claim_fees(&mut env, &l, &split).expect("claim_fees");
 
-    let launchpad = balance(&env, ata(&split.launchpad_wallet, &WSOL_MINT));
-    let vault = balance(&env, ata(&dist_key(&l), &WSOL_MINT));
-    let other = balance(&env, ata(&split.other_wallet, &WSOL_MINT));
-    eprintln!("launchpad {launchpad}, solver vault {vault}, third wallet {other}");
+    let launchpad = lamports(&env, split.launchpad_wallet) - launchpad_before;
+    let vault = solver_sol(&env, &l);
+    let other = lamports(&env, split.other_wallet) - other_before;
+    eprintln!("launchpad {launchpad}, solver SOL {vault}, third wallet {other} (lamports)");
     assert!(
         (399_990..=400_010).contains(&launchpad),
         "launchpad got {launchpad}"
     );
-    assert!((399_990..=400_010).contains(&vault), "vault got {vault}");
+    assert!((399_990..=400_010).contains(&vault), "solvers got {vault}");
     assert_eq!(other, 0, "the third share is 0%");
-    // Nothing is left behind in the account the pool pays into.
-    assert_eq!(balance(&env, ata(&l.launch, &WSOL_MINT)), 0);
+    // The temporary wrapped SOL account is closed again: the fees were unwrapped, not left.
+    let temp = ata(&l.launch, &WSOL_MINT);
+    assert!(
+        env.svm.get_account(&temp.to_bytes().into()).is_none(),
+        "wrapped SOL account left open"
+    );
 }
 
 #[test]
@@ -603,12 +636,15 @@ fn the_split_can_be_changed_to_three_ways() {
     };
     send(&mut env, &[ix], &[]).expect("set_split");
 
+    let (lp0, ot0) = (
+        lamports(&env, three.launchpad_wallet),
+        lamports(&env, three.other_wallet),
+    );
     trade(&mut env, &l, 50_000_000);
     claim_fees(&mut env, &l, &three).expect("claim_fees");
-    let got = |w: Pubkey| balance(&env, ata(&w, &WSOL_MINT));
-    assert!((399_990..=400_010).contains(&got(three.launchpad_wallet)));
-    assert!((239_990..=240_010).contains(&balance(&env, ata(&dist_key(&l), &WSOL_MINT))));
-    assert!((159_990..=160_010).contains(&got(three.other_wallet)));
+    assert!((399_990..=400_010).contains(&(lamports(&env, three.launchpad_wallet) - lp0)));
+    assert!((239_990..=240_010).contains(&solver_sol(&env, &l)));
+    assert!((159_990..=160_010).contains(&(lamports(&env, three.other_wallet) - ot0)));
 }
 
 #[test]
@@ -667,7 +703,7 @@ fn solvers_claim_their_share_with_a_merkle_proof_and_cannot_claim_twice() {
     };
     trade(&mut env, &l, 50_000_000);
     claim_fees(&mut env, &l, &split).expect("claim_fees");
-    // The solver vault now holds about 400,000 lamports.
+    // The distribution account now holds about 400,000 lamports for solvers.
 
     let (alice, bob) = (solver(&mut env), solver(&mut env));
     let leaves = [
@@ -679,8 +715,13 @@ fn solvers_claim_their_share_with_a_merkle_proof_and_cannot_claim_twice() {
     set_root(&mut env, &l, &root_authority, root, 350_000).expect("set_root");
 
     // Alice claims and is paid exactly her leaf.
+    let alice_before = lamports(&env, pk(&alice));
     claim_solver(&mut env, &l, &alice, 250_000, proofs[0].clone()).expect("alice claims");
-    assert_eq!(balance(&env, ata(&pk(&alice), &WSOL_MINT)), 250_000);
+    // She is paid in plain SOL. She also paid rent for her claim record, which stays there.
+    assert_eq!(
+        lamports(&env, pk(&alice)) + claim_record_rent(&env, &l, &alice),
+        alice_before + 250_000
+    );
 
     // Claiming again pays nothing, so it is refused.
     env.svm.expire_blockhash();
@@ -696,8 +737,12 @@ fn solvers_claim_their_share_with_a_merkle_proof_and_cannot_claim_twice() {
         claim_solver(&mut env, &l, &bob, 400_000, proofs[1].clone()).expect_err("inflated amount");
     assert!(err.contains("BadProof"), "{err}");
     // Bob claims his own.
+    let bob_before = lamports(&env, pk(&bob));
     claim_solver(&mut env, &l, &bob, 100_000, proofs[1].clone()).expect("bob claims");
-    assert_eq!(balance(&env, ata(&pk(&bob), &WSOL_MINT)), 100_000);
+    assert_eq!(
+        lamports(&env, pk(&bob)) + claim_record_rent(&env, &l, &bob),
+        bob_before + 100_000
+    );
 }
 
 #[test]
@@ -710,6 +755,7 @@ fn a_newer_root_pays_only_the_difference() {
     let alice = solver(&mut env);
     let root_authority = Keypair::try_from(&env.root_authority.to_bytes()[..]).unwrap();
 
+    let alice_start = lamports(&env, pk(&alice));
     // Round one: Alice has earned 250,000, and takes it.
     let (root, proofs) = merkle::build(&[merkle::leaf(&pk(&alice), 250_000)]);
     set_root(&mut env, &l, &root_authority, root, 250_000).expect("set_root 1");
@@ -724,7 +770,10 @@ fn a_newer_root_pays_only_the_difference() {
 
     // She is paid only the 50,000 she has not had.
     claim_solver(&mut env, &l, &alice, 300_000, proofs[0].clone()).expect("claim 2");
-    assert_eq!(balance(&env, ata(&pk(&alice), &WSOL_MINT)), 300_000);
+    assert_eq!(
+        lamports(&env, pk(&alice)) + claim_record_rent(&env, &l, &alice),
+        alice_start + 300_000
+    );
 }
 
 #[test]
@@ -734,7 +783,7 @@ fn the_root_cannot_allocate_more_than_the_vault_received() {
     };
     trade(&mut env, &l, 50_000_000);
     claim_fees(&mut env, &l, &split).expect("claim_fees");
-    let received = balance(&env, ata(&dist_key(&l), &WSOL_MINT));
+    let received = solver_sol(&env, &l);
     let alice = solver(&mut env);
     let root_authority = Keypair::try_from(&env.root_authority.to_bytes()[..]).unwrap();
 

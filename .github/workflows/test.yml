@@ -147,3 +147,60 @@ jobs:
           persist-credentials: false
       - name: Sandbox runner (Docker)
         run: python3 verifier/sandbox/test_run_batch.py
+
+  contracts:
+    # The Solana programs in contracts/. It builds problem-token for Solana and runs its tests in
+    # LiteSVM against Meteora's and Metaplex's real programs. Those two are fetched from mainnet and
+    # checked against the hashes in contracts/problem-token/external-programs.sha256, so a run
+    # always uses the exact bytes the tests were written for. If Meteora upgrades its program, this
+    # job fails on the hash: read their change, then update the file.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: contracts/problem-token
+    env:
+      # The Solana release that provides `cargo build-sbf` and `solana program dump`.
+      SOLANA_VERSION: v4.1.2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup update stable
+          rustup component add rustfmt
+          rustc --version
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Solana tools
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/${SOLANA_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/solana
+            contracts/problem-token/target
+          key: contracts-${{ runner.os }}-${{ env.SOLANA_VERSION }}-${{ hashFiles('contracts/problem-token/Cargo.lock') }}
+          restore-keys: contracts-${{ runner.os }}-${{ env.SOLANA_VERSION }}-
+      - name: Fetch Meteora and Metaplex from mainnet
+        run: |
+          mkdir -p ../../.ci-programs
+          for attempt in 1 2 3; do
+            solana program dump -u mainnet-beta cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG ../../.ci-programs/cp_amm.so \
+              && solana program dump -u mainnet-beta metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s ../../.ci-programs/mpl_token_metadata.so \
+              && break
+            echo "dump failed, try $attempt"; sleep 10
+          done
+          (cd ../../.ci-programs && sha256sum -c ../contracts/problem-token/external-programs.sha256)
+      - name: Build for Solana
+        run: cargo build-sbf
+      - name: Tests
+        run: cargo test --features client
+        env:
+          CP_AMM_SO: ${{ github.workspace }}/.ci-programs/cp_amm.so
+          MPL_METADATA_SO: ${{ github.workspace }}/.ci-programs/mpl_token_metadata.so

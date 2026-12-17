@@ -1,0 +1,36 @@
+[package]
+name = "problem-token"
+version = "0.1.0"
+description = "Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "problem_token"
+
+[features]
+default = []
+client = ["dep:ruint"]
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "1.2.1", features = ["init-if-needed"] }
+anchor-spl = { version = "1.2.1", features = ["token", "associated_token", "mint"] }
+ruint = { version = "1", optional = true }
+
+[dev-dependencies]
+litesvm = "0.18"
+solana-keypair = "3"
+solana-signer = "3"
+solana-transaction = "4"
+solana-message = "4"
+solana-program-pack = "3"
+solana-account = "4"

@@ -178,9 +178,15 @@ def canonical_goal(certificates, name, raw):
     from functools import lru_cache
     import re
 
-    if raw["rule"] not in ("numbers", "lasts", "happens", "reaches") or raw.get("events"):
+    if raw["rule"] not in ("numbers", "lasts", "happens", "joined", "reaches") or raw.get("events"):
         return None
     statement = certificates._read_statement(raw)
+    # What the printing leaves out or does not renumber makes the statement another one. A plain `joined`
+    # (`joined([...], rates, start=, always=, throughout=)`) has no limits and no goal to wait for, and it
+    # says that at once; one that waited (it built on `happens`), settled, or has `once` prints differently.
+    if (statement.limits or statement.each or statement.large or statement.varies or statement.grows is not None
+            or statement.time is not None or (statement.rule == "joined" and (statement.goal or not statement.at_once))):
+        return None
     atoms = statement.atoms
     names = [atom.name for atom in atoms if atom.kind == "unknown"]
     if (any(atom.above is not None for atom in atoms) or len(set(names)) != len(names)

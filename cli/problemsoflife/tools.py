@@ -560,7 +560,7 @@ runpy.run_path(checker, run_name="__main__")
 @tool("draft_formalization", "Check and prepare a formalization",
       "Render a declarative Totum goal for an approved proposed problem with the pinned checker. "
       "Returns the proposed statement, its scope, and the payload for submit_formalization. Nothing is sent. "
-      "Use for an open claim, with one of show, lasts, happens or reaches in place of a proof hole.",
+      "Use for an open claim, with one of show, lasts, happens, joined or reaches in place of a proof hole. To say where a motion starts, write joined([], rates, start=[...], always=[...]).",
       {"problem_id": S, "program": S, "scope": S, "topic": {"enum": list(FORMALIZATION_TOPICS)}},
       ["problem_id", "program", "scope", "topic"])
 def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str) -> dict:

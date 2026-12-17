@@ -30,6 +30,33 @@ def proof_statement(program):
 
 
 class Formalize(unittest.TestCase):
+    def test_given_example_names_a_case_the_search_misses(self):
+        # x = 7, y = 1 meets both, but a random search does not find it: totum's given takes example=
+        # for this, and so does the checker (#80).
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\n@theorem\ndef apart():\n'
+        without = head + "    with given(x * y == 7, x - y == 6):\n        return show(x > y)\n"
+        with self.assertRaisesRegex(Invalid, "example="):
+            check(without, "physics")
+        program = head + ("    with given(x * y == 7, x - y == 6, example=[x == 7, y == 1]):\n"
+                          "        return show(x > y)\n")
+        result = check(program, "physics")
+        self.assertEqual(result["statement"], proof_statement(program))
+        self.assertIn("with given(x * y == 7, x - y == 6, example=[x == 7, y == 1]):", result["starter"])
+        self.assertNotIn("example", result["statement"])
+
+    def test_refuses_an_example_that_does_not_fit(self):
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\n@theorem\ndef apart():\n'
+        for given, message in (
+            ("example=[x == 1, y == 1]", "does not meet"),
+            ("example=[x == 7]", "no number for y"),
+            ("example=[x > 7, y == 1]", "one number at a time"),
+            ("example=[]", "as a list"),
+            ("examples=[x == 7, y == 1]", "only assumptions and example"),
+        ):
+            program = head + f"    with given(x * y == 7, x - y == 6, {given}):\n        return show(x > y)\n"
+            with self.subTest(given=given), self.assertRaisesRegex(Invalid, message):
+                check(program, "physics")
+
     def test_open_goal_and_proof_have_the_same_statement(self):
         program = """from totum import *
 x = unknown("x", "m")
@@ -234,7 +261,7 @@ def positive():
     with given(x > 0):
         return show(x + x > 0)
 """
-        theorem, nodes, local, definitions, assumptions, _, calls = parse(program)
+        theorem, nodes, local, definitions, assumptions, _, _, calls = parse(program)
         [data] = evaluate(Goal(definitions), nodes, local, assumptions, calls)
         self.assertEqual(check(program, "physics")["statement"], canonical_goal(theorem, data))
 

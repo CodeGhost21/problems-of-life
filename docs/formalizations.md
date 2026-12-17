@@ -16,6 +16,11 @@ Begin with `from totum import *`. Use named assignments and one `@theorem` with 
 Supply assumptions explicitly with `with given(...)`. Within the theorem you can name formulas
 and rates before returning the goal directly.
 
+The checker refuses assumptions that no case meets. It looks for a case at random, as totum's `given`
+does. When the only cases are hard to hit, name one, as in totum: `with given(x * y == 7, x - y == 6,
+example=[x == 7, y == 1]):`. The example gives one exact number for each unknown in the assumptions.
+It goes into the starter unchanged and is not part of the rendered goal.
+
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
 `change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
 motion and gravity (`interacting_bodies`, `mechanics`, `guided_motion`, `rubbing`, `orbits`, `tides`,

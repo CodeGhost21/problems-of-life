@@ -274,15 +274,23 @@ def parse(program):
             and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")
     definitions = {}
     body = theorem.body[:]
-    assumptions = []
+    assumptions, example = [], []
     if len(body) == 1 and isinstance(body[0], ast.With):
         block = body[0]
         require(len(block.items) == 1, "Use one with given block.")
         item = block.items[0]
         context = item.context_expr
         require(item.optional_vars is None and isinstance(context, ast.Call) and isinstance(context.func, ast.Name)
-                and context.func.id == "given" and context.args and not context.keywords,
+                and context.func.id == "given" and context.args,
                 "Put explicit assumptions in with given(...).")
+        # As in totum's given, example=[x == 2, ...] names a case that meets the assumptions (#80).
+        require(all(kw.arg == "example" for kw in context.keywords) and len(context.keywords) <= 1,
+                "Give given only assumptions and example=[...].")
+        if context.keywords:
+            listed = context.keywords[0].value
+            require(isinstance(listed, (ast.List, ast.Tuple)) and listed.elts,
+                    "Give example as a list such as example=[x == 2, y == 1].")
+            example = listed.elts
         assumptions, body = context.args, block.body
     local = body[:-1]
     for node in [*nodes,*local]:
@@ -303,7 +311,7 @@ def parse(program):
     calls = returned.values if isinstance(returned, ast.BoolOp) and isinstance(returned.op, ast.And) else [returned]
     require(all(isinstance(c, ast.Call) for c in calls), "Return the formal goal directly from the theorem.")
     require(len(calls) <= MAX_GOALS, f"State at most {MAX_GOALS} goals.")
-    return theorem.name, nodes, local, definitions, assumptions, returned, calls
+    return theorem.name, nodes, local, definitions, assumptions, example, returned, calls
 
 
 def dependencies(nodes, definitions):
@@ -329,14 +337,14 @@ def uses_library(node, definitions, program, functions):
 
 
 def check(program, topic):
-    theorem, nodes, local, definitions, assumptions, returned, calls = parse(program)
+    theorem, nodes, local, definitions, assumptions, example, returned, calls = parse(program)
     require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","reaches")
                 for call in calls), "State the goal with show, lasts, happens or reaches.")
-    needed = {ref.id for ref in dependencies([*assumptions, *calls], definitions)
+    needed = {ref.id for ref in dependencies([*assumptions, *example, *calls], definitions)
               if isinstance(ref, ast.Name) and ref.id in definitions}
     require(needed == definitions.keys(), "Remove unused model definitions.")
     model = Goal(definitions)
-    parts = evaluate(model, nodes, local, assumptions, calls)
+    parts = evaluate(model, nodes, local, assumptions, calls, example)
     statements = [canonical_goal(theorem, data) for data in parts]
     require(all(s is not None for s in statements), "Use supported exact formulas in the open goal.")
     require(len(set(statements)) == len(statements), "State each goal once.")
@@ -345,7 +353,7 @@ def check(program, topic):
     require(len(statement.encode()) <= 16_384, "The rendered goal is too long.")
     if topic == "astronomy":
         for data, call in zip(parts, calls):
-            check_astronomy(theorem, data, model, nodes, local, assumptions, call)
+            check_astronomy(theorem, data, model, nodes, local, assumptions, call, example)
     # The goal stays code, in a function that nothing calls, and the theorem holds only the sorry.
     # Since totum 0.6.0 (ADR 67) a theorem that reads an unknown and shows nothing is refused, even
     # when it returns sorry(...), so the old starter (given and the goal inside the theorem) no longer ran.
@@ -357,7 +365,8 @@ def check(program, topic):
                          f"    \"\"\"What {theorem} has to show. Move this body into the theorem and prove it there.\"\"\""])
     indent = "    "
     if assumptions:
-        starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}):"
+        named = f", example=[{', '.join(ast.unparse(n) for n in example)}]" if example else ""
+        starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}{named}):"
         indent *= 2
     for node in local:
         starter += f"\n{indent}{ast.unparse(node)}"
@@ -370,7 +379,7 @@ def check(program, topic):
     return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
 
 
-def evaluate(model, nodes, local, assumptions, calls):
+def evaluate(model, nodes, local, assumptions, calls, example=()):
     """The statement data of each goal in calls, all under the same assumptions and definitions."""
     # Top-level definitions run before the assumptions in a real Totum program.
     for node in nodes:
@@ -379,6 +388,18 @@ def evaluate(model, nodes, local, assumptions, calls):
     require(all(node.targets[0].id not in model.values for node in local),
             "Define assumptions using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
+    if example:
+        named = model.claims(example)
+        before = len(prover._now.given)
+        prover._now.given.extend(given)
+        try:
+            # The check totum's given makes, so a goal passes here exactly when its given opens there.
+            found = prover._has_a_case(named)
+        except ChemError as error:
+            raise Invalid(f"Fix the example: {error}.") from None
+        finally:
+            del prover._now.given[before:]
+        require(found, "The example does not meet every assumption in given.")
     parts = []
     for call in calls:
         before = len(prover._now.given)
@@ -387,9 +408,14 @@ def evaluate(model, nodes, local, assumptions, calls):
             table, data, kind = goal_data(model, call, given)
         finally:
             del prover._now.given[before:]
-        premises = list(data.get("given", ())) + list(data.get("start", ())) + list(data.get("throughout", ()))
-        require(kind == "reaches" or not premises or prover._a_case(premises) is not None,
-                "No consistent case was found for the assumptions and starting conditions.")
+        starting = list(data.get("start", ())) + list(data.get("throughout", ()))
+        premises = list(data.get("given", ())) + starting
+        # The example already met the assumptions. What a motion adds at its start is searched for, with
+        # the 5000 tries totum gives it, so a goal is not refused here for luck that totum would have.
+        require(kind == "reaches" or not premises or (example and not starting)
+                or prover._a_case(premises, 5000) is not None,
+                "No consistent case was found for the assumptions and starting conditions."
+                + ("" if example else " If there is one, name it with given(..., example=[x == 2, ...])."))
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         data["atoms"] = table.data()
@@ -397,7 +423,7 @@ def evaluate(model, nodes, local, assumptions, calls):
     return parts
 
 
-def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
+def check_astronomy(theorem, data, model, nodes, local, assumptions, call, example=()):
     """Require a selected physics result to change the symbolic target of the goal."""
     kind = call.func.id
     definitions = model.definitions
@@ -414,7 +440,7 @@ def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
                               if uses_library(call, definitions, program, {name}))
     original = astronomy_target(theorem, data)
     for candidate in sorted(candidates & model.constructs):
-        [changed] = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, [call])
+        [changed] = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, [call], example)
         target = astronomy_target(theorem, changed)
         if target is not None and original != target:
             return

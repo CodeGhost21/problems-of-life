@@ -720,11 +720,21 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             premises = []
         # The example already met the assumptions. What a motion adds at its start is searched for, with
         # the 5000 tries totum gives it, so a goal is not refused here for luck that totum would have.
-        require(kind == "reaches" or not premises or (example and not starting)
-                or prover._a_case(premises, 5000) is not None,
-                "No consistent case was found for the assumptions and starting conditions. If there is one, "
-                + (f"name it with {kind}(..., example=[x == 2, ...])." if starting
-                   else "name it with given(..., example=[x == 2, ...])."))
+        if not (kind == "reaches" or not premises or (example and not starting)):
+            found = prover._a_case(premises, 5000)
+            if found is None:
+                # Random search found no case. Try the given-level example values.
+                example_ok = False
+                if example:
+                    try:
+                        example_ok = meets(named, premises)
+                    except Invalid:
+                        pass
+                if not example_ok:
+                    raise Invalid(
+                        "No consistent case was found for the assumptions and starting conditions. If there is one, "
+                        + (f"name it with {kind}(..., example=[x == 2, ...])." if starting
+                           else "name it with given(..., example=[x == 2, ...])."))
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         data["atoms"] = table.data()

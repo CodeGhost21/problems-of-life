@@ -1,10 +1,13 @@
 """Read a declarative Totum goal and render its statement without attempting its proof."""
 
 import ast
+import io
 import json
 import operator
 import re
 import sys
+import tokenize
+import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
@@ -88,6 +91,14 @@ MAX_GOALS = 8
 # container with 15 s and 768 MB (pol-golang-backend internal/worker/kube_formalize.go).
 MAX_PROGRAM_BYTES = 16 << 10
 MAX_STATEMENT_BYTES = 24 << 10
+# The longest starter the site stores (checkedResultOK in pol-golang-backend internal/proposals/formalizations.go).
+MAX_STARTER_BYTES = 2 * MAX_PROGRAM_BYTES
+# What people cannot see in a file: control characters other than newline and tab, format characters (zero width,
+# right-to-left overrides), line and paragraph separators, and lone surrogates.
+HIDDEN = {"Cc", "Cf", "Zl", "Zp", "Cs"}
+# PEP 263: a comment line of this shape in the first two lines sets how Python decodes the file.
+TRIPLE_QUOTES = ('"""', "'''")
+ENCODING = re.compile(r"^[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)")
 
 
 # What to do instead, for the arguments of totum's joined that an open goal does not take.
@@ -326,15 +337,83 @@ def string(node):
     return node.value
 
 
-def parse(program):
-    require(len(program.encode("utf-8")) <= MAX_PROGRAM_BYTES,
+def is_docstring(node):
+    return isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+
+
+def read(program):
+    """The program's text as the checker reads it: one kind of line end, nothing hidden, no encoding line."""
+    require(len(program.encode("utf-8", "surrogatepass")) <= MAX_PROGRAM_BYTES,
             f"The program is too long: keep it to {MAX_PROGRAM_BYTES // 1024} KiB.")
+    text = program.replace("\r\n", "\n")
+    for number, line in enumerate(text.split("\n"), 1):
+        for character in line:
+            require(character == "\t" or unicodedata.category(character) not in HIDDEN,
+                    f"Line {number} has a hidden or control character (U+{ord(character):04X}). Remove it: only "
+                    "letters, signs, spaces and tabs may be in the file, because people read it and solvers run it.")
+    require_no_encoding(text)
+    return text
+
+
+def require_no_encoding(text):
+    """Python reads a coding line (PEP 263) in the first two lines before anything else: with # coding: utf-7 a
+    comment can decode to code when the file is read from disk, though it looked like a comment here."""
+    for line in text.split("\n")[:2]:
+        require(not ENCODING.match(line),
+                f"Remove the encoding line {line.strip()!r}: it changes how Python reads the file, so a comment could "
+                "become code. The file is UTF-8 without it.")
+
+
+def docstrings(tree):
+    """Where a docstring may be: at the top of the file (or right after the import) and at the start of a function.
+    Gives each one there is, as the node that holds it and its place in that node's body."""
+    after_import = len(tree.body) > 1 and isinstance(tree.body[0], ast.ImportFrom)
+    places = [(tree, 0), (tree, 1)] if after_import else [(tree, 0)]
+    for owner, place in places + [(n, 0) for n in tree.body if isinstance(n, ast.FunctionDef)]:
+        if len(owner.body) > place and is_docstring(owner.body[place]):
+            yield owner, place
+
+
+def require_readable_strings(program):
+    """The site's gates read a program with its comments and triple-quoted strings blanked (stripNonCode in
+    pol-golang-backend internal/catalog/substance.go), taking a triple-quoted string to end at the first three
+    quotes, escaped or not. So nothing written in a string may read as code there: a docstring is one string in
+    triple quotes, and no triple-quoted string holds its own closing quotes. Comments are safe as long as that
+    holds."""
+    source = Source(program)
+    for token in source.tokens:
+        require(not tokenize.tok_name[token.type].endswith("STRING_START"),
+                f"Line {token.start[0]}: write strings without an f-string or t-string.")
+        if token.type == tokenize.STRING:
+            body = token.string.lstrip("rRbBuUfF")
+            require(body[:3] not in TRIPLE_QUOTES or body.find(body[:3], 3) == len(body) - 3,
+                    f"Line {token.start[0]}: a string holds its own closing quotes (such as \\\"\"\"). Take them out, or "
+                    "put a space before the quotes that end the string.")
+    for owner, place in docstrings(ast.parse(program)):
+        node = owner.body[place]
+        strings = [t.string for t in source.tokens
+                   if t.type == tokenize.STRING and source.at(node) <= source.where(t) < source.at(node, end=True)]
+        require(len(strings) == 1 and strings[0].lstrip("rRuU")[:3] in TRIPLE_QUOTES,
+                f"Line {node.lineno}: write a docstring as one string in triple quotes, \"\"\"like this\"\"\".")
+
+
+def parse(program):
+    program = read(program)
     root = ast.parse(program)
     nodes = root.body[:]
+    # An optional docstring, before the import or right after it, and one in the theorem: the author's text.
+    if nodes and is_docstring(nodes[0]):
+        nodes.pop(0)
+        require(nodes and isinstance(nodes[0], ast.ImportFrom), "Write from totum import * right after the docstring.")
+        documented = True
+    else:
+        documented = False
     if nodes and isinstance(nodes[0], ast.ImportFrom):
         header = nodes.pop(0)
         require(header.module == "totum" and header.level == 0 and len(header.names) == 1
                 and header.names[0].name == "*", "Use from totum import *.")
+        if not documented and nodes and is_docstring(nodes[0]):
+            nodes.pop(0)
     require(nodes and isinstance(nodes[-1], ast.FunctionDef), "Finish with one @theorem.")
     theorem = nodes.pop()
     params = theorem.args
@@ -344,6 +423,8 @@ def parse(program):
             and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")
     definitions = {}
     body = theorem.body[:]
+    if body and is_docstring(body[0]):
+        body.pop(0)
     assumptions, example = [], []
     if len(body) == 1 and isinstance(body[0], ast.With):
         block = body[0]
@@ -365,7 +446,8 @@ def parse(program):
     local = body[:-1]
     for node in [*nodes,*local]:
         require(isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name),
-                "Before the theorem, use one named assignment per line.")
+                "Before the theorem, use one named assignment per line. The only strings allowed on their own are "
+                "a docstring at the top of the file and one at the start of the theorem.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
                 and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","joined","reaches","sorry","theorem","pi","quantity"},
@@ -407,7 +489,9 @@ def uses_library(node, definitions, program, functions):
 
 
 def check(program, topic):
+    program = read(program)
     theorem, nodes, local, definitions, assumptions, example, returned, calls = parse(program)
+    require_readable_strings(program)
     require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","joined","reaches")
                 for call in calls), "State the goal with show, lasts, happens, joined or reaches.")
     needed = {ref.id for ref in dependencies([*assumptions, *example, *calls], definitions)
@@ -431,6 +515,23 @@ def check(program, topic):
     goal = f"{theorem}_goal"
     require(goal not in definitions and all(goal not in {t.id for t in ast.walk(n) if isinstance(t, ast.Name)}
                                             for n in nodes), f"Do not name anything {goal}.")
+    joined = any(call.func.id == "joined" for call in calls)
+    # The starter is the author's own text, so the comments stay. What is published must be what was checked:
+    # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
+    starter = kept_starter(program, goal, joined)
+    require(len(starter.encode()) <= MAX_STARTER_BYTES,
+            f"The published goal would be over {MAX_STARTER_BYTES // 1024} KiB: shorten the comments, or write a body "
+            "that shares a line with its colon on lines of its own, with less indent.")
+    require_same_code(starter, unparsed_starter(theorem, goal, nodes, local, assumptions, example, returned))
+    require_no_encoding(starter)
+    constructs = {*(call.func.id for call in calls), *model.constructs}
+    if assumptions:
+        constructs.add("given")
+    return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
+
+
+def unparsed_starter(theorem, goal, nodes, local, assumptions, example, returned):
+    """The starter as it was before comments were kept, rebuilt from the syntax tree. Its code is the reference."""
     starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"","",
                          f"def {goal}():",
                          f"    \"\"\"What {theorem} has to show. Move this body into the theorem and prove it there.\"\"\""])
@@ -441,17 +542,136 @@ def check(program, topic):
         indent *= 2
     for node in local:
         starter += f"\n{indent}{ast.unparse(node)}"
-    if any(call.func.id == "joined" for call in calls):
+    return starter + f"\n{indent}return {ast.unparse(returned)}\n\n\n{ending(theorem, goal)}"
+
+
+def ending(theorem, goal):
+    return (f"@theorem\ndef {theorem}():\n    # Goal: {goal}() above, with the same given and the same claim.\n"
+            f"    # The solver moves the body of {goal} into this theorem and proves it there.\n"
+            "    return sorry(\"Prove the formal goal.\")\n")
+
+
+DIFFERS = ("The goal that would be published differs from the program that was checked, so nothing was published. "
+           "Write the theorem as @theorem, then def name(): with an optional docstring and the body under it, and "
+           "keep other strings out of the code.")
+
+
+def code_of(text):
+    """A program's syntax tree as a string, without docstrings (the top of the file, each function) and string prefixes."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        raise Invalid(DIFFERS) from None
+    for owner, place in list(docstrings(tree)):
+        del owner.body[place]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant):
+            node.kind = None
+    return ast.dump(tree)
+
+
+def require_same_code(starter, reference):
+    """What is published has to be what was checked: the same syntax tree, once docstrings are left out."""
+    require(code_of(starter) == code_of(reference), DIFFERS)
+
+
+class Source:
+    """A program's text with exact positions: ast counts columns in UTF-8 bytes, tokenize in characters."""
+
+    def __init__(self, text):
+        self.text = text
+        self.lines = text.split("\n")
+        self.starts = [0]
+        for line in self.lines:
+            self.starts.append(self.starts[-1] + len(line) + 1)
+        self.tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+
+    def at(self, node, end=False):
+        """Where a syntax node starts or ends, as an index into the text."""
+        line, column = (node.end_lineno, node.end_col_offset) if end else (node.lineno, node.col_offset)
+        return self.starts[line - 1] + len(self.lines[line - 1].encode()[:column].decode())
+
+    def where(self, token, end=False):
+        line, column = token.end if end else token.start
+        return self.starts[line - 1] + column
+
+    def line_end(self, line):
+        return self.starts[line] - 1
+
+    def indent(self, line):
+        text = self.lines[line - 1]
+        return text[:len(text) - len(text.lstrip())]
+
+    def colon_from(self, offset):
+        """The index of the first colon token that starts at or after this place in the text."""
+        return next(i for i, t in enumerate(self.tokens)
+                    if t.type == tokenize.OP and t.string == ":" and self.where(t) >= offset)
+
+    def def_of(self, theorem):
+        """The index of the def token of the theorem."""
+        return next(i for i, t in enumerate(self.tokens)
+                    if t.type == tokenize.NAME and t.string == "def" and self.where(t) == self.at(theorem))
+
+    def opens_a_block(self, colon):
+        """Whether the colon ends its line, so that its body starts on a line of its own."""
+        return next(t for t in self.tokens[colon + 1:] if t.type != tokenize.COMMENT).type == tokenize.NEWLINE
+
+
+def own_lines(program):
+    """The program, with a body that starts on the line of its colon (def f(): return x) put on lines of its own."""
+    source = Source(program)
+    theorem = ast.parse(program).body[-1]
+    tries = [(source.colon_from(source.where(source.tokens[source.def_of(theorem)])), theorem.body, "    ")]
+    for node in theorem.body:
+        if isinstance(node, ast.With):
+            colon = source.colon_from(source.at(node.items[0].context_expr, end=True))
+            tries.append((colon, node.body, source.indent(node.lineno) + "    "))
+    for colon, statements, indent in tries:
+        if not source.opens_a_block(colon):
+            last = statements[-1]
+            lines = [indent + program[source.at(n):source.at(n, end=True)] for n in statements]
+            # What follows the last statement on its line (a comment) stays after it.
+            lines[-1] += "".join("  " + t.string for t in source.tokens if t.type == tokenize.COMMENT
+                                 and t.start[0] == last.end_lineno and source.where(t) >= source.at(last, end=True))
+            return (program[:source.where(source.tokens[colon], end=True)] + "\n" + "\n".join(lines)
+                    + program[source.line_end(last.end_lineno):])
+    return program
+
+
+JOINED_COMMENT = ("# The empty list in joined([], ...) is where your theorems go: prove each step in a theorem\n"
+                  "# above, then name them there, as in joined([step_one, step_two], ...).\n")
+
+
+def kept_starter(program, goal, joined):
+    """The starter made from the author's own text: the lines before the theorem as they are, the goal function (the
+    theorem's body as it is) and the sorry. The code in it is checked against the syntax tree by require_same_code."""
+    text = own_lines(program)
+    source, root = Source(text), ast.parse(text)
+    theorem = root.body[-1]
+    header = source.def_of(theorem)
+    decorator = max(i for i in range(header) if source.tokens[i].type == tokenize.OP and source.tokens[i].string == "@")
+    colon = source.colon_from(source.where(source.tokens[header]))
+    line = source.tokens[colon].start[0]
+    first, last = theorem.body[0], theorem.body[-1]
+    body_start, body_end = source.starts[line], source.line_end(last.end_lineno)
+    body = text[body_start:body_end]
+    if joined:
         # The empty list is not a mistake: the goal does not know which theorems the proof builds on.
-        starter += (f"\n{indent}# The empty list in joined([], ...) is where your theorems go: prove each step in a theorem"
-                    f"\n{indent}# above, then name them there, as in joined([step_one, step_two], ...).")
-    starter += (f"\n{indent}return {ast.unparse(returned)}\n\n\n@theorem\ndef {theorem}():\n"
-                f"    # Goal: {goal}() above, with the same given and the same claim.\n"
-                "    return sorry(\"Prove the formal goal.\")\n")
-    constructs = {*(call.func.id for call in calls), *model.constructs}
-    if assumptions:
-        constructs.add("given")
-    return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
+        returning = last.body[-1] if isinstance(last, ast.With) else last
+        at, indent = source.starts[returning.lineno - 1], source.indent(returning.lineno)
+        body = (text[body_start:at] + "".join(f"{indent}{c}\n" for c in JOINED_COMMENT.splitlines())
+                + text[at:body_end])
+    prefix = text[:source.starts[source.tokens[decorator].start[0] - 1]]
+    if not any(isinstance(n, ast.ImportFrom) for n in root.body[:2]):
+        prefix = "from totum import *\n\n" + prefix
+    if prefix.rstrip("\n").rsplit("\n", 1)[-1].lstrip()[:1] not in ("", "#"):
+        prefix = prefix.rstrip("\n") + "\n\n\n"
+    # A comment between @theorem and def, or inside the def line, is moved above the goal function.
+    comments = "".join(t.string + "\n" for t in source.tokens[decorator:colon] if t.type == tokenize.COMMENT)
+    docstring = "" if is_docstring(first) else (
+        f'{source.indent(first.lineno)}"""What {theorem.name} has to show. Move this body into the theorem and prove it there."""\n')
+    return (f"{prefix}{comments}def {goal}():{text[source.where(source.tokens[colon], end=True):source.line_end(line)].rstrip()}\n"
+            f"{docstring}{body}{text[body_end:].rstrip()}\n\n\n{ending(theorem.name, goal)}")
 
 
 def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=True):

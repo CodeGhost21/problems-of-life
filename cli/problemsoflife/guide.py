@@ -79,7 +79,9 @@ PROMPTS = {
         "description": "Prepare a declarative Totum goal for an approved proposed problem.",
         "arguments": [{"name": "problem", "description": "The approved proposed problem ID", "required": True}],
         "text": "Proposed problem: {problem}\n\nRead the original statement. Use totum_library to build the model "
-                "and map assumptions and units to the original question. Run draft_formalization with a goal and scope. "
+                "and map assumptions and units to the original question. Comment the goal: a docstring at the top, a comment on "
+                "each quantity and assumption, and a docstring on the theorem; they are published as written. "
+                "Run draft_formalization with a goal and scope. "
                 "Show me the rendered statement, then send it with submit_formalization only after I agree.",
     },
 }

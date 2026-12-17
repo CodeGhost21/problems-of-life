@@ -25,6 +25,9 @@ metadata:
    assignments, one `@theorem`, and a direct return of the open goal. A claim with several parts returns
    them all, joined with `and` (`return show(a) and show(b)`), so no part of the claim is left out. Inspect the proposed
    pinned statement and its recognized constructs. A rendered goal is an open proof obligation.
+   Comment the program: a docstring at the top (question, model, units, what the goal covers), a comment on each
+   quantity and assumption, and a docstring on the theorem. They are published as written; see
+   [comment a formalization](../../../docs/comment-a-formalization.md).
 4. Show the person the program, scope and rendered goal. With their agreement, call
    `submit_formalization` with the returned `program`, `scope` and `topic` and `confirm: true`
    (or run `pol formalize <c-id> problem.totum.py --scope "..." --topic physics`). It is signed

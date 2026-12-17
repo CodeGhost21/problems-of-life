@@ -867,7 +867,10 @@ The internal worker claims drafts with
 `POST /api/formalizations/claim` and its `WORKER_TOKEN` (4.5). It receives zero or one draft, its Totum pin
 and a lease. It returns `{lease, theorem, statement, starter, constructs, error}` to
 `POST /api/formalizations/{id}/result`. Set `error` for invalid drafts.
-The statement is rendered from Totum's goal representation. The worker reads
+The statement is rendered from Totum's goal representation. The starter is the
+program as its author wrote it, comments, docstrings and line breaks included, with `@theorem def name()` made
+into `def name_goal()` and a `sorry` theorem added; its code is checked to be the code of the goal that was
+rendered. The worker reads
 the submission as syntax inside an offline gVisor container. The worker runs the pinned Totum library
 to construct the goal. The astronomy check requires the chosen library formula to contribute to the
 symbolic rates or conclusion.

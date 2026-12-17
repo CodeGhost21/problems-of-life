@@ -16,6 +16,14 @@ Begin with `from totum import *`. Use named assignments and one `@theorem` with 
 Supply assumptions explicitly with `with given(...)`. Within the theorem you can name formulas
 and rates before returning the goal directly.
 
+Comment the file. A docstring at the top (the question, the model, the units, what the goal covers), a comment
+on each quantity and each assumption, and a docstring on the theorem are expected, and
+[comment a formalization](comment-a-formalization.md) says what to write. The published starter is your text:
+comments, docstrings (one string in triple quotes) and line breaks are kept and published as written, and only the `@theorem` line and
+`def name():` become `def name_goal():`. The checker refuses any other string on its own line, a hidden or control
+character (zero-width, right-to-left, line separators; tabs are fine), and an encoding line such as
+`# coding: utf-7`. Before it publishes, it checks that the published code is exactly the code it checked.
+
 The checker refuses assumptions that no case meets. It looks for a case at random, as totum's `given`
 does. When the only cases are hard to hit, name one, as in totum: `with given(x * y == 7, x - y == 6,
 example=[x == 7, y == 1]):`. The example gives one exact number for each unknown in the assumptions,

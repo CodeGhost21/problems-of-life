@@ -607,6 +607,24 @@ class FormalizeJoined(unittest.TestCase):
                                     "x > 0"), "physics")
         self.assertIn("at first: ", kept["statement"])
 
+    def test_a_kept_condition_is_the_same_formula_not_the_same_text(self):
+        # totum prints the product a * b as "a b", which is also the name of another unknown.
+        head = 'from totum import *\na = unknown("a")\nb = unknown("b")\nc = unknown("a b")\n'
+        rates = "[(a, 1), (b, 0), (c, 1)]"
+        goal = f"joined([], {rates}, start=[c > 0], always=[c >= 0])"
+        with self.assertRaisesRegex(Invalid, "about a moving quantity"):
+            check(head + theorem("goal", goal, "a * b > 0"), "physics")
+        # The same condition again, in another order, in start or in throughout, is kept.
+        for stated in (f"joined([], {rates}, start=[c > 0, b * a > 0], always=[c >= 0])",
+                       f"joined([], {rates}, start=[c > 0], throughout=[b * a > 0], always=[c >= 0])"):
+            with self.subTest(stated=stated):
+                self.assertIn("a * b > 0", check(head + theorem("goal", stated, "a * b > 0"), "physics")["statement"])
+        # The same formula over something else, or with another comparison, is another condition.
+        for other in ("a / (1 + b**2) > 0", "a * b >= 0", "a * b != 0"):
+            with self.subTest(other=other), self.assertRaisesRegex(Invalid, "about a moving quantity"):
+                check(head + theorem("goal", f"joined([], {rates}, start=[c > 0, {other}], always=[c >= 0])", "a * b > 0"),
+                      "physics")
+
     def test_a_constant_only_in_the_rates_and_two_joined_parts_match_proofs(self):
         head = 'from totum import *\ny = unknown("y")\nk = unknown("k")\n'
         # (d) k is in the rates only: nothing is given of it, and it is not in start or always.

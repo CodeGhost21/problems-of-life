@@ -286,15 +286,16 @@ class Goal:
             # totum does not assume a condition on a moving quantity in given: it only helps to define the rates
             # (a force that divides by a distance needs distance > 0). A goal that dropped it without a word
             # would let its writer think it was assumed. So it is kept only when the printed goal assumes the
-            # same condition: in start or throughout (for lasts, start is always and never_falls, which are
-            # also the start). What the goal concludes is shown, not assumed, so it does not count.
-            said = {(c.kind, str(c.of)) for c in start + throughout}
-            moving = [c for c in given if prover._mentions(c.of, rates) and (c.kind, str(c.of)) not in said]
+            # same condition: in start or throughout. For lasts, what is in always and never_falls is the start as
+            # well as the conclusion, so it counts. What is only concluded (so, always of joined, the goal of
+            # happens) is shown, not assumed, so it does not.
+            said = {identity(c) for c in start + throughout}
+            moving = [c for c in given if prover._mentions(c.of, rates) and identity(c) not in said]
             if moving:
                 raise Invalid(f"given has the condition {moving[0]}, which is about a moving quantity, and the goal "
                               "would leave it out. A starting state goes in start of joined([], rates, start=[...], "
                               "always=[...]), and what holds at every moment in throughout. A condition that start or "
-                              "throughout also says is kept.")
+                              "throughout also says is kept; in lasts, always and never_falls are the start.")
         require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
                 "The conclusion must constrain at least one moving quantity.")
         still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
@@ -304,6 +305,16 @@ class Goal:
         # Only joined says "at that moment too" or "from that moment on": with no goal there is nothing to wait for.
         return table, {**data,"rule":kind,"given":assumptions,"start":start,"always":conclusion,
                        "throughout":throughout,"goal":goal,**({"at_once":True} if kind == "joined" else {})}
+
+
+def identity(claim):
+    """What makes two claims the same condition: the comparison and the formula itself, not its printed text.
+
+    The text is not enough: the product of a and b prints as "a b", which an unknown may be named. The formula
+    is its terms, what it is divided by, its unit, and the roots and logs that it needs a value of.
+    """
+    of = claim.of
+    return claim.kind, of.dimension, frozenset(of.top.items()), frozenset(of.below.items()), of.needs
 
 
 def string(node):

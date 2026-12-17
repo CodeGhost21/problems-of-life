@@ -1473,6 +1473,10 @@ class CanonicalJoinedTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.totum = totum_python()
 
+    def setUp(self) -> None:
+        if not self.totum:
+            self.skipTest("no Python with totum found")
+
     def prove(self, program: str) -> dict:
         folder = Path(tempfile.mkdtemp(prefix="pol-joined-"))
         self.addCleanup(shutil.rmtree, folder, True)

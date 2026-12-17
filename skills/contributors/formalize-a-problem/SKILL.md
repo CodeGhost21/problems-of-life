@@ -13,8 +13,11 @@ metadata:
 2. Read the relevant pinned Totum library programs. Use their outputs in the claim. For example,
    connect the modeled forces to the rates in an orbital goal, and say what happens at collision
    or zero separation. For an analytic goal, use `show`. For motion, choose `lasts`, `happens`,
-   `joined` or `reaches` and make the assumptions and start conditions explicit. A condition on a
-   moving quantity never goes in `given`: the checker refuses it. Say where the motion starts with
+   `joined` or `reaches` and make the assumptions and start conditions explicit. Do not put a condition
+   on a moving quantity only in `given`: totum does not assume it for the motion. If building the rates
+   needs one (a force that divides by a distance), keep it in `given` and repeat it in `start` or
+   `throughout` (for `lasts`, `always` or `never_falls` count too, as they are the start). Otherwise
+   the checker refuses it. `reaches` refuses it in any case. Say where the motion starts with
    `joined([], rates, start=[...], always=[...], throughout=[...])`, whose empty list is where the
    solver's own theorems go. `joined` has no `once`, so "something happens in the end from this
    start" cannot be stated yet. `happens` states it for every start, not for one you name.

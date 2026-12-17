@@ -32,9 +32,11 @@ in its own container with 15 seconds and 768 MB.
 
 A condition on a quantity that moves does not go in `given`. totum takes such a `given` only to define the
 rates (a force that divides by a distance needs `distance > 0`), and does not assume it for the motion. The
-checker refuses it, unless `start` or `throughout` says the same condition, so that the goal prints it as
-something assumed. Saying it in the conclusion (`always`, `so`, the goal of `happens`) does not count: that
-is shown, not assumed. To say where a motion starts, use `joined`, below. `reaches` always refuses it.
+checker refuses it, unless the goal also assumes the same condition, so that it is printed: in `start` or
+`throughout`, or, for `lasts`, in `always` or `never_falls`, which are the start as well as the conclusion.
+The same condition means the same formula and comparison (`b * a > 0` is `a * b > 0`). What is only
+concluded does not count: `so`, the `always` of `joined` and the goal of `happens` are shown, not assumed.
+To say where a motion starts, use `joined`, below. `reaches` always refuses such a `given`.
 
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
 `change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:

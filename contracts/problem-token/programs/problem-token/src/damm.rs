@@ -14,6 +14,10 @@ declare_id!("cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG");
 pub const INIT_CUSTOMIZABLE_POOL: [u8; 8] = [20, 161, 241, 24, 189, 221, 180, 2];
 /// Anchor discriminator: first 8 bytes of sha256("global:claim_position_fee").
 pub const CLAIM_POSITION_FEE: [u8; 8] = [180, 38, 154, 17, 133, 33, 162, 211];
+/// Anchor discriminator: first 8 bytes of sha256("global:swap").
+pub const SWAP: [u8; 8] = [248, 198, 158, 145, 225, 117, 135, 200];
+/// Anchor discriminator: first 8 bytes of sha256("global:permanent_lock_position").
+pub const PERMANENT_LOCK_POSITION: [u8; 8] = [165, 176, 125, 6, 231, 171, 186, 213];
 
 /// `constants::MAX_SQRT_PRICE`: the top of the range.
 pub const MAX_SQRT_PRICE: u128 = 79226673521066979257578248091;
@@ -31,10 +35,13 @@ const ACTIVATION_TIMESTAMP: u8 = 1;
 /// trade goes.
 const COLLECT_FEE_ONLY_B: u8 = 1;
 
+/// DAMM v2's pool authority: a PDA that owns every pool vault and signs token moves out of them.
 pub fn pool_authority() -> Pubkey {
     Pubkey::find_program_address(&[b"pool_authority"], &ID).0
 }
 
+/// DAMM v2's event authority: a PDA it uses to log events through a call to itself. Every
+/// instruction that logs events takes it as the second-to-last account.
 pub fn event_authority() -> Pubkey {
     Pubkey::find_program_address(&[b"__event_authority"], &ID).0
 }
@@ -69,21 +76,37 @@ pub fn init_params(sqrt_min_price: u128, liquidity: u128) -> Vec<u8> {
     d
 }
 
+/// The accounts `initialize_customizable_pool` needs. Fixed ones (programs, authorities) are added
+/// by `initialize_customizable_pool_ix`.
 pub struct InitPoolAccounts {
+    /// The position NFT's owner. We pass the `launch` PDA, so this program owns the position.
     pub creator: Pubkey,
+    /// A fresh keypair that becomes the position NFT's mint. It signs the transaction.
     pub position_nft_mint: Pubkey,
+    /// The token account that will hold the position NFT (a PDA of DAMM v2).
     pub position_nft_account: Pubkey,
+    /// Pays rent and supplies the tokens. Signs.
     pub payer: Pubkey,
+    /// The new pool (a PDA of DAMM v2, from the two mints).
     pub pool: Pubkey,
+    /// The new position (a PDA of DAMM v2, from the NFT mint).
     pub position: Pubkey,
+    /// The problem token. It is token A, the base token.
     pub token_a_mint: Pubkey,
+    /// Wrapped SOL. It is token B, the quote token.
     pub token_b_mint: Pubkey,
+    /// The pool's holding account for token A (a PDA of DAMM v2).
     pub token_a_vault: Pubkey,
+    /// The pool's holding account for token B (a PDA of DAMM v2).
     pub token_b_vault: Pubkey,
+    /// The payer's token A account, which the pool takes its deposit from.
     pub payer_token_a: Pubkey,
+    /// The payer's token B account. DAMM v2 takes at least 1 unit from it.
     pub payer_token_b: Pubkey,
 }
 
+/// Builds the call that creates the pool, the position and the position NFT in one go, and
+/// takes the deposit from the payer. Refuses a price outside the range or zero liquidity.
 pub fn initialize_customizable_pool_ix(
     a: &InitPoolAccounts,
     sqrt_min_price: u128,
@@ -125,19 +148,33 @@ pub fn initialize_customizable_pool_ix(
     })
 }
 
+/// The accounts `claim_position_fee` needs. Fixed ones (programs, authorities) are added by
+/// `claim_position_fee_ix`.
 pub struct ClaimAccounts {
+    /// The pool the position is in.
     pub pool: Pubkey,
+    /// The position that earned the fees.
     pub position: Pubkey,
+    /// Where fees in token A are paid. Always empty with our fee mode, but required.
     pub token_a_account: Pubkey,
+    /// Where fees in token B (wrapped SOL) are paid.
     pub token_b_account: Pubkey,
+    /// The pool's holding account for token A.
     pub token_a_vault: Pubkey,
+    /// The pool's holding account for token B.
     pub token_b_vault: Pubkey,
+    /// The problem token.
     pub token_a_mint: Pubkey,
+    /// Wrapped SOL.
     pub token_b_mint: Pubkey,
+    /// The token account that holds the position NFT.
     pub position_nft_account: Pubkey,
+    /// The NFT's owner, who signs. For us this is the `launch` PDA.
     pub signer: Pubkey,
 }
 
+/// Builds the call that pays a position's unclaimed fees to the given token accounts. The NFT's
+/// owner must sign.
 pub fn claim_position_fee_ix(a: &ClaimAccounts) -> Instruction {
     let token_program = anchor_spl::token::ID;
     Instruction {
@@ -160,6 +197,95 @@ pub fn claim_position_fee_ix(a: &ClaimAccounts) -> Instruction {
             AccountMeta::new_readonly(ID, false),
         ],
         data: CLAIM_POSITION_FEE.to_vec(),
+    }
+}
+
+/// The accounts `swap` needs.
+pub struct SwapAccounts {
+    /// The pool to trade in.
+    pub pool: Pubkey,
+    /// The payer's account for the token being sold. Here it is wrapped SOL.
+    pub input_account: Pubkey,
+    /// The payer's account for the token being bought. Here it is the problem token.
+    pub output_account: Pubkey,
+    /// The pool's holding account for token A.
+    pub token_a_vault: Pubkey,
+    /// The pool's holding account for token B.
+    pub token_b_vault: Pubkey,
+    /// The problem token.
+    pub token_a_mint: Pubkey,
+    /// Wrapped SOL.
+    pub token_b_mint: Pubkey,
+    /// The trader, who signs.
+    pub payer: Pubkey,
+}
+
+/// Builds an exact-in swap: sell `amount_in` of the input token, and take at least
+/// `minimum_amount_out` of the output token or fail. Borsh args: two `u64`s.
+pub fn swap_ix(a: &SwapAccounts, amount_in: u64, minimum_amount_out: u64) -> Instruction {
+    // The instruction's data is its 8-byte discriminator, then the two amounts.
+    let mut data = SWAP.to_vec();
+    data.extend_from_slice(&amount_in.to_le_bytes());
+    data.extend_from_slice(&minimum_amount_out.to_le_bytes());
+    let token_program = anchor_spl::token::ID;
+    Instruction {
+        program_id: ID,
+        accounts: vec![
+            AccountMeta::new_readonly(pool_authority(), false),
+            AccountMeta::new(a.pool, false),
+            AccountMeta::new(a.input_account, false),
+            AccountMeta::new(a.output_account, false),
+            AccountMeta::new(a.token_a_vault, false),
+            AccountMeta::new(a.token_b_vault, false),
+            AccountMeta::new_readonly(a.token_a_mint, false),
+            AccountMeta::new_readonly(a.token_b_mint, false),
+            AccountMeta::new_readonly(a.payer, true),
+            AccountMeta::new_readonly(token_program, false),
+            AccountMeta::new_readonly(token_program, false),
+            // The optional referral account. Passing the program's own address means "none".
+            AccountMeta::new_readonly(ID, false),
+            // `#[event_cpi]` adds these two at the end.
+            AccountMeta::new_readonly(event_authority(), false),
+            AccountMeta::new_readonly(ID, false),
+        ],
+        data,
+    }
+}
+
+/// The accounts `permanent_lock_position` needs.
+pub struct LockAccounts {
+    /// The pool the position is in.
+    pub pool: Pubkey,
+    /// The position to lock.
+    pub position: Pubkey,
+    /// The token account that holds the position's NFT.
+    pub position_nft_account: Pubkey,
+    /// The NFT's owner, who signs. For us this is the `launch` PDA.
+    pub signer: Pubkey,
+}
+
+/// Builds the call that locks `liquidity` in a position for good.
+///
+/// Locked liquidity can never be removed, by anyone, but the position keeps earning fees and its
+/// owner can still claim them. Borsh args: `permanent_lock_liquidity: u128`.
+pub fn permanent_lock_position_ix(a: &LockAccounts, liquidity: u128) -> Instruction {
+    // The instruction's data is its 8-byte discriminator, then the amount to lock.
+    let mut data = PERMANENT_LOCK_POSITION.to_vec();
+    data.extend_from_slice(&liquidity.to_le_bytes());
+    Instruction {
+        program_id: ID,
+        accounts: vec![
+            // The pool and the position both change: the locked total goes up in each.
+            AccountMeta::new(a.pool, false),
+            AccountMeta::new(a.position, false),
+            AccountMeta::new_readonly(a.position_nft_account, false),
+            // The owner of the NFT must sign.
+            AccountMeta::new_readonly(a.signer, true),
+            // `#[event_cpi]` adds these two at the end.
+            AccountMeta::new_readonly(event_authority(), false),
+            AccountMeta::new_readonly(ID, false),
+        ],
+        data,
     }
 }
 

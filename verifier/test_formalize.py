@@ -56,6 +56,18 @@ def keep_moving():
         self.assertIn("x changes at the rate v",result["statement"])
         self.assertEqual(result["statement"],proof_statement(program))
 
+    def test_lasts_without_always_is_refused(self):
+        # totum's lasts requires always, so this goal would pass here and fail in the prover (#80).
+        program = """from totum import *
+x = unknown("x", "m")
+v = unknown("v", "m/s")
+@theorem
+def stays_nonneg():
+    return lasts([(x, v), (v, 0)], never_falls=[v >= 0, x >= 0])
+"""
+        with self.assertRaisesRegex(Invalid, "always=\\[\\]"):
+            check(program, "physics")
+
     def test_arrival_and_eventual_goals_match_their_proofs(self):
         for goal in (
             "reaches([(x, 1)], start=[x == 0], goal=[x == 1], within=2)",

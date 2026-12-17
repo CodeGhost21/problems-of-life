@@ -452,5 +452,245 @@ def horizon_is_inside():
                 check("from totum import *\n@theorem\ndef claim():\n    "+body+"\n","physics")
 
 
+def theorem(name, body, given=""):
+    """One @theorem of a test program: `body` is what it returns, `given` the conditions of its with block."""
+    if given:
+        return f"@theorem\ndef {name}():\n    with given({given}):\n        return {body}\n"
+    return f"@theorem\ndef {name}():\n    return {body}\n"
+
+
+class FormalizeJoined(unittest.TestCase):
+    """joined([], rates, start=, always=, throughout=): where a motion starts, and what holds from then on."""
+
+    UNKNOWNS = 'from totum import *\ny = unknown("y")\nu = unknown("u")\n'
+
+    def both(self, head, lemma, rest, given=""):
+        """The open goal and a proof: the same joined, over [] and over a lemma that shows what it builds on."""
+        goal = lambda theorems: theorem("goal", f"joined({theorems}, {rest})", given)
+        opened = head + "\n" + goal("[]")
+        proved = head + "\n" + theorem("lemma", lemma, given) + "\n" + goal("[lemma]")
+        return opened, proved
+
+    def assertRoundTrip(self, head, lemma, rest, given=""):
+        opened, proved = self.both(head, lemma, rest, given)
+        result = check(opened, "physics")
+        self.assertEqual(result["statement"], proof_statement(proved))
+        self.assertEqual(result["constructs"], sorted({"joined", "unknown", *(["given"] if given else [])}))
+        return result["statement"]
+
+    def test_start_and_conclusion_match_a_proof(self):
+        text = self.assertRoundTrip(self.UNKNOWNS, "lasts([(y, 1), (u, 1)], always=[], never_falls=[u - y >= 0])",
+                                    "[(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0]")
+        self.assertEqual(text, "goal\n  u changes at the rate 1\n  y changes at the rate 1\n"
+                               "  at first: y == 0 and u == 0\n  so, from then on: u - y >= 0\n  # Totum open goal v1")
+        # The order in which the unknowns are declared does not change the text.
+        swapped = 'from totum import *\nu = unknown("u")\ny = unknown("y")\n'
+        self.assertEqual(self.assertRoundTrip(swapped, "lasts([(y, 1), (u, 1)], always=[], never_falls=[u - y >= 0])",
+                                              "[(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0]"), text)
+
+    def test_a_lemma_with_strict_claims_in_always_matches_too(self):
+        self.assertRoundTrip(self.UNKNOWNS, "lasts([(y, 1), (u, 1)], always=[y > 0], never_falls=[u - y >= 0])",
+                             "[(y, 1), (u, 1)], start=[y > 0, u - y >= 0], always=[y > 0, u - y >= 0]")
+
+    def test_a_constant_that_never_changes_is_said_so(self):
+        head = 'from totum import *\ny = unknown("y")\nc = unknown("c")\n'
+        text = self.assertRoundTrip(head, "lasts([(y, 1)], always=[], never_falls=[y - c >= 0])",
+                                    "[(y, 1)], start=[y - c >= 0], always=[y - c >= 0]")
+        self.assertIn("c never changes", text)
+        # A constant in the conclusion only, which a lemma about it follows.
+        only = self.assertRoundTrip(head, "lasts([(y, 1)], always=[], never_falls=[y >= 0, c**2 >= 0])",
+                                    "[(y, 1)], start=[y >= 0, c**2 >= 0], always=[y + c**2 >= 0]")
+        self.assertIn("c never changes", only)
+
+    def test_throughout_a_free_quantity_and_given_about_a_constant(self):
+        head = 'from totum import *\ny = unknown("y")\nw = unknown("w")\nk = unknown("k")\n'
+        text = self.assertRoundTrip(head, "lasts([(y, k)], always=[], never_falls=[y >= 0], throughout=[w > 0])",
+                                    "[(y, k)], start=[y == 0], throughout=[w > 0], always=[y >= 0]", given="k > 0")
+        # k has something given about it, so it never changes. w has no rate and is only in throughout:
+        # at each moment it is some number above 0, and totum does not say it stays one number.
+        self.assertIn("k never changes", text)
+        self.assertNotIn("w never", text)
+        self.assertIn("at every moment: w > 0", text)
+
+    def test_example_is_kept_in_the_starter_and_not_in_the_goal(self):
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\nz = unknown("z")\nw = unknown("w")\n'
+        hard = "throughout=[y * z == 7, y - z == 6, y * w == 5]"
+        goal = f"joined([], [(x, 1), (y, 0), (z, 0), (w, 0)], start=[x == 0], {hard}, always=[x >= 0]"
+        with self.assertRaisesRegex(Invalid, r"joined\(\.\.\., example="):
+            check(head + theorem("goal", goal + ")"), "physics")
+        program = head + theorem("goal", goal + ", example=[x == 0, y == 7, z == 1, w == 5 / 7])")
+        result = check(program, "physics")
+        self.assertNotIn("example", result["statement"])
+        self.assertIn("example=[x == 0, y == 7, z == 1, w == 5 / 7]", result["starter"])
+        self.assertIn("at first: x == 0", result["statement"])
+        self.assertIn("at every moment: ", result["statement"])
+        # The example has to meet start and throughout.
+        wrong = goal + ", example=[x == 1, y == 7, z == 1, w == 5 / 7])"
+        with self.assertRaisesRegex(Invalid, "does not meet the assumptions, start and throughout"):
+            check(head + theorem("goal", wrong), "physics")
+
+    def test_a_contradictory_start_is_refused(self):
+        program = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0, y == 1], always=[u >= 0])")
+        with self.assertRaisesRegex(Invalid, "No consistent case"):
+            check(program, "physics")
+        # always is the conclusion: it is not counted as assumed, so a conclusion that the start rules out is fine.
+        fine = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0], always=[y > 5])")
+        self.assertIn("so, from then on: y - 5 > 0", check(fine, "physics")["statement"])
+
+    def test_a_proof_with_another_statement_does_not_match(self):
+        rates = "[(y, 1), (u, 1)]"
+        lemma = "lasts([(y, 1), (u, 1)], always=[], never_falls=[u - y >= 0, u + y >= 0])"
+        wanted = check(self.both(self.UNKNOWNS, lemma, f"{rates}, start=[y == 0, u == 0], always=[u - y >= 0]")[0], "physics")["statement"]
+        for rest in (
+            f"{rates}, start=[y == 0, u == 0, y == u], always=[u - y >= 0]",  # a start that says more
+            f"{rates}, start=[y == 0, u == 0], always=[u - y >= 0, u + y >= 0]",  # more is shown
+            f"{rates}, start=[y == 0, u == 0], always=[u - y >= 0], throughout=[y >= 0]",  # an assumption at every moment
+            f"{rates}, start=[y == 0, u - y == 0], always=[u - y >= 0]",  # another start
+        ):
+            with self.subTest(rest=rest):
+                self.assertNotEqual(proof_statement(self.both(self.UNKNOWNS, lemma, rest)[1]), wanted)
+        # A weaker start: a proof that assumes less says more, and is another statement.
+        weaker = proof_statement(self.both(self.UNKNOWNS, "lasts([(y, 1), (u, 1)], always=[], never_falls=[u - y >= 0])",
+                                           f"{rates}, start=[u - y >= 0], always=[u - y >= 0]")[1])
+        self.assertNotEqual(weaker, wanted)
+
+    def test_a_proof_that_waited_does_not_match_a_plain_goal(self):
+        head = 'from totum import *\nx = unknown("x")\n'
+        keeps = theorem("keeps", "lasts([(x, 1)], always=[], never_falls=[x >= 0])")
+        arrive = theorem("arrive", "happens(x >= 1, [(x, 1)], counts_down=1 - x, by=1)")
+        waited = head + keeps + arrive + theorem("goal", "joined([keeps, arrive], [(x, 1)], start=[x == 0], always=[x >= 0])")
+        plain = head + theorem("goal", "joined([], [(x, 1)], start=[x == 0], always=[x >= 0])")
+        # It also shows that the goal of happens comes, at a later moment. The plain goal does not say that, so
+        # no text is made of the proof, and it is no proof of the goal.
+        self.assertIsNone(proof_statement(waited))
+        self.assertIn("so, from then on: x >= 0", check(plain, "physics")["statement"])
+
+    def test_a_proof_with_once_does_not_match_a_plain_goal(self):
+        head = 'from totum import *\ny = unknown("y")\n'
+        lemma = theorem("lemma", "lasts([(y, 1)], always=[], never_falls=[y >= 0])")
+        once = head + lemma + theorem("goal", "joined([lemma], [(y, 1)], start=[y >= 0], always=[y >= 0], once=[y >= 0])")
+        self.assertIsNone(proof_statement(once))
+
+    def test_a_condition_on_a_moving_quantity_in_given_is_refused(self):
+        # It used to be dropped from the printed goal without a word.
+        head = 'from totum import *\nx = unknown("x")\nv = unknown("v")\n'
+        rates = "[(x, v), (v, 0)]"
+        for body in (f"lasts({rates}, always=[v > 0], never_falls=[v >= 0])",
+                     f"happens(x >= 10, {rates}, counts_down=10 - x, by=1)"):
+            with self.subTest(body=body[:7]), self.assertRaisesRegex(
+                    Invalid, r"condition x == 0, which is about a moving quantity.*start of joined.*in throughout"):
+                check(head + theorem("goal", body, "x == 0"), "physics")
+        # The same claim, with the start where it belongs. The conditions are printed.
+        said = check(head + theorem("goal", f"joined([], {rates}, start=[x == 0], always=[v > 0], throughout=[v >= 0])"),
+                      "physics")["statement"]
+        self.assertIn("at first: x == 0", said)
+        self.assertIn("at every moment: v >= 0", said)
+        # A condition on something that does not move is still an assumption.
+        kept = check(head + 'k = unknown("k")\n' + theorem("goal", f"lasts({rates}, always=[v > 0])", "k > 5"), "physics")
+        self.assertIn("given: k - 5 > 0", kept["statement"])
+        # A condition that the goal says in its own words is kept: totum only uses it to define the rates.
+        said = check(head + theorem("goal", f"lasts({rates}, always=[v > 0])", "v > 0"), "physics")
+        self.assertIn("so, from then on: v > 0", said["statement"])
+
+    def test_a_moving_condition_that_is_only_concluded_is_still_refused(self):
+        # What the goal concludes is shown, not assumed, so saying it there does not keep a given.
+        head = 'from totum import *\nx = unknown("x")\nv = unknown("v")\n'
+        for body, given in (
+            ("lasts([(x, v), (v, 0)], always=[v > 0], so=[x > 5])", "x > 5"),
+            ("happens(x > 10, [(x, v), (v, 0)], counts_down=11 - x, by=1)", "x > 10"),
+            ("joined([], [(x, v), (v, 0)], start=[v > 0], always=[x > 0])", "x > 0"),
+        ):
+            with self.subTest(body=body[:7]), self.assertRaisesRegex(Invalid, "about a moving quantity"):
+                check(head + theorem("goal", body, given), "physics")
+        # Said as what the motion starts from, it is printed and kept.
+        kept = check(head + theorem("goal", "joined([], [(x, v), (v, 0)], start=[v > 0, x > 0], always=[x > 0])",
+                                    "x > 0"), "physics")
+        self.assertIn("at first: ", kept["statement"])
+
+    def test_a_constant_only_in_the_rates_and_two_joined_parts_match_proofs(self):
+        head = 'from totum import *\ny = unknown("y")\nk = unknown("k")\n'
+        # (d) k is in the rates only: nothing is given of it, and it is not in start or always.
+        text = self.assertRoundTrip(head, "lasts([(y, k)], always=[], never_falls=[y >= 0], throughout=[k >= 0])",
+                                    "[(y, k)], start=[y >= 0], throughout=[k >= 0], always=[y >= 0]")
+        self.assertNotIn("never change", text)
+        # (e) two parts joined with and, against a proof that shows both in the other order.
+        both = "joined({}, [(y, 1)], start=[y >= 0], always=[y >= 0]) and joined({}, [(y, 1)], start=[y > 0], always=[y > 0])"
+        opened = head.replace('k = unknown("k")\n', "") + theorem("goal", both.format("[]", "[]"))
+        lemmas = (theorem("a", "lasts([(y, 1)], always=[], never_falls=[y >= 0])")
+                  + theorem("b", "lasts([(y, 1)], always=[y > 0], never_falls=[])"))
+        swapped = ("joined([b], [(y, 1)], start=[y > 0], always=[y > 0]) and joined([a], [(y, 1)], start=[y >= 0], always=[y >= 0])")
+        proved = head.replace('k = unknown("k")\n', "") + lemmas + theorem("goal", swapped)
+        result = check(opened, "physics")
+        self.assertEqual(result["statement"].count("# Totum open goal v1"), 2)
+        self.assertEqual(result["statement"], proof_statement(proved))
+
+    def test_refuses_what_joined_does_not_take(self):
+        head = self.UNKNOWNS
+        rates = "[(y, 1), (u, 1)]"
+        for goal, message in (
+            (f"joined([lemma], {rates}, start=[y == 0], always=[y >= 0])", "empty list of theorems"),
+            (f"joined({rates}, start=[y == 0], always=[y >= 0])", "an empty list, then the rates"),
+            (f"joined([], {rates}, start=[y == 0], always=[y >= 0], once=[y >= 0])", "Remove once.*always"),
+            (f"joined([], {rates}, start=[y == 0], always=[y >= 0], using=[y >= 0])", "Remove using.*their own helper"),
+            (f"joined([], {rates}, start=[y == 0], always=[y >= 0], steps=3)", "Remove steps.*Use only start, always"),
+            (f"joined([], {rates}, always=[y >= 0])", "both start=.*and always="),
+            (f"joined([], {rates}, start=[y == 0])", "both start=.*and always="),
+            (f"joined([], {rates}, start=[y == 0], always=[])", "both start=.*and always="),
+            (f"joined([], {rates}, start=[y == 0], always=[y >= 0], always=[u >= 0])", "once"),
+            (f"joined([], [(y, 0)], start=[y == 0], always=[u >= 0])", "nonzero rate"),
+            (f"joined([], [(y, 1)], start=[y == 0], always=[u >= 0])", "at least one moving quantity"),
+        ):
+            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, message):
+                check(head + "\nlemma = 1\n" * (goal.startswith("joined([lemma]")) + theorem("goal", goal), "physics")
+
+    def test_joined_cannot_be_a_name(self):
+        with self.assertRaisesRegex(Invalid, "do not shadow"):
+            check('from totum import *\njoined = unknown("y")\n' + theorem("goal", "show(joined > 0)"), "physics")
+
+    def test_the_starter_runs_in_totum_and_says_where_theorems_go(self):
+        opened = self.both(self.UNKNOWNS, "", "[(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0]")[0]
+        starter = check(opened, "physics")["starter"]
+        self.assertIn("The empty list in joined([], ...) is where your theorems go", starter)
+        self.assertIn("return joined([], [(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0])", starter)
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "starter.totum.py"
+            source.write_text(starter, encoding="utf-8")
+            run = subprocess.run([sys.executable, "-m", "totum", str(source)], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("sorry", run.stdout + run.stderr)
+
+    def test_astronomy_treats_joined_as_a_motion(self):
+        head = """from totum import *
+raw = use("interacting_bodies")
+g = unknown("G", "m^3 kg^-1 s^-2")
+m = unknown("M", "kg")
+n = unknown("N", "kg")
+x = unknown("x", "m")
+v = unknown("v", "m/s")
+planet = raw.body(m, [0], [0])
+probe = raw.body(n, [x], [v])
+pull = raw.gravity(g)
+"""
+        body = """    with given(g > 0, m > 0, n > 0, x > 0):
+        force = pull(probe, planet)
+        rates = [(x, v), (v, force[0] / n)]
+        return joined([], rates, start=[x > 0, v > 0], always=[x > 0])
+"""
+        result = check(head + "@theorem\ndef escapes():\n" + body, "astronomy")
+        self.assertIn("interacting_bodies.gravity", result["constructs"])
+        self.assertIn("v changes at the rate", result["statement"])
+        self.assertIn("at first: ", result["statement"])
+        # Without gravity in the rates, the astronomy check refuses it, as for the other motion words.
+        plain = """from totum import *
+x = unknown("x")
+v = unknown("v")
+@theorem
+def drifts():
+    return joined([], [(x, v), (v, 0)], start=[x > 0, v > 0], always=[x > 0])
+"""
+        with self.assertRaisesRegex(Invalid, "gravity model"):
+            check(plain, "astronomy")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1466,6 +1466,77 @@ class FormalizeTest(PolCase):
             pol.build_formalization_manifest(**{**fields, "problem": "escape-for-good"}, size=1, sha256="0" * 64)
 
 
+class CanonicalJoinedTest(unittest.TestCase):
+    """canonical_goal prints the open goal of a plain `joined`, and nothing that it would leave out."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.totum = totum_python()
+
+    def prove(self, program: str) -> dict:
+        folder = Path(tempfile.mkdtemp(prefix="pol-joined-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        source = folder / "goal.totum.py"
+        source.write_text(program, encoding="utf-8")
+        run = subprocess.run([self.totum, "-m", "totum", "--no-sorry", "--proofs", str(folder / "p.json"), str(source)],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        return json.loads((folder / "p.json").read_text(encoding="utf-8"))
+
+    def render(self, data: dict, change: str = "") -> str | None:
+        """canonical_goal of the last statement, after `change` (Python that edits `raw`) has run on it."""
+        script = (f"import json, sys\nsys.path.insert(0, {str(HERE)!r})\nimport pol\nfrom totum import certificates\n"
+                  "raw = json.loads(sys.stdin.read())\n" + change + "\n"
+                  "print(json.dumps(pol.canonical_goal(certificates, 'goal', raw)))\n")
+        run = subprocess.run([self.totum, "-I", "-c", script], input=json.dumps(data["statements"][-1]),
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    PLAIN = """from totum import *
+y = unknown("y")
+c = unknown("c")
+@theorem
+def lemma():
+    return lasts([(y, 1)], always=[], never_falls=[y - c >= 0])
+@theorem
+def goal():
+    return joined([lemma], [(y, 1)], start=[y - c >= 0], always=[y - c >= 0])
+"""
+
+    def test_a_plain_joined_is_printed(self) -> None:
+        text = self.render(self.prove(self.PLAIN))
+        self.assertEqual(text, "goal\n  y changes at the rate 1\n  c never changes\n  at first: -c + y >= 0\n"
+                               "  so, from then on: -c + y >= 0\n  # Totum open goal v1")
+
+    def test_what_the_printing_would_leave_out_is_not_printed(self) -> None:
+        data = self.prove(self.PLAIN)
+        for change in ('raw["goal"] = raw["always"]',  # something that it waits for, or `once`
+                       'raw["at_once"] = False',
+                       'raw["limits"] = [[raw["fixed"][0], [["1", []]]]]',  # c stands for where something settles
+                       'raw["events"] = [{"steps": []}]'):
+            with self.subTest(change=change):
+                self.assertIsNone(self.render(data, change))
+
+    def test_a_joined_that_waited_or_has_once_is_not_printed(self) -> None:
+        waited = """from totum import *
+x = unknown("x")
+@theorem
+def keeps():
+    return lasts([(x, 1)], always=[], never_falls=[x >= 0])
+@theorem
+def arrive():
+    return happens(x >= 1, [(x, 1)], counts_down=1 - x, by=1)
+@theorem
+def goal():
+    return joined([keeps, arrive], [(x, 1)], start=[x == 0], always=[x >= 0])
+"""
+        once = self.PLAIN.replace("always=[y - c >= 0])\n", "always=[y - c >= 0], once=[y - c >= 0])\n")
+        for program in (waited, once):
+            with self.subTest(program=program[-90:]):
+                self.assertIsNone(self.render(self.prove(program)))
+
+
 class NoOldRoutesTest(unittest.TestCase):
     """The API dropped /api/community/* (pol 2.0.0, problemsoflife 0.4.0): nothing in cli/ may call it."""
 

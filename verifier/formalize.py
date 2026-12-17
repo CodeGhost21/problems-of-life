@@ -90,6 +90,13 @@ MAX_PROGRAM_BYTES = 16 << 10
 MAX_STATEMENT_BYTES = 24 << 10
 
 
+# What to do instead, for the arguments of totum's joined that an open goal does not take.
+NOT_IN_JOINED = {
+    "once": "A claim about one later moment is not supported: say what holds from then on in always.",
+    "using": "The solver gives their own helper claims in the proof.",
+}
+
+
 class Invalid(ValueError):
     pass
 
@@ -211,8 +218,10 @@ class Goal:
 
     def motion(self, call, given):
         kind = call.func.id
-        count = 2 if kind == "happens" else 1
-        require(len(call.args) == count, f"Include the rates in {kind}.")
+        count = 2 if kind in ("happens", "joined") else 1
+        require(len(call.args) == count,
+                "Write joined([], rates, start=[...], always=[...]): an empty list, then the rates."
+                if kind == "joined" else f"Include the rates in {kind}.")
         rates = prover._rates(self.read(call.args[-1]))
         require(rates and any(rate.top for rate in rates.values()), "Define a motion with a nonzero rate.")
         allowed = {
@@ -220,8 +229,20 @@ class Goal:
             "lasts": {"always","never_falls","throughout","so","example"},
             "happens": {"counts_down","by","throughout","example"},
             "reaches": {"start","goal","within"},
+            # joined puts theorems together. Here the solver's theorems are not known, so the list is empty,
+            # and what is assumed at the start is told in start, which lasts cannot do.
+            "joined": {"start","always","throughout","example"},
         }[kind]
         args = {kw.arg:kw.value for kw in call.keywords}
+        if kind == "joined":
+            require(len(args) == len(call.keywords) and None not in args, "Give each argument of joined once, by name.")
+            for word in sorted(args.keys() - allowed):
+                raise Invalid(f"Remove {word}. " + NOT_IN_JOINED.get(word, "")
+                              + " Use only start, always, throughout and example in joined.")
+            theorems = call.args[0]
+            require(isinstance(theorems, (ast.List, ast.Tuple)) and not theorems.elts,
+                    "Give joined an empty list of theorems, as in joined([], rates, start=[...], always=[...]). "
+                    "The solver puts their own theorems in that list.")
         require(len(args) == len(call.keywords) and args.keys() <= allowed, f"Use the supported {kind} arguments.")
 
         def claims(word):
@@ -242,6 +263,11 @@ class Goal:
             require(start, "Say what lasts in always or never_falls.")
             conclusion = start + claims("so")
             followed = [c.of for c in start]
+        elif kind == "joined":
+            start, conclusion = claims("start"), claims("always")
+            require(start and conclusion,
+                    "Give joined both start=[...], where the motion starts, and always=[...], what holds from then on.")
+            followed = [c.of for c in start + conclusion]
         elif kind == "happens":
             require({"counts_down","by"} <= args.keys(), "Give a decreasing quantity and its minimum decrease rate.")
             followed = [prover._formula(self.read(args[key])) for key in ("counts_down","by")]
@@ -256,14 +282,28 @@ class Goal:
             require(_has_a_state([*assumptions,*start],rates), "Give a consistent starting box for the motion.")
             followed = [*rates.values(), *(c.of for c in start + goal)]
 
+        if kind != "reaches":
+            # totum does not assume a condition on a moving quantity in given: it only helps to define the rates
+            # (a force that divides by a distance needs distance > 0). A goal that dropped it without a word
+            # would let its writer think it was assumed. So it is kept only when the printed goal assumes the
+            # same condition: in start or throughout (for lasts, start is always and never_falls, which are
+            # also the start). What the goal concludes is shown, not assumed, so it does not count.
+            said = {(c.kind, str(c.of)) for c in start + throughout}
+            moving = [c for c in given if prover._mentions(c.of, rates) and (c.kind, str(c.of)) not in said]
+            if moving:
+                raise Invalid(f"given has the condition {moving[0]}, which is about a moving quantity, and the goal "
+                              "would leave it out. A starting state goes in start of joined([], rates, start=[...], "
+                              "always=[...]), and what holds at every moment in throughout. A condition that start or "
+                              "throughout also says is kept.")
         require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
                 "The conclusion must constrain at least one moving quantity.")
         still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
         table = witness._Table()
         shown = prover.Shown(kind,tuple(assumptions),rates=rates,fixed=frozenset(still))
         _, data = witness._motion(table,shown)
+        # Only joined says "at that moment too" or "from that moment on": with no goal there is nothing to wait for.
         return table, {**data,"rule":kind,"given":assumptions,"start":start,"always":conclusion,
-                       "throughout":throughout,"goal":goal}
+                       "throughout":throughout,"goal":goal,**({"at_once":True} if kind == "joined" else {})}
 
 
 def string(node):
@@ -315,7 +355,7 @@ def parse(program):
                 "Before the theorem, use one named assignment per line.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
-                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi","quantity"},
+                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","joined","reaches","sorry","theorem","pi","quantity"},
                 "Use distinct, plain variable names that do not shadow Totum constructs.")
         require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","pi"}
                     for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
@@ -355,8 +395,8 @@ def uses_library(node, definitions, program, functions):
 
 def check(program, topic):
     theorem, nodes, local, definitions, assumptions, example, returned, calls = parse(program)
-    require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","reaches")
-                for call in calls), "State the goal with show, lasts, happens or reaches.")
+    require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","joined","reaches")
+                for call in calls), "State the goal with show, lasts, happens, joined or reaches.")
     needed = {ref.id for ref in dependencies([*assumptions, *example, *calls], definitions)
               if isinstance(ref, ast.Name) and ref.id in definitions}
     require(needed == definitions.keys(), "Remove unused model definitions.")
@@ -388,6 +428,10 @@ def check(program, topic):
         indent *= 2
     for node in local:
         starter += f"\n{indent}{ast.unparse(node)}"
+    if any(call.func.id == "joined" for call in calls):
+        # The empty list is not a mistake: the goal does not know which theorems the proof builds on.
+        starter += (f"\n{indent}# The empty list in joined([], ...) is where your theorems go: prove each step in a theorem"
+                    f"\n{indent}# above, then name them there, as in joined([step_one, step_two], ...).")
     starter += (f"\n{indent}return {ast.unparse(returned)}\n\n\n@theorem\ndef {theorem}():\n"
                 f"    # Goal: {goal}() above, with the same given and the same claim.\n"
                 "    return sorry(\"Prove the formal goal.\")\n")

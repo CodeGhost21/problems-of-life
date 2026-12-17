@@ -7,7 +7,7 @@ Use the library and proof rule that describe the original claim. The
 [add a problem skill](../skills/maintainers/add-a-problem/SKILL.md) lists the starting points by domain.
 For example, a gravitational motion draft can load the pinned `interacting_bodies` program,
 build bodies with their masses and spatial coordinates, and use its gravity function to derive
-the acceleration in the rates passed to `lasts`, `happens`, or `reaches`. For a conserved
+the acceleration in the rates passed to `lasts`, `happens`, `joined`, or `reaches`. For a conserved
 quantity, use `show(change(quantity, rates) == 0)`.
 
 ## Goal file
@@ -23,12 +23,18 @@ with its unit when the unknown has one: `example=[x == quantity("7 m")]`. Use on
 the theorem. The example goes into the starter unchanged and is not part of the rendered goal.
 
 A motion is checked the same way: some state has to meet what is given, what it starts from and its
-`throughout`. When those conditions are hard to hit, give `lasts` or `happens` its own example of a
+`throughout`. When those conditions are hard to hit, give `lasts`, `happens` or `joined` its own example of a
 starting state, as totum does: `happens(..., throughout=[...], example=[x == 0, y == 7])`.
 
 There is no limit on the number of syntax nodes, so a large problem can be stated in full. What bounds a
 goal is its size: the program is at most 16 KiB and its rendered goal at most 24 KiB, and each check runs
 in its own container with 15 seconds and 768 MB.
+
+A condition on a quantity that moves does not go in `given`. totum takes such a `given` only to define the
+rates (a force that divides by a distance needs `distance > 0`), and does not assume it for the motion. The
+checker refuses it, unless `start` or `throughout` says the same condition, so that the goal prints it as
+something assumed. Saying it in the conclusion (`always`, `so`, the goal of `happens`) does not count: that
+is shown, not assumed. To say where a motion starts, use `joined`, below. `reaches` always refuses it.
 
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
 `change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
@@ -55,8 +61,56 @@ that varying a selected gravitational, orbital or spacetime formula changes the 
 | Invariant | `lasts(rates, always=[...], never_falls=[...], throughout=[...], so=[...])` |
 | Eventual goal | `happens(goal, rates, counts_down=quantity, by=minimum_rate, throughout=[...])` |
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
+| Start and conclusion | `joined([], rates, start=[...], always=[...], throughout=[...], example=[...])` |
 
 The open-goal format uses explicit `given` assumptions instead of the `above` shorthand.
+
+### Where a motion starts: `joined`
+
+`lasts` takes what it keeps as both the start and the conclusion, so "if `x` is 0 at first, then `v` stays
+above 0" cannot be said with it. `joined` says it: `start` is assumed at the first moment, `always` is
+what holds from then on, and `throughout` is assumed at every moment. The list in front is empty, because
+the goal does not know which theorems the proof builds on. The solver puts their own there.
+
+```python
+from totum import *
+x = unknown("x", "m")
+v = unknown("v", "m/s")
+
+@theorem
+def keeps_going():
+    return joined([], [(x, v), (v, 0)], start=[x == 0, v > 0], always=[v > 0])
+```
+
+The checker renders this goal (copied from a run):
+
+```text
+keeps_going
+  v changes at the rate 0
+  x changes at the rate v
+  at first: x == 0 and v > 0
+  so, from then on: v > 0
+  # Totum open goal v1
+```
+
+A proof matches it when it has the same rates, the same `start`, `throughout` and `always`, and nothing
+else: `joined([step], [(x, v), (v, 0)], start=[x == 0, v > 0], always=[v > 0])`, where `step` is a theorem
+of the solver's own, such as `lasts([(x, v), (v, 0)], always=[v > 0])`. A proof with a weaker start, another
+conclusion, or an extra `throughout` states something else and does not match.
+
+What it needs and does not do:
+
+- `start` and `always` are both needed. `throughout` and `example` are optional. `example` names a state
+  that meets `given`, `start` and `throughout` (not `always`, which is the conclusion), as in `lasts`. It
+  is kept in the starter and not printed in the goal. `once` and `using` are refused.
+- The goal says that an unknown with no rate "never changes" when `given`, `start` or `always` mentions
+  it, as `lasts` does. totum prints that line only when a theorem in the proof follows that unknown, so
+  the solver's theorem has to mention it too. An unknown that only `throughout` mentions is not said to
+  stay one number.
+- No `once`. A claim such as "something happens in the end from this start" cannot be stated yet. A
+  proof built on `happens`, `settles` or `once` prints a goal with a moment to wait for, and never
+  matches a `joined` goal. `happens` states the claim only for every start, since it speaks of every motion
+  that meets its `throughout`, and it cannot name a start.
 
 A claim with several parts states them together, joined with `and`, up to 8:
 `return show(part_a) and show(part_b)`. The parts may be of different kinds (`show(...) and reaches(...)`)

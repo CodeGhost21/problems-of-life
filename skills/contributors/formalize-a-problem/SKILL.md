@@ -12,8 +12,12 @@ metadata:
    Record a source-to-formula mapping and confirm any narrowed scope with the person.
 2. Read the relevant pinned Totum library programs. Use their outputs in the claim. For example,
    connect the modeled forces to the rates in an orbital goal, and say what happens at collision
-   or zero separation. For an analytic goal, use `show`. For motion, choose `lasts`, `happens`, or
-   `reaches` and make the assumptions and start conditions explicit.
+   or zero separation. For an analytic goal, use `show`. For motion, choose `lasts`, `happens`,
+   `joined` or `reaches` and make the assumptions and start conditions explicit. A condition on a
+   moving quantity never goes in `given`: the checker refuses it. Say where the motion starts with
+   `joined([], rates, start=[...], always=[...], throughout=[...])`, whose empty list is where the
+   solver's own theorems go. `joined` has no `once`, so "something happens in the end from this
+   start" cannot be stated yet. `happens` states it for every start, not for one you name.
 3. Give `draft_formalization` the problem's `c-` ID, topic, scope and declarative program. Use named
    assignments, one `@theorem`, and a direct return of the open goal. A claim with several parts returns
    them all, joined with `and` (`return show(a) and show(b)`), so no part of the claim is left out. Inspect the proposed

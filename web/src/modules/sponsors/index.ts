@@ -3,6 +3,7 @@
 export { SiteNumbers } from "./components/SiteNumbers";
 export { SponsorPlans } from "./components/SponsorPlans";
 export { SponsorStrip } from "./components/SponsorStrip";
+export { HomeTitleSponsor } from "./components/HomeTitleSponsor";
 export { TitleSponsorLine } from "./components/TitleSponsorLine";
 export { TrafficTrend } from "./components/TrafficTrend";
 export { freeMonths, sponsorPrice, titleWeekCents } from "./lib/pricing";

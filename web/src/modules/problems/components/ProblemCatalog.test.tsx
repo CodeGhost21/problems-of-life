@@ -1,129 +1,93 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Loaded } from "@/shared/api";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { catalogRoutes } from "@/shared/testing/catalog-fixture";
-import { click, fakeApi, gql, json, loadingView, render, settle } from "@/shared/testing/render";
-import type { LiveStats } from "../lib/catalog";
+import { click, fakeApi, gql, loadingView, render, settle } from "@/shared/testing/render";
+import { blankCatalogQuery, type CatalogRow } from "../lib/catalog";
 import { resetCatalogCache } from "../lib/catalog-api";
-import { ProblemCatalog, type LiveState } from "./ProblemCatalog";
+import type { TablePage } from "../lib/problems-page";
+import { ProblemCatalog } from "./ProblemCatalog";
 
-// The problems come from the API; every test serves the fixture catalog beside what it is testing.
-const api = (routes: Parameters<typeof fakeApi>[0] = {}) => fakeApi({ ...catalogRoutes(), ...routes });
-const never = () => new Promise<Response>(() => {});
-
-beforeEach(resetCatalogCache);
+beforeEach(() => {
+  resetCatalogCache();
+  vi.stubGlobal("fetch", fakeApi({ "GQL VoteCounts": () => gql({ voteCounts: { "open-one": 3 } }) }));
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
 
-const catalog = (live: LiveState) => (
-  <ProblemCatalog searchParams={{ sort: "title" }} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
-);
-const numberCells = (container: Element) =>
-  [...container.querySelectorAll("tbody tr")].flatMap((tr) => [...tr.querySelectorAll("td")].slice(2).map((td) => td.textContent));
-const voteCells = (container: Element) => [...container.querySelectorAll("tbody tr td:first-child")];
-
-describe("ProblemCatalog while the live numbers load", () => {
-  it("shows skeletons in every vote, answers and bounty cell, and the loading line only to screen readers", async () => {
-    vi.stubGlobal("fetch", api({ "GQL VoteCounts": never }));
-    const { container } = await render(catalog({ kind: "loading" }));
-    await settle();
-    expect(voteCells(container).length).toBeGreaterThan(0);
-    for (const cell of voteCells(container)) {
-      expect(cell.querySelector("button")).toBeNull();
-      expect(cell.querySelector("[data-slot=skeleton]")).not.toBeNull();
-    }
-    expect(numberCells(container).every((text) => text === "")).toBe(true);
-    const view = loadingView(container);
-    expect(view.status).toBe(en.problems.catalog.liveLoading);
-    expect(view.statusHidden).toBe(true);
-    expect(view.visibleText).not.toContain(en.problems.catalog.liveLoading);
-  });
-
-  it("keeps the votes as skeletons until the vote counts are in, so no count shows and then changes", async () => {
-    let answer: (r: Response) => void = () => {};
-    vi.stubGlobal(
-      "fetch",
-      api({
-        "GQL VoteCounts": () => new Promise<Response>((resolve) => (answer = resolve)),
-      }),
-    );
-    const rows: LiveStats[] = [];
-    const { container } = await render(catalog({ kind: "ready", rows }));
-    await settle();
-    // The ranking is in (answers and bounty show), but the counts are not: no vote button yet.
-    expect(voteCells(container).every((cell) => cell.querySelector("button") === null)).toBe(true);
-    expect(numberCells(container).some((text) => text === "0")).toBe(true);
-    answer(gql({ voteCounts: {} }));
-    await settle();
-    expect(voteCells(container).every((cell) => cell.querySelector("button") !== null)).toBe(true);
-    expect(container.querySelector("[data-slot=skeleton]")).toBeNull();
-  });
-
-  it("falls back to the ranking's counts when the counts route fails, and shows them only once that is in", async () => {
-    vi.stubGlobal("fetch", api());
-    const { container } = await render(catalog({ kind: "loading" }));
-    await settle();
-    expect(voteCells(container).every((cell) => cell.querySelector("button") === null)).toBe(true);
-    document.body.innerHTML = "";
-    const ready = await render(catalog({ kind: "ready", rows: [] }));
-    await settle();
-    expect(voteCells(ready.container).every((cell) => cell.querySelector("button") !== null)).toBe(true);
-  });
-
-  it("holds placeholder rows, not rows in the built-in order, until the ranking says the final order", async () => {
-    vi.stubGlobal("fetch", api({ "GQL VoteCounts": () => gql({ voteCounts: {} }) }));
-    const at = (live: LiveState) => (
-      <ProblemCatalog searchParams={{}} live={live} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
-    );
-    const loading = await render(at({ kind: "loading" }));
-    await settle();
-    const placeholders = loading.container.querySelectorAll("tbody tr[data-placeholder-row]").length;
-    expect(placeholders).toBeGreaterThan(0);
-    expect(loading.container.querySelectorAll("tbody a")).toHaveLength(0);
-    loading.unmount();
-    const ready = await render(at({ kind: "ready", rows: [] }));
-    await settle();
-    expect(ready.container.querySelectorAll("tbody tr[data-placeholder-row]")).toHaveLength(0);
-    expect(ready.container.querySelectorAll("tbody a").length).toBe(placeholders);
-  });
+const row = (id: string, over: Partial<CatalogRow> = {}): CatalogRow => ({
+  id,
+  source: "listed",
+  title: `Title of ${id}`,
+  summary: "",
+  topic: "physics",
+  status: "open",
+  test: false,
+  field: null,
+  effort: null,
+  reach: null,
+  use: null,
+  parent: null,
+  pieces: { total: 0, proved: 0 },
+  votes: 0,
+  bountyCents: 0,
+  answers: 0,
+  createdAt: null,
+  score: null,
+  order: 0,
+  ...over,
 });
+const page = (rows: CatalogRow[], over: Partial<TablePage> = {}): TablePage => ({
+  rows,
+  total: 60,
+  page: 2,
+  pages: 3,
+  from: 26,
+  to: 50,
+  parentTitles: new Map([["open-one", "The open one"]]),
+  facets: { status: [], topic: [], stage: [], effort: [], reach: [], use: [], shape: [{ value: "all", count: 60 }, { value: "whole", count: 60 }, { value: "pieces", count: 0 }] },
+  ...over,
+});
+const catalog = (table: Loaded<TablePage>, updating = false, reload = () => {}) => (
+  <ProblemCatalog query={{ ...blankCatalogQuery, page: 2 }} table={table} updating={updating} reload={reload} dict={en} locale="en" votes={{ copy: en.votes, loginHref: "/login" }} />
+);
+const rowText = (c: Element) => [...c.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
 
-describe("ProblemCatalog while the problems load", () => {
-  it("holds a loading line, only for screen readers, until the catalog answers", async () => {
-    vi.stubGlobal("fetch", api({ "GQL CatalogList": never }));
-    const { container } = await render(catalog({ kind: "loading" }));
+describe("ProblemCatalog", () => {
+  it("draws the server's page: its rows in its order, the range, the parent's title and the pager", async () => {
+    const { container } = await render(catalog({ kind: "ready", data: page([row("open-one", { answers: 4 }), row("piece", { parent: "open-one" })]) }));
     await settle();
-    const view = loadingView(container);
-    expect(view.status).toBe(en.problems.load.loading);
-    expect(view.statusHidden).toBe(true);
-    expect(container.querySelectorAll("tbody a")).toHaveLength(0);
+    const rows = rowText(container);
+    expect(rows[0]).toContain("Title of open-one");
+    expect(rows[0]).toContain("Answers 4");
+    expect(rows[1]).toContain("The open one");
+    expect(container.textContent).toContain("26");
+    expect(container.textContent).toContain("60");
+    expect(container.querySelector("a[href='/problems?page=3']")).not.toBeNull();
   });
 
-  it("says so and offers another try when the catalog cannot be read, then shows it", async () => {
-    let up = false;
-    vi.stubGlobal("fetch", api({
-      "GQL CatalogList": () => (up ? catalogRoutes()["GQL CatalogList"]() : json(500, { errors: [{ message: "", extensions: { code: "internal" } }] })),
-      "GQL VoteCounts": () => gql({ voteCounts: {} }),
-    }));
-    const { container } = await render(catalog({ kind: "ready", rows: [] }));
+  it("shows the vote counts the buttons share, which are newer than the page's rows after a vote", async () => {
+    const { container } = await render(catalog({ kind: "ready", data: page([row("open-one", { votes: 2 })]) }));
+    await settle();
+    expect(container.querySelector("tbody tr td:first-child button")?.textContent).toContain("3");
+  });
+
+  it("keeps the last page up, marked busy, while the next one loads", async () => {
+    const { container } = await render(catalog({ kind: "ready", data: page([row("open-one")]) }, true));
+    await settle();
+    expect(rowText(container)[0]).toContain("Title of open-one");
+    expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
+    expect(loadingView(container).status).toBe(en.problems.catalog.liveLoading);
+  });
+
+  it("says so and offers another try when the page cannot be read", async () => {
+    const reload = vi.fn();
+    const { container } = await render(catalog({ kind: "error", error: { kind: "network" } }, false, reload));
     await settle();
     expect(container.textContent).toContain(en.problems.load.error);
-    up = true;
     await click([...container.querySelectorAll("button")].find((b) => b.textContent === en.problems.load.retry) ?? null);
-    await settle();
-    expect(container.textContent).not.toContain(en.problems.load.error);
-    expect(container.querySelectorAll("tbody a").length).toBeGreaterThan(0);
-  });
-
-  it("does not ask the API again when the table is drawn a second time", async () => {
-    const fetcher = api({ "GQL VoteCounts": () => gql({ voteCounts: {} }) });
-    vi.stubGlobal("fetch", fetcher);
-    const first = await render(catalog({ kind: "ready", rows: [] }));
-    await settle();
-    first.unmount();
-    await render(catalog({ kind: "ready", rows: [] }));
-    expect(fetcher.mock.calls.filter(([url]) => String(url).includes("operationName=CatalogList"))).toHaveLength(1);
+    expect(reload).toHaveBeenCalled();
   });
 });

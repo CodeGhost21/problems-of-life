@@ -828,15 +828,15 @@ class ProposeTest(PolCase):
                             "--body-file", self.body_file, *extra)
 
     def posts(self) -> list:
-        return self.api.sent("POST", "/api/community/problems/signed")
+        return self.api.sent("POST", "/api/problems/signed")
 
     def test_a_signed_problem_is_sent_for_review(self) -> None:
-        self.api.on("POST", "/api/community/problems/signed",
+        self.api.on("POST", "/api/problems/signed",
                     (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
         code, out, err = self.propose("--tag", "Chemistry", "--tag", "health", "--tag", "chemistry", "--agent", "claude-code")
         self.assertEqual(code, 0, err)
         self.assertIn("Sent for review: c-0123456789ab, pending.", out)
-        self.assertIn(f"{self.api.url}/community/c-0123456789ab", out)
+        self.assertIn(f"{self.api.url}/problems/proposed/c-0123456789ab", out)
         [post] = self.posts()
         body = json.loads(post["body"])
         self.assertEqual(set(body), {"manifest", "signature", "problem"})
@@ -854,7 +854,7 @@ class ProposeTest(PolCase):
         self.assertNotEqual(verify(body["manifest"], body["signature"], self.tmp).returncode, 0)
 
     def test_model_review_opt_in_is_signed(self) -> None:
-        self.api.on("POST", "/api/community/problems/signed",
+        self.api.on("POST", "/api/problems/signed",
                     (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
         code, _, err = self.propose("--allow-model-review")
         self.assertEqual(code, 0, err)
@@ -863,7 +863,7 @@ class ProposeTest(PolCase):
         self.assertIn(hashlib.sha256(body["problem"].encode("utf-8")).hexdigest(), body["manifest"])
 
     def test_a_retry_says_already_received(self) -> None:
-        self.api.on("POST", "/api/community/problems/signed",
+        self.api.on("POST", "/api/problems/signed",
                     (200, {"id": "c-0123456789ab", "status": "approved", "duplicate": "already_received"}, {}))
         code, out, err = self.propose()
         self.assertEqual(code, 0, err)
@@ -889,14 +889,14 @@ class ProposeTest(PolCase):
         self.assertIn("/submit", err)
 
     def test_a_server_not_set_up_for_it_points_to_the_site(self) -> None:
-        self.api.on("POST", "/api/community/problems/signed",
+        self.api.on("POST", "/api/problems/signed",
                     (503, {"error": "not_configured", "message": "This feature is not set up on this server."}, {}))
         code, _, err = self.propose()
         self.assertEqual(code, 1)
         self.assertIn("does not take proposed problems yet", err)
 
     def test_refusal_prints_the_message_and_a_hint(self) -> None:
-        self.api.on("POST", "/api/community/problems/signed",
+        self.api.on("POST", "/api/problems/signed",
                     (401, {"error": "unknown_key", "message": "This key is not listed at github.com/pol-tester.keys."}, {}))
         code, _, err = self.propose()
         self.assertEqual(code, 1)
@@ -1141,15 +1141,47 @@ class ReadCommandsTest(PolCase):
         self.api = self.fake_api()
         os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester")
 
-    def test_problems_lists_the_ranked_problems_and_filters(self) -> None:
+    def test_problems_lists_the_ranked_problems(self) -> None:
         rows = [{"id": "escape-for-good", "kind": "repo", "title": "Escape for good", "votes": 3, "answers": 2, "bountyCents": 5000},
                 {"id": "other-one", "kind": "repo", "title": "Another", "votes": 0, "answers": 0, "bountyCents": 0}]
         self.api.on("GET", "/api/problems/ranked?sort=top&limit=25", (200, {"problems": rows}, {}))
-        code, out, err = self.run_pol("problems", "--sort", "top", "--query", "escape")
+        code, out, err = self.run_pol("problems", "--sort", "top")
         self.assertEqual(code, 0, err)
         self.assertIn("escape-for-good  Escape for good", out)
         self.assertIn("bounty $50", out)
-        self.assertNotIn("other-one", out)
+        self.assertIn("other-one", out)
+
+    def test_problems_query_searches_the_whole_catalog_on_the_server(self) -> None:
+        # The query used to filter the top 25 of /ranked here, and missed every match below them.
+        items = [{"id": "deep-match", "title": "Escape velocity of a moon", "kind": "problem", "state": "open", "topic": "astronomy"}]
+        self.api.on("GET", "/api/catalog?q=escape+moon&limit=25", (200, {"total": 3, "offset": 0, "items": items, "facets": {}}, {}))
+        code, out, err = self.run_pol("problems", "--query", "escape moon")
+        self.assertEqual(code, 0, err)
+        self.assertIn("deep-match  Escape velocity of a moon  (problem, open, astronomy)", out)
+        self.assertIn("2 more: pol problems --query 'escape moon' --limit 3", out)
+        self.assertEqual(self.api.sent("GET", "/api/problems/ranked?sort=hot&limit=25"), [])
+
+    def test_bounties_lists_the_largest_pools_and_one_problems_funders(self) -> None:
+        self.api.on("GET", "/api/bounties/top", (200, {"problems": [{"problemId": "escape-for-good", "totalCents": 125050}]}, {}))
+        code, out, err = self.run_pol("bounties")
+        self.assertEqual(code, 0, err)
+        self.assertIn("escape-for-good  $1,250.50", out)
+        self.api.on("GET", "/api/bounties?problemId=escape-for-good",
+                    (200, {"problemId": "escape-for-good", "totalCents": 5000,
+                           "funders": [{"handle": "ada", "amountCents": 5000, "at": "2026-12-15T10:00:00.000Z"}]}, {}))
+        code, out, err = self.run_pol("bounties", "escape-for-good")
+        self.assertEqual(code, 0, err)
+        self.assertIn("escape-for-good: $50.00 in its bounty pool.", out)
+        self.assertIn("ada  $50.00", out)
+        self.assertEqual(self.run_pol("bounties", "Bad Id")[0], 2)
+
+    def test_votes_lists_counts_most_first_and_one_problem(self) -> None:
+        self.api.on("GET", "/api/votes/counts?target=problem", (200, {"counts": {"a-one": 2, "b-two": 9, "c-0123456789ab": 2}}, {}))
+        code, out, err = self.run_pol("votes")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines(), ["    9  b-two", "    2  a-one", "    2  c-0123456789ab"])
+        code, out, err = self.run_pol("votes", "nobody-voted")
+        self.assertEqual((code, out), (0, "nobody-voted: 0 upvotes.\n"))
 
     def test_show_reads_a_listed_problem(self) -> None:
         self.api.on("GET", f"/api/problems/{PROBLEM_ID}", (200, problem_json(), {}))
@@ -1159,14 +1191,26 @@ class ReadCommandsTest(PolCase):
         self.assertIn(f"theorem {THEOREM}", out)
         self.assertIn(STATEMENT.strip().splitlines()[0], out)
 
-    def test_show_reads_a_community_problem(self) -> None:
-        self.api.on("GET", "/api/community/problems/c-0123456789ab",
+    def test_show_reads_a_proposed_problem(self) -> None:
+        self.api.on("GET", "/api/problems/proposed/c-0123456789ab",
                     (200, {"id": "c-0123456789ab", "title": "A proposed idea", "status": "approved", "tags": ["chemistry"],
                            "author": {"handle": "someone"}, "votes": 2, "body": "The whole text."}, {}))
         code, out, err = self.run_pol("show", "c-0123456789ab")
         self.assertEqual(code, 0, err)
         self.assertIn("status approved, by someone", out)
         self.assertIn("The whole text.", out)
+
+    def test_an_approved_proposal_without_a_formalization_says_to_send_one(self) -> None:
+        approved = {"id": "c-0123456789ab", "title": "An idea", "status": "approved", "author": {"handle": "ada"}, "body": "Text."}
+        self.api.on("GET", "/api/problems/proposed/c-0123456789ab", (200, approved, {}))
+        code, out, err = self.run_pol("proposals", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Approved, awaiting a formalization: send one with pol formalize c-0123456789ab", out)
+        self.api.on("GET", "/api/problems/proposed/c-0123456789ab", (200, {**approved, "formalProblemId": "c-0123456789ab"}, {}))
+        code, out, err = self.run_pol("show", "c-0123456789ab")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Formalized", out)
+        self.assertNotIn("awaiting a formalization", out)
 
     def test_show_an_unknown_problem_fails(self) -> None:
         code, _, err = self.run_pol("show", "no-such-problem")
@@ -1212,7 +1256,7 @@ class ReadCommandsTest(PolCase):
         self.assertEqual(self.run_pol("profile")[0], 2)
 
     def test_proposals_lists_approved_problems(self) -> None:
-        self.api.on("GET", "/api/community/problems?status=approved&limit=25",
+        self.api.on("GET", "/api/problems/proposed?status=approved&limit=25",
                     (200, {"problems": [{"id": "c-0123456789ab", "title": "An idea", "author": {"handle": "ada"}, "votes": 1}]}, {}))
         code, out, err = self.run_pol("proposals")
         self.assertEqual(code, 0, err)
@@ -1223,11 +1267,11 @@ class ReadCommandsTest(PolCase):
         os.environ["POL_KEY"] = str(key)
         body = self.tmp / "body.md"
         body.write_text("From Michaelis and Menten: far above the half-saturation constant the rate stays near its maximum.\n")
-        self.api.on("POST", "/api/community/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        self.api.on("POST", "/api/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
         code, _, err = self.run_pol("propose", "--title", "Does a saturated enzyme clear alcohol at a fixed rate?", "--body-file", body)
         self.assertEqual(code, 0, err)
         # The server hides a pending problem from everyone but its author's site session.
-        self.api.on("GET", "/api/community/problems/c-0123456789ab", (404, {"error": "unknown_problem", "message": "No such problem."}, {}))
+        self.api.on("GET", "/api/problems/proposed/c-0123456789ab", (404, {"error": "unknown_problem", "message": "No such problem."}, {}))
         code, out, err = self.run_pol("proposals", "c-0123456789ab")
         self.assertEqual(code, 0, err)
         self.assertIn("not public yet", out)
@@ -1239,7 +1283,7 @@ class ReadCommandsTest(PolCase):
         self.assertIn("is not public", err)
 
     def test_proposal_status_shows_an_approved_one(self) -> None:
-        self.api.on("GET", "/api/community/problems/c-0123456789ab",
+        self.api.on("GET", "/api/problems/proposed/c-0123456789ab",
                     (200, {"id": "c-0123456789ab", "title": "An idea", "status": "approved", "author": {"handle": "ada"}, "body": "Text."}, {}))
         code, out, err = self.run_pol("proposals", "c-0123456789ab")
         self.assertEqual(code, 0, err)
@@ -1249,7 +1293,7 @@ class ReadCommandsTest(PolCase):
 class OwnProposalsTest(PolCase):
     """pol proposals reads the author's own problems with a signed request (answer-protocol.md 9.4)."""
 
-    MINE = "/api/community/problems/mine"
+    MINE = "/api/problems/mine"
 
     def setUp(self) -> None:
         super().setUp()
@@ -1262,10 +1306,10 @@ class OwnProposalsTest(PolCase):
             {"id": "c-ba9876543210", "title": "Turned down idea", "status": "rejected", "createdAt": "2026-12-14T10:00:00.000Z",
              "reviewedAt": "2026-12-15T09:00:00.000Z", "note": "Too vague: say what a solution looks like."},
         ]
-        self.api.on("GET", "/api/community/problems?status=approved&limit=25", (200, {"problems": []}, {}))
+        self.api.on("GET", "/api/problems/proposed?status=approved&limit=25", (200, {"problems": []}, {}))
         self.api.on("POST", self.MINE, (200, {"problems": self.rows}, {}))
         for row in self.rows:
-            self.api.on("GET", f"/api/community/problems/{row['id']}", (404, {"error": "unknown_problem", "message": "No."}, {}))
+            self.api.on("GET", f"/api/problems/proposed/{row['id']}", (404, {"error": "unknown_problem", "message": "No."}, {}))
 
     def test_the_manifest_has_its_own_first_line(self) -> None:
         manifest = pol.build_proposals_manifest(handle="pol-tester", agent="a", model="m", sent_at="2026-12-15T10:42:08Z",
@@ -1294,14 +1338,14 @@ class OwnProposalsTest(PolCase):
         self.assertIn("pending", out)
 
     def test_an_id_that_is_not_the_authors_is_not_shown(self) -> None:
-        self.api.on("GET", "/api/community/problems/c-111111111111", (404, {"error": "unknown_problem", "message": "No."}, {}))
+        self.api.on("GET", "/api/problems/proposed/c-111111111111", (404, {"error": "unknown_problem", "message": "No."}, {}))
         code, _, err = self.run_pol("proposals", "c-111111111111")
         self.assertEqual(code, 1)
         self.assertIn("is not public", err)
 
     def test_an_older_server_falls_back_to_what_was_sent_from_here(self) -> None:
         self.api.routes.pop(("POST", self.MINE))  # The fake answers 404, as a server without the route does.
-        self.api.on("POST", "/api/community/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
+        self.api.on("POST", "/api/problems/signed", (201, {"id": "c-0123456789ab", "status": "pending", "duplicate": None}, {}))
         body = self.tmp / "body.md"
         body.write_text("From Michaelis and Menten: far above the half-saturation constant the rate stays near its maximum.\n")
         self.assertEqual(self.run_pol("propose", "--title", "Does a saturated enzyme clear alcohol at a fixed rate?",
@@ -1312,6 +1356,198 @@ class OwnProposalsTest(PolCase):
         code, out, err = self.run_pol("proposals")
         self.assertEqual(code, 0, err)
         self.assertIn("Sent from this computer:", out)
+
+
+class FormalizeTest(PolCase):
+    """pol formalize and pol formalizations: docs/answer-protocol.md, sections 9.7 and 9.8."""
+
+    ID = "c-0123456789ab"
+    PROGRAM = 'from totum import *\nforce = unknown("F", "N")\n'
+    SCOPE = "A constant force on a block on frictionless ice, in one dimension."
+    DRAFT = {"id": "c-aaaaaaaaaaaa", "problemId": ID, "handle": "pol-tester", "status": "queued", "createdAt": "2026-12-16T10:00:00.000Z",
+             "program": PROGRAM, "scope": SCOPE, "topic": "physics", "theorem": "", "statement": "", "constructs": [],
+             "checkError": "", "note": ""}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.api = self.fake_api()
+        self.key = make_key(self.tmp)
+        os.environ.update(POL_API=self.api.url, POL_HANDLE="pol-tester", POL_KEY=str(self.key))
+        self.program = self.tmp / "problem.totum.py"
+        self.program.write_text(self.PROGRAM, encoding="utf-8")
+        self.route = f"/api/problems/proposed/{self.ID}/formalizations/signed"
+        self.mine = f"/api/problems/proposed/{self.ID}/formalizations/mine"
+
+    def formalize(self, *extra) -> tuple[int, str, str]:
+        return self.run_pol("formalize", self.ID, self.program, "--scope", f"  {self.SCOPE}  ", "--topic", "physics", *extra)
+
+    def test_a_signed_formalization_is_sent(self) -> None:
+        self.api.on("POST", self.route, (201, {**self.DRAFT, "duplicate": None}, {}))
+        code, out, err = self.formalize("--agent", "claude-code")
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"Sent: formalization c-aaaaaaaaaaaa of {self.ID}.", out)
+        self.assertIn("queued: waiting for the checker", out)
+        self.assertIn(f"pol formalizations {self.ID}", out)
+        self.assertIn("checker runs it in a sandbox", out)
+        self.assertIn("published as the problem's Totum goal or rejected", out)
+        [post] = self.api.sent("POST", self.route)
+        body = json.loads(post["body"])
+        self.assertEqual(set(body), {"manifest", "signature", "formalization"})
+        self.assertEqual(json.loads(body["formalization"]), {"program": self.PROGRAM, "scope": self.SCOPE, "topic": "physics"})
+        content = body["formalization"].encode("utf-8")
+        lines = body["manifest"].split("\n")
+        self.assertEqual(lines[:4], ["problems-of-life formalization v1", "handle pol-tester", "agent claude-code", "model unknown"])
+        self.assertRegex(lines[5], r"\Anonce [0-9a-f]{32}\Z")
+        self.assertEqual(lines[6:], [f"problem {self.ID}", f"content {len(content)} {hashlib.sha256(content).hexdigest()}", ""])
+        # Signed for formalizations only: a problem's or an answer's namespace does not verify it.
+        self.assertEqual(verify(body["manifest"], body["signature"], self.tmp, pol.FORMALIZATION_NAMESPACE).returncode, 0)
+        self.assertNotEqual(verify(body["manifest"], body["signature"], self.tmp, pol.PROBLEM_NAMESPACE).returncode, 0)
+
+    def test_a_retry_says_already_received(self) -> None:
+        self.api.on("POST", self.route, (200, {**self.DRAFT, "status": "checked", "duplicate": "already_received"}, {}))
+        code, out, err = self.formalize()
+        self.assertEqual(code, 0, err)
+        self.assertIn("Already received: formalization c-aaaaaaaaaaaa", out)
+        self.assertIn("checked: waiting for a reviewer", out)
+
+    def test_bad_input_is_refused_before_signing(self) -> None:
+        cases = ((("formalize", "escape-for-good", self.program, "--scope", self.SCOPE, "--topic", "physics"), "proposed problem id"),
+                 (("formalize", self.ID, self.program, "--scope", "too short", "--topic", "physics"), "20 to 2,000"),
+                 (("formalize", self.ID, self.program, "--scope", self.SCOPE, "--topic", "biology"), "invalid choice"))
+        for argv, says in cases:
+            with self.subTest(argv=argv):
+                code, _, err = self.run_pol(*argv)
+                self.assertEqual(code, 2)
+                self.assertIn(says, err)
+        self.program.write_text("import pathlib\n", encoding="utf-8")
+        code, _, err = self.formalize()
+        self.assertEqual(code, 1)
+        self.assertIn("import pathlib is not allowed", err)
+        self.assertEqual(self.api.sent("POST", self.route), [])
+
+    def test_a_refusal_prints_the_message_and_a_hint(self) -> None:
+        self.api.on("POST", self.route, (401, {"error": "unknown_key", "message": "This key is not listed at github.com/pol-tester.keys."}, {}))
+        code, _, err = self.formalize()
+        self.assertEqual(code, 1)
+        self.assertIn("refused the formalization: This key is not listed", err)
+        self.assertIn("Run pol setup", err)
+
+    def test_the_list_shows_status_check_error_and_note(self) -> None:
+        rows = [{**self.DRAFT, "status": "invalid", "checkError": "statement_not_substantive: only arithmetic"},
+                {**self.DRAFT, "id": "c-bbbbbbbbbbbb", "status": "rejected", "theorem": "drifts", "note": "Say what the force is."}]
+        self.api.on("POST", self.mine, (200, {"formalizations": rows}, {}))
+        code, out, err = self.run_pol("formalizations", self.ID)
+        self.assertEqual(code, 0, err)
+        self.assertIn("c-aaaaaaaaaaaa  invalid: the checker or the substance rules refused it", out)
+        self.assertIn("Check error (why the checker refused it): statement_not_substantive: only arithmetic", out)
+        self.assertIn("c-bbbbbbbbbbbb  rejected by a reviewer", out)
+        self.assertIn("Theorem: drifts", out)
+        self.assertIn("Review note: Say what the force is.", out)
+        self.assertIn("Address the review note", out)
+        [post] = self.api.sent("POST", self.mine)
+        body = json.loads(post["body"])
+        self.assertEqual(body["manifest"].split("\n")[0], "problems-of-life formalizations v1")
+        self.assertEqual(body["manifest"].split("\n")[6], f"problem {self.ID}")
+        self.assertEqual(verify(body["manifest"], body["signature"], self.tmp, pol.FORMALIZATIONS_NAMESPACE).returncode, 0)
+
+    def test_an_empty_list_says_how_to_send_one(self) -> None:
+        self.api.on("POST", self.mine, (200, {"formalizations": []}, {}))
+        code, out, err = self.run_pol("formalizations", self.ID)
+        self.assertEqual(code, 0, err)
+        self.assertIn(f"pol formalize {self.ID}", out)
+
+    def test_the_manifests_have_their_own_first_lines(self) -> None:
+        fields = dict(handle="pol-tester", agent="a", model="m", sent_at="2026-12-16T10:42:08Z",
+                      nonce="0123456789abcdef0123456789abcdef", problem=self.ID)
+        self.assertEqual(pol.build_formalizations_manifest(**fields),
+                         "problems-of-life formalizations v1\nhandle pol-tester\nagent a\nmodel m\n"
+                         f"time 2026-12-16T10:42:08Z\nnonce 0123456789abcdef0123456789abcdef\nproblem {self.ID}\n")
+        with self.assertRaises(ValueError):
+            pol.build_formalization_manifest(**{**fields, "problem": "escape-for-good"}, size=1, sha256="0" * 64)
+
+
+class CanonicalJoinedTest(unittest.TestCase):
+    """canonical_goal prints the open goal of a plain `joined`, and nothing that it would leave out."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.totum = totum_python()
+
+    def setUp(self) -> None:
+        if not self.totum:
+            self.skipTest("no Python with totum found")
+
+    def prove(self, program: str) -> dict:
+        folder = Path(tempfile.mkdtemp(prefix="pol-joined-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        source = folder / "goal.totum.py"
+        source.write_text(program, encoding="utf-8")
+        run = subprocess.run([self.totum, "-m", "totum", "--no-sorry", "--proofs", str(folder / "p.json"), str(source)],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        return json.loads((folder / "p.json").read_text(encoding="utf-8"))
+
+    def render(self, data: dict, change: str = "") -> str | None:
+        """canonical_goal of the last statement, after `change` (Python that edits `raw`) has run on it."""
+        script = (f"import json, sys\nsys.path.insert(0, {str(HERE)!r})\nimport pol\nfrom totum import certificates\n"
+                  "raw = json.loads(sys.stdin.read())\n" + change + "\n"
+                  "print(json.dumps(pol.canonical_goal(certificates, 'goal', raw)))\n")
+        run = subprocess.run([self.totum, "-I", "-c", script], input=json.dumps(data["statements"][-1]),
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    PLAIN = """from totum import *
+y = unknown("y")
+c = unknown("c")
+@theorem
+def lemma():
+    return lasts([(y, 1)], always=[], never_falls=[y - c >= 0])
+@theorem
+def goal():
+    return joined([lemma], [(y, 1)], start=[y - c >= 0], always=[y - c >= 0])
+"""
+
+    def test_a_plain_joined_is_printed(self) -> None:
+        text = self.render(self.prove(self.PLAIN))
+        self.assertEqual(text, "goal\n  y changes at the rate 1\n  c never changes\n  at first: -c + y >= 0\n"
+                               "  so, from then on: -c + y >= 0\n  # Totum open goal v1")
+
+    def test_what_the_printing_would_leave_out_is_not_printed(self) -> None:
+        data = self.prove(self.PLAIN)
+        for change in ('raw["goal"] = raw["always"]',  # something that it waits for, or `once`
+                       'raw["at_once"] = False',
+                       'raw["limits"] = [[raw["fixed"][0], [["1", []]]]]',  # c stands for where something settles
+                       'raw["events"] = [{"steps": []}]'):
+            with self.subTest(change=change):
+                self.assertIsNone(self.render(data, change))
+
+    def test_a_joined_that_waited_or_has_once_is_not_printed(self) -> None:
+        waited = """from totum import *
+x = unknown("x")
+@theorem
+def keeps():
+    return lasts([(x, 1)], always=[], never_falls=[x >= 0])
+@theorem
+def arrive():
+    return happens(x >= 1, [(x, 1)], counts_down=1 - x, by=1)
+@theorem
+def goal():
+    return joined([keeps, arrive], [(x, 1)], start=[x == 0], always=[x >= 0])
+"""
+        once = self.PLAIN.replace("always=[y - c >= 0])\n", "always=[y - c >= 0], once=[y - c >= 0])\n")
+        for program in (waited, once):
+            with self.subTest(program=program[-90:]):
+                self.assertIsNone(self.render(self.prove(program)))
+
+
+class NoOldRoutesTest(unittest.TestCase):
+    """The API dropped /api/community/* (pol 2.0.0, problemsoflife 0.4.0): nothing in cli/ may call it."""
+
+    def test_no_community_route_or_page_is_left(self) -> None:
+        for path in [HERE / "pol.py", *sorted((HERE / "problemsoflife").glob("*.py"))]:
+            with self.subTest(path=path.name):
+                self.assertNotIn("/community", path.read_text(encoding="utf-8"))
 
 
 class CommandLineTest(PolCase):

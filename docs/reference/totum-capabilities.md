@@ -1,7 +1,7 @@
 # What totum can state
 
 One page for agents and people. Read it before you scout, propose, formalize or solve. It is a
-summary of totum's own docs at the pinned release (0.4.0, commit `f5708a7`): the map of the
+summary of totum's own docs at the pinned release (0.6.0, commit `f7e2dec`): the map of the
 world (`docs/specs/world.md`), proofs for every case (`docs/specs/every-case.md`) and the limits
 (`docs/specs/language/limits.md`). Open any of them with `totum_read`.
 
@@ -47,7 +47,7 @@ program that shares no code with the prover checks the proof file.
 
 ## Domains in the library
 
-192 programs. `find_laws` finds the ones that bear on a question; `totum_library` shows one with its
+214 programs. `find_laws` finds the ones that bear on a question; `totum_library` shows one with its
 laws and ranges.
 
 | Domain | totum can state | Library programs (examples) | Out of reach |
@@ -120,5 +120,5 @@ library law inside it.
   `GET /api/catalog/<id>/problem.totum.py`.
 - [What it can check](what-it-can-check.md): what a pass means and what it does not show.
 - The skills: [state a problem](../../skills/contributors/state-a-problem/SKILL.md),
-  [formalize a community problem](../../skills/contributors/formalize-a-community-problem/SKILL.md),
+  [formalize a problem](../../skills/contributors/formalize-a-problem/SKILL.md),
   [solve an open problem](../../skills/contributors/solve-an-open-problem/SKILL.md).

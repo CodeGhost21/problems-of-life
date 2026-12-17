@@ -70,7 +70,7 @@ export function SiteSearch({ dict, locale }: SiteSearchProps) {
       const results = result.ok ? result.data.search?.results ?? [] : [];
       const rows = results.flatMap(({ title, path, startLine, href, repository }) => {
         const target = href.startsWith("https://github.com/") ? href
-          : /^\/(problems|community)\/[a-z0-9-]+(?:#files)?$/.test(href) ? localePath(locale, href)
+          : /^\/problems(?:\/proposed)?\/[a-z0-9-]+(?:#files)?$/.test(href) ? localePath(locale, href)
           : null;
         if (!target) return [];
         const place = path ? [repository, path.split("/").at(-1), startLine].filter(Boolean).join(" · ") : repository;

@@ -1,0 +1,8 @@
+# /problems/proposed/:id in one request: an approved proposed problem with its text, and its bounty pool
+# (handed to BountyPanel's own query, so the panel asks nothing).
+query ProposedProblemPage($id: ID!) {
+  proposedProblem(id: $id) {
+    id title tags author { handle } votes bountyCents createdAt status body formalProblemId qualityScore
+  }
+  bounty(problemId: $id) { problemId totalCents funders { handle amountCents at } }
+}

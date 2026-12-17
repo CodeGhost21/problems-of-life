@@ -13,7 +13,9 @@
   and `orbits` for gravity problems. Include all relevant bodies or explain which are fixed, how the
   force enters each acceleration, and what happens at zero separation. For other physics, inspect
   the relevant library program before choosing the rule. Examples include `electrostatics`,
-  `magnetism`, `fluids`, `gases`, and `physical_qubits`.
+  `magnetism`, `fluids`, `gases`, `circuits`, `heat_flow`, `optics`, `light`, `kinetics` and
+  `physical_qubits`. An open goal may call only the functions in `LIBRARY` in `verifier/formalize.py`
+  (45 programs, listed in `docs/formalizations.md`).
 - Check a typical case, the boundary of the domain, and a case that ought to fail. Try removing
   a modeled interaction and verify which part of the theorem changes. Check that the assumptions
   admit a case and keep any denominators and roots defined over the intended domain.
@@ -22,7 +24,7 @@
 | --- | --- |
 | Algebraic identity or bound for every case | `unknown`, `given`, and `show` |
 | A conserved quantity | `change(quantity, rates)` and `show` |
-| An invariant along motion | `lasts` with strict `always` or weak `never_falls` conditions |
+| An invariant along motion | `lasts` with strict `always` and weak `never_falls` conditions; `always=` is required, so write `always=[]` when every condition is in `never_falls` |
 | Eventual arrival with controlled progress | `happens` with a decreasing quantity and a bound on its rate |
 | Arrival from a specified starting region | `reaches` with explicit start and goal. Read the rule's treatment of the search interval. |
 | A counterexample to a universal claim | An exact admissible assignment verified against the hypotheses and negated conclusion |
@@ -49,7 +51,7 @@ a gap. Record those dependencies alongside the result.
    with the model, partial proof, failed tests, and exact obligation.
 5. For site review, prepare one proposal that names the listed parent, includes the reduction
    plan, and gives each child statement and its scope. After the person approves the text, send it
-   with `pol propose --title TITLE --body-file proposal.md`. This opens a community review, which
+   with `pol propose --title TITLE --body-file proposal.md`. This opens a review, which
    is where the team can decide whether to publish and link the pieces. Totum's
    `sorry` tracks dependencies even when a plan uses `a() and b()`. Review the implication from
    the child statements to the parent explicitly. When the pieces have proofs, assemble the parent

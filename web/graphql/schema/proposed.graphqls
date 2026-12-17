@@ -1,0 +1,163 @@
+# Votes, the ranked list and proposed problems (internal/proposals).
+
+"GET /api/problems/ranked (proposals.RankedPage)."
+type RankedPage {
+  problems: [RankedProblem!]
+  total: Int!
+  offset: Int!
+}
+
+"One page of the problems table (proposals.TablePage)."
+type ProblemTable {
+  rows: [ProblemTableRow!]
+  "How many rows match, over every page."
+  total: Int!
+  "The page shown, after clamping to the last."
+  page: Int!
+  pages: Int!
+  "The 1-based places of the first and last row shown; 0 when nothing matches."
+  from: Int!
+  to: Int!
+  facets: ProblemTableFacets!
+}
+
+"One row of the problems table (proposals.TableRow). source is listed, stated or proposed."
+type ProblemTableRow {
+  id: ID!
+  source: String!
+  title: String!
+  summary: String!
+  topic: String
+  status: String!
+  test: Boolean!
+  field: String
+  effort: String
+  reach: String
+  use: String
+  parent: String
+  parentTitle: String
+  pieces: CatalogPieces!
+  votes: Int!
+  bountyCents: Int!
+  answers: Int!
+  createdAt: String
+  score: Float
+}
+
+"The choices of each filter of the problems table, each with how many rows it would leave."
+type ProblemTableFacets {
+  status: [FacetCount!]
+  topic: [FacetCount!]
+  stage: [FacetCount!]
+  effort: [FacetCount!]
+  reach: [FacetCount!]
+  use: [FacetCount!]
+  shape: [FacetCount!]
+}
+
+"One row of GET /api/problems/ranked."
+type RankedProblem {
+  id: ID!
+  kind: String!
+  title: String!
+  votes: Int!
+  bountyCents: Int!
+  answers: Int!
+  createdAt: String!
+  score: Float!
+  stated: Boolean!
+  activeUsers: Int!
+  reach: String
+
+  "GET /api/bounties?problemId= for this problem (batched)."
+  bounty: BountyPool @related
+  "GET /api/catalog/{id} as a list item; null for a problem not yet published."
+  catalog: CatalogSummary @related
+}
+
+"One row of GET /api/problems/proposed (proposals.ProblemSummary)."
+type ProposedProblem {
+  qualityScore: Int
+  review: StatementReview
+  id: ID!
+  title: String!
+  tags: [String!]
+  author: ProblemAuthor!
+  votes: Int!
+  bountyCents: Int!
+  createdAt: String!
+  status: String!
+  screening: Screening
+  formalization: Formalization
+}
+
+"GET /api/problems/proposed/{id} (proposals.ProblemDetail)."
+type ProposedProblemDetail {
+  qualityScore: Int
+  review: StatementReview
+  id: ID!
+  title: String!
+  tags: [String!]
+  author: ProblemAuthor!
+  votes: Int!
+  bountyCents: Int!
+  createdAt: String!
+  status: String!
+  screening: Screening
+  formalization: Formalization
+  body: String!
+  formalProblemId: ID
+}
+
+"One page of the table of approved proposed problems (proposals.TablePage). total counts the rows the search and the tag leave, anyTag the rows the search leaves with any tag; tags are counted with the tag filter lifted, most used first (at most 100)."
+type ProposedProblemTable {
+  rows: [ProposedProblem!]
+  total: Int!
+  page: Int!
+  pages: Int!
+  anyTag: Int!
+  tags: [ProposedTagCount!]
+}
+
+"How many rows of the table one tag would show."
+type ProposedTagCount {
+  tag: String!
+  count: Int!
+}
+
+type ProblemAuthor {
+  handle: String!
+
+  "The account (batched)."
+  user: User @related
+}
+
+type Screening {
+  verdict: String!
+  categories: [String!]
+  reason: String!
+}
+
+type Formalization {
+  status: String!
+}
+
+"Feedback is visible to the statement's author."
+type StatementReview {
+  rubric: StatementRubric
+  reasons: [String!]!
+}
+
+type StatementRubric {
+  clarity: Int!
+  scope: Int!
+  success: Int!
+  evidence: Int!
+  distinctness: Int!
+}
+
+type ProblemSubmitter {
+  handle: String!
+  problems: Int!
+  points: Int!
+}

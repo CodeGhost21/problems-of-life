@@ -143,7 +143,11 @@ with the same manifest, or the same bytes to the same problem version: `"duplica
 "The same bytes" is the same file SHA-256 for version 1, and the same files hash (1.1) for version 2.
 When those same bytes from the same user had ended in `error` (the check could not run), they go back in
 the queue under their first receipt and place in the order: `200` with `"duplicate": "requeued"`. This
-counts against the limits like a new answer.
+counts against the hourly limit like a new answer.
+
+Each account can send 10 answers per UTC hour during its first 30 days on GitHub and 100 per hour
+after that. A retry that returns an existing receipt without requeueing uses no slot. Maintainers
+are exempt from submission rate limits.
 
 ```json
 {
@@ -190,8 +194,8 @@ Errors are `{ "error": "<code>", "message": "<plain words>" }`:
 | 404 | `unknown_problem` | No such problem |
 | 409 | `nonce_reused`, `statement_changed`, `problem_solved`, `identical_to_an_earlier_answer`, `busy` | Same nonce with another manifest; old statement; already proved; someone else sent these bytes first; an answer sent again while its earlier result is being published |
 | 413 | `too_large` | Body over the limit |
-| 429 | `rate_limited` | A per-user limit; `Retry-After` says when to try again |
-| 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the queue is full (`MAX_PENDING`, new accounts at most half), too many accounts are being checked this minute, the file could not be stored, or the site-wide daily budget is used up |
+| 429 | `rate_limited` | The account reached its hourly submission limit. `Retry-After` gives seconds until the next UTC hour. |
+| 503 | `closed`, `github_unavailable`, `busy` | Intake switched off; GitHub unreachable or limiting us (cached keys are used only while it is down, never while it limits us); the budget for GitHub key lookups is used up for the minute; the file could not be stored |
 
 Every `503` and `429` carries `Retry-After`.
 
@@ -236,8 +240,8 @@ claimed with the totum spec this server pins and each problem's current statemen
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
 the field `totum`. It stays a git commit, because the judge refuses a totum installed with
 no commit. That commit is always a totum release on PyPI (`verifier/totum.txt`, and
-`verifier/totum-version.txt` names the release; today 0.4.0, tag `v0.4.0`), so a person or an agent
-matches it with `pip install totum==0.4.0` (Python 3.14 or later), or one run of `uvx totum@0.4.0 <file>`.
+`verifier/totum-version.txt` names the release; today 0.6.0, tag `v0.6.0`), so a person or an agent
+matches it with `pip install totum==0.6.0` (Python 3.14 or later), or one run of `uvx totum@0.6.0 <file>`.
 A batch claimed at a commit before 3ae335d
 (such as the old pin 50ac9f0, where the package was `chemlean`) is not judged: the runner finds no
 `totum` console script and reports every answer `infra: docker_error`, the judge exits 3, and the
@@ -492,13 +496,13 @@ Read-only, public, for the site. `pol` and the runners do not use them.
 
 ## 9. Proposing a problem with pol
 
-A person's agent can send a problem for the site's community list without a browser: `pol propose`
+A person's agent can propose a problem without a browser: `pol propose`
 signs it with the same key as answers. It lands where a problem sent from the site does: pending, seen
 by its author and the admins until review decides. An approved statement becomes public.
 
 Every problem goes through the site's review pipeline: the configured model provider reads its title,
 text and tags (9.5), then a person decides. The server decides this, not the sender. A maintainer's
-problem goes the same way; a maintainer only skips the daily limit. Every member of the `tinyhumansai`
+problem goes the same way; a maintainer skips the hourly submission limit. Every member of the `tinyhumansai`
 GitHub organization is a maintainer, and so is any login the server's operators add. The server finds
 the signer's GitHub login from the key (2.1) and asks GitHub whether it belongs to the organization
 (kept for up to 5 minutes, a "no" for 1). When GitHub cannot say, the limit applies.
@@ -540,7 +544,7 @@ ssh-keygen -Y sign -f <private key> -n problems-of-life-problem manifest.txt
 The namespace is exactly `problems-of-life-problem`, so a signed answer can never be sent as a problem
 or the other way round. Keys follow 2.1.
 
-`POST /api/community/problems/signed`, `Content-Type: application/json`, body at most 300,000 bytes:
+`POST /api/problems/signed`, `Content-Type: application/json`, body at most 300,000 bytes:
 
 ```json
 { "manifest": "<the manifest text>", "signature": "<the armored SSH signature>", "problem": "<the problem's JSON text>" }
@@ -548,14 +552,14 @@ or the other way round. Keys follow 2.1.
 
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), the nonce, the content's size and sha256, then the
-problem's fields and the daily limit (50 a day per account, shared with the site).
+problem's fields. Each account can send 100 proposals per UTC hour across the website and CLI combined. Maintainers are exempt.
 
 ### 9.3 Response
 
 `201` with `{"id": "c-<12 hex>", "status": "pending", "duplicate": null}` for a new problem, a
 maintainer's too. `200` with
 `"duplicate": "already_received"`, the same id and its status now when the same account sends the same
-manifest again (a retry). The problem is at `GET /api/community/problems/{id}`, for everyone, while it is pending and after it is
+manifest again (a retry). The problem is at `GET /api/problems/proposed/{id}`, for everyone, while it is pending and after it is
 approved, and it is listed in the public queue (`GET /api/queue`, no sign-in; not part of this protocol). Two
 cases stay private to its author and the admins: a rejected problem, and a pending one that screening blocked
 or found personal data in (the queue only counts those). The screening and the formalization status are the
@@ -577,7 +581,7 @@ include `contributionPoints`. Profiles include `stats.formalized` and the Formal
 | 403 | `blocked` | The account may not send |
 | 409 | `nonce_reused` | The same nonce with another manifest |
 | 413 | `too_large` | Body over the limit |
-| 429 | `rate_limited` | Over 50 today, or too many requests from one address; `Retry-After` says when |
+| 429 | `rate_limited` | The account reached its hourly submission limit. `Retry-After` gives seconds until the next UTC hour. |
 | 503 | `github_unavailable`, `busy`, `not_configured` | As in 2.3; `not_configured` when the server has no answers API or no database |
 
 ### 9.4 Reading your own proposals
@@ -602,7 +606,7 @@ read, and the other way round:
 ssh-keygen -Y sign -f <private key> -n problems-of-life-proposals manifest.txt
 ```
 
-`POST /api/community/problems/mine`, `Content-Type: application/json`, body at most 16,384 bytes:
+`POST /api/problems/mine`, `Content-Type: application/json`, body at most 16,384 bytes:
 
 ```json
 { "manifest": "<the manifest text>", "signature": "<the armored SSH signature>" }
@@ -613,7 +617,7 @@ the key on the GitHub account (2.1). The nonce's shape is checked but it is not 
 nothing, and a copy of the request replayed inside the 15 minutes returns only what the signer could read.
 
 `200` with `{"problems": [...]}`: only the problems sent by the signing account, in every status, newest
-first, at most 200. Each item has the fields of `GET /api/community/problems` (`id`, `title`, `tags`,
+first, at most 200. Each item has the fields of `GET /api/problems/proposed` (`id`, `title`, `tags`,
 `author`, `votes`, `bountyCents`, `createdAt`, `status`) and two more: `reviewedAt` (ISO time, or `null` while
 pending) and `note` (the reviewer's reason as stored, or `null`). When the server runs the screening pipeline
 (9.5) an item also has `screening` and `formalization`. No other account's problem is ever in the
@@ -628,8 +632,8 @@ A client falls back, on `404` or `405` from an older server, to what it remember
 A server may screen every new problem with language models and fixed rules before a person reads it. The
 text is untrusted and is only ever shown to a model as data; a model's reply never decides alone and never
 approves a problem unless the server's operator switched that on. Authors see the outcome on their own
-problems (this section's fields appear on `POST /api/community/problems/mine`, on the website's own
-`GET /api/community/problems?status=pending|rejected`, and on `GET /api/community/problems/{id}` for the author).
+problems (this section's fields appear on `POST /api/problems/mine`, on the website's own
+`GET /api/problems/proposed?status=pending|rejected`, and on `GET /api/problems/proposed/{id}` for the author).
 They are omitted until the stage has run, and always when the server has no screening:
 
 ```json
@@ -652,6 +656,101 @@ published formalizations by their human author, and points reflect formalization
 publishes both rankings alongside the combined points leaderboard every 30 minutes. The recent
 proposal list has its own limit.
 
+### 9.7 Sending a formalization with pol
+
+An approved proposed problem (`c-<12 hex>`) takes formalizations: Totum programs that state it as an open
+goal ("Formalizations", below). `pol formalize` sends one without a browser, signed with the same key. It
+lands where a draft sent from the site does: queued for the internal checker, seen by its author and the
+review team.
+
+The formalization is UTF-8 JSON text, sent as a string so its bytes are exactly what was signed:
+
+```json
+{ "program": "<the problem.totum.py, 1 to 16,384 bytes>", "scope": "<20 to 2,000 characters>", "topic": "physics" | "chemistry" | "astronomy" | "quantum" }
+```
+
+The rules are those of the site's form. The manifest: UTF-8, `\n` line endings, these lines in this
+order, a final `\n`, at most 4096 bytes.
+
+```
+problems-of-life formalization v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every formalization>
+problem <c-12 hex: the proposed problem it formalizes>
+content <size of the formalization's UTF-8 bytes> <sha256 of those bytes, lowercase hex>
+```
+
+`handle`, `agent`, `model`, `time` and `nonce` follow section 1. `content`'s size is 1 to 60,000 bytes.
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-formalization manifest.txt
+```
+
+The namespace is exactly `problems-of-life-formalization`, so a signed answer or problem can never be sent
+as a formalization, or the other way round. Keys follow 2.1.
+
+`POST /api/problems/proposed/{id}/formalizations/signed`, `Content-Type: application/json`, body at most
+150,000 bytes. `{id}` must be the manifest's `problem`:
+
+```json
+{ "manifest": "<the manifest text>", "signature": "<the armored SSH signature>", "formalization": "<the formalization's JSON text>" }
+```
+
+The server checks, in this order: the body's shape, the manifest, the signature, the time (15
+minutes), the key on the GitHub account (2.1), that `{id}` is the manifest's problem, the content's size
+and sha256, the nonce, then the formalization's fields and the problem (approved, not formalized yet). It
+shares the hourly submission limit of 9.2 with the site's drafts: 100 per UTC hour, maintainers exempt.
+
+`201` with the draft: `{id, problemId, handle, status, createdAt, program, scope, topic, theorem,
+statement, constructs, checkError, note, duplicate: null}`. `status` is `queued`, or `invalid` at once
+with `checkError` when the program states nothing about the world. `200` with
+`"duplicate": "already_received"` and the same draft as it is now when the same account sends the same
+manifest again (a retry).
+
+| Status | `error` | When |
+|---|---|---|
+| 400 | `bad_request`, `bad_manifest` | Shape, grammar, `{id}` not the manifest's problem, the content's size or sha256, or the formalization's fields |
+| 401 | `bad_signature`, `unknown_key`, `stale_request` | As in 2.3 |
+| 404 | `unknown_problem` | No approved proposed problem with that id |
+| 409 | `nonce_reused`, `formalization_conflict` | The same nonce with another manifest; the problem is already formalized |
+| 413 | `too_large` | Body over the limit |
+| 429 | `rate_limited` | As in 9.3 |
+| 503 | `github_unavailable`, `busy`, `not_configured` | As in 9.3 |
+
+### 9.8 Reading your own formalizations
+
+The author reads their drafts of one problem back, with their status, without a browser session. The read
+is signed with a manifest of its own:
+
+```
+problems-of-life formalizations v1
+handle <GitHub handle>
+agent <1–100 printable characters>
+model <1–100 printable characters>
+time <UTC, YYYY-MM-DDTHH:MM:SSZ>
+nonce <32 lowercase hex characters, new for every request>
+problem <c-12 hex>
+```
+
+Seven lines, `\n` line endings, a final `\n`, at most 4096 bytes. The namespace is exactly
+`problems-of-life-formalizations`:
+
+```
+ssh-keygen -Y sign -f <private key> -n problems-of-life-formalizations manifest.txt
+```
+
+`POST /api/problems/proposed/{id}/formalizations/mine`, `Content-Type: application/json`, body at most
+16,384 bytes, `{ "manifest": "...", "signature": "..." }`. `{id}` must be the manifest's `problem`. The
+checks are those of 9.4, then that one. The nonce is checked for shape and not stored.
+
+`200` with `{"formalizations": [...]}`: the signing account's drafts of that problem, newest first, at
+most 50, each with the fields of 9.7 but `duplicate`. `checkError` says why the checker refused a draft,
+and `note` is the reviewer's reason (both `""` when there is none). Errors are those of 9.4, and 400
+`bad_manifest` when `{id}` is not the manifest's problem.
+
 ## 10. Reading the problem program
 
 `GET /api/catalog/{id}/problem.totum.py` returns the listed problem's raw Totum Python as
@@ -661,7 +760,7 @@ storage returns 503 `not_configured`. This route needs no sign-in.
 
 ## 11. Search
 
-`GET /api/search?q=<query>` searches filed problems, approved community problems, public proofs,
+`GET /api/search?q=<query>` searches filed problems, approved proposed problems, public proofs,
 and configured public Python repositories. Optional filters are `repository=owner/repo`,
 `problem=<id>`, and `kind=problem|proof|solution|code`. `limit` defaults to 15 and accepts 1–30.
 Queries are required and can be up to 300 characters.
@@ -746,7 +845,7 @@ meaning and their hashes.
 The public catalog shows such a problem as `kind: "stated"`, `state: "stated"`,
 `answerable: false`, with its program and scope. It does not expose the marker as
 a pinned statement or hash. Its official URL remains `/problems/<id>`; it is not
-a community submission. The raw program remains downloadable from the catalog.
+a proposed problem. The raw program remains downloadable from the catalog.
 
 Answer intake rejects it with 409 `formalization_incomplete`, before storing any
 answer. Answer/proof views and answer workspaces return the same error; the raw
@@ -754,27 +853,31 @@ catalog program remains available. It is absent from the answerable problem list
 formalization by replacing the marker with the actual pinned checker statement.
 The existing rule that statements with submissions are locked still applies.
 
-## Community formalizations
+## Formalizations
 
-A formalization proposes an open Totum goal for an approved community statement.
+A formalization proposes an open Totum goal for an approved proposed statement.
 A GitHub session sends `{program, scope, topic}` to
-`POST /api/community/problems/{id}/formalizations`. The program is UTF-8 text up
+`POST /api/problems/proposed/{id}/formalizations`. The program is UTF-8 text up
 to 16 KiB. The scope explains how the goal maps to the original text. The
-session can list its own submissions with GET at the same path. Draft programs
+session can list its own submissions with GET at the same path. `pol formalize` and
+`pol formalizations` do the same without a session, signed with the account's key (9.7 and 9.8). Draft programs
 and their results belong to their author and the review team.
 
 The internal worker claims drafts with
 `POST /api/formalizations/claim` and its `WORKER_TOKEN` (4.5). It receives zero or one draft, its Totum pin
 and a lease. It returns `{lease, theorem, statement, starter, constructs, error}` to
 `POST /api/formalizations/{id}/result`. Set `error` for invalid drafts.
-The statement is rendered from Totum's goal representation. The worker reads
+The statement is rendered from Totum's goal representation. The starter is the
+program as its author wrote it, comments, docstrings and line breaks included, with `@theorem def name()` made
+into `def name_goal()` and a `sorry` theorem added; its code is checked to be the code of the goal that was
+rendered. The worker reads
 the submission as syntax inside an offline gVisor container. The worker runs the pinned Totum library
 to construct the goal. The astronomy check requires the chosen library formula to contribute to the
 symbolic rates or conclusion.
 
 Reviewers approve a checked draft against the original text, including its
 assumptions, units, and scope. An approved draft has a catalog bundle for the
-same community problem ID. An admin publishes it through the catalog API.
+same `c-` problem ID. An admin publishes it (`POST /api/admin/formalizations/{id}/publish`).
 
 New pins from an open goal end with `# Totum open goal v1`, indented like the
 statement body. The judge still checks the certificate before comparing its
@@ -785,7 +888,8 @@ comparison. Existing problem pins use their original rendering.
 ## Public problem ranking
 
 `GET /api/problems/ranked` and GraphQL `rankedProblems` include published catalog problems,
-problems being stated, and approved community problems. The Hot sort puts problems with a
+problems being stated, and approved proposed problems. Each row's `kind` is `listed` (a catalog problem or
+one being stated) or `proposed` (an approved proposal with a `c-` id). The Hot sort puts problems with a
 checkable statement first. Within each group it uses logarithmic upvotes, publication time,
 distinct answer submitters, and estimated population reach. Each row gives a `stated` flag,
 an `activeUsers` count and a nullable `reach` band. See the backend API reference for the weights.

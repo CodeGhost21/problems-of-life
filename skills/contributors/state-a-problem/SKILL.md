@@ -7,9 +7,9 @@ metadata:
 
 # State a problem
 
-1. Search the live catalog and community with `search` (scopes `problems` and `community`). Read
-   the closest matches and the original sources. If the statement already has an approved community
-   page, use [formalize a community problem](../formalize-a-community-problem/SKILL.md).
+1. Search the listed and proposed problems with `search` (scopes `problems` and `proposed`). Read
+   the closest matches and the original sources. If the statement already has an approved proposed
+   page, use [formalize a problem](../formalize-a-problem/SKILL.md).
 2. Write one exact question. Name the unknowns and their quantifiers, the fixed parameters and
    units, the admissible cases, and the result that would settle it. For physical models, name the
    interactions and the initial and boundary conditions. Cite the sources and distinguish their
@@ -27,7 +27,7 @@ metadata:
    person the text, the scope, the case checks, and the open obligation. After they approve sending
    it, repeat with `confirm: true`. The CLI equivalent is
    `pol propose --title TITLE --body-file proposal.md` with the approved proposal text in the file.
-   Follow the returned community ID with `proposed_problems` or `pol proposals ID`.
+   Follow the returned `c-` ID with `proposed_problems` or `pol proposals ID`.
 6. After approval, use the formalization skill to prepare the declarative goal for review and
    pinning before answers are accepted.
 

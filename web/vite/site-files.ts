@@ -73,6 +73,7 @@ export function siteFiles(): Plugin {
       page("/leaderboard", dict.leaderboard.title, dict.leaderboard.lede);
       page("/queue", dict.queue.title, dict.queue.lede);
       page("/prizes", dict.prizes.title, dict.prizes.lede);
+      page("/sponsor", dict.sponsor.title, dict.sponsor.lede);
       page("/research", dict.research.title, dict.research.lede);
       page("/design-system", dict.designSystem.title, dict.designSystem.lede);
       page("/terms", dict.legal.terms.title, dict.legal.terms.lede);
@@ -124,14 +125,15 @@ export function siteFiles(): Plugin {
       const start = template.indexOf("<title>");
       const end = template.indexOf("<meta name=\"application-name\"");
       if (start < 0 || end < start) throw new Error("site-files: index.html lost its <title> or application-name tag");
-      // Nginx includes the current problem's metadata and uses the fallback if it is unavailable.
-      const problemHead = [
-        '<!--# block name="default_problem_head" -->',
-        template.slice(start, end),
-        '<!--# endblock -->',
-        '<!--# include virtual="/__problem-head/$site_problem_id" stub="default_problem_head" -->',
-      ].join("\n    ");
-      await writeFile(path.join(options.dir, "problem.html"), template.slice(0, start) + problemHead + template.slice(end));
+      // Nginx includes the current problem's metadata and uses the fallback if it is unavailable: a
+      // catalog problem at /problems/<id>, a proposed one at /problems/proposed/<id> (deploy/nginx-site.conf).
+      const withHead = (block: string, include: string) =>
+        template.slice(0, start) +
+        [`<!--# block name="${block}" -->`, template.slice(start, end), "<!--# endblock -->",
+          `<!--# include virtual="${include}" stub="${block}" -->`].join("\n    ") +
+        template.slice(end);
+      await writeFile(path.join(options.dir, "problem.html"), withHead("default_problem_head", "/__problem-head/$site_problem_id"));
+      await writeFile(path.join(options.dir, "proposed.html"), withHead("default_proposed_head", "/__proposed-head/$site_proposed_id"));
       const host = new URL(siteUrl).host;
       const list = await pages();
       // A few at a time: each card is a satori layout and a JPEG encode.
@@ -164,8 +166,9 @@ export function siteFiles(): Plugin {
       // The second sitemap lists the problems; the API serves it.
       emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/sitemap-problems.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/queue", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy"];
-      const entries = pages.map((page) => {
+      // Every static page that may be indexed, read from pages(), so the sitemap cannot drift from it.
+      const listed = (await pages()).filter(({ head }) => !head.noindex).map(({ head }) => (head.path === "/" ? "" : head.path));
+      const entries = listed.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}${page}${l === locales[0] ? "" : `?lang=${l}`}" />`)
           .join("\n");

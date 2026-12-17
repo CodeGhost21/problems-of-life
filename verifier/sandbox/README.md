@@ -30,7 +30,7 @@ an answer or a log: the Actions log is public.
 
 The runner checks the UTF-8 source before launch. Its syntax review permits Totum and a short
 list of standard-library math modules. `use` takes a library name or a relative helper path. Container isolation still applies
-to every program that passes review. The community formalization worker interprets declarative goals in the offline runtime.
+to every program that passes review. The formalization worker interprets declarative goals in the offline runtime.
 
 ## What it does
 

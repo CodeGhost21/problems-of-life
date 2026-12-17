@@ -36,23 +36,6 @@ export type BountyQueryVariables = Exact<{
 
 export type BountyQuery = { bounty: { problemId: string, totalCents: number, funders: Array<{ handle: string, amountCents: number, at: string }> | null } | null };
 
-export type CommunityPageQueryVariables = Exact<{
-  id: string;
-}>;
-
-
-export type CommunityPageQuery = { communityProblem: { id: string, title: string, tags: Array<string> | null, votes: number, bountyCents: number, createdAt: string, status: string, body: string, formalProblemId: string | null, qualityScore: number | null, author: { handle: string } } | null, bounty: { problemId: string, totalCents: number, funders: Array<{ handle: string, amountCents: number, at: string }> | null } | null };
-
-export type SubmitActivityQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type SubmitActivityQuery = { topProblemSubmitters: Array<{ handle: string, problems: number, points: number }> | null, recent: Array<{ id: string, title: string, createdAt: string, author: { handle: string } }> | null };
-
-export type TopFormalizersQueryVariables = Exact<{ [key: string]: never; }>;
-
-
-export type TopFormalizersQuery = { topFormalizers: Array<{ handle: string, problems: number, points: number }> | null };
-
 export type DashboardStandingQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -61,7 +44,7 @@ export type DashboardStandingQuery = { leaderboard: { rows: Array<{ rank: number
 export type HomePageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type HomePageQuery = { catalogSite: { grandBounties: Array<unknown> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, source: { id: string } | null }> | null } | null, stats: { problems: number, communityProblems: number, solvers: number, answers: number, bountyCents: number } | null, top: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, bounty: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, leaderboard: { rows: Array<{ rank: number, githubId: number, handle: string, proved: number, points: number }> | null } | null };
+export type HomePageQuery = { catalogSite: { grandBounties: Array<unknown> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, source: { id: string } | null }> | null } | null, stats: { problems: number, proposedProblems: number, solvers: number, answers: number, bountyCents: number } | null, top: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, bounty: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, leaderboard: { rows: Array<{ rank: number, githubId: number, handle: string, proved: number, points: number }> | null } | null };
 
 export type LeaderboardPageQueryVariables = Exact<{
   sort?: string | null | undefined;
@@ -123,7 +106,7 @@ export type ProblemPageQueryVariables = Exact<{
 }>;
 
 
-export type ProblemPageQuery = { catalogSite: { totumVersion: string, intake: string } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, parent: string | null, pieces: { total: number, proved: number } | null }> | null } | null, catalogItem: { id: string, title: string, kind: string, state: string, answerable: boolean, topic: string, field: string, summary: string, tags: Array<string> | null, parent: string | null, theorem: string | null, proves: string | null, doesNotProve: string | null, origin: string | null, statement: string | null, statementSha256: string | null, plan: string | null, gap: string | null, children: Array<string> | null, createdAt: string | null, entry: unknown, credit: string | null, votes: number, programFile: string | null, source: { id: string, label: string, license: string } | null, pieces: { total: number, proved: number } | null, reduction: { by: string, at: string | null } | null, sourceInfo: { id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number } | null, bounty: { problemId: string, totalCents: number, funders: Array<{ handle: string, amountCents: number, at: string }> | null } | null, points: { budget: number, reviewed: boolean, reason: string | null, source: string | null } | null, answers: { problem: string, state: string, nextBefore: number | null, firstProof: { seq: number, handle: string } | null, counts: { sent: number, waiting: number, proved: number }, answers: Array<{ seq: number, handle: string, receivedAt: string, status: string, credit: string | null, provisional: boolean, votes: number }> | null } | null, proofs: { problem: string, proofs: Array<{ id: string, seq: number, handle: string, receivedAt: string, judgedAt: string | null, first: boolean, credit: string | null, provisional: boolean, problem: string, entry: string, files: Array<{ name: string, size: number, sha256: string }> | null, file: { name: string, size: number, sha256: string } }> | null } | null } | null };
+export type ProblemPageQuery = { catalogSite: { totumVersion: string, intake: string } | null, catalogItem: { id: string, title: string, kind: string, state: string, answerable: boolean, topic: string, field: string, summary: string, tags: Array<string> | null, parent: string | null, theorem: string | null, proves: string | null, doesNotProve: string | null, origin: string | null, statement: string | null, statementSha256: string | null, plan: string | null, gap: string | null, children: Array<string> | null, createdAt: string | null, entry: unknown, credit: string | null, votes: number, programFile: string | null, source: { id: string, label: string, license: string } | null, pieces: { total: number, proved: number } | null, reduction: { by: string, at: string | null } | null, sourceInfo: { id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number } | null, related: Array<{ id: string, title: string, kind: string, state: string, parent: string | null, pieces: { total: number, proved: number } | null }> | null, proofs: { problem: string, proofs: Array<{ id: string, seq: number, handle: string, receivedAt: string, judgedAt: string | null, first: boolean, credit: string | null, provisional: boolean, problem: string, entry: string, files: Array<{ name: string, size: number, sha256: string }> | null, file: { name: string, size: number, sha256: string } }> | null } | null } | null };
 
 export type ProblemPointsQueryVariables = Exact<{
   id: string;
@@ -132,10 +115,21 @@ export type ProblemPointsQueryVariables = Exact<{
 
 export type ProblemPointsQuery = { problemPoints: { budget: number, reviewed: boolean, reason: string | null, source: string | null } | null };
 
-export type ProblemsPageQueryVariables = Exact<{ [key: string]: never; }>;
+export type ProblemsPageQueryVariables = Exact<{
+  q: string;
+  status: string;
+  topic: string;
+  stage: string;
+  effort: string;
+  reach: string;
+  use: string;
+  shape: string;
+  sort: string;
+  page: number;
+}>;
 
 
-export type ProblemsPageQuery = { voteCounts: unknown, catalogSite: { totumVersion: string, intake: string, grandBounties: Array<unknown> | null, sources: Array<{ id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number }> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, answerable: boolean, topic: string, field: string, summary: string, tags: Array<string> | null, parent: string | null, source: { id: string, label: string, license: string } | null, pieces: { total: number, proved: number } | null }> | null } | null, rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number, reach: string | null }> | null } | null };
+export type ProblemsPageQuery = { voteCounts: unknown, catalogSite: { totumVersion: string, intake: string, grandBounties: Array<unknown> | null, sources: Array<{ id: string, file: string, label: string, note: string, attribution: string, license: string, fetched: string, count: number }> | null } | null, problemTable: { total: number, page: number, pages: number, from: number, to: number, rows: Array<{ id: string, source: string, title: string, summary: string, topic: string | null, status: string, test: boolean, field: string | null, effort: string | null, reach: string | null, use: string | null, parent: string | null, parentTitle: string | null, votes: number, bountyCents: number, answers: number, createdAt: string | null, score: number | null, pieces: { total: number, proved: number } }> | null, facets: { status: Array<{ value: string, count: number }> | null, topic: Array<{ value: string, count: number }> | null, stage: Array<{ value: string, count: number }> | null, effort: Array<{ value: string, count: number }> | null, reach: Array<{ value: string, count: number }> | null, use: Array<{ value: string, count: number }> | null, shape: Array<{ value: string, count: number }> | null } } | null };
 
 export type ProfileQueryVariables = Exact<{
   handle: string;
@@ -144,21 +138,40 @@ export type ProfileQueryVariables = Exact<{
 
 export type ProfileQuery = { user: { handle: string, githubId: number, renamed: boolean, avatarUrl: string, githubUrl: string, joinedAt: string, rank: number | null, points: number, boost: number, scoringVersion: number | null, proofPoints: number, reductionPoints: number, contributionPoints: number, pointDeductions: number, starMultiplier: number, wallet: string | null, tiny: number | null, updatedAt: string, stats: { sent: number, proved: number, firstProofs: number, pieces: number, reductions: number, topics: number, activeDays: number, votesReceived: number, proposed: number, formalized: number, backed: number, backedCents: number, prizes: number, prizeCents: number }, achievements: Array<{ id: string, kind: string, tier: number, tiers: Array<number> | null, have: number, next: number | null, earnedAt: string | null }> | null, proved: Array<{ problem: string, title: string, credit: string | null, at: string, parent: string | null, topic: string | null }> | null, recent: Array<{ seq: number, problem: string, title: string, topic: string | null, status: string, credit: string | null, receivedAt: string, votes: number }> | null } | null };
 
+export type ProposalTableQueryVariables = Exact<{
+  q?: string | null | undefined;
+  tag?: string | null | undefined;
+  sort?: string | null | undefined;
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+}>;
+
+
+export type ProposalTableQuery = { proposedProblemTable: { total: number, page: number, pages: number, anyTag: number, rows: Array<{ id: string, title: string, votes: number, bountyCents: number, createdAt: string, author: { handle: string } }> | null, tags: Array<{ tag: string, count: number }> | null } | null };
+
+export type ProposedProblemPageQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type ProposedProblemPageQuery = { proposedProblem: { id: string, title: string, tags: Array<string> | null, votes: number, bountyCents: number, createdAt: string, status: string, body: string, formalProblemId: string | null, qualityScore: number | null, author: { handle: string } } | null, bounty: { problemId: string, totalCents: number, funders: Array<{ handle: string, amountCents: number, at: string }> | null } | null };
+
+export type SubmitActivityQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type SubmitActivityQuery = { topProblemSubmitters: Array<{ handle: string, problems: number, points: number }> | null, day: Array<{ handle: string, problems: number, points: number }> | null, week: Array<{ handle: string, problems: number, points: number }> | null };
+
+export type TopFormalizersQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type TopFormalizersQuery = { topFormalizers: Array<{ handle: string, problems: number, points: number }> | null };
+
 export type ProblemVotesQueryVariables = Exact<{
   id: string;
 }>;
 
 
 export type ProblemVotesQuery = { catalogItem: { id: string, votes: number } | null };
-
-export type RankedProblemsQueryVariables = Exact<{
-  sort: string;
-  limit: number;
-  offset?: number | null | undefined;
-}>;
-
-
-export type RankedProblemsQuery = { rankedProblems: { total: number, offset: number, problems: Array<{ id: string, kind: string, title: string, votes: number, bountyCents: number, answers: number, createdAt: string, score: number, reach: string | null }> | null } | null };
 
 export type SearchSiteQueryVariables = Exact<{
   q: string;
@@ -178,7 +191,7 @@ export type SponsorPageQueryVariables = Exact<{
 }>;
 
 
-export type SponsorPageQuery = { stats: { users: number, solvers: number, answers: number, provedAnswers: number, problems: number, communityProblems: number, votes: number, bountyCents: number, sponsors: number, wallets: number, updatedAt: string } | null, traffic: { source: string, days: Array<{ date: string, visitors: number, pageViews: number }> | null, totals: { visitors: number, pageViews: number }, change: { visitors: number | null, pageViews: number | null } } | null };
+export type SponsorPageQuery = { stats: { users: number, solvers: number, answers: number, provedAnswers: number, problems: number, proposedProblems: number, votes: number, bountyCents: number, sponsors: number, wallets: number, updatedAt: string } | null, traffic: { source: string, days: Array<{ date: string, visitors: number, pageViews: number }> | null, totals: { visitors: number, pageViews: number }, change: { visitors: number | null, pageViews: number | null } } | null };
 
 export type SponsorTitleSlotQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -208,11 +221,8 @@ export const ProblemAnswersDocument: Operation<ProblemAnswersQuery, ProblemAnswe
 export const ProblemProofsDocument: Operation<ProblemProofsQuery, ProblemProofsQueryVariables> = { id: "25ddfc443ee20d5ad23cf1732f703e33afff17f276ac270e9e1df4a94c39004a", name: "ProblemProofs" };
 export const ProofFileDocument: Operation<ProofFileQuery, ProofFileQueryVariables> = { id: "23f9cf2d2663ae063103bbe8320e78a467b4d6d52b7af8199a44ae70681c2ddb", name: "ProofFile" };
 export const BountyDocument: Operation<BountyQuery, BountyQueryVariables> = { id: "fd3f022d8db0d44fa48a62586b2f33d99d68e5b0a6948146ef57a4ee3e5ecd60", name: "Bounty" };
-export const CommunityPageDocument: Operation<CommunityPageQuery, CommunityPageQueryVariables> = { id: "8f5cd35cff2e26a7b3b455b0f08d17f2c5d6d9833debb41856c7980fa4249573", name: "CommunityPage" };
-export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "23882785a8eb999c7e151759bc9ad0a7ea04b24cd404b3bba6a60ca8f3f9ea55", name: "SubmitActivity" };
-export const TopFormalizersDocument: Operation<TopFormalizersQuery, TopFormalizersQueryVariables> = { id: "20adc4d767d7fcbf5e0afae53bd4438f07157659e827699079e8370915486092", name: "TopFormalizers" };
 export const DashboardStandingDocument: Operation<DashboardStandingQuery, DashboardStandingQueryVariables> = { id: "76ce091a13500c29ca6c45c59a9a2f39d0a8fddbcf5ffe52c711e3c4b5ba8775", name: "DashboardStanding" };
-export const HomePageDocument: Operation<HomePageQuery, HomePageQueryVariables> = { id: "9747ee052e9242cc5329c4b4e4ac67c01ac33cac3eed5db628d1e5e03518923e", name: "HomePage" };
+export const HomePageDocument: Operation<HomePageQuery, HomePageQueryVariables> = { id: "ad631e0a20c60021b50a17e782e39c443fea289463c31759a597824c04a63110", name: "HomePage" };
 export const LeaderboardPageDocument: Operation<LeaderboardPageQuery, LeaderboardPageQueryVariables> = { id: "efb54b0378f1779e9bc15be80076819664a7f9a4d6c52c82789e13811c199e19", name: "LeaderboardPage" };
 export const LeaderboardPodiumDocument: Operation<LeaderboardPodiumQuery, LeaderboardPodiumQueryVariables> = { id: "97186a3867be744a05a354027c73f2f7a760fc54f0f5d688dd0d68db3cf254a1", name: "LeaderboardPodium" };
 export const LeaderboardRowsDocument: Operation<LeaderboardRowsQuery, LeaderboardRowsQueryVariables> = { id: "965662b0473ab0ec900c24e876e63dbc1b9bd2c7d53ff53116cf7537d0531ec1", name: "LeaderboardRows" };
@@ -221,15 +231,18 @@ export const CatalogListDocument: Operation<CatalogListQuery, CatalogListQueryVa
 export const CatalogProgramDocument: Operation<CatalogProgramQuery, CatalogProgramQueryVariables> = { id: "3d752e64b1fea0c81307e32f5695c791c1b1eda84cc63409d6dd3ad8a7b3025f", name: "CatalogProgram" };
 export const CatalogSiteDocument: Operation<CatalogSiteQuery, CatalogSiteQueryVariables> = { id: "1b9a42ba472f5159f837a374033de7c90df80742968261fd0415b0da1d46c868", name: "CatalogSite" };
 export const GrandBountiesPageDocument: Operation<GrandBountiesPageQuery, GrandBountiesPageQueryVariables> = { id: "dc320d3cd5e6d5a8651c9c81741b16f44e0d87868d0dfef9db6f95701e9bc6f4", name: "GrandBountiesPage" };
-export const ProblemPageDocument: Operation<ProblemPageQuery, ProblemPageQueryVariables> = { id: "c2784ee479915bb6d3a33207976452226d2410bc22087bdc2e8938a3d38df89b", name: "ProblemPage" };
+export const ProblemPageDocument: Operation<ProblemPageQuery, ProblemPageQueryVariables> = { id: "fd6b746af488a55e6d94e4de86dad073287f604d26d02f7f4c10822f55f81c52", name: "ProblemPage" };
 export const ProblemPointsDocument: Operation<ProblemPointsQuery, ProblemPointsQueryVariables> = { id: "352b53b881f13222db1168108511270dbb1a47a86b98e12baf2039ba5427fe68", name: "ProblemPoints" };
-export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "1a44cb64c3ee0040d1c3a02fa556ae939128ca663cc2f2a774baf37022302a2e", name: "ProblemsPage" };
+export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "5032225369556e43f3adb2949502ed2f3b281cf3be9824d5b197cd15c49aab47", name: "ProblemsPage" };
 export const ProfileDocument: Operation<ProfileQuery, ProfileQueryVariables> = { id: "5280b2344180eae38dabdf49c9ff7cdcdbc32815b8098f6917238819dd70856b", name: "Profile" };
+export const ProposalTableDocument: Operation<ProposalTableQuery, ProposalTableQueryVariables> = { id: "c053104f9f7e4d8949a00994e858779c44c6b6f7a1dd1699a3c97e9ef534ff49", name: "ProposalTable" };
+export const ProposedProblemPageDocument: Operation<ProposedProblemPageQuery, ProposedProblemPageQueryVariables> = { id: "91babcf48f2d1939aceacf9ccb15fed31251003d270516e25562c082a8a92f76", name: "ProposedProblemPage" };
+export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "4dc340d85201df367155d80972057ffda5c86bc16544e922afa760e07c66d8de", name: "SubmitActivity" };
+export const TopFormalizersDocument: Operation<TopFormalizersQuery, TopFormalizersQueryVariables> = { id: "20adc4d767d7fcbf5e0afae53bd4438f07157659e827699079e8370915486092", name: "TopFormalizers" };
 export const ProblemVotesDocument: Operation<ProblemVotesQuery, ProblemVotesQueryVariables> = { id: "a9139379334fb67ed81e024c40e0203680cf7c9357615c162b14a80cdd058d66", name: "ProblemVotes" };
-export const RankedProblemsDocument: Operation<RankedProblemsQuery, RankedProblemsQueryVariables> = { id: "c8de7808ef2ccb55ec38900227b40edf749ff58d17b1c7b4af71f8b8080039bb", name: "RankedProblems" };
 export const SearchSiteDocument: Operation<SearchSiteQuery, SearchSiteQueryVariables> = { id: "101a2a9426ff5718312ec0dda407b5ff7215d888270ed2cd99ce0fbe525f9c6a", name: "SearchSite" };
 export const SponsorListDocument: Operation<SponsorListQuery, SponsorListQueryVariables> = { id: "265405dd393659c5a07dec2df2b828d071c176c3f2a705ece8857cc6f2850105", name: "SponsorList" };
-export const SponsorPageDocument: Operation<SponsorPageQuery, SponsorPageQueryVariables> = { id: "c32b5205d20d15d7c6c45ebef7fefdaa9970dd1abaecc0e7bfc6484e9f823356", name: "SponsorPage" };
+export const SponsorPageDocument: Operation<SponsorPageQuery, SponsorPageQueryVariables> = { id: "ec40d29a25d734ede8b616ba1ba24c5fc5d76af3311e71941841b727b3b11fe6", name: "SponsorPage" };
 export const SponsorTitleSlotDocument: Operation<SponsorTitleSlotQuery, SponsorTitleSlotQueryVariables> = { id: "a27a95b35f07375557c4916adc298aad045f10e3bffb3909fe83bd94ddd6d57f", name: "SponsorTitleSlot" };
 export const TrafficRangeDocument: Operation<TrafficRangeQuery, TrafficRangeQueryVariables> = { id: "88c58094c51aa433f98665e4f6d7ec88debe1b3f0e84fca9733680cf2316ec09", name: "TrafficRange" };
 export const VoteCountsDocument: Operation<VoteCountsQuery, VoteCountsQueryVariables> = { id: "839479164de378f642d2403ce0d3ed6c5cfe48bdbf69f08eaeb9e8ab0bbdb245", name: "VoteCounts" };

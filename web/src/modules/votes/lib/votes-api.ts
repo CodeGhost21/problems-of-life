@@ -14,7 +14,7 @@ export async function fetchMyVotes(target: VoteTarget): Promise<Set<string>> {
 }
 
 /**
- * Every problem's vote count, listed, stated or community (GraphQL voteCounts). Ids with no votes are
+ * Every problem's vote count, listed, stated or proposed (GraphQL voteCounts). Ids with no votes are
  * left out. A page whose own query holds the counts primes VoteCountsDocument, so this asks nothing there.
  */
 export function useVoteCounts(target: VoteTarget): Loaded<Record<string, number>> {

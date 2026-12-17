@@ -1,4 +1,4 @@
-"""Render one community goal inside the same offline runtime used for answers."""
+"""Render one proposed problem's goal inside the same offline runtime used for answers."""
 
 import argparse
 import json

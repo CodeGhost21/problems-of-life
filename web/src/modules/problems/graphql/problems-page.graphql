@@ -1,34 +1,49 @@
-# The problems page in one request: every problem, the credit for the ones read in from elsewhere, the
-# first page of the hot ranking (votes, answers, bounties and the community problems), and every
-# problem's upvotes.
-query ProblemsPage {
+# The problems page in one request: one page of the problems table (25 rows, filtered, sorted and
+# counted by the server, with votes, answers, bounties and the facets), the credit for the problems
+# read in from elsewhere, and the upvotes (6 ids on 2026-12-16), which the vote buttons share.
+query ProblemsPage($q: String!, $status: String!, $topic: String!, $stage: String!, $effort: String!, $reach: String!, $use: String!, $shape: String!, $sort: String!, $page: Int!) {
   catalogSite {
     totumVersion
     intake
     grandBounties
     sources { id file label note attribution license fetched count }
   }
-  catalog(limit: 1000) {
+  problemTable(q: $q, status: $status, topic: $topic, stage: $stage, effort: $effort, reach: $reach, use: $use, shape: $shape, sort: $sort, page: $page) {
     total
-    items {
+    page
+    pages
+    from
+    to
+    rows {
       id
+      source
       title
-      kind
-      state
-      answerable
-      topic
-      field
       summary
-      tags
-      source { id label license }
+      topic
+      status
+      test
+      field
+      effort
+      reach
+      use
       parent
+      parentTitle
       pieces { total proved }
+      votes
+      bountyCents
+      answers
+      createdAt
+      score
     }
-  }
-  rankedProblems(sort: "hot", limit: 1000) {
-    total
-    offset
-    problems { id kind title votes bountyCents answers createdAt score reach }
+    facets {
+      status { value count }
+      topic { value count }
+      stage { value count }
+      effort { value count }
+      reach { value count }
+      use { value count }
+      shape { value count }
+    }
   }
   voteCounts(target: "problem")
 }

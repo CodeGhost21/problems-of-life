@@ -28,3 +28,4 @@ export { CodeBlock } from "./components/CodeBlock";
 export { CodeViewer, saveText, type CodeFile, type CodeViewerCopy } from "./code-viewer";
 export { Pager, type PagerCopy } from "./components/Pager";
 export { DiscordIcon, GitHubIcon, PythonIcon, XIcon } from "./components/BrandIcons";
+export { PagePitch, type PagePitchProps } from "./components/PagePitch";

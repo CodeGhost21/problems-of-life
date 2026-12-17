@@ -28,7 +28,7 @@ describe("getPublic", () => {
 
   it("keeps the server's code and message for any other error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(404, { error: "not_found", message: "No such problem." })));
-    expect(await getPublic("/api/community/problems/c-1")).toEqual({
+    expect(await getPublic("/api/problems/proposed/c-1")).toEqual({
       ok: false,
       error: { kind: "http", status: 404, code: "not_found", message: "No such problem." },
     });
@@ -70,7 +70,7 @@ describe("postSession", () => {
 
   it("passes on Retry-After from a 429, in seconds", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(429, { error: "rate_limited", message: "Slow down." }, { "retry-after": "120" })));
-    expect(await postSession("/api/community/problems", {})).toEqual({
+    expect(await postSession("/api/problems/proposed", {})).toEqual({
       ok: false,
       error: { kind: "http", status: 429, code: "rate_limited", message: "Slow down.", retryAfter: 120 },
     });

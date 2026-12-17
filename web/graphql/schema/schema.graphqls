@@ -56,16 +56,22 @@ type Query {
 
   "GET /api/votes/counts?target=: the upvotes on every id that has any, as an object {id: count}."
   voteCounts(target: String = "problem"): JSON
-  "GET /api/problems/ranked?sort=&limit=&offset=: repo and community problems, ranked, a page at a time with the total. limit is 1 to 1000 (default 50)."
+  "GET /api/problems/ranked?sort=&limit=&offset=: listed and proposed problems, ranked, a page at a time with the total. limit is 1 to 1000 (default 50)."
   rankedProblems(sort: String, limit: Int, offset: Int): RankedPage
-  "GET /api/community/problems?status=approved&limit=: approved community problems, newest first. limit is 1 to 200."
-  communityProblems(limit: Int): [CommunityProblem!]
-  "The five accounts with the most approved community proposals across all time."
+  "The problems table on /problems: one page of 25 rows, filtered, sorted and counted here (proposals.Table). Not a REST route. Each argument is the site's URL parameter of the same name; a value the filter does not take reads as its default. page is 1-based."
+  problemTable(q: String, status: String, topic: String, stage: String, effort: String, reach: String, use: String, shape: String, sort: String, page: Int): ProblemTable
+  "GET /api/problems/proposed?status=approved&limit=&offset=: approved proposed problems, newest first, a page at a time. limit is 1 to 200; offset is 0 or more. The REST route also answers the total."
+  proposedProblems(limit: Int, offset: Int): [ProposedProblem!]
+  "The five accounts with the most approved proposals across all time."
   topProblemSubmitters: [ProblemSubmitter!]
+  "The five accounts with the most approved proposals sent in the last window: 24h or 7d. Not a REST route: the Submit page's short boards."
+  recentProblemSubmitters(window: String!): [ProblemSubmitter!]
+  "The table of approved proposed problems on /submit and /formalize, worked out in the database. Not a REST route. q is search words (each in the title, a tag, the author or the id); tag is one tag or all; sort is new (default), votes, bounty or title; page is from 1 (past the end: the last); pageSize is 1 to 50 (default 10)."
+  proposedProblemTable(q: String, tag: String, sort: String, page: Int, pageSize: Int): ProposedProblemTable
   "The five accounts with the most published human-authored formalizations across all time."
   topFormalizers: [ProblemSubmitter!]
-  "GET /api/community/problems/{id}: one approved community problem with its text."
-  communityProblem(id: ID!): CommunityProblemDetail
+  "GET /api/problems/proposed/{id}: one approved proposed problem with its text."
+  proposedProblem(id: ID!): ProposedProblemDetail
 
   "GET /api/bounties?problemId=: a problem's pool and its latest funders."
   bounty(problemId: ID!): BountyPool

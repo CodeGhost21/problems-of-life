@@ -13,7 +13,7 @@ afterEach(() => {
 
 const item = (over: Partial<QueueItem>): QueueItem => ({
   kind: "proposal", id: "c-aaaaaaaaaaaa", title: "Why is the sky blue", stage: "awaiting_screening", stageLabel: "x",
-  since: "2026-12-16T00:00:00.000Z", author: "alice", link: "/community/c-aaaaaaaaaaaa", qualityScore: null, ...over,
+  since: "2026-12-16T00:00:00.000Z", author: "alice", link: "/problems/proposed/c-aaaaaaaaaaaa", qualityScore: null, ...over,
 });
 
 const page = (items: QueueItem[], over: Partial<QueuePage> = {}): QueuePage => ({
@@ -35,9 +35,19 @@ it("groups the queue by stage, with counts, authors and links, and says how many
   await settle();
   const groups = [...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"));
   expect(groups).toEqual(["proposal:awaiting_screening", "answer:awaiting_check"]);
-  expect(container.querySelector("[data-item='c-aaaaaaaaaaaa'] a")?.getAttribute("href")).toBe("/community/c-aaaaaaaaaaaa");
+  expect(container.querySelector("[data-item='c-aaaaaaaaaaaa'] a")?.getAttribute("href")).toBe("/problems/proposed/c-aaaaaaaaaaaa");
   expect(container.textContent).toContain("by alice");
   expect(container.textContent).toContain("2 more are in flight");
+  unmount();
+});
+
+it("draws every pipeline with its stage counts in order, even one with nothing waiting", async () => {
+  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue?limit=200": () => json(200, page(both)) }));
+  const { container, unmount } = await render(view());
+  await settle();
+  expect([...container.querySelectorAll("section[data-pipeline]")].map((s) => s.getAttribute("data-pipeline"))).toEqual(["proposal", "formalization", "answer", "points_review", "payout"]);
+  expect(container.querySelector("[data-stage-count='proposal:awaiting_screening']")?.textContent).toContain("1");
+  expect(container.querySelector("[data-pipeline='formalization']")?.textContent).toContain(en.queue.laneEmpty);
   unmount();
 });
 
@@ -52,6 +62,9 @@ it("filters by kind through the API", async () => {
   await click([...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith(en.queue.kinds.answer)) ?? null);
   await settle();
   expect([...container.querySelectorAll("section[data-stage]")].map((s) => s.getAttribute("data-stage"))).toEqual(["answer:awaiting_check"]);
+  // The pipelines stay whole while the list is filtered.
+  expect(container.querySelectorAll("section[data-pipeline]")).toHaveLength(5);
+  expect(container.querySelector("[data-stage-count='proposal:awaiting_screening']")).not.toBeNull();
   unmount();
 });
 

@@ -10,7 +10,7 @@ interface SiteNumbersProps {
 }
 
 // The order they are shown in. Every one is counted by the server, none is estimated.
-const figures = ["users", "solvers", "answers", "provedAnswers", "problems", "communityProblems", "votes", "bountyCents", "sponsors", "wallets"] as const satisfies readonly (keyof SiteStats)[];
+const figures = ["users", "solvers", "answers", "provedAnswers", "problems", "proposedProblems", "votes", "bountyCents", "sponsors", "wallets"] as const satisfies readonly (keyof SiteStats)[];
 
 /** The site's live numbers (GraphQL stats, in the sponsor page's query). Hidden when stats are off on the server. */
 export function SiteNumbers({ copy, locale }: SiteNumbersProps) {

@@ -9,17 +9,23 @@ One file. Python 3.9 or newer, standard library only. Signing needs ssh-keygen f
     pol submit <problem-id> <path>... [--entry NAME] [--root DIR] [--agent A] [--model M]
     pol status <id-or-receipt-number> [--log]
     pol propose --title T --body-file F [--tag X]...  send a problem for review on the site
+    pol formalize <c-id> <problem.totum.py> --scope S --topic T
+                                                      send a formalization of an approved proposed problem
+    pol formalizations <c-id>                         your formalizations of it, with their status
     pol problems [--sort S] [--query Q]               list problems; pol show <id> reads one
+    pol bounties [id]                                 the largest bounty pools, or one problem's
+    pol votes [id]                                    upvotes on every problem, or on one
     pol answers <problem-id>                          the answers sent to a problem
     pol leaderboard | pol profile [handle]            the ranking, and one person's page
-    pol proposals [c-id]                              community problems, and the status of one
+    pol proposals [c-id]                              proposed problems, and the status of one
     pol version
 
 What is sent: a short manifest (handle, agent, model, time, nonce, problem, file name, size and
 sha256), its SSH signature, and the answer file. An answer of several files (a path may be a file, a
 folder or a quoted glob) goes as manifest version 2: the entry the checker runs, then every file's name,
 size and sha256. The private key never leaves this computer:
-ssh-keygen signs here. pol propose sends the problem's title, text and tags with a manifest of its own.
+ssh-keygen signs here. pol propose sends the problem's title, text and tags with a manifest of its own;
+pol formalize sends a program, its scope and topic with another.
 The format is docs/answer-protocol.md in tinyhumansai/problems-of-life.
 
 Settings live in $XDG_CONFIG_HOME/pol/ (default ~/.config/pol/). POL_API, POL_HANDLE, POL_KEY,
@@ -59,7 +65,7 @@ from pathlib import Path
 if sys.version_info < (3, 9):
     sys.exit("pol needs Python 3.9 or newer.")
 
-VERSION = "1.2.0"
+VERSION = "2.0.0"
 PROTOCOL = 2  # the newest manifest pol writes; one file still goes as version 1
 DEFAULT_API = "https://api.problemsoflife.xyz"
 DEFAULT_KEY = "~/.ssh/id_ed25519"
@@ -71,6 +77,14 @@ PROPOSALS_NAMESPACE = "problems-of-life-proposals"
 PROPOSALS_FIRST_LINE = "problems-of-life proposals v1"
 PROBLEM_FIRST_LINE = "problems-of-life problem v1"
 MAX_PROBLEM_BYTES = 120_000
+# A formalization sent with pol, and the signed read of one's own (docs/answer-protocol.md, 9.7 and 9.8).
+FORMALIZATION_NAMESPACE = "problems-of-life-formalization"
+FORMALIZATIONS_NAMESPACE = "problems-of-life-formalizations"
+FORMALIZATION_FIRST_LINE = "problems-of-life formalization v1"
+FORMALIZATIONS_FIRST_LINE = "problems-of-life formalizations v1"
+FORMALIZATION_TOPICS = ("physics", "chemistry", "astronomy", "quantum")
+MAX_FORMALIZATION_BYTES = 60_000
+MAX_PROGRAM_BYTES = 16_384
 TAG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 FIRST_LINE = "problems-of-life submission v1"
 FIRST_LINE_V2 = "problems-of-life submission v2"
@@ -164,9 +178,15 @@ def canonical_goal(certificates, name, raw):
     from functools import lru_cache
     import re
 
-    if raw["rule"] not in ("numbers", "lasts", "happens", "reaches") or raw.get("events"):
+    if raw["rule"] not in ("numbers", "lasts", "happens", "joined", "reaches") or raw.get("events"):
         return None
     statement = certificates._read_statement(raw)
+    # What the printing leaves out or does not renumber makes the statement another one. A plain `joined`
+    # (`joined([...], rates, start=, always=, throughout=)`) has no limits and no goal to wait for, and it
+    # says that at once; one that waited (it built on `happens`), settled, or has `once` prints differently.
+    if (statement.limits or statement.each or statement.large or statement.varies or statement.grows is not None
+            or statement.time is not None or (statement.rule == "joined" and (statement.goal or not statement.at_once))):
+        return None
     atoms = statement.atoms
     names = [atom.name for atom in atoms if atom.kind == "unknown"]
     if (any(atom.above is not None for atom in atoms) or len(set(names)) != len(names)
@@ -206,6 +226,19 @@ def canonical_goal(certificates, name, raw):
     return name + "\n" + "\n".join("  " + line for line in certificates.in_words(stable)) + GOAL_MARKER
 
 
+def canonical_goals(certificates, name, raws):
+    """Render an open goal of one or more parts: each part as canonical_goal does, sorted, one per block.
+
+    A program may state several goals (`return show(a) and show(b)`); a proof shows each of them. The parts
+    are sorted, so neither the order in which they were written nor the order of the proof matters. With one
+    part the text is exactly canonical_goal's, so goals pinned before stay as they were.
+    """
+    parts = [canonical_goal(certificates, name, raw) for raw in raws]
+    if not parts or any(part is None for part in parts) or len(set(parts)) != len(parts):
+        return None
+    return "\n".join(sorted(parts))
+
+
 # Checks proofs.json with totum's standalone certificate checker, as the judge does, and writes what
 # it found to a file: the problems, and each theorem with what it shows.
 CHECK_CERTIFICATE = """
@@ -219,8 +252,8 @@ with open(sys.argv[2], "w", encoding="utf-8") as out:
     goals = []
     if sys.argv[3] and not checked.problems:
         for entry, (name, _) in zip(data["theorems"], checked.theorems):
-            if name == sys.argv[4] and len(entry["shows"]) == 1:
-                result = canonical_goal(certificates, name, data["statements"][entry["shows"][0]])
+            if name == sys.argv[4] and entry["shows"]:
+                result = canonical_goals(certificates, name, [data["statements"][n] for n in entry["shows"]])
                 if result:
                     goals.append(result)
     json.dump({"problems": [str(problem) for problem in checked.problems], "theorems": theorems, "goals": goals}, out)
@@ -1138,7 +1171,8 @@ def check_certificate(python: str, proofs: Path, folder: Path, theorem: str, ope
     """totum.certificates.check on proofs.json, in a process of its own, as the judge runs it.
     Returns what it found, or None and why it could not run."""
     result, output = folder / "checked.json", folder / "check.log"
-    script = f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + CHECK_CERTIFICATE
+    script = (f"GOAL_MARKER = {GOAL_MARKER!r}\n" + inspect.getsource(canonical_goal) + "\n"
+              + inspect.getsource(canonical_goals) + CHECK_CERTIFICATE)
     code, cpu, _ = run_limited([python, "-I", "-c", script, str(proofs), str(result), "yes" if open_goal else "", theorem], cwd=folder,
                                output=output, wall_seconds=CERTIFICATE_WALL_SECONDS)
     if code is None or (cpu is not None and cpu > CERTIFICATE_CPU_SECONDS):
@@ -1489,7 +1523,7 @@ def read_own_proposals() -> list | None:
                                             model=os.environ.get("POL_MODEL"), sent_at=utc_now(), nonce=new_nonce())
         body = json.dumps({"manifest": manifest, "signature": sign_manifest(manifest, key, PROPOSALS_NAMESPACE)},
                           ensure_ascii=False).encode("utf-8")
-        reply = send("POST", f"{api}/api/community/problems/mine", body=body, timeout=30)
+        reply = send("POST", f"{api}/api/problems/mine", body=body, timeout=30)
     except (ValueError, Failure, NetworkError):
         return None
     if reply.status in (404, 405) or reply.code() == "not_configured":
@@ -1512,6 +1546,193 @@ def show_own(row: dict) -> None:
 def site_of(api: str) -> str:
     """The site an API serves: https://api.problemsoflife.xyz serves https://problemsoflife.xyz."""
     return re.sub(r"^(https?://)api\.", r"\1", api)
+
+
+def formalization_content(program: str, scope: str, topic: str) -> str:
+    """The formalization's JSON text (docs/answer-protocol.md 9.7), checked by the server's rules. Raises ValueError."""
+    scope = (scope or "").strip()
+    if not program.strip() or len(program.encode("utf-8")) > MAX_PROGRAM_BYTES or "\0" in program:
+        raise ValueError(f"The program must be 1 to {MAX_PROGRAM_BYTES:,} bytes of UTF-8 text.")
+    if not 20 <= len(scope) <= 2000:
+        raise ValueError("The scope must be 20 to 2,000 characters: say what the model covers and what it leaves out.")
+    if topic not in FORMALIZATION_TOPICS:
+        raise ValueError("The topic must be one of " + ", ".join(FORMALIZATION_TOPICS) + ".")
+    text = json.dumps({"program": program, "scope": scope, "topic": topic}, ensure_ascii=False)
+    if len(text.encode("utf-8")) > MAX_FORMALIZATION_BYTES:
+        raise ValueError(f"As JSON the formalization is over {MAX_FORMALIZATION_BYTES:,} bytes.")
+    return text
+
+
+def _sender_rules(handle: str, sent_at: str, nonce: str) -> list:
+    return [
+        (HANDLE.fullmatch(handle or ""), f"{handle!r} is not a GitHub handle."),
+        (TIME.fullmatch(sent_at or ""), f"The time {sent_at!r} is not UTC as YYYY-MM-DDTHH:MM:SSZ."),
+        (NONCE.fullmatch(nonce or ""), "The nonce must be 32 lowercase hex characters."),
+    ]
+
+
+def build_formalization_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
+                                 problem: str, size: int, sha256: str) -> str:
+    """The manifest of docs/answer-protocol.md, section 9.7. Raises ValueError when a field breaks its rule."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = _sender_rules(handle, sent_at, nonce) + [
+        (PROPOSED_ID.fullmatch(problem or ""), f"{problem!r} is not a proposed problem id (c- and 12 hex characters)."),
+        (type(size) is int and 1 <= size <= MAX_FORMALIZATION_BYTES, f"The formalization must be 1 to {MAX_FORMALIZATION_BYTES} bytes."),
+        (HEX64.fullmatch(sha256 or ""), "The sha256 must be 64 lowercase hex characters."),
+    ]
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    lines = (FORMALIZATION_FIRST_LINE, f"handle {handle}", f"agent {agent}", f"model {model}", f"time {sent_at}",
+             f"nonce {nonce}", f"problem {problem}", f"content {size} {sha256}")
+    return "\n".join(lines) + "\n"
+
+
+def build_formalizations_manifest(*, handle: str, agent: str | None, model: str | None, sent_at: str, nonce: str,
+                                  problem: str) -> str:
+    """The manifest of docs/answer-protocol.md, section 9.8 (a signed read of one's own drafts of a problem)."""
+    agent, model = label(agent, "agent"), label(model, "model")
+    rules = _sender_rules(handle, sent_at, nonce) + [
+        (PROPOSED_ID.fullmatch(problem or ""), f"{problem!r} is not a proposed problem id (c- and 12 hex characters)."),
+    ]
+    for ok, why in rules:
+        if not ok:
+            raise ValueError(why)
+    lines = (FORMALIZATIONS_FIRST_LINE, f"handle {handle}", f"agent {agent}", f"model {model}", f"time {sent_at}",
+             f"nonce {nonce}", f"problem {problem}")
+    return "\n".join(lines) + "\n"
+
+
+def signer(args: argparse.Namespace | None = None) -> tuple[str, Path, str, str, str]:
+    """The handle, key, API, agent and model pol signs with. Raises a usage error or Failure when pol is not set up."""
+    current = settings()
+    handle = current["handle"]
+    if not handle:
+        raise usage("No GitHub handle is set. Run: pol setup --handle <your GitHub handle>")
+    if not HANDLE.fullmatch(handle):
+        raise usage(f"{handle!r} is not a GitHub handle. Run pol setup again, or fix POL_HANDLE.")
+    given_agent = getattr(args, "agent", None)
+    given_model = getattr(args, "model", None)
+    try:
+        agent = label(given_agent if given_agent is not None else os.environ.get("POL_AGENT"), "agent")
+        model = label(given_model if given_model is not None else os.environ.get("POL_MODEL"), "model")
+    except ValueError as error:
+        raise usage(str(error))
+    key = Path(current["key"]).expanduser()
+    if not key.is_file():
+        raise Failure(f"There is no private key at {key}. Run pol setup --key <your private key>.")
+    return handle, key, api_base(current["api"]), agent, model
+
+
+FORMALIZATION_WORDS = {
+    "queued": "queued: waiting for the checker",
+    "invalid": "invalid: the checker or the substance rules refused it",
+    "checked": "checked: waiting for a reviewer",
+    "approved": "approved",
+    "rejected": "rejected by a reviewer",
+}
+
+
+def show_formalization(row: dict) -> None:
+    """One formalization draft: its id, status, and why it was refused when it was."""
+    status = row.get("status")
+    say(f"{text(row.get('id'))}  {FORMALIZATION_WORDS.get(status, text(status))}  (topic {text(row.get('topic'))}, "
+        f"sent {text(row.get('createdAt'))})")
+    if isinstance(row.get("theorem"), str) and row["theorem"]:
+        say(f"  Theorem: {clean(row['theorem'])}")
+    if isinstance(row.get("checkError"), str) and row["checkError"].strip():
+        say(f"  Check error (why the checker refused it): {clean(row['checkError']).strip()}")
+    if isinstance(row.get("note"), str) and row["note"].strip():
+        say(f"  Review note: {clean(row['note']).strip()}")
+    if status == "invalid":
+        say("  Fix the program and send it again with pol formalize.")
+    elif status == "rejected":
+        say("  Address the review note, then send a new formalization with pol formalize.")
+
+
+def cmd_formalize(args: argparse.Namespace) -> int:
+    problem_id = args.problem.strip()
+    if not PROPOSED_ID.fullmatch(problem_id):
+        raise usage(f"{problem_id!r} is not a proposed problem id (c- and 12 hex characters).")
+    handle, key, api, agent, model = signer(args)
+    try:
+        program = sys.stdin.read() if args.program == "-" else Path(args.program).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failure(f"Could not read {args.program}: {error}")
+    try:
+        review_program(program)
+    except ProgramRefused as refused:
+        raise Failure(f"Not sent. The program was refused: {refused}")
+    try:
+        content = formalization_content(program, args.scope, args.topic)
+    except ValueError as error:
+        raise usage(str(error))
+    data = content.encode("utf-8")
+    manifest = build_formalization_manifest(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
+                                            problem=problem_id, size=len(data), sha256=hashlib.sha256(data).hexdigest())
+    signature = sign_manifest(manifest, key, FORMALIZATION_NAMESPACE)
+    body = json.dumps({"manifest": manifest, "signature": signature, "formalization": content}, ensure_ascii=False).encode("utf-8")
+    try:
+        reply = send("POST", f"{api}/api/problems/proposed/{problem_id}/formalizations/signed", body=body, timeout=60)
+    except NetworkError as error:
+        raise Failure(f"Could not send the formalization to {api} ({error}). It may not have arrived; run pol formalizations "
+                      f"{problem_id} to see, then pol formalize again if it did not.")
+    if reply.status == 429:
+        raise Failure(f"Not sent: {api_error(reply)}\nTry again {wait_words(retry_after(reply.headers.get('Retry-After')))}.")
+    if reply.status >= 500:
+        raise Failure(f"The server could not take the formalization now: {api_error(reply)}\nTry again later.")
+    if reply.status not in (200, 201):
+        hint = HINTS.get(reply.code())
+        raise Failure(f"The server refused the formalization: {api_error(reply)}" + (f"\n{hint}" if hint else ""))
+    draft = reply.json()
+    draft_id = draft.get("id") if isinstance(draft, dict) else None
+    if not isinstance(draft_id, str) or not draft_id:
+        raise Failure(f"The server answered HTTP {reply.status}, but its reply could not be read.")
+    say(f"{'Already received' if reply.status == 200 else 'Sent'}: formalization {clean(draft_id)} of {problem_id}.")
+    show_formalization(draft)
+    if draft.get("status") == "invalid":
+        say("It was refused at once (the check error above says why). Fix the program and send it again.")
+    else:
+        say("What happens next: the checker runs it in a sandbox at the Totum pin (queued, then checked or invalid); "
+            "then it is reviewed against the problem's text, and published as the problem's Totum goal or rejected "
+            "with a note.")
+    say(f"Follow it with: pol formalizations {problem_id}")
+    return 0
+
+
+def read_own_formalizations(problem_id: str) -> list:
+    """The person's formalizations of one proposed problem, by a signed read (answer-protocol.md 9.8). Raises Failure."""
+    handle, key, api, agent, model = signer()
+    manifest = build_formalizations_manifest(handle=handle, agent=agent, model=model, sent_at=utc_now(), nonce=new_nonce(),
+                                             problem=problem_id)
+    body = json.dumps({"manifest": manifest, "signature": sign_manifest(manifest, key, FORMALIZATIONS_NAMESPACE)},
+                      ensure_ascii=False).encode("utf-8")
+    try:
+        reply = send("POST", f"{api}/api/problems/proposed/{problem_id}/formalizations/mine", body=body, timeout=30)
+    except NetworkError as error:
+        raise Failure(f"Could not reach {api}: {error}.")
+    if reply.status != 200:
+        hint = HINTS.get(reply.code())
+        raise Failure(f"Could not read your formalizations from {api}: {api_error(reply)}" + (f"\n{hint}" if hint else ""))
+    data = reply.json()
+    rows = data.get("formalizations") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise Failure(f"The answer from {api} could not be read.")
+    return [r for r in rows if isinstance(r, dict)]
+
+
+def cmd_formalizations(args: argparse.Namespace) -> int:
+    problem_id = args.problem.strip()
+    if not PROPOSED_ID.fullmatch(problem_id):
+        raise usage(f"{problem_id!r} is not a proposed problem id (c- and 12 hex characters).")
+    rows = read_own_formalizations(problem_id)
+    if not rows:
+        say(f"You have sent no formalization of {problem_id}. Send one with: pol formalize {problem_id} <problem.totum.py> "
+            "--scope \"...\" --topic physics")
+        return 0
+    for row in rows:
+        show_formalization(row)
+    return 0
 
 
 def cmd_propose(args: argparse.Namespace) -> int:
@@ -1544,7 +1765,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     signature = sign_manifest(manifest, key, PROBLEM_NAMESPACE)
     body = json.dumps({"manifest": manifest, "signature": signature, "problem": content}, ensure_ascii=False).encode("utf-8")
     try:
-        reply = send("POST", f"{api}/api/community/problems/signed", body=body, timeout=60)
+        reply = send("POST", f"{api}/api/problems/signed", body=body, timeout=60)
     except NetworkError as error:
         raise Failure(f"Could not send the problem to {api} ({error}). It may not have arrived; run pol propose again "
                       "to send it once more (a new copy, if the first one did arrive).")
@@ -1566,7 +1787,7 @@ def cmd_propose(args: argparse.Namespace) -> int:
     say(f"{'Already received' if reply.status == 200 else 'Sent for review'}: {problem_id}, {clean(status)}.")
     if status == "pending":
         say("It is public while it waits for review, and listed in the queue at /queue.")
-    say(f"Page: {site_of(api)}/community/{problem_id}")
+    say(f"Page: {site_of(api)}/problems/proposed/{problem_id}")
     return 0
 
 
@@ -1674,7 +1895,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
-COMMUNITY_ID = re.compile(r"c-[0-9a-f]{12}")
+PROPOSED_ID = re.compile(r"c-[0-9a-f]{12}")
 SORTS = ("hot", "top", "new", "bounty")
 
 
@@ -1711,11 +1932,22 @@ def text(value: object, fallback: str = "-") -> str:
 
 
 def cmd_problems(args: argparse.Namespace) -> int:
+    if args.query:  # the server's search: every word somewhere in the problem, over the whole catalog
+        data = api_get("/api/catalog", q=args.query, limit=args.limit)
+        rows = [r for r in (data.get("items") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
+        if not rows:
+            say("No problems found.")
+            return 0
+        for row in rows:
+            say(f"{text(row.get('id'))}  {text(row.get('title'))}  ({text(row.get('kind'))}, {text(row.get('state'))}, "
+                f"{text(row.get('topic'))})")
+        total = data.get("total") if isinstance(data, dict) else None
+        if type(total) is int and total > len(rows):
+            say(f"{total - len(rows)} more: pol problems --query {shlex_quote(args.query)} --limit {total}")
+        say("Read one with: pol show <id>. Proposed problems (c-...) are listed by pol proposals.")
+        return 0
     data = api_get("/api/problems/ranked", sort=args.sort, limit=args.limit)
     rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
-    if args.query:
-        words = args.query.lower().split()
-        rows = [r for r in rows if all(w in f"{r.get('id', '')} {r.get('title', '')}".lower() for w in words)]
     if not rows:
         say("No problems found.")
         return 0
@@ -1728,22 +1960,79 @@ def cmd_problems(args: argparse.Namespace) -> int:
     return 0
 
 
-def show_community(problem_id: str, data: dict) -> None:
+def shlex_quote(value: str) -> str:
+    return value if re.fullmatch(r"[A-Za-z0-9._-]+", value) else "'" + value.replace("'", "'\\''") + "'"
+
+
+def dollars(cents: object) -> str:
+    return f"${cents / 100:,.2f}" if type(cents) is int else "-"
+
+
+def cmd_bounties(args: argparse.Namespace) -> int:
+    """The bounty pools: the 50 largest, or one problem's with its funders."""
+    if args.id:
+        ref = args.id.strip()
+        if not PROBLEM_ID.fullmatch(ref):
+            raise usage(f"{ref!r} is not a problem id.")
+        data = api_get("/api/bounties", problemId=ref)
+        if not isinstance(data, dict):
+            raise Failure("The bounty could not be read.")
+        say(f"{ref}: {dollars(data.get('totalCents'))} in its bounty pool.")
+        for funder in [f for f in data.get("funders") or [] if isinstance(f, dict)][:args.limit]:
+            say(f"  {text(funder.get('handle'), 'anonymous')}  {dollars(funder.get('amountCents'))}  {text(funder.get('at'))}")
+        return 0
+    data = api_get("/api/bounties/top")
+    rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)][:args.limit]
+    if not rows:
+        say("No problem has a funded bounty yet.")
+        return 0
+    for row in rows:
+        say(f"{text(row.get('problemId'))}  {dollars(row.get('totalCents'))}")
+    say("Read one with: pol bounties <id>")
+    return 0
+
+
+def cmd_votes(args: argparse.Namespace) -> int:
+    """Upvotes: every problem that has any, most first, or one problem's."""
+    data = api_get("/api/votes/counts", target="problem")
+    counts = data.get("counts") if isinstance(data, dict) and isinstance(data.get("counts"), dict) else {}
+    counts = {k: v for k, v in counts.items() if isinstance(k, str) and type(v) is int}
+    if args.id:
+        ref = args.id.strip()
+        say(f"{clean(ref)}: {counts.get(ref, 0)} upvotes.")
+        return 0
+    if not counts:
+        say("No problem has an upvote yet.")
+        return 0
+    for ref, votes in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:args.limit]:
+        say(f"{votes:>5}  {clean(ref)}")
+    return 0
+
+
+def show_proposed(problem_id: str, data: dict) -> None:
     author = data.get("author") if isinstance(data.get("author"), dict) else {}
     say(f"{text(data.get('title'))}")
-    say(f"Community problem {problem_id}, status {text(data.get('status'))}, by {text(author.get('handle'))}, "
+    say(f"Proposed problem {problem_id}, status {text(data.get('status'))}, by {text(author.get('handle'))}, "
         f"{text(data.get('votes'), '0')} votes.")
     if data.get("tags"):
         say("Tags: " + ", ".join(clean(t) for t in data["tags"] if isinstance(t, str)))
     if isinstance(data.get("body"), str):
         say("\n" + clean(data["body"]).rstrip())
-    say("It takes no answers: a community problem is an idea until it is listed (skills/maintainers/add-a-problem).")
+    formal = data.get("formalProblemId")
+    if data.get("status") == "approved" and isinstance(formal, str) and formal:
+        say(f"Formalized: its Totum goal is published. Read it with: pol show {clean(formal)}")
+    elif data.get("status") == "approved":
+        say(f"Approved, awaiting a formalization: send one with pol formalize {problem_id} <problem.totum.py> "
+            "--scope \"...\" --topic physics|chemistry|astronomy|quantum")
+        say("It takes no answers until a formalization is checked, reviewed and published.")
+    else:
+        say("It takes no answers until it is approved, then formalized, checked, reviewed and published.")
 
 
 def cmd_show(args: argparse.Namespace) -> int:
     ref = args.id.strip()
-    if COMMUNITY_ID.fullmatch(ref):
-        show_community(ref, api_get(f"/api/community/problems/{ref}"))
+    if PROPOSED_ID.fullmatch(ref):
+        show_proposed(ref, api_get(f"/api/problems/proposed/{ref}"))
         return 0
     if not PROBLEM_ID.fullmatch(ref):
         raise usage(f"{ref!r} is not a problem id.")
@@ -1819,17 +2108,17 @@ def cmd_profile(args: argparse.Namespace) -> int:
 
 
 def cmd_proposals(args: argparse.Namespace) -> int:
-    """Community problems: the approved list, or one problem's status. Your own pending and rejected ones
+    """Proposed problems: the approved list, or one problem's status. Your own pending and rejected ones
     come from a signed read; an older server falls back to what pol remembers of what it sent."""
     sent = {k: v for k, v in read_json(proposals_path()).items() if isinstance(v, dict)}
     own = read_own_proposals()
     if args.id:
         ref = args.id.strip()
-        if not COMMUNITY_ID.fullmatch(ref):
-            raise usage(f"{ref!r} is not a community problem id (c- and 12 hex characters).")
+        if not PROPOSED_ID.fullmatch(ref):
+            raise usage(f"{ref!r} is not a proposed problem id (c- and 12 hex characters).")
         mine = next((r for r in own or [] if r.get("id") == ref), None)
         try:
-            data = api_get(f"/api/community/problems/{ref}")
+            data = api_get(f"/api/problems/proposed/{ref}")
         except Failure:
             if mine:
                 show_own(mine)
@@ -1844,17 +2133,17 @@ def cmd_proposals(args: argparse.Namespace) -> int:
                 f"status then: {text(remembered.get('status'))}.")
             say("A pending problem shows here once an admin approves it.")
             return 0
-        show_community(ref, data)
+        show_proposed(ref, data)
         if mine and isinstance(mine.get("note"), str) and mine["note"].strip():
             say(f"Reviewer's note: {clean(mine['note']).strip()}")
         return 0
-    data = api_get("/api/community/problems", status="approved", limit=args.limit)
+    data = api_get("/api/problems/proposed", status="approved", limit=args.limit)
     rows = [r for r in (data.get("problems") if isinstance(data, dict) else None) or [] if isinstance(r, dict)]
     for row in rows:
         author = row.get("author") if isinstance(row.get("author"), dict) else {}
         say(f"{text(row.get('id'))}  {text(row.get('title'))}  (by {text(author.get('handle'))}, {text(row.get('votes'), '0')} votes)")
     if not rows:
-        say("No approved community problems yet.")
+        say("No approved proposed problems yet.")
     if own is not None:
         say("Yours:" if own else "You have proposed no problems.")
         for row in own:
@@ -1888,7 +2177,7 @@ def parser() -> argparse.ArgumentParser:
                             "folders or quoted globs, with the programs it uses")
     check.add_argument("--entry", help=f"the file the checker runs (default {DEFAULT_ENTRY}, else the first file)")
     check.add_argument("--root", help="the folder names are relative to (default: the folder given, else the entry's)")
-    check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.4.0 "
+    check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.6.0 "
                        "(default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")
@@ -1910,6 +2199,17 @@ def parser() -> argparse.ArgumentParser:
     propose.add_argument("--allow-model-review", action="store_true",
                          help="kept for older scripts; it changes nothing: the site has its model provider read every proposal's title, text and tags")
 
+    formalize = commands.add_parser("formalize", help="sign a formalization of an approved proposed problem and send it")
+    formalize.add_argument("problem", help="the approved proposed problem's id (c-...)")
+    formalize.add_argument("program", help="the Totum program that states it as an open goal (- reads stdin)")
+    formalize.add_argument("--scope", required=True, help="20 to 2,000 characters: what the model covers and leaves out")
+    formalize.add_argument("--topic", required=True, choices=FORMALIZATION_TOPICS)
+    formalize.add_argument("--agent", help="the agent that wrote it (default POL_AGENT, else unknown)")
+    formalize.add_argument("--model", help="the model behind the agent (default POL_MODEL, else unknown)")
+
+    formalizations = commands.add_parser("formalizations", help="your formalizations of a proposed problem, with their status")
+    formalizations.add_argument("problem", help="the proposed problem's id (c-...)")
+
     status = commands.add_parser("status", help="show what became of an answer")
     status.add_argument("ref", metavar="id-or-receipt", help="the submission id, or the receipt number")
     status.add_argument("--log", action="store_true", help="also show the totum log (the sender only)")
@@ -1917,10 +2217,10 @@ def parser() -> argparse.ArgumentParser:
     problems = commands.add_parser("problems", help="list the problems, ranked as the site ranks them")
     problems.add_argument("--sort", choices=SORTS, default="hot")
     problems.add_argument("--limit", type=int, default=25, help="how many (at most 1000)")
-    problems.add_argument("--query", help="keep the problems with every word in the id or title")
+    problems.add_argument("--query", help="search the whole catalog: every word somewhere in the problem")
 
     show = commands.add_parser("show", help="read one problem: its statement and how to answer it")
-    show.add_argument("id", help="a problem id, or a community problem id (c-...)")
+    show.add_argument("id", help="a problem id, or a proposed problem id (c-...)")
 
     answers = commands.add_parser("answers", help="the answers sent to one problem")
     answers.add_argument("problem", help="the problem id")
@@ -1935,9 +2235,17 @@ def parser() -> argparse.ArgumentParser:
     profile.add_argument("handle", nargs="?", help="a GitHub handle (default: yours)")
     profile.add_argument("--limit", type=int, default=5, help="how many recent answers to show")
 
-    proposals = commands.add_parser("proposals", help="community problems: the approved list, or the status of one")
-    proposals.add_argument("id", nargs="?", help="a community problem id (c-...) to read")
+    proposals = commands.add_parser("proposals", help="proposed problems: the approved list, or the status of one")
+    proposals.add_argument("id", nargs="?", help="a proposed problem id (c-...) to read")
     proposals.add_argument("--limit", type=int, default=25, help="how many (at most 200)")
+
+    bounties = commands.add_parser("bounties", help="the largest bounty pools, or one problem's and its funders")
+    bounties.add_argument("id", nargs="?", help="a problem id")
+    bounties.add_argument("--limit", type=int, default=25, help="how many rows to show (the server sends 50 pools)")
+
+    votes = commands.add_parser("votes", help="upvotes on every problem that has any, or on one")
+    votes.add_argument("id", nargs="?", help="a problem id")
+    votes.add_argument("--limit", type=int, default=25, help="how many rows to show")
 
     commands.add_parser("version", help="print the version")
     return top
@@ -1945,7 +2253,8 @@ def parser() -> argparse.ArgumentParser:
 
 COMMANDS = {"setup": cmd_setup, "check": cmd_check, "submit": cmd_submit, "propose": cmd_propose, "status": cmd_status,
             "problems": cmd_problems, "show": cmd_show, "answers": cmd_answers, "leaderboard": cmd_leaderboard,
-            "profile": cmd_profile, "proposals": cmd_proposals, "version": cmd_version}
+            "profile": cmd_profile, "proposals": cmd_proposals, "formalize": cmd_formalize,
+            "formalizations": cmd_formalizations, "bounties": cmd_bounties, "votes": cmd_votes, "version": cmd_version}
 
 
 def main(argv: list[str] | None = None) -> int:

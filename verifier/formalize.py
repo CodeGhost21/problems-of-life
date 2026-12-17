@@ -1,14 +1,17 @@
 """Read a declarative Totum goal and render its statement without attempting its proof."""
 
 import ast
+import io
 import json
 import operator
 import re
 import sys
+import tokenize
+import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
-from totum import certificates, exact, library, pi, prover, sqrt, witness
+from totum import certificates, exact, library, pi, prover, quantity, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
 
@@ -19,16 +22,89 @@ DISPLAY_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
 ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
                ast.Eq: operator.eq, ast.NotEq: operator.ne}
+# The library functions an open goal may call. Each one, given unknowns, returns an exact formula, so the
+# statement can be rendered without running anything; a function that simulates, samples or needs a decimal
+# constant inside (orbits.orbit_period multiplies by a decimal 2 pi) cannot state a goal for every case, and
+# the renderer has no exact form for exp, log or sin, so laws written with them (first-order decay, Beer's law,
+# Snell's law) are left out.
+# test_formalize.test_every_enabled_function_renders_a_goal calls each one through check().
 LIBRARY = {
+    # Motion and gravity
     "interacting_bodies": {"body", "gravity", "spring", "energy_of_motion"},
-    "mechanics": {"fall_time", "kinetic_energy", "momentum", "work"},
+    "mechanics": {"fall_time", "kinetic_energy", "momentum", "work", "rest_energy"},
+    "guided_motion": {"atwood_acceleration", "atwood_with_pulley"},
+    "rubbing": {"critical_damping", "damping_rate", "driven_amplitude", "natural_frequency", "quality_factor"},
     "orbits": {"orbit_period", "orbit_speed", "escape_speed", "two_body_period"},
+    "tides": {"sea_rise"},
     "spacetime": {"interval"},
+    "curved_spacetime": {"bend_of_light", "schwarzschild_radius"},
+    "distances": {"distance_from_parallax"},
+    "expansion": {"redshift"},
+    "blast_waves": {"front_pressure", "front_speed"},
+    # Fluids, gases, heat
+    "fluids": {"pressure_below", "floating_share", "flow_energy", "reynolds", "pressed_force"},
+    "gases": {"ideal_gas_volume"},
+    "waves": {"liquid_sound_speed"},
+    "surfaces": {"curvature", "surface_energy"},
+    "heat_flow": {"diffusivity", "rayleigh", "resistance"},
+    "convection": {"cooling_time_constant", "prandtl_number", "reynolds_number", "transfer_coefficient"},
+    "diffusion": {"forgetting_time", "mean_square", "spread_rate"},
+    "statistical_mechanics": {"mean_square_speed", "peak_wavelength"},
+    "glasses": {"maxwell_strain", "maxwell_time"},
+    "polymers": {"shear_modulus", "youngs_modulus"},
+    # Electricity and magnetism
     "electrostatics": {"force", "potential_energy"},
     "magnetism": {"field_of_wire", "field_in_coil", "force_on_charge", "circle_radius"},
-    "fluids": {"pressure_below", "floating_share", "flow_energy", "reynolds"},
-    "gases": {"ideal_gas_volume"},
+    "circuits": {"heat_per_time", "power", "stored_energy"},
+    "coils": {"energy_in_coil"},
+    "charges_in_fields": {"filter_speed"},
+    "conduction": {"conductivity", "drift_speed", "hall_coefficient", "hall_resistance", "hall_voltage"},
+    "electromagnetism": {"light_pressure"},
+    "magnetic_moments": {"level_energy", "push", "resonance", "turning_round"},
+    "noise": {"signal_to_noise", "thermal_noise"},
+    # Light and quantum
+    "light": {"matter_wavelength", "photon_energy", "photon_momentum", "threshold"},
+    "matter_waves": {"wavelength"},
+    "optics": {"reflected_share", "sharpest_angle"},
+    "polarization": {"glare_angle_tangent"},
+    "photon_scattering": {"depth"},
     "physical_qubits": {"turning_rate", "pulse_time"},
+    # Chemistry and nuclei
+    "kinetics": {"half_life_second_order", "left_second_order"},
+    "thermodynamics": {"gibbs_change"},
+    "heat_and_pressure": {"helmholtz_change"},
+    "electrochemistry": {"cell_gibbs_change"},
+    "solutions": {"absorbance"},
+    "catalysts": {"michaelis_constant", "saturation", "top_speed"},
+    "weak_attractions": {"lennard_jones_energy"},
+    "molecular_spectra": {"reduced_mass"},
+    "gamma_decay": {"recoil"},
+}
+
+
+# Goals that one open program may state, joined with `and`.
+MAX_GOALS = 8
+# What bounds an open goal (team#91): not a count of syntax nodes, so a large problem can be stated in
+# full, but the size of the program, which the API, `pol` and the site form already cap at 16 KiB, and
+# the size of the rendered goal, which the API stores up to 24 KiB (pol-golang-backend
+# internal/proposals/formalizations.go: raise both together). Each check also runs in its own
+# container with 15 s and 768 MB (pol-golang-backend internal/worker/kube_formalize.go).
+MAX_PROGRAM_BYTES = 16 << 10
+MAX_STATEMENT_BYTES = 24 << 10
+# The longest starter the site stores (checkedResultOK in pol-golang-backend internal/proposals/formalizations.go).
+MAX_STARTER_BYTES = 2 * MAX_PROGRAM_BYTES
+# What people cannot see in a file: control characters other than newline and tab, format characters (zero width,
+# right-to-left overrides), line and paragraph separators, and lone surrogates.
+HIDDEN = {"Cc", "Cf", "Zl", "Zp", "Cs"}
+# PEP 263: a comment line of this shape in the first two lines sets how Python decodes the file.
+TRIPLE_QUOTES = ('"""', "'''")
+ENCODING = re.compile(r"^[ \t\f]*#.*?coding[:=][ \t]*([-\w.]+)")
+
+
+# What to do instead, for the arguments of totum's joined that an open goal does not take.
+NOT_IN_JOINED = {
+    "once": "A claim about one later moment is not supported: say what holds from then on in always.",
+    "using": "The solver gives their own helper claims in the proof.",
 }
 
 
@@ -49,6 +125,10 @@ class Goal:
         self.names = set()
         self.forces = {}
         self.perturb = perturb
+        # True while given is read, in its assumptions or its example: only there may a number
+        # carry its unit, as in quantity("7 m"). The goal itself stays unit-free, so what gets
+        # pinned reads the same whatever units the ranges were measured in.
+        self.measured = False
 
     def get(self, name):
         require(name in self.definitions, "Define each name before it is used.")
@@ -112,6 +192,10 @@ class Goal:
                 program = string(node.args[0])
                 self.constructs.add(program)
                 return library.use(program)
+            if name == "quantity":
+                require(self.measured and len(node.args) == 1,
+                        'Use quantity("7 m") in given, for an unknown with a unit, and not in the goal.')
+                return quantity(string(node.args[0]))
             functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
             if name in functions:
                 self.constructs.add(name)
@@ -147,16 +231,31 @@ class Goal:
 
     def motion(self, call, given):
         kind = call.func.id
-        count = 2 if kind == "happens" else 1
-        require(len(call.args) == count, f"Include the rates in {kind}.")
+        count = 2 if kind in ("happens", "joined") else 1
+        require(len(call.args) == count,
+                "Write joined([], rates, start=[...], always=[...]): an empty list, then the rates."
+                if kind == "joined" else f"Include the rates in {kind}.")
         rates = prover._rates(self.read(call.args[-1]))
         require(rates and any(rate.top for rate in rates.values()), "Define a motion with a nonzero rate.")
         allowed = {
-            "lasts": {"always","never_falls","throughout","so"},
-            "happens": {"counts_down","by","throughout"},
+            # example names a starting state, as it does in totum's lasts and happens (#80).
+            "lasts": {"always","never_falls","throughout","so","example"},
+            "happens": {"counts_down","by","throughout","example"},
             "reaches": {"start","goal","within"},
+            # joined puts theorems together. Here the solver's theorems are not known, so the list is empty,
+            # and what is assumed at the start is told in start, which lasts cannot do.
+            "joined": {"start","always","throughout","example"},
         }[kind]
         args = {kw.arg:kw.value for kw in call.keywords}
+        if kind == "joined":
+            require(len(args) == len(call.keywords) and None not in args, "Give each argument of joined once, by name.")
+            for word in sorted(args.keys() - allowed):
+                raise Invalid(f"Remove {word}. " + NOT_IN_JOINED.get(word, "")
+                              + " Use only start, always, throughout and example in joined.")
+            theorems = call.args[0]
+            require(isinstance(theorems, (ast.List, ast.Tuple)) and not theorems.elts,
+                    "Give joined an empty list of theorems, as in joined([], rates, start=[...], always=[...]). "
+                    "The solver puts their own theorems in that list.")
         require(len(args) == len(call.keywords) and args.keys() <= allowed, f"Use the supported {kind} arguments.")
 
         def claims(word):
@@ -168,6 +267,8 @@ class Goal:
         throughout = claims("throughout")
         start, conclusion, goal = [], [], []
         if kind == "lasts":
+            # totum's lasts takes always with no default, so a goal without it cannot run (#80).
+            require("always" in args, "Give always in lasts, as always=[] when every condition is in never_falls.")
             strict, weak = claims("always"), claims("never_falls")
             require(all(c.kind == ">" for c in strict) and all(c.kind == ">=" for c in weak),
                     "Use strict comparisons in always and weak comparisons in never_falls.")
@@ -175,6 +276,11 @@ class Goal:
             require(start, "Say what lasts in always or never_falls.")
             conclusion = start + claims("so")
             followed = [c.of for c in start]
+        elif kind == "joined":
+            start, conclusion = claims("start"), claims("always")
+            require(start and conclusion,
+                    "Give joined both start=[...], where the motion starts, and always=[...], what holds from then on.")
+            followed = [c.of for c in start + conclusion]
         elif kind == "happens":
             require({"counts_down","by"} <= args.keys(), "Give a decreasing quantity and its minimum decrease rate.")
             followed = [prover._formula(self.read(args[key])) for key in ("counts_down","by")]
@@ -189,14 +295,39 @@ class Goal:
             require(_has_a_state([*assumptions,*start],rates), "Give a consistent starting box for the motion.")
             followed = [*rates.values(), *(c.of for c in start + goal)]
 
+        if kind != "reaches":
+            # totum does not assume a condition on a moving quantity in given: it only helps to define the rates
+            # (a force that divides by a distance needs distance > 0). A goal that dropped it without a word
+            # would let its writer think it was assumed. So it is kept only when the printed goal assumes the
+            # same condition: in start or throughout. For lasts, what is in always and never_falls is the start as
+            # well as the conclusion, so it counts. What is only concluded (so, always of joined, the goal of
+            # happens) is shown, not assumed, so it does not.
+            said = {identity(c) for c in start + throughout}
+            moving = [c for c in given if prover._mentions(c.of, rates) and identity(c) not in said]
+            if moving:
+                raise Invalid(f"given has the condition {moving[0]}, which is about a moving quantity, and the goal "
+                              "would leave it out. A starting state goes in start of joined([], rates, start=[...], "
+                              "always=[...]), and what holds at every moment in throughout. A condition that start or "
+                              "throughout also says is kept; in lasts, always and never_falls are the start.")
         require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
                 "The conclusion must constrain at least one moving quantity.")
         still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
         table = witness._Table()
         shown = prover.Shown(kind,tuple(assumptions),rates=rates,fixed=frozenset(still))
         _, data = witness._motion(table,shown)
+        # Only joined says "at that moment too" or "from that moment on": with no goal there is nothing to wait for.
         return table, {**data,"rule":kind,"given":assumptions,"start":start,"always":conclusion,
-                       "throughout":throughout,"goal":goal}
+                       "throughout":throughout,"goal":goal,**({"at_once":True} if kind == "joined" else {})}
+
+
+def identity(claim):
+    """What makes two claims the same condition: the comparison and the formula itself, not its printed text.
+
+    The text is not enough: the product of a and b prints as "a b", which an unknown may be named. The formula
+    is its terms, what it is divided by, its unit, and the roots and logs that it needs a value of.
+    """
+    of = claim.of
+    return claim.kind, of.dimension, frozenset(of.top.items()), frozenset(of.below.items()), of.needs
 
 
 def string(node):
@@ -206,14 +337,83 @@ def string(node):
     return node.value
 
 
+def is_docstring(node):
+    return isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+
+
+def read(program):
+    """The program's text as the checker reads it: one kind of line end, nothing hidden, no encoding line."""
+    require(len(program.encode("utf-8", "surrogatepass")) <= MAX_PROGRAM_BYTES,
+            f"The program is too long: keep it to {MAX_PROGRAM_BYTES // 1024} KiB.")
+    text = program.replace("\r\n", "\n")
+    for number, line in enumerate(text.split("\n"), 1):
+        for character in line:
+            require(character == "\t" or unicodedata.category(character) not in HIDDEN,
+                    f"Line {number} has a hidden or control character (U+{ord(character):04X}). Remove it: only "
+                    "letters, signs, spaces and tabs may be in the file, because people read it and solvers run it.")
+    require_no_encoding(text)
+    return text
+
+
+def require_no_encoding(text):
+    """Python reads a coding line (PEP 263) in the first two lines before anything else: with # coding: utf-7 a
+    comment can decode to code when the file is read from disk, though it looked like a comment here."""
+    for line in text.split("\n")[:2]:
+        require(not ENCODING.match(line),
+                f"Remove the encoding line {line.strip()!r}: it changes how Python reads the file, so a comment could "
+                "become code. The file is UTF-8 without it.")
+
+
+def docstrings(tree):
+    """Where a docstring may be: at the top of the file (or right after the import) and at the start of a function.
+    Gives each one there is, as the node that holds it and its place in that node's body."""
+    after_import = len(tree.body) > 1 and isinstance(tree.body[0], ast.ImportFrom)
+    places = [(tree, 0), (tree, 1)] if after_import else [(tree, 0)]
+    for owner, place in places + [(n, 0) for n in tree.body if isinstance(n, ast.FunctionDef)]:
+        if len(owner.body) > place and is_docstring(owner.body[place]):
+            yield owner, place
+
+
+def require_readable_strings(program):
+    """The site's gates read a program with its comments and triple-quoted strings blanked (stripNonCode in
+    pol-golang-backend internal/catalog/substance.go), taking a triple-quoted string to end at the first three
+    quotes, escaped or not. So nothing written in a string may read as code there: a docstring is one string in
+    triple quotes, and no triple-quoted string holds its own closing quotes. Comments are safe as long as that
+    holds."""
+    source = Source(program)
+    for token in source.tokens:
+        require(not tokenize.tok_name[token.type].endswith("STRING_START"),
+                f"Line {token.start[0]}: write strings without an f-string or t-string.")
+        if token.type == tokenize.STRING:
+            body = token.string.lstrip("rRbBuUfF")
+            require(body[:3] not in TRIPLE_QUOTES or body.find(body[:3], 3) == len(body) - 3,
+                    f"Line {token.start[0]}: a string holds its own closing quotes (such as \\\"\"\"). Take them out, or "
+                    "put a space before the quotes that end the string.")
+    for owner, place in docstrings(ast.parse(program)):
+        node = owner.body[place]
+        strings = [t.string for t in source.tokens
+                   if t.type == tokenize.STRING and source.at(node) <= source.where(t) < source.at(node, end=True)]
+        require(len(strings) == 1 and strings[0].lstrip("rRuU")[:3] in TRIPLE_QUOTES,
+                f"Line {node.lineno}: write a docstring as one string in triple quotes, \"\"\"like this\"\"\".")
+
+
 def parse(program):
+    program = read(program)
     root = ast.parse(program)
-    require(sum(1 for _ in ast.walk(root)) <= 600, "Keep the formal goal to at most 600 syntax nodes.")
     nodes = root.body[:]
+    # An optional docstring, before the import or right after it, and one in the theorem: the author's text.
+    if nodes and is_docstring(nodes[0]):
+        nodes.pop(0)
+        require(nodes and isinstance(nodes[0], ast.ImportFrom), "Write from totum import * right after the docstring.")
+        documented = True
+    else:
+        documented = False
     if nodes and isinstance(nodes[0], ast.ImportFrom):
         header = nodes.pop(0)
         require(header.module == "totum" and header.level == 0 and len(header.names) == 1
                 and header.names[0].name == "*", "Use from totum import *.")
+        if not documented and nodes and is_docstring(nodes[0]):
+            nodes.pop(0)
     require(nodes and isinstance(nodes[-1], ast.FunctionDef), "Finish with one @theorem.")
     theorem = nodes.pop()
     params = theorem.args
@@ -223,32 +423,47 @@ def parse(program):
             and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")
     definitions = {}
     body = theorem.body[:]
-    assumptions = []
+    if body and is_docstring(body[0]):
+        body.pop(0)
+    assumptions, example = [], []
     if len(body) == 1 and isinstance(body[0], ast.With):
         block = body[0]
         require(len(block.items) == 1, "Use one with given block.")
         item = block.items[0]
         context = item.context_expr
         require(item.optional_vars is None and isinstance(context, ast.Call) and isinstance(context.func, ast.Name)
-                and context.func.id == "given" and context.args and not context.keywords,
+                and context.func.id == "given" and context.args,
                 "Put explicit assumptions in with given(...).")
+        # As in totum's given, example=[x == 2, ...] names a case that meets the assumptions (#80).
+        require(all(kw.arg == "example" for kw in context.keywords) and len(context.keywords) <= 1,
+                "Give given only assumptions and example=[...].")
+        if context.keywords:
+            listed = context.keywords[0].value
+            require(isinstance(listed, (ast.List, ast.Tuple)) and listed.elts,
+                    "Give example as a list such as example=[x == 2, y == 1].")
+            example = listed.elts
         assumptions, body = context.args, block.body
     local = body[:-1]
     for node in [*nodes,*local]:
         require(isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name),
-                "Before the theorem, use one named assignment per line.")
+                "Before the theorem, use one named assignment per line. The only strings allowed on their own are "
+                "a docstring at the top of the file and one at the start of the theorem.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
-                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi"},
+                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","joined","reaches","sorry","theorem","pi","quantity"},
                 "Use distinct, plain variable names that do not shadow Totum constructs.")
         require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","pi"}
                     for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
                 "Define each formula before it is used.")
         definitions[name] = node.value
 
-    require(body and isinstance(body[-1], ast.Return) and isinstance(body[-1].value, ast.Call),
-            "Return the formal goal directly from the theorem.")
-    return theorem.name, nodes, local, definitions, assumptions, body[-1].value
+    require(body and isinstance(body[-1], ast.Return), "Return the formal goal directly from the theorem.")
+    returned = body[-1].value
+    # Several goals are joined with `and`: `return show(a) and show(b)`. A proof shows each of them.
+    calls = returned.values if isinstance(returned, ast.BoolOp) and isinstance(returned.op, ast.And) else [returned]
+    require(all(isinstance(c, ast.Call) for c in calls), "Return the formal goal directly from the theorem.")
+    require(len(calls) <= MAX_GOALS, f"State at most {MAX_GOALS} goals.")
+    return theorem.name, nodes, local, definitions, assumptions, example, returned, calls
 
 
 def dependencies(nodes, definitions):
@@ -274,59 +489,296 @@ def uses_library(node, definitions, program, functions):
 
 
 def check(program, topic):
-    theorem, nodes, local, definitions, assumptions, call = parse(program)
-    require(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","reaches"),
-            "State the goal with show, lasts, happens or reaches.")
-    needed = {ref.id for ref in dependencies([*assumptions, call], definitions)
+    program = read(program)
+    theorem, nodes, local, definitions, assumptions, example, returned, calls = parse(program)
+    require_readable_strings(program)
+    require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","joined","reaches")
+                for call in calls), "State the goal with show, lasts, happens, joined or reaches.")
+    needed = {ref.id for ref in dependencies([*assumptions, *example, *calls], definitions)
               if isinstance(ref, ast.Name) and ref.id in definitions}
     require(needed == definitions.keys(), "Remove unused model definitions.")
     model = Goal(definitions)
-    data = evaluate(model, nodes, local, assumptions, call)
-    statement = canonical_goal(theorem, data)
-    require(statement is not None, "Use supported exact formulas in the open goal.")
-    require(len(statement.encode()) <= 16_384, "The rendered goal is too long.")
+    parts = evaluate(model, nodes, local, assumptions, calls, example)
+    statements = [canonical_goal(theorem, data) for data in parts]
+    require(all(s is not None for s in statements), "Use supported exact formulas in the open goal.")
+    require(len(set(statements)) == len(statements), "State each goal once.")
+    # The parts are sorted, so the statement does not depend on the order they are written or proved in.
+    statement = "\n".join(sorted(statements))
+    require(len(statement.encode()) <= MAX_STATEMENT_BYTES,
+            f"The rendered goal is too long: keep it to {MAX_STATEMENT_BYTES // 1024} KiB.")
     if topic == "astronomy":
-        check_astronomy(theorem, data, model, nodes, local, assumptions, call)
-    kind = call.func.id
-    starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"",
-                         "@theorem",f"def {theorem}():"])
-    indent = "    "
-    if assumptions:
-        starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}):"
-        indent *= 2
-    for node in local:
-        starter += f"\n{indent}{ast.unparse(node)}"
-    starter += f"\n{indent}# Goal: return {ast.unparse(call)}\n{indent}return sorry(\"Prove the formal goal.\")\n"
-    constructs = {kind,*model.constructs}
+        for data, call in zip(parts, calls):
+            check_astronomy(theorem, data, model, nodes, local, assumptions, call, example)
+    # The goal stays code, in a function that nothing calls, and the theorem holds only the sorry.
+    # Since totum 0.6.0 (ADR 67) a theorem that reads an unknown and shows nothing is refused, even
+    # when it returns sorry(...), so the old starter (given and the goal inside the theorem) no longer ran.
+    goal = f"{theorem}_goal"
+    require(goal not in definitions and all(goal not in {t.id for t in ast.walk(n) if isinstance(t, ast.Name)}
+                                            for n in nodes), f"Do not name anything {goal}.")
+    joined = any(call.func.id == "joined" for call in calls)
+    # The starter is the author's own text, so the comments stay. What is published must be what was checked:
+    # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
+    starter = kept_starter(program, goal, joined)
+    require(len(starter.encode()) <= MAX_STARTER_BYTES,
+            f"The published goal would be over {MAX_STARTER_BYTES // 1024} KiB: shorten the comments, or write a body "
+            "that shares a line with its colon on lines of its own, with less indent.")
+    require_same_code(starter, unparsed_starter(theorem, goal, nodes, local, assumptions, example, returned))
+    require_no_encoding(starter)
+    constructs = {*(call.func.id for call in calls), *model.constructs}
     if assumptions:
         constructs.add("given")
     return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
 
 
-def evaluate(model, nodes, local, assumptions, call):
+def unparsed_starter(theorem, goal, nodes, local, assumptions, example, returned):
+    """The starter as it was before comments were kept, rebuilt from the syntax tree. Its code is the reference."""
+    starter = "\n".join(["from totum import *","", *(ast.unparse(n) for n in nodes),"","",
+                         f"def {goal}():",
+                         f"    \"\"\"What {theorem} has to show. Move this body into the theorem and prove it there.\"\"\""])
+    indent = "    "
+    if assumptions:
+        named = f", example=[{', '.join(ast.unparse(n) for n in example)}]" if example else ""
+        starter += f"\n    with given({', '.join(ast.unparse(n) for n in assumptions)}{named}):"
+        indent *= 2
+    for node in local:
+        starter += f"\n{indent}{ast.unparse(node)}"
+    return starter + f"\n{indent}return {ast.unparse(returned)}\n\n\n{ending(theorem, goal)}"
+
+
+def ending(theorem, goal):
+    return (f"@theorem\ndef {theorem}():\n    # Goal: {goal}() above, with the same given and the same claim.\n"
+            f"    # The solver moves the body of {goal} into this theorem and proves it there.\n"
+            "    return sorry(\"Prove the formal goal.\")\n")
+
+
+DIFFERS = ("The goal that would be published differs from the program that was checked, so nothing was published. "
+           "Write the theorem as @theorem, then def name(): with an optional docstring and the body under it, and "
+           "keep other strings out of the code.")
+
+
+def code_of(text):
+    """A program's syntax tree as a string, without docstrings (the top of the file, each function) and string prefixes."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        raise Invalid(DIFFERS) from None
+    for owner, place in list(docstrings(tree)):
+        del owner.body[place]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant):
+            node.kind = None
+    return ast.dump(tree)
+
+
+def require_same_code(starter, reference):
+    """What is published has to be what was checked: the same syntax tree, once docstrings are left out."""
+    require(code_of(starter) == code_of(reference), DIFFERS)
+
+
+class Source:
+    """A program's text with exact positions: ast counts columns in UTF-8 bytes, tokenize in characters."""
+
+    def __init__(self, text):
+        self.text = text
+        self.lines = text.split("\n")
+        self.starts = [0]
+        for line in self.lines:
+            self.starts.append(self.starts[-1] + len(line) + 1)
+        self.tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+
+    def at(self, node, end=False):
+        """Where a syntax node starts or ends, as an index into the text."""
+        line, column = (node.end_lineno, node.end_col_offset) if end else (node.lineno, node.col_offset)
+        return self.starts[line - 1] + len(self.lines[line - 1].encode()[:column].decode())
+
+    def where(self, token, end=False):
+        line, column = token.end if end else token.start
+        return self.starts[line - 1] + column
+
+    def line_end(self, line):
+        return self.starts[line] - 1
+
+    def indent(self, line):
+        text = self.lines[line - 1]
+        return text[:len(text) - len(text.lstrip())]
+
+    def colon_from(self, offset):
+        """The index of the first colon token that starts at or after this place in the text."""
+        return next(i for i, t in enumerate(self.tokens)
+                    if t.type == tokenize.OP and t.string == ":" and self.where(t) >= offset)
+
+    def def_of(self, theorem):
+        """The index of the def token of the theorem."""
+        return next(i for i, t in enumerate(self.tokens)
+                    if t.type == tokenize.NAME and t.string == "def" and self.where(t) == self.at(theorem))
+
+    def opens_a_block(self, colon):
+        """Whether the colon ends its line, so that its body starts on a line of its own."""
+        return next(t for t in self.tokens[colon + 1:] if t.type != tokenize.COMMENT).type == tokenize.NEWLINE
+
+
+def own_lines(program):
+    """The program, with a body that starts on the line of its colon (def f(): return x) put on lines of its own."""
+    source = Source(program)
+    theorem = ast.parse(program).body[-1]
+    tries = [(source.colon_from(source.where(source.tokens[source.def_of(theorem)])), theorem.body, "    ")]
+    for node in theorem.body:
+        if isinstance(node, ast.With):
+            colon = source.colon_from(source.at(node.items[0].context_expr, end=True))
+            tries.append((colon, node.body, source.indent(node.lineno) + "    "))
+    for colon, statements, indent in tries:
+        if not source.opens_a_block(colon):
+            last = statements[-1]
+            lines = [indent + program[source.at(n):source.at(n, end=True)] for n in statements]
+            # What follows the last statement on its line (a comment) stays after it.
+            lines[-1] += "".join("  " + t.string for t in source.tokens if t.type == tokenize.COMMENT
+                                 and t.start[0] == last.end_lineno and source.where(t) >= source.at(last, end=True))
+            return (program[:source.where(source.tokens[colon], end=True)] + "\n" + "\n".join(lines)
+                    + program[source.line_end(last.end_lineno):])
+    return program
+
+
+JOINED_COMMENT = ("# The empty list in joined([], ...) is where your theorems go: prove each step in a theorem\n"
+                  "# above, then name them there, as in joined([step_one, step_two], ...).\n")
+
+
+def kept_starter(program, goal, joined):
+    """The starter made from the author's own text: the lines before the theorem as they are, the goal function (the
+    theorem's body as it is) and the sorry. The code in it is checked against the syntax tree by require_same_code."""
+    text = own_lines(program)
+    source, root = Source(text), ast.parse(text)
+    theorem = root.body[-1]
+    header = source.def_of(theorem)
+    decorator = max(i for i in range(header) if source.tokens[i].type == tokenize.OP and source.tokens[i].string == "@")
+    colon = source.colon_from(source.where(source.tokens[header]))
+    line = source.tokens[colon].start[0]
+    first, last = theorem.body[0], theorem.body[-1]
+    body_start, body_end = source.starts[line], source.line_end(last.end_lineno)
+    body = text[body_start:body_end]
+    if joined:
+        # The empty list is not a mistake: the goal does not know which theorems the proof builds on.
+        returning = last.body[-1] if isinstance(last, ast.With) else last
+        at, indent = source.starts[returning.lineno - 1], source.indent(returning.lineno)
+        body = (text[body_start:at] + "".join(f"{indent}{c}\n" for c in JOINED_COMMENT.splitlines())
+                + text[at:body_end])
+    prefix = text[:source.starts[source.tokens[decorator].start[0] - 1]]
+    if not any(isinstance(n, ast.ImportFrom) for n in root.body[:2]):
+        prefix = "from totum import *\n\n" + prefix
+    if prefix.rstrip("\n").rsplit("\n", 1)[-1].lstrip()[:1] not in ("", "#"):
+        prefix = prefix.rstrip("\n") + "\n\n\n"
+    # A comment between @theorem and def, or inside the def line, is moved above the goal function.
+    comments = "".join(t.string + "\n" for t in source.tokens[decorator:colon] if t.type == tokenize.COMMENT)
+    docstring = "" if is_docstring(first) else (
+        f'{source.indent(first.lineno)}"""What {theorem.name} has to show. Move this body into the theorem and prove it there."""\n')
+    return (f"{prefix}{comments}def {goal}():{text[source.where(source.tokens[colon], end=True):source.line_end(line)].rstrip()}\n"
+            f"{docstring}{body}{text[body_end:].rstrip()}\n\n\n{ending(theorem.name, goal)}")
+
+
+def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=True):
+    """The statement data of each goal in calls, all under the same assumptions and definitions.
+
+    The examples are read and checked once, on the model as written. The astronomy check evaluates a
+    changed model only to compare targets, so it passes check_example=False and they are not read there:
+    on that model an example may not even be defined (it may divide by zero).
+    """
     # Top-level definitions run before the assumptions in a real Totum program.
     for node in nodes:
         model.get(node.targets[0].id)
-    given = model.claims(assumptions)
+    given = read_assumptions(model, assumptions)
+    # Read before the check below: given runs before the theorem's own lines, so its example
+    # cannot use a name defined there either.
+    named = read_example(model, example) if check_example else []
     require(all(node.targets[0].id not in model.values for node in local),
-            "Define assumptions using the model variables above the theorem.")
+            "Define assumptions and the example using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
-    before = len(prover._now.given)
-    prover._now.given.extend(given)
+    if example and check_example:
+        # The check totum's given makes, so a goal passes here exactly when its given opens there.
+        require(meets(named, given), "The example does not meet every assumption in given.")
+    parts = []
+    for call in calls:
+        before, own = len(prover._now.given), None
+        prover._now.given.extend(given)
+        try:
+            table, data, kind = goal_data(model, call, given)
+            own = next((kw.value for kw in call.keywords if kw.arg == "example"), None)
+            if own is not None and check_example:
+                require(isinstance(own, (ast.List, ast.Tuple)) and own.elts,
+                        f"Give the example of {kind} as a list such as example=[x == 2, y == 1].")
+                state = read_example(model, own.elts)
+        finally:
+            del prover._now.given[before:]
+        starting = list(data.get("start", ())) + list(data.get("throughout", ()))
+        premises = list(data.get("given", ())) + starting
+        if own is not None:
+            # A motion's own example names a state at its start, which meets what is given and what the
+            # motion starts from and keeps throughout, as totum asks of it. For happens it is also a state
+            # before the goal is met: totum adds the goal's opposite before it checks the example.
+            before_goal = [claim.opposite() for claim in data.get("goal", ())] if kind == "happens" else []
+            require(not check_example or meets(state, [*given, *starting, *before_goal]),
+                    f"The example of {kind} does not meet the assumptions, start and throughout"
+                    + (", or the goal is already met there." if before_goal else "."))
+            premises = []
+        # The example already met the assumptions. What a motion adds at its start is searched for, with
+        # the 5000 tries totum gives it, so a goal is not refused here for luck that totum would have.
+        if not (kind == "reaches" or not premises or (example and not starting)):
+            found = prover._a_case(premises, 5000)
+            if found is None:
+                # Random search found no case. Try the given-level example values.
+                example_ok = False
+                if example:
+                    try:
+                        example_ok = meets(named, premises)
+                    except Invalid:
+                        pass
+                if not example_ok:
+                    raise Invalid(
+                        "No consistent case was found for the assumptions and starting conditions. If there is one, "
+                        + (f"name it with {kind}(..., example=[x == 2, ...])." if starting
+                           else "name it with given(..., example=[x == 2, ...])."))
+        for field in ("given", "always", "start", "throughout", "goal"):
+            data[field] = [table.claim(claim) for claim in data.get(field, ())]
+        data["atoms"] = table.data()
+        parts.append(data)
+    return parts
+
+
+def read_assumptions(model, nodes):
+    """The claims of given. A number may carry its unit here, so a sourced range can be stated."""
+    model.measured = True
     try:
-        table, data, kind = goal_data(model, call, given)
+        return model.claims(nodes)
+    except ChemError as error:
+        raise Invalid(f"Fix the assumptions: {error}.") from None
     finally:
-        del prover._now.given[before:]
-    premises = list(data.get("given", ())) + list(data.get("start", ())) + list(data.get("throughout", ()))
-    require(kind == "reaches" or not premises or prover._a_case(premises) is not None,
-            "No consistent case was found for the assumptions and starting conditions.")
-    for field in ("given", "always", "start", "throughout", "goal"):
-        data[field] = [table.claim(claim) for claim in data.get(field, ())]
-    data["atoms"] = table.data()
-    return data
+        model.measured = False
 
 
-def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
+def read_example(model, nodes):
+    """The claims of an example. Only there may a number carry its unit, as in quantity("7 m")."""
+    if not nodes:
+        return []
+    model.measured = True
+    try:
+        return model.claims(nodes)
+    except ChemError as error:
+        raise Invalid(f"Fix the example: {error}.") from None
+    finally:
+        model.measured = False
+
+
+def meets(example, claims):
+    """Whether the example is a case of all these claims, judged as totum judges an example."""
+    before = prover._now.given[:]
+    prover._now.given.extend(claims)
+    try:
+        return prover._has_a_case(example)
+    except ChemError as error:
+        raise Invalid(f"Fix the example: {error}.") from None
+    finally:
+        prover._now.given[:] = before
+
+
+def check_astronomy(theorem, data, model, nodes, local, assumptions, call, example=()):
     """Require a selected physics result to change the symbolic target of the goal."""
     kind = call.func.id
     definitions = model.definitions
@@ -338,12 +790,13 @@ def check_astronomy(theorem, data, model, nodes, local, assumptions, call):
     if any(uses_library(rate, definitions, "interacting_bodies", {"gravity"}) for rate in rate_nodes):
         candidates.add("interacting_bodies.gravity")
     if kind == "show":
-        for program in ("orbits", "spacetime"):
+        for program in ("orbits", "spacetime", "curved_spacetime"):
             candidates.update(f"{program}.{name}" for name in LIBRARY[program]
                               if uses_library(call, definitions, program, {name}))
     original = astronomy_target(theorem, data)
     for candidate in sorted(candidates & model.constructs):
-        changed = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, call)
+        [changed] = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, [call], example,
+                             check_example=False)
         target = astronomy_target(theorem, changed)
         if target is not None and original != target:
             return

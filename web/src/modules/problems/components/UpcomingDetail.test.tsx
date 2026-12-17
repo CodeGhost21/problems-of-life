@@ -13,6 +13,6 @@ it("shows an official incomplete formalization with its full program and no subm
   const raw = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((a) => a.textContent === en.problem.program.raw);
   expect(new URL(raw!.href).pathname).toBe("/api/catalog/goal-brain-tumours/problem.totum.py");
   expect(container.querySelector("form")).toBeNull();
-  expect(container.textContent).not.toContain(en.community.badge);
+  expect(container.textContent).not.toContain(en.proposed.badge);
   unmount();
 });

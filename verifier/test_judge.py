@@ -112,8 +112,13 @@ def main() -> None:
                             "rates": [[0, [["1", [[1, 1]]]]]], "links": [], "proofs": [], "always": [],
                             "goal": [], "given": [], "start": [], "throughout": []}],
         })
-        expect("a statement that concludes nothing", play("returns_true", tmp, proofs=nothing),
-               "failed", "concludes nothing")
+        # Since totum 0.6.0 (ADR 68) the certificate checker refuses it first; the judge's own check stays
+        # for the certificates an older checker took.
+        concludes_nothing = play("returns_true", tmp, proofs=nothing)
+        why = concludes_nothing["results"][0]["reason"]
+        assert concludes_nothing["verdict"] == "failed", concludes_nothing
+        assert "concludes nothing" in why or "checker refused" in why, why
+        print("ok  a statement that concludes nothing: failed")
     print("judge checks: ok")
 
 

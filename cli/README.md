@@ -31,14 +31,15 @@ Then restart your agent and ask it something. The guide is in the
 | `pol mcp` | The MCP server on stdio (your agent runs this) |
 | `pol update` | Install the latest release for your agents |
 | `pol setup` | Save your GitHub handle and SSH key, to send answers in public (below) |
-| `pol problems\|show\|answers\|leaderboard\|profile\|proposals` | Read the site from the terminal: list and read problems, see answers, the ranking, a person's page, and community problems (below) |
+| `pol problems\|show\|answers\|leaderboard\|profile\|proposals\|bounties\|votes` | Read the site from the terminal: list, search and read problems, see answers, the ranking, a person's page, proposed problems, bounty pools and upvotes (below) |
 | `pol check\|submit\|status` | Check an answer as the judges will, send it signed, follow it (below) |
+| `pol propose\|formalize\|formalizations` | Send a problem for review, send a formalization of an approved one, and follow your formalizations, all signed (below) |
 
 `problemsoflife` is the same command under the package's name, for `uvx problemsoflife …`.
 
-The toolkit needs Python 3.9 or newer and nothing else. To check claims it runs totum 0.4.0, which
+The toolkit needs Python 3.9 or newer and nothing else. To check claims it runs totum 0.6.0, which
 needs Python 3.14: with [uv](https://docs.astral.sh/uv/) installed it does that by itself; otherwise
-set `POL_TOTUM_PYTHON` to a Python that has `pip install totum==0.4.0`.
+set `POL_TOTUM_PYTHON` to a Python that has `pip install totum==0.6.0`.
 
 It sends usage counts and crash reports to the Problems of Life API: the command or tool name, ok or
 error, the versions and the operating system, and on a crash the error's type and stack lines. Never
@@ -110,7 +111,7 @@ pol check escape-for-good main.totum.py helpers.totum.py 'lib/*.totum.py' --entr
 
 `check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
 statement, as the server does. It exits 0 only if the answer would be proved. It needs totum for the
-Python you pass: `pip install totum==0.4.0` (Python 3.14 or later), the PyPI release the checker pins.
+Python you pass: `pip install totum==0.6.0` (Python 3.14 or later), the PyPI release the checker pins.
 If it is missing, `check` prints the command that installs the exact commit the checker uses.
 
 ### Send it
@@ -161,20 +162,36 @@ queue under its first receipt number.
 These need no key and send nothing. They read the public API.
 
 ```sh
-pol problems [--sort hot|top|new|bounty] [--query WORDS]   # the ranked list
-pol show escape-for-good           # the statement a proof must prove; pol show c-<12 hex> for a community problem
+pol problems [--sort hot|top|new|bounty]   # the ranked list
+pol problems --query WORDS         # search the whole catalog: every word somewhere in the problem
+pol show escape-for-good           # the statement a proof must prove; pol show c-<12 hex> for a proposed problem
 pol answers escape-for-good        # who answered, the verdicts, the first proof; --before N for older ones
 pol leaderboard [--sort firstProofs]
 pol profile [handle]               # yours when you leave the handle out
-pol proposals                      # the approved community problems
+pol proposals                      # the approved proposed problems
 pol proposals c-0123456789ab       # one problem's status
+pol bounties [problem-id]          # the largest bounty pools, or one problem's and its funders
+pol votes [problem-id]             # upvotes on every problem that has any, or on one
 ```
 
-A problem you sent with `pol propose` stays pending until an admin approves it (a maintainer's is
-approved at once). The server shows a pending problem only to its author signed in on the site, so
-`pol proposals <id>` falls back to what `pol propose` saved on this computer (`proposals.json`, the
-id, time and status it got back). It cannot see a later approval or rejection until the problem is
-public.
+A problem you sent with `pol propose` stays pending until review approves it. `pol proposals`
+reads your own problems, in every status and with the reviewer's note, with a request signed by your
+key (answer-protocol.md 9.4).
+
+### Formalize an approved problem
+
+An approved proposed problem (`c-<12 hex>`) takes a formalization: a Totum program that states it as an
+open goal. Check it first (the MCP tool `draft_formalization` renders the goal with the pinned checker),
+then send it signed with your key:
+
+```sh
+pol formalize c-0123456789ab problem.totum.py --scope "What the model covers and what it leaves out." --topic physics
+pol formalizations c-0123456789ab   # your drafts of it: status, the checker's error, the reviewer's note
+```
+
+The topic is `physics`, `chemistry`, `astronomy` or `quantum`. A draft is `queued` for the checker,
+then `checked` (waiting for a reviewer), `invalid`, `approved` or `rejected`. The format is
+answer-protocol.md 9.7 and 9.8.
 
 ### What is sent
 

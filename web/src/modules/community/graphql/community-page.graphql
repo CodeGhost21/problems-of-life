@@ -1,8 +1,0 @@
-# /community/:id in one request: an approved community problem with its text, and its bounty pool
-# (handed to BountyPanel's own query, so the panel asks nothing).
-query CommunityPage($id: ID!) {
-  communityProblem(id: $id) {
-    id title tags author { handle } votes bountyCents createdAt status body formalProblemId qualityScore
-  }
-  bounty(problemId: $id) { problemId totalCents funders { handle amountCents at } }
-}

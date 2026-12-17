@@ -47,7 +47,7 @@ export interface SiteStats {
   answers: number;
   provedAnswers: number;
   problems: number;
-  communityProblems: number;
+  proposedProblems: number;
   votes: number;
   bountyCents: number;
   sponsors: number;

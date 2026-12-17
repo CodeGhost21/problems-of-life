@@ -180,3 +180,19 @@ publications.
 The site and agent guides install or upgrade totum and pol from PyPI. For local proof checks, pol
 uses totum from the active Python environment. Hosted judges use the verifier commit recorded with
 the check.
+
+## 2026-12-16 — Toolkit 0.4.0: signed formalizations, no community routes
+
+Breaking: the API dropped `/api/community/*` with no aliases, so 0.3.1 cannot propose. 0.4.0 (pol
+2.0.0) uses only the new routes. `pol formalize` and `pol formalizations` send and read
+formalizations signed with the person's key (answer-protocol.md 9.7 and 9.8); the MCP gains
+`submit_formalization` (needs `confirm: true`), `my_formalizations`, `bounty_pools` and
+`vote_counts`, and `draft_formalization` points at `submit_formalization`. `pol problems --query`
+searches `/api/catalog?q=` on the server instead of the top 25 of `/ranked`. New read commands:
+`pol bounties`, `pol votes`.
+
+## 2026-12-16 — Toolkit 0.4.1: totum 0.6.0
+
+The judges pin totum 0.6.0, so `data/totum-pin.json` is regenerated (214 library programs, 71 doc
+pages, `f7e2dec`) and `check_claim` runs `uvx totum==0.6.0`. `draft_problem` says to keep the goal out of
+the theorem until it is proved (totum's ADR 67). Released by pushing the tag `cli-v0.4.1`.

@@ -2,6 +2,81 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-17: an open goal may have several parts
+
+Many proposals claim two or three things at once, and the review rejects a formalization that leaves a part
+out. Examples: c-791e351e8de0 asks for a proof of "all three parts" (angle, radius, factor); c-e7c542b71b44
+for "more than half within 10 days" and "a limit between 60 and 75 percent"; c-11daf074b225 for "reaches if"
+and "never reaches if". An open goal could state one part (`formalize.py` took one returned call, and
+`render_goal` gave up on a theorem with more than one `show`), although totum and the judge already handle a
+theorem that shows several statements (the pin of `an-evaporating-black-hole-grows-hotter` has two blocks).
+- **Program.** `return show(a) and show(b)`, up to 8 parts (`MAX_GOALS`), of any kind, under the one `given`.
+  The same part twice, or parts joined with `or`, is refused.
+- **Statement.** Each part is rendered by `canonical_goal` as before; the blocks are sorted and joined with a
+  line break (`canonical_goals` in `cli/pol.py`, used by `formalize.py`, `goal_statement.render_goal` and the
+  certificate script of `pol check`). With one part the text is byte for byte what it was, so pinned problems
+  are not touched (`test_one_goal_renders_as_before`).
+- **Judging.** A proof must show exactly the parts, in any order: some of them, or an extra `show`, prints a
+  different statement (`test_judges_need_every_goal`). That is the old rule, exactly one `show`, made general.
+- **API.** No change needed: `checkStatement` and `CompleteFormalization` ask only that the statement starts
+  with the theorem's name, is printable ASCII and fits; every part starts with the name.
+- **Rollout.** Like #78: the backend bumps its `third_party/problems-of-life` gitlink, and its worker and
+  judges pick it up. A `pol` older than the next release renders a several-part goal as "different
+  statement" in `pol check`; the judges on the server are what decide.
+
+## 2026-12-17: open goals may call 45 library programs, not 9
+
+Asked for by Steven on Discord, after a read of the precise claim of all 1,431 approved proposals found none that
+an open goal could state in full: `LIBRARY` in `verifier/formalize.py` let a goal call 9 programs.
+- **What was enabled.** Every public function of the 214 programs at the 0.6.0 pin was called with positive
+  unknowns; about 180 gave an exact formula. The ones that model a law a proposal would need went in: 99
+  functions in 45 programs (motion and gravity, fluids and heat, circuits and magnetism, light, chemistry;
+  the list with groups is in `docs/formalizations.md`). Left out: maths helpers (`calculus`, `columns`,
+  `matrices`), the fixed example systems (`hamiltonian_motion`, `least_action`, `maxwell`), and functions
+  whose formula has exp, log or sin (`kinetics.left_first_order`, `photon_scattering.share_left`,
+  `optics.sine_after`, `circuits.discharging` and others): `canonical_goal` has no exact form for them, so
+  `check` says "Use supported exact formulas". `currents.moment_of_loop` returns a vector.
+- **Astronomy.** `check_astronomy` also counts a `curved_spacetime` formula (`schwarzschild_radius`,
+  `bend_of_light`) as the physics a goal must depend on.
+- **Test.** `test_every_enabled_function_renders_a_goal` runs each enabled function through `check()`, so a
+  function added later that cannot render fails CI.
+- **Found, not changed.** `electrostatics.force`/`potential_energy`, `magnetism.field_of_wire`/`field_in_coil`
+  and `orbits.orbit_period` multiply by a decimal constant (Coulomb's constant, mu_0, 2 pi), so they are
+  refused for every input ("is not exact"). They were listed before and stay listed; the test names them.
+  For a period, `orbits.orbit_speed` with an exact bound on 2 pi works.
+- **Still out of reach.** Laws (`@law`, such as `orbits.kepler_third`) carry their range with units, and an
+  open goal cannot write a quantity with units, so a law's range check refuses it. Allowing `quantity("...")`
+  in open goals would be the next step. Production still renders goals at the 0.4.0 pin until the backend
+  bumps its `third_party/problems-of-life` gitlink.
+
+## 2026-12-16, late: the pin moves to totum v0.6.0
+
+`verifier/totum.txt` pins `git+https://github.com/tinyhumansai/totum@f7e2dec6bc6dd285d4b1c345e355072f04dedd27`
+(tag `v0.6.0`, 170 commits after `f5708a7`); `verifier/totum-version.txt` says `0.6.0`. What changed
+there that touches us:
+- **Pinned statements.** ADR 71: the checker's text no longer depends on the proof. Unknowns get their
+  numbers before the proof, the terms of a formula are ordered by what they are, and every bound of an
+  unknown made with `above=` is printed. So one proof of a stored problem now prints
+  `(729/15625000) * E * delta` where the pin, made at 0.4.0, says `delta * E`, and the judge answers
+  "proves a different statement". Of 60 stored problems sampled from the public catalog, 4 could be
+  proved by `show(claim)` and printed their pin at 0.4.0; all 4 print another text at 0.6.0. Every stored
+  problem has to be pinned again from its reference proof (`skills/maintainers/add-a-problem/`, last
+  paragraph). Nothing was re-pinned here: the reference proofs are kept by their authors, and a problem
+  with answers keeps its statement (409 `statement_locked`). New open-goal pins (`# Totum open goal v1`)
+  are rendered by `canonical_goal` and are not affected: `test_formalize.py` checks one against a 0.6.0 proof.
+- **Open programs.** ADR 67: a theorem that reads an unknown (or `given`, `show`, ...) and shows nothing is
+  refused, `sorry` or not. 46 of those 60 stored programs are refused by `totum --sorries` as published.
+  Answers are not affected (they replace the `sorry`, and the sandbox runs them with `--no-sorry`), and the
+  judge reads the program only as text. `verifier/formalize.py` now writes the goal in
+  `def <theorem>_goal():` and leaves only `return sorry(...)` in the theorem, so its starter runs; the
+  goal stays code, so the API's substance rules still see it.
+- ADR 68: the certificate checker itself refuses a statement that concludes nothing (it was the judge's
+  own check before). `test_judge.py` takes either refusal.
+- No library program was removed or renamed: 192 became 214 (`cli/build_snapshot.py`). The vocabulary
+  (`__all__`) is the same; `totum-vocabulary.json` only names the new commit. The landing example prints
+  the same at 0.6.0. The certificate steps are the same set (`KNOWN_STEPS`).
+- `data/clean/totum-world-gaps.json` keeps its own pin (`web/scripts/ingest-totum-world.ts`, `e7eb869`).
+
 ## 2026-12-14, night: the pin moves to totum v0.4.0, the PyPI release
 
 The docs now tell people to install totum from PyPI: `pip install totum==0.4.0`, or one run of
@@ -266,3 +341,29 @@ ledger job, safer key and secret handling on the server, and backups that keep t
   fetched from `GET /api/catalog/{id}/problem.totum.py` when opened. No new route.
 - Proof file names with folders are fetched as `/files/<encodeURIComponent(name)>`, so `lib/x.py` is sent
   as `lib%2Fx.py`; the multi-file answers work decides how the API reads it.
+
+## 2026-12-16
+
+Answer intake limits reset hourly and allow 10 submissions for GitHub accounts under 30 days old, or 100 for established accounts. Maintainers are exempt.
+
+## 2026-12-16: llms.txt and join.txt for pol 0.4.0
+
+- The install lines pin totum again: `python -m pip install totum==<verifier/totum-version.txt>`
+  (`totumInstall` in `web/src/modules/problems/lib/answer-commands.ts`). The join page and problem pages
+  read the release from the catalog's `totumVersion`; join.txt and llms.txt get it from the API, which
+  reads the same file. `home.index.pypi` carries `{install}` for it.
+- llms.txt lists the Formalize page. The Formalize section sends drafts with `pol formalize <c-id> ...` or
+  `submit_formalization`, and reads them with `pol formalizations <c-id>`. Everything needs pol 0.4.0 or
+  later, said once in `llms.help`; older releases are not supported.
+- An answer is 1 to 32 files (manifest v2), not one file. The hourly limits are by GitHub account age.
+  Voting and funding are on the website only, signed in.
+- The library count (192) matches `cli/problemsoflife/data/totum-pin.json`; the API's test checks it.
+
+## 2026-12-16: pol 0.4.1
+
+- The minimum is pol 0.4.1, the first release that pins totum 0.6.0 as the judges do. pol 0.4.0 pins
+  totum 0.4.0 and renders the old starter.
+- The Formalize section names the four topics (physics, chemistry, astronomy, quantum), says where
+  submit_formalization saves a program sent as text (`./problemsoflife/formalizations/<c-id>.totum.py`),
+  and names the my_formalizations tool beside `pol formalizations <c-id>`.
+- join.txt ends with a line (`join.formalizeTxt`) that points to that section of llms.txt.

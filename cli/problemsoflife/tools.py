@@ -60,9 +60,9 @@ def limits(result: dict, checked=None, not_checked=None, does_not_show: str = ""
 
 # --- Search. ---
 
-SCOPES = ["problems", "bounties", "life", "totum_docs", "totum_library", "community", "people", "notebook"]
+SCOPES = ["problems", "bounties", "life", "totum_docs", "totum_library", "proposed", "people", "notebook"]
 KIND_SCOPE = {"problem": "problems", "bounty": "bounties", "life": "life", "totum_docs": "totum_docs",
-              "totum_library": "totum_library", "community": "community", "person": "people", "notebook": "notebook"}
+              "totum_library": "totum_library", "proposed": "proposed", "person": "people", "notebook": "notebook"}
 
 
 def _live_problem_entries(query: str, most: int, trouble: dict) -> list[dict]:
@@ -77,14 +77,14 @@ def _live_problem_entries(query: str, most: int, trouble: dict) -> list[dict]:
 
 def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
     out = []
-    if "community" in scopes:
+    if "proposed" in scopes:
         try:
-            for p in net.api_get("/api/community/problems").get("problems", []):
-                out.append({"kind": "community", "id": p.get("id", ""), "title": p.get("title", ""), "weight": 2,
-                            "place": f"Community problem · {p.get('topic', '')} · {p.get('status', '')} · {p.get('summary', '')}",
-                            "status": p.get("status", "community"), "next": "get_problem"})
+            for p in net.api_get("/api/problems/proposed").get("problems", []):
+                out.append({"kind": "proposed", "id": p.get("id", ""), "title": p.get("title", ""), "weight": 2,
+                            "place": f"Proposed problem · {p.get('topic', '')} · {p.get('status', '')} · {p.get('summary', '')}",
+                            "status": p.get("status", "proposed"), "next": "get_problem"})
         except net.Offline as error:
-            trouble["community"] = str(error)
+            trouble["proposed"] = str(error)
     if "people" in scopes:
         try:
             for row in net.api_get("/api/leaderboard").get("rows", []):
@@ -100,7 +100,7 @@ def _online_entries(scopes: set[str], trouble: dict) -> list[dict]:
 @tool("search", "Search everything",
       "Search Problems of Life in one go: listed problems and those still being stated (from our list, totum's map of "
       "what is missing, and Wikipedia's unsolved problems), the grand bounties (cancer, a new drug, fusion…), the life "
-      "questions, totum's documentation and library, community problems, people, and your private notebooks. Plain "
+      "questions, totum's documentation and library, proposed problems, people, and your private notebooks. Plain "
       "questions work: if no entry holds every word, the closest matches come back. Each hit names the tool to call next.",
       {"query": S, "scopes": {"type": "array", "items": {"enum": SCOPES}, "description": f"Any of {SCOPES}. Default: all."}, "most": N},
       ["query"], network=True)
@@ -215,7 +215,7 @@ def t_check_claim(program: str, name: str = "claim", goal: str | None = None, cl
 @tool("life_templates", "Life questions, worked as claims",
       "Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold "
       "chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it "
-      "needs, and what a pass would not show. Some come with a worked_program that totum 0.4.0 passed: adapt it to "
+      "needs, and what a pass would not show. Some come with a worked_program that totum 0.6.0 passed: adapt it to "
       "the person's numbers and run check_claim. Use one as the start of a health or life answer.",
       {"query": S})
 def t_life_templates(query: str = "") -> dict:
@@ -249,7 +249,7 @@ def t_list_problems(sort: str = "hot", most: int = 25) -> dict:
 
 @tool("get_problem", "Read a problem",
       "Read the site's current problem, including the Totum program, pinned statement, scope and reduction "
-      "when listed. Also reads the community record for a community ID that has yet to enter the catalog.",
+      "when listed. Also reads a proposed problem (a c- ID) that has yet to enter the catalog.",
       {"id": S}, ["id"], network=True)
 def t_get_problem(id: str) -> dict:
     if not pol.PROBLEM_ID.fullmatch(id):
@@ -261,10 +261,15 @@ def t_get_problem(id: str) -> dict:
             metadata = catalog.any_problem(id)
             return limits(dict(metadata)) if metadata and "program" not in metadata else {"error": str(catalog_error)}
         try:
-            result = dict(net.api_get(f"/api/community/problems/{id}"))
+            result = dict(net.api_get(f"/api/problems/proposed/{id}"))
         except net.Offline as error:
             return {"error": str(error)}
-        result.setdefault("status", "community")
+        result.setdefault("status", "proposed")
+        if result.get("status") == "approved" and not result.get("formalProblemId"):
+            result["formalization"] = "approved, awaiting a formalization"
+            result["next"] = (f"Approved, awaiting a formalization: write its Totum goal, check it with draft_formalization, "
+                              f"then send it with submit_formalization (confirm: true, after the person agrees), "
+                              f"or pol formalize {id} <problem.totum.py> --scope ... --topic ...")
         return limits(result)
 
     result.setdefault("url", f"{pol.site_of(net.api())}/problems/{id}")
@@ -310,6 +315,32 @@ def t_get_bounty(id: str = "") -> dict:
                   does_not_show=bounty.get("doesNotShow", ""))
 
 
+@tool("bounty_pools", "Bounty money on problems",
+      "The money people put on problems: without an id, the 50 largest pools; with a problem id, its pool and funders.",
+      {"id": S}, network=True)
+def t_bounty_pools(id: str = "") -> dict:
+    if id and not pol.PROBLEM_ID.fullmatch(id):
+        return {"error": "Give a problem ID in lowercase letters, digits and hyphens."}
+    try:
+        return net.api_get("/api/bounties", problemId=id) if id else net.api_get("/api/bounties/top")
+    except net.Offline as error:
+        return {"error": str(error)}
+
+
+@tool("vote_counts", "Upvotes on problems",
+      "The upvotes on every problem that has any (listed, being stated or proposed); with an id, that problem's count.",
+      {"id": S}, network=True)
+def t_vote_counts(id: str = "") -> dict:
+    try:
+        data = net.api_get("/api/votes/counts", target="problem")
+    except net.Offline as error:
+        return {"error": str(error)}
+    counts = data.get("counts") if isinstance(data, dict) and isinstance(data.get("counts"), dict) else {}
+    if id:
+        return {"id": id, "votes": counts.get(id, 0)}
+    return {"counts": counts}
+
+
 @tool("problem_answers", "Answers to a problem", "The answers sent to one problem: who, when, and the verdict.",
       {"id": S}, ["id"], network=True)
 def t_problem_answers(id: str) -> dict:
@@ -320,7 +351,7 @@ def t_problem_answers(id: str) -> dict:
 
 
 @tool("proposed_problems", "Proposed problems and their status",
-      "The community problems people have proposed. Without an id, lists the approved ones, and the person's own "
+      "The problems people have proposed. Without an id, lists the approved ones, and the person's own "
       "(any status, with the reviewer's note) when pol is set up. With an id (c-...), the status of one: approved "
       "problems answer; a pending or rejected one is read only by its author, by the signed key pol uses, and the "
       "answer says so when it cannot be read.",
@@ -329,13 +360,13 @@ def t_proposed_problems(id: str = "", most: int = 25) -> dict:
     mine = pol.read_own_proposals()
     try:
         if not id:
-            data = net.api_get("/api/community/problems", status="approved", limit=most)
+            data = net.api_get("/api/problems/proposed", status="approved", limit=most)
             if mine is not None and isinstance(data, dict):
                 data["mine"] = mine
             return data
         own = next((r for r in mine or [] if r.get("id") == id), None)
         try:
-            data = net.api_get(f"/api/community/problems/{urllib.parse.quote(id, safe='')}")
+            data = net.api_get(f"/api/problems/proposed/{urllib.parse.quote(id, safe='')}")
         except net.Offline:
             if own:
                 return own
@@ -482,7 +513,9 @@ def t_answer_status(ref: str, log: bool = False) -> dict:
       "Prepare a local draft for site review (problem.totum.py with its proof left as "
       "sorry(...), and problem.json) into the working folder, so it can be proposed. It must state a claim for every "
       "case, with unknowns, or no answer could ever be judged. The draft is checked with totum (it should come back "
-      "unfinished, resting on the sorry).",
+      "unfinished, resting on the sorry). totum refuses a theorem that reads unknowns and shows nothing, sorry or not: "
+      "keep the goal (its given and show) in a function the theorem does not call, and let the theorem return only "
+      "the sorry.",
       {"id": S, "title": S, "topic": {"enum": ["physics", "chemistry", "quantum", "astronomy", "biology", "mathematics"]},
        "theorem": S, "program": S, "proves": S, "does_not_prove": S, "source": S, "folder": S},
       ["id", "title", "topic", "theorem", "program", "proves", "does_not_prove"], read_only=False)
@@ -505,7 +538,7 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
     return {"folder": str(target), "check": {k: check.get(k) for k in ("verdict", "reason", "errors", "open_steps")},
             "next": ["Show the person the goal, scope and local check before asking them to send it.",
                      "Call propose_problem with confirm: true after approval. It sends the draft with pol propose.",
-                     "After the community statement is approved, use draft_formalization to check and prepare its open goal."]}
+                     "After the statement is approved, use draft_formalization to check its open goal, then submit_formalization."]}
 
 
 FORMALIZATION_TOPICS = ("physics", "chemistry", "astronomy", "quantum")
@@ -524,15 +557,15 @@ runpy.run_path(checker, run_name="__main__")
 """
 
 
-@tool("draft_formalization", "Check and prepare a community formalization",
-      "Render a declarative Totum goal for an approved community problem with the pinned checker. "
-      "Returns the proposed statement, its scope, and the payload for the signed-in problem page. Nothing is sent. "
-      "Use for an open claim, with one of show, lasts, happens or reaches in place of a proof hole.",
+@tool("draft_formalization", "Check and prepare a formalization",
+      "Render a declarative Totum goal for an approved proposed problem with the pinned checker. "
+      "Returns the proposed statement, its scope, and the payload for submit_formalization. Nothing is sent. "
+      "Use for an open claim, with one of show, lasts, happens, joined or reaches in place of a proof hole. To say where a motion starts, write joined([], rates, start=[...], always=[...]).",
       {"problem_id": S, "program": S, "scope": S, "topic": {"enum": list(FORMALIZATION_TOPICS)}},
       ["problem_id", "program", "scope", "topic"])
 def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str) -> dict:
     if not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
-        return {"error": "Give the approved community problem's ID."}
+        return {"error": "Give the approved proposed problem's ID."}
     if topic not in FORMALIZATION_TOPICS:
         return {"error": "Choose physics, chemistry, astronomy or quantum."}
     if not program.strip() or len(program.encode("utf-8")) > 16_384 or "\0" in program:
@@ -567,8 +600,62 @@ def t_draft_formalization(problem_id: str, program: str, scope: str, topic: str)
     result.pop("lease", None)
     if "error" in result:
         return result
-    return {**result, "payload": payload, "page": f"{pol.site_of(net.api())}/community/{problem_id}",
-            "next": "Review the proposed goal with the person, then use Formalize this statement on the signed-in page."}
+    return {**result, "payload": payload, "page": f"{pol.site_of(net.api())}/problems/proposed/{problem_id}",
+            "next": "Show the person the rendered goal and scope. Then run submit_formalization with this payload "
+                    "(problem_id, program, scope, topic) and confirm: true once they agree. That is how a proposed "
+                    "problem gets formalized: the server checks it in a sandbox, reviews it, and publishes or rejects it. "
+                    "Follow it with my_formalizations."}
+
+
+@tool("submit_formalization", "Send a formalization (public)",
+      "Sign a formalization of an approved proposed problem (c-...) with the person's SSH key and send it to "
+      "problemsoflife.xyz with pol formalize. The internal checker runs it at the Totum pin, then a reviewer reads it; "
+      "it is sent under their GitHub handle. Check it with draft_formalization first. Ask the person, and pass "
+      "confirm: true only after they say yes. Needs `pol setup` once.",
+      {"problem_id": S, "program": S, "file": S, "scope": S, "topic": {"enum": list(FORMALIZATION_TOPICS)},
+       "agent": S, "model": S, "confirm": B},
+      ["problem_id", "scope", "topic", "confirm"], read_only=False, open_world=True)
+def t_submit_formalization(problem_id: str, scope: str, topic: str, confirm: bool, program: str | None = None,
+                           file: str | None = None, agent: str | None = None, model: str | None = None) -> dict:
+    if not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
+        return {"sent": False, "error": "Give the approved proposed problem's ID (c- and 12 hex characters)."}
+    if topic not in FORMALIZATION_TOPICS:
+        return {"sent": False, "error": "Choose physics, chemistry, astronomy or quantum."}
+    if confirm is not True:
+        return {"sent": False, "reason": "Not sent: this publishes the formalization under the person's GitHub handle. "
+                                         "Ask them, then call again with confirm: true."}
+    if file:
+        path = Path(file).expanduser().resolve()
+    elif program is not None:
+        folder = Path.cwd() / "problemsoflife" / "formalizations"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{problem_id}.totum.py"
+        path.write_text(program, encoding="utf-8")
+    else:
+        return {"sent": False, "error": "Give file (a path) or program (the text)."}
+    args = ["formalize", problem_id, str(path), "--scope", scope, "--topic", topic]
+    args += ["--agent", agent or os.environ.get("POL_AGENT") or "problemsoflife"]
+    args += ["--model", model] if model else []
+    run = _pol(args, timeout=120)
+    found = re.search(r"Sent: formalization (\S+) of|Already received: formalization (\S+) of", run["output"])
+    result = {"sent": run["exit"] == 0, "file": str(path), **run}
+    if found:
+        result["id"] = found.group(1) or found.group(2)
+        result["next"] = f"my_formalizations with problem_id {problem_id} follows its status."
+    return result
+
+
+@tool("my_formalizations", "Your formalizations and their status",
+      "The person's own formalizations of one proposed problem (c-...), read with the signed key pol uses: each "
+      "draft's status (queued, invalid, checked, approved, rejected), the checker's error and the reviewer's note.",
+      {"problem_id": S}, ["problem_id"], network=True)
+def t_my_formalizations(problem_id: str) -> dict:
+    if not re.fullmatch(r"c-[0-9a-f]{12}", problem_id):
+        return {"error": "Give the proposed problem's ID (c- and 12 hex characters)."}
+    try:
+        return {"problem_id": problem_id, "formalizations": pol.read_own_formalizations(problem_id)}
+    except (pol.Failure, ValueError) as error:
+        return {"error": str(error)}
 
 
 @tool("propose_problem", "Propose a problem for site review",

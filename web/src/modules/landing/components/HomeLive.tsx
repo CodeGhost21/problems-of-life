@@ -19,7 +19,7 @@ const say = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((out, [key, value]) => out.replaceAll(`{${key}}`, String(value)), text);
 
 const problemHref = (locale: Locale, p: Pick<RankedProblem, "id" | "kind">) =>
-  p.kind === "community" ? localePath(locale, `/community/${p.id}`) : localePath(locale, `/problems/${p.id}`);
+  p.kind === "proposed" ? localePath(locale, `/problems/proposed/${p.id}`) : localePath(locale, `/problems/${p.id}`);
 
 /** Five rows shaped like RankedList's while it loads: the place, then bars for the title, the counts and the sum. */
 function RankedLoading({ money }: { money: boolean }) {
@@ -78,7 +78,7 @@ export function HomeNumbers({ copy, locale }: { copy: Copy; locale: Locale }) {
   const s = state.kind === "ready" ? state.data : null;
   const n = new Intl.NumberFormat(locale);
   const figures: [string, string | null][] = [
-    [copy.numbers.problems, s && n.format(s.problems + s.communityProblems)],
+    [copy.numbers.problems, s && n.format(s.problems + s.proposedProblems)],
     [copy.numbers.solvers, s && n.format(s.solvers)],
     [copy.numbers.answers, s && n.format(s.answers)],
     [copy.numbers.bounty, s && formatCents(s.bountyCents, locale)],

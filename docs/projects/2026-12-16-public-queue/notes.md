@@ -1,5 +1,10 @@
 # Public queue
 
+## 2026-12-17: proposal table retry
+
+The proposal table replaced the formalize queue. It now shows an error and retry button when its
+GraphQL page cannot load, keeping the queue's recovery on both Submit and Formalize.
+
 ## 2026-12-16
 
 The owner wants everything in flight to be public: problems sent for review, formalizations, answers
@@ -17,3 +22,20 @@ waiting for a check, and the reviews and payouts after them.
 The site deploy now starts the backend's EKS release. That release builds
 frontend main into the production image and reports its result back to the
 site workflow.
+
+## 2026-12-16: old proposed-problem links redirect
+
+Proposed problems moved from `/community/<id>` to `/problems/proposed/<id>` (one pipeline, no
+"community" problems), and shared links broke. `deploy/nginx-site.conf` now sends `/community/<id>`
+(query kept) to `/problems/proposed/<id>`, `/cards/community/<id>.png` to `/cards/proposed/<id>.png`, and
+`/community` to `/problems?source=proposed`, all 301. `deploy/test-nginx.sh` runs the config in the site's
+nginx image and checks them; CI runs it as the `nginx` job.
+
+## 2026-12-16: queue page redesigned as pipelines
+
+- `/queue` now opens with one row per pipeline (problems, formalizations, answers, points reviews, payouts). Each row
+  shows its stages in the order work moves through them, with a count, a bar against the busiest stage and the age of
+  the oldest listed item. Clicking a row filters the list below it; the rows stay whole while the list is filtered.
+- Same `GET /api/queue`, no API change. "Oldest" comes from the listed items (oldest first), so it is missing for a
+  stage none of whose items are in the first 200.
+- Stage order is in `web/src/modules/queue/lib/pipelines.ts`; a new stage key needs a line there and in `queue.stages`.

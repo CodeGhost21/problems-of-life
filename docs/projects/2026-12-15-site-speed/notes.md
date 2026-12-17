@@ -48,3 +48,61 @@ Not done, for later:
 - Put `problemsoflife.xyz` and `api.problemsoflife.xyz` on CloudFront too (the load balancer as origin,
   DNS only in Cloudflare): no cache and cookies forwarded on `/api/auth/*`, CORS kept on `/api/*`, HTML
   not cached for long. That is the largest part left.
+
+## 2026-12-16: the proposal table on /submit and /formalize asks one page
+
+What we measured in production from India: each API round trip costs about 250 to 350 ms; the Go
+handlers take 1 to 5 ms. `ProposalTable` read every approved statement with
+`GET /api/problems/proposed?limit=200&offset=N`, one page after another (`readAllApproved`), until all
+of them were on the client (about 1,400 rows, 520 KB), then searched, sorted and paged them in the
+browser. On /submit `SubmitBoard` did the same read again for its 24h and 7d boards: two hooks
+(`useWaitingStatements`) with the same key, but `useApiData` shares nothing, so two separate runs of
+about eight requests each, about 16 in all and about 3 s.
+
+What changed:
+
+- The API has two GraphQL fields that are not REST routes (pol-golang-backend `docs/api.md`, GraphQL):
+  `proposedProblemTable(q, tag, sort, page, pageSize)` answers one page, the total, the page count and the
+  tag counts from one MongoDB aggregation (`$match` on the `by_status` index, then `$facet`), and
+  `recentProblemSubmitters(window)` counts the 24h and 7d boards.
+- The site asks `ProposalTable` (`modules/proposals/graphql/proposal-table.graphql`) once per view, and
+  again only when the page, the sort, the tag or the search changes; the search waits 300 ms after the
+  last key, and the rows on screen stay while the next page loads. `SubmitActivity` now holds the
+  all-time, 24h and 7d boards, so switching the range asks nothing; its unused `recent` rows are gone.
+- The table and the board are below the pitch: each asks only when it comes within 300 px of the
+  viewport (`modules/proposals/lib/near-viewport.ts`, IntersectionObserver).
+- Requests for the statements: /submit from 17 (SubmitActivity and two runs of eight REST reads) to 2
+  (SubmitActivity, ProposalTable); /formalize from 9 to 2 (TopFormalizers, ProposalTable). The table's
+  answer is one page of 10 rows of six fields plus at most 100 tag counts: a few KB instead of about
+  520 KB (on /submit about 1 MB, read twice).
+- Not split with `React.lazy`: the table's parts (Table, Select, Pager) are shared design-system parts
+  the page already loads, so a separate chunk would add a request and save little.
+- The REST list is unchanged; `pol` keeps reading it.
+
+## 2026-12-16: one page of the problems table, and a lighter problem page
+
+Measured from a browser in India, every API round trip is 250 to 350 ms and the Go handlers 1 to 5 ms,
+so the number of requests and their order matter most, then the bytes.
+
+`/problems` before: GraphQL `ProblemsPage` (the catalog, 717 problems, and the first 1,000 of 2,137
+ranked rows) then `RankedProblems` twice, one after the other, for rows 1,000 to 2,137. The "asked
+twice" in the network panel was those two further pages: there were more than 1,000 rows. Together
+994 KB of JSON (286 KB gzipped) and three round trips, to show 25 rows, of which 1,420 rows were
+proposed problems the default view hides.
+
+`/problems` now: one `ProblemsPage` with the URL's filters as variables. The API's new GraphQL field
+`problemTable` (pol-golang-backend `internal/proposals/table.go`) filters, sorts, counts the facets and
+cuts the page of 25 (about 13 KB of JSON for 25 rows of production-sized text, against 994 KB), with
+the rules `lib/catalog.ts` had; their tests moved with them. A filter or a page
+is one more request (the server's response cache keeps each for 30 s), and the last page stays up,
+marked busy, while it comes. The mini board of solvers asks for `LeaderboardRows` only when it nears the
+screen (`shared/lazy`, `useNearViewport`). `fetchAllRanked` and the `RankedProblems` query are gone; the
+API keeps their old texts so open tabs still work.
+
+The problem page before: `ProblemPage` read the whole catalog (`catalog(limit: 1000)`, about 100 KB of
+its 131 KB) to name a parent and the pieces, and the newest answers, the points and the bounty, which
+sit behind closed tabs. Now it asks `related` (the parent and the pieces) and only what the first screen
+shows; the answers, points and bounty ask for themselves when their tab opens. Its MongoDB reads were
+already batched (no read per answer or per account): on a cold cache, 10 commands, all on indexes.
+
+Checked: tsc, eslint, `npm run check`, `npm test` (444 tests) and the build pass; the API's `make check`.

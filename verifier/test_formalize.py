@@ -795,6 +795,27 @@ class KeptComments(unittest.TestCase):
         self.assertTrue(starter.endswith("\n\n\n" + ENDING), starter[-300:])
         self.assertEqual(starter.count("@theorem"), 1)
 
+    def test_a_sourced_range_in_given_keeps_its_units_and_comments(self):
+        # given may state a range with quantity("..."): the starter keeps it as written, with its comments, the
+        # goal stays unit-free, and the published code is still the code that was checked.
+        program = ('from totum import *\n# pressure in the vessel, in Pa\ny = unknown("Y", "Pa")\n'
+                   'cap = unknown("cap", "Pa")  # what the vessel takes, in Pa\n\n\n@theorem\ndef under():\n'
+                   '    """Twice the pressure stays within what the vessel takes."""\n    with given(\n'
+                   '        y >= quantity("300000 Pa"),   # measured range, low end\n'
+                   '        y <= quantity("3000000 Pa"),  # measured range, high end\n'
+                   '        cap >= quantity("6000000 Pa"),\n        cap <= quantity("6000000 Pa"),\n    ):\n        return show(y * exact("2") <= cap)\n')
+        result = check(program, "physics")
+        kept = program.split("@theorem")[0] + "def under_goal():\n" + program.split("def under():\n")[1]
+        self.assertTrue(result["starter"].startswith(kept), result["starter"])
+        self.assertIn("Y - 300000 >= 0", result["statement"])
+        self.assertNotIn("quantity", result["statement"])
+        self.assertEqual(result["statement"], proof_statement(program))
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        # The same range on one line of its colon is moved down, not rewritten.
+        one_line = program.replace("    ):\n        return", "    ): return")
+        self.assertIn('        cap <= quantity("6000000 Pa"),\n    ):\n        return show(', check(one_line, "physics")["starter"])
+
     def test_statement_and_constructs_do_not_depend_on_the_comments(self):
         plain = ('from totum import *\nx = unknown("x", "m")\ny = unknown("y", "m")\n@theorem\ndef positive():\n'
                  "    with given(x > 0, y > 0):\n        return show(x + y > 0)\n")

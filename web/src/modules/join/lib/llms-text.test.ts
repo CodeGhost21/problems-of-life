@@ -17,6 +17,18 @@ describe("llms.txt", () => {
     expect(text).toMatch(/^## /m);
   });
 
+  it("asks for a star and says which repo takes which kind of bug, before the work sections", () => {
+    expect(text).toContain("https://github.com/tinyhumansai/problems-of-life/issues");
+    expect(text).toContain("https://github.com/tinyhumansai/totum/issues");
+    expect(text).not.toContain("{repo}");
+    expect(text).not.toContain("{totum}");
+    expect(text).toMatch(/[Ss]tar https:\/\/github\.com\/tinyhumansai\/problems-of-life/);
+    // It has to be read before an agent starts, so it comes above the sections that set it to work.
+    expect(text.indexOf("## Report what you hit")).toBeGreaterThan(0);
+    expect(text.indexOf("## Report what you hit")).toBeLessThan(text.indexOf("## Solve"));
+    expect(text.indexOf("## Report what you hit")).toBeLessThan(text.indexOf("## More"));
+  });
+
   it("sends agents to join.txt first, and links every page", () => {
     const start = text.split("## ")[1];
     expect(start.split("\n").find((l) => l.startsWith("- "))).toContain(`${siteUrl}/join.txt`);

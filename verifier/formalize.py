@@ -8,7 +8,7 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-from totum import certificates, exact, library, pi, prover, sqrt, witness
+from totum import certificates, exact, library, pi, prover, quantity, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
 
@@ -100,6 +100,8 @@ class Goal:
         self.names = set()
         self.forces = {}
         self.perturb = perturb
+        # True while the example of given is read: only there may a number carry its unit.
+        self.example = False
 
     def get(self, name):
         require(name in self.definitions, "Define each name before it is used.")
@@ -163,6 +165,10 @@ class Goal:
                 program = string(node.args[0])
                 self.constructs.add(program)
                 return library.use(program)
+            if name == "quantity":
+                require(self.example and len(node.args) == 1,
+                        'Use quantity("7 m") only in example=[...], for an unknown with a unit.')
+                return quantity(string(node.args[0]))
             functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
             if name in functions:
                 self.constructs.add(name)
@@ -298,7 +304,7 @@ def parse(program):
                 "Before the theorem, use one named assignment per line.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
-                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi"},
+                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","reaches","sorry","theorem","pi","quantity"},
                 "Use distinct, plain variable names that do not shadow Totum constructs.")
         require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","pi"}
                     for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
@@ -379,17 +385,30 @@ def check(program, topic):
     return {"theorem":theorem,"statement":statement,"starter":starter,"constructs":sorted(constructs)}
 
 
-def evaluate(model, nodes, local, assumptions, calls, example=()):
-    """The statement data of each goal in calls, all under the same assumptions and definitions."""
+def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=True):
+    """The statement data of each goal in calls, all under the same assumptions and definitions.
+
+    The example is checked against the assumptions once, on the model as written. The astronomy check
+    evaluates a changed model only to compare targets, so it passes check_example=False.
+    """
     # Top-level definitions run before the assumptions in a real Totum program.
     for node in nodes:
         model.get(node.targets[0].id)
     given = model.claims(assumptions)
-    require(all(node.targets[0].id not in model.values for node in local),
-            "Define assumptions using the model variables above the theorem.")
-    require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
     if example:
-        named = model.claims(example)
+        # Read before the check below: given runs before the theorem's own lines, so its example
+        # cannot use a name defined there either.
+        model.example = True
+        try:
+            named = model.claims(example)
+        except ChemError as error:
+            raise Invalid(f"Fix the example: {error}.") from None
+        finally:
+            model.example = False
+    require(all(node.targets[0].id not in model.values for node in local),
+            "Define assumptions and the example using the model variables above the theorem.")
+    require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
+    if example and check_example:
         before = len(prover._now.given)
         prover._now.given.extend(given)
         try:
@@ -440,7 +459,8 @@ def check_astronomy(theorem, data, model, nodes, local, assumptions, call, examp
                               if uses_library(call, definitions, program, {name}))
     original = astronomy_target(theorem, data)
     for candidate in sorted(candidates & model.constructs):
-        [changed] = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, [call], example)
+        [changed] = evaluate(Goal(definitions, perturb=candidate), nodes, local, assumptions, [call], example,
+                             check_example=False)
         target = astronomy_target(theorem, changed)
         if target is not None and original != target:
             return

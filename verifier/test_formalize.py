@@ -44,6 +44,48 @@ class Formalize(unittest.TestCase):
         self.assertIn("with given(x * y == 7, x - y == 6, example=[x == 7, y == 1]):", result["starter"])
         self.assertNotIn("example", result["statement"])
 
+    def test_example_names_numbers_with_their_units(self):
+        # An unknown in metres needs a number in metres: quantity("7 m"), as in totum. A bare 7 is
+        # refused with what is wrong with the example, not the generic error.
+        head = 'from totum import *\nx = unknown("x", "m")\ny = unknown("y", "m")\n@theorem\ndef apart():\n'
+        program = head + ('    with given(x > 0, y > 0, x == 7 * y, example=[x == quantity("7 m"), '
+                          'y == quantity("1 m")]):\n        return show(x > y)\n')
+        result = check(program, "physics")
+        self.assertEqual(result["statement"], proof_statement(program))
+        self.assertIn("example=[x == quantity('7 m'), y == quantity('1 m')]", result["starter"])
+        bare = head + "    with given(x > 0, y > 0, x == 7 * y, example=[x == 7, y == 1]):\n        return show(x > y)\n"
+        with self.assertRaisesRegex(Invalid, "Fix the example: .*units"):
+            check(bare, "physics")
+        in_goal = head + '    with given(x > 0, y > 0):\n        return show(x + quantity("1 m") > y)\n'
+        with self.assertRaisesRegex(Invalid, "only in example"):
+            check(in_goal, "physics")
+
+    def test_example_cannot_use_a_name_defined_in_the_theorem(self):
+        # given runs before the theorem's own lines, so `one` would not exist yet when the goal runs.
+        program = """from totum import *
+x = unknown("x")
+@theorem
+def positive():
+    with given(x > 0, example=[x == one]):
+        one = 1
+        return show(x + one > 0)
+"""
+        with self.assertRaisesRegex(Invalid, "model variables above the theorem"):
+            check(program, "physics")
+
+    def test_astronomy_check_does_not_retest_the_example(self):
+        # The astronomy check doubles escape_speed to see that the goal depends on it. That changes the
+        # assumption to x == 4, so the example x == 2 must not be checked against the changed model.
+        program = """from totum import *
+orbits = use("orbits")
+x = unknown("x")
+@theorem
+def escapes():
+    with given(x == orbits.escape_speed(2, 1), example=[x == 2]):
+        return show(orbits.escape_speed(x, 1) > 1)
+"""
+        self.assertIn("orbits.escape_speed", check(program, "astronomy")["constructs"])
+
     def test_refuses_an_example_that_does_not_fit(self):
         head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\n@theorem\ndef apart():\n'
         for given, message in (

@@ -72,14 +72,15 @@ function useSettled<T>(value: T, ms: number): T {
  * One page of the table: one request for the query, none until `ask` (the table is near the viewport),
  * the search words only once typing pauses. While the next page loads, the last one stays on screen.
  */
-export function useQueuePage(query: QueueQuery, ask: boolean): Loaded<QueuePage> {
+export function useQueuePage(query: QueueQuery, ask: boolean): [Loaded<QueuePage>, () => void] {
   const q = useSettled(query.q, searchDelayMs);
   const variables = ask ? { q, tag: query.tag, sort: query.sort, page: query.page, pageSize: queuePageSize } : null;
-  const state = fieldState(useQuery(ProposalTableDocument, variables), (data) => data.proposedProblemTable, "proposedProblemTable");
+  const result = useQuery(ProposalTableDocument, variables);
+  const state = fieldState(result, (data) => data.proposedProblemTable, "proposedProblemTable");
   const ready = state.kind === "ready" ? state.data : null;
   const [kept, setKept] = useState(ready);
   if (ready && ready !== kept) setKept(ready);
-  if (state.kind === "error" || state.kind === "off") return state;
+  if (state.kind === "error" || state.kind === "off") return [state, result.reload];
   const shown = ready ?? kept;
-  return shown ? { kind: "ready", data: queuePage(shown) } : { kind: "loading" };
+  return [shown ? { kind: "ready", data: queuePage(shown) } : { kind: "loading" }, result.reload];
 }

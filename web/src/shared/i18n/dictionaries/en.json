@@ -1166,6 +1166,8 @@
       "age": "Listed",
       "empty": "Nothing is waiting right now.",
       "loading": "Loading statements.",
+      "error": "The statements could not be loaded just now. Try again in a minute.",
+      "retry": "Try again",
       "search": "Search the statements",
       "searchPlaceholder": "Search titles, tags and authors",
       "clearSearch": "Clear the search",

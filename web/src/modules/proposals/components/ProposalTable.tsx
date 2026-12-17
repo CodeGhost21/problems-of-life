@@ -34,7 +34,7 @@ export function ProposalTable(props: ProposalTableProps) {
 function ProposalTableView({ title, copy, locale, action, near }: ProposalTableProps & { near: boolean }) {
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
-  const state = useQueuePage(query, near);
+  const [state, reload] = useQueuePage(query, near);
   const set = (patch: Record<string, string>, replace = false) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
@@ -55,7 +55,14 @@ function ProposalTableView({ title, copy, locale, action, near }: ProposalTableP
       </div>
     );
   }
-  if (state.kind !== "ready") return null;
+  if (state.kind !== "ready") {
+    return (
+      <div role="alert" className="mt-6 space-y-3 border-y border-line py-8">
+        <p className="text-muted-foreground">{copy.error}</p>
+        <Button variant="outline" onClick={reload}>{copy.retry}</Button>
+      </div>
+    );
+  }
   const page = state.data;
   const number = new Intl.NumberFormat(locale);
   const tags = page.tags;

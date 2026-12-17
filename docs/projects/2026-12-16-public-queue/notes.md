@@ -1,5 +1,10 @@
 # Public queue
 
+## 2026-12-17: proposal table retry
+
+The proposal table replaced the formalize queue. It now shows an error and retry button when its
+GraphQL page cannot load, keeping the queue's recovery on both Submit and Formalize.
+
 ## 2026-12-16
 
 The owner wants everything in flight to be public: problems sent for review, formalizations, answers

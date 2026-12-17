@@ -54,7 +54,7 @@ export function CatalogFilters({ query, facets, narrowed, action, copy, topics }
   const worth = (choices: Choice[]) => choices.length > 2;
   // Stage hides rows by default, so it must stay reachable even when the pool holds one stage: a search
   // that only matches unformalized rows would otherwise show nothing with no way back.
-  const worthStage = (choices: Choice[]) => worth(choices) || query.stage !== formalized || choices.some((choice) => choice.value !== query.stage);
+  const worthStage = (choices: Choice[]) => worth(choices) || query.stage !== formalized || choices.some((choice) => choice.value !== any && choice.value !== query.stage);
   const sorts = (Object.keys(copy.sorts) as CatalogSort[]).map((value) => ({ value, count: -1 }));
 
   return (

@@ -20,7 +20,7 @@ function facetsFor(query: CatalogQuery): CatalogFacets {
   return {
     status: [{ value: "unproved", count: 39 }, { value: "all", count: 40 }, { value: "open", count: 2 }, { value: "proved", count: 1 }, { value: "stated", count: 36 }],
     topic: all(40),
-    stage: query.q ? [{ value: "all", count: 1 }, { value: "formalizing", count: 1 }] : [{ value: "all", count: 40 }, { value: "formalized", count: 4 }, { value: "formalizing", count: 36 }],
+    stage: query.q ? [{ value: "all", count: 1 }, { value: query.q === "Heavy hydrogen" ? "formalized" : "formalizing", count: 1 }] : [{ value: "all", count: 40 }, { value: "formalized", count: 4 }, { value: "formalizing", count: 36 }],
     effort: all(40),
     reach: all(40),
     use: all(40),
@@ -102,5 +102,12 @@ describe("CatalogFilters", () => {
     const stage = container.querySelector(`[aria-label^="${en.problems.catalog.stage}: "]`);
     expect(stage).not.toBeNull();
     expect(stage?.getAttribute("aria-label")).toBe(`${en.problems.catalog.stage}: ${en.problems.catalog.stages.formalized}`);
+  });
+
+  it("hides Stage when every row is already formalized, since All is the only other choice", async () => {
+    // catalogFacets always prepends an "all" choice, so it must not count as somewhere else to go.
+    const { container } = await render(<Filters />, "/problems?q=Heavy%20hydrogen");
+    const stage = container.querySelector(`[aria-label^="${en.problems.catalog.stage}: "]`);
+    expect(stage).toBeNull();
   });
 });

@@ -2,10 +2,12 @@
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { fakeApi, gql, render, settle, type } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, render, settle, type } from "@/shared/testing/render";
+import { graphql } from "@/shared/graphql";
 import { ProposalTable } from "./ProposalTable";
 
 afterEach(() => {
+  graphql.reset();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -37,6 +39,25 @@ function stubObserver() {
 }
 
 describe("ProposalTable", () => {
+  it.each([500, 503])("shows a retry after a %s response and loads the page on retry", async (status) => {
+    let attempts = 0;
+    const fetch = fakeApi({
+      "GQL ProposalTable": () => ++attempts === 1
+        ? json(status, { error: status === 503 ? "not_configured" : "failed" })
+        : gql(table()),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const { container } = await render(<ProposalTable title="Statements" copy={copy} locale="en" />, "/?page=2");
+    await settle();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(copy.error);
+    const button = container.querySelector("button");
+    expect(button?.textContent).toBe(copy.retry);
+    await click(button);
+    await settle();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(2);
+  });
+
   it("asks the server once for the page in the address and shows its rows and counts", async () => {
     const { asked, fetch } = serve();
     const { container } = await render(<ProposalTable title="Statements" copy={copy} locale="en" />, "/?q=core&tag=optics&sort=votes&page=2");

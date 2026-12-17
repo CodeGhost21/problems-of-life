@@ -114,8 +114,10 @@ class Goal:
         self.names = set()
         self.forces = {}
         self.perturb = perturb
-        # True while the example of given is read: only there may a number carry its unit.
-        self.example = False
+        # True while given is read, in its assumptions or its example: only there may a number
+        # carry its unit, as in quantity("7 m"). The goal itself stays unit-free, so what gets
+        # pinned reads the same whatever units the ranges were measured in.
+        self.measured = False
 
     def get(self, name):
         require(name in self.definitions, "Define each name before it is used.")
@@ -180,8 +182,8 @@ class Goal:
                 self.constructs.add(program)
                 return library.use(program)
             if name == "quantity":
-                require(self.example and len(node.args) == 1,
-                        'Use quantity("7 m") only in example=[...], for an unknown with a unit.')
+                require(self.measured and len(node.args) == 1,
+                        'Use quantity("7 m") in given, for an unknown with a unit, and not in the goal.')
                 return quantity(string(node.args[0]))
             functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
             if name in functions:
@@ -461,7 +463,7 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
     # Top-level definitions run before the assumptions in a real Totum program.
     for node in nodes:
         model.get(node.targets[0].id)
-    given = model.claims(assumptions)
+    given = read_assumptions(model, assumptions)
     # Read before the check below: given runs before the theorem's own lines, so its example
     # cannot use a name defined there either.
     named = read_example(model, example)
@@ -506,17 +508,28 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
     return parts
 
 
+def read_assumptions(model, nodes):
+    """The claims of given. A number may carry its unit here, so a sourced range can be stated."""
+    model.measured = True
+    try:
+        return model.claims(nodes)
+    except ChemError as error:
+        raise Invalid(f"Fix the assumptions: {error}.") from None
+    finally:
+        model.measured = False
+
+
 def read_example(model, nodes):
     """The claims of an example. Only there may a number carry its unit, as in quantity("7 m")."""
     if not nodes:
         return []
-    model.example = True
+    model.measured = True
     try:
         return model.claims(nodes)
     except ChemError as error:
         raise Invalid(f"Fix the example: {error}.") from None
     finally:
-        model.example = False
+        model.measured = False
 
 
 def meets(example, claims):

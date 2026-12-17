@@ -2,6 +2,14 @@
 
 Branch `minimal-redesign`. Front end only: no API, database or workflow changes.
 
+## 2026-12-17: review fixes (UX audit)
+
+- `/join` step bodies wrap long unbroken text (`wrap-anywhere`): the step 1 URL made the page 116px wider than a 390px phone.
+- Header links "Connect your agent" on desktop and mobile (`headerPages` in `shared/site.ts`). It was reachable only from the footer.
+- `sitemap.xml`: `/bounties` added, internal `/design-system` removed.
+- Not changed on purpose: the "1/ 2/ 3/" headings. `routes/page-titles.test.ts` requires them.
+- Left open for a decision: unknown problem, handle and proposal URLs return HTTP 200, and the "win the bounty" copy against `/prizes`.
+
 ## 2026-12-14
 
 What changed:

@@ -58,8 +58,27 @@ class Formalize(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "Fix the example: .*units"):
             check(bare, "physics")
         in_goal = head + '    with given(x > 0, y > 0):\n        return show(x + quantity("1 m") > y)\n'
-        with self.assertRaisesRegex(Invalid, "only in example"):
+        with self.assertRaisesRegex(Invalid, "not in the goal"):
             check(in_goal, "physics")
+
+    def test_given_states_a_sourced_range_in_its_units(self):
+        # A measured range belongs in given, so it may carry its unit there. The goal stays
+        # unit-free: it compares the unknowns, and the threshold is pinned as one of them.
+        head = ('from totum import *\ny = unknown("Y", "Pa")\ncap = unknown("cap", "Pa")\n'
+                '@theorem\ndef under():\n')
+        program = head + ('    with given(y >= quantity("300000 Pa"), y <= quantity("3000000 Pa"),\n'
+                          '               cap >= quantity("6000000 Pa"), cap <= quantity("6000000 Pa")):\n'
+                          '        return show(y * exact("2") <= cap)\n')
+        result = check(program, "physics")
+        # What gets pinned carries the numbers in base units and no unit text of its own.
+        self.assertIn("Y - 300000 >= 0", result["statement"])
+        self.assertIn("-2 * Y + cap >= 0", result["statement"])
+        self.assertNotIn("quantity", result["statement"])
+        # A range whose two ends disagree on dimension is refused, with the reason given.
+        wrong = head + ('    with given(y >= quantity("300000 Pa"), y <= quantity("3 m")):\n'
+                        '        return show(y <= cap)\n')
+        with self.assertRaisesRegex(Invalid, "Fix the assumptions: .*units"):
+            check(wrong, "physics")
 
     def test_example_cannot_use_a_name_defined_in_the_theorem(self):
         # given runs before the theorem's own lines, so `one` would not exist yet when the goal runs.

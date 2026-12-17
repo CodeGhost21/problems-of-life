@@ -124,6 +124,33 @@ part the statement is exactly what it was before. More elaborate Totum models go
 pipeline: propose the full program with `pol propose`. When you use `reaches`, distinguish the search
 interval from a mathematical deadline in the statement.
 
+## Substance
+
+A draft that renders here can still be refused on submission with 400
+`statement_not_substantive`. The rule is applied by the backend
+(`internal/catalog/substance.go`), not by `check()`, so it is written out here: a program that passes
+every check in this repo can still fail it, and the message is otherwise the only statement of it.
+
+A problem on this site says something about the world. A program whose theorem is only arithmetic on
+plain unitless numbers says nothing a Lean file would not say. The rules are static and cheap: they
+read the program as text and never run it. A program is substantive when it has **at least one** of
+these signals, outside comments and docstrings.
+
+| Signal | What counts |
+| --- | --- |
+| Library | `use("kinetics")`, and then called. Bound to a name and never used again does not count. |
+| Unit | `unknown("m", "kg")` with a unit that is not empty and not `"1"`. |
+| Quantity | `quantity("7 m")` or `measured("7 m", source)`. |
+| Vocabulary | `molecule`, `ion`, `reaction`, `balance`, `read_smiles`, `dna`, `rna`, `protein`. |
+| Dynamics | rates, `event`, `lasts`, `hits`, `settles` and the like: how something moves in time. |
+
+So the cheapest way to pass is usually to give the unknowns their real units, which a statement about
+a measured quantity has anyway. A unit also lets `given` state a sourced range in those units, and the
+goal stays unit-free either way.
+
+Writing the story only in comments does not count, because comments are not read. There is no topic
+where bare arithmetic is allowed by default: the catalog's topic list has no mathematics.
+
 ## Review and publish
 
 The internal worker checks drafts in queue order with the deployed pin. The admin API

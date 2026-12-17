@@ -102,6 +102,31 @@ def escapes():
         with self.assertRaisesRegex(Invalid, "keep it to 16 KiB"):
             check(too_big, "physics")
 
+    def test_astronomy_check_does_not_read_a_motion_example(self):
+        # The astronomy check doubles the gravity force to see that the goal depends on it. The example
+        # divides by 2 - force, which is 1 as written and 0 on the doubled model, so reading it there
+        # would refuse a goal that is valid as written.
+        program = """from totum import *
+raw = use("interacting_bodies")
+left = raw.body(1, [0], [0])
+right = raw.body(1, [1], [0])
+pull = raw.gravity(1)
+x = unknown("x")
+@theorem
+def stays():
+    return lasts([(x, pull(left, right)[0])], always=[x > 0], example=[x == 1 / (2 - pull(left, right)[0])])
+"""
+        self.assertIn("interacting_bodies.gravity", check(program, "astronomy")["constructs"])
+
+    def test_happens_example_comes_before_the_goal(self):
+        # totum adds the goal's opposite before it checks a happens example: x == 10 already meets x >= 10.
+        head = 'from totum import *\nx = unknown("x")\n@theorem\ndef arrives():\n    return '
+        goal = "happens(x >= 10, [(x, 1)], counts_down=10 - x, by=1, example=[{}])\n"
+        with self.assertRaisesRegex(Invalid, "the goal is already met there"):
+            check(head + goal.format("x == 10"), "physics")
+        program = head + goal.format("x == 0")
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
         # happens and lasts take their own example= for that, and so does the checker.

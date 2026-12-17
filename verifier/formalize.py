@@ -455,8 +455,9 @@ def check(program, topic):
 def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=True):
     """The statement data of each goal in calls, all under the same assumptions and definitions.
 
-    The example is checked against the assumptions once, on the model as written. The astronomy check
-    evaluates a changed model only to compare targets, so it passes check_example=False.
+    The examples are read and checked once, on the model as written. The astronomy check evaluates a
+    changed model only to compare targets, so it passes check_example=False and they are not read there:
+    on that model an example may not even be defined (it may divide by zero).
     """
     # Top-level definitions run before the assumptions in a real Totum program.
     for node in nodes:
@@ -464,7 +465,7 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
     given = model.claims(assumptions)
     # Read before the check below: given runs before the theorem's own lines, so its example
     # cannot use a name defined there either.
-    named = read_example(model, example)
+    named = read_example(model, example) if check_example else []
     require(all(node.targets[0].id not in model.values for node in local),
             "Define assumptions and the example using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
@@ -478,7 +479,7 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
         try:
             table, data, kind = goal_data(model, call, given)
             own = next((kw.value for kw in call.keywords if kw.arg == "example"), None)
-            if own is not None:
+            if own is not None and check_example:
                 require(isinstance(own, (ast.List, ast.Tuple)) and own.elts,
                         f"Give the example of {kind} as a list such as example=[x == 2, y == 1].")
                 state = read_example(model, own.elts)
@@ -488,9 +489,12 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
         premises = list(data.get("given", ())) + starting
         if own is not None:
             # A motion's own example names a state at its start, which meets what is given and what the
-            # motion starts from and keeps throughout, as totum asks of it.
-            require(not check_example or meets(state, [*given, *starting]),
-                    f"The example of {kind} does not meet the assumptions, start and throughout.")
+            # motion starts from and keeps throughout, as totum asks of it. For happens it is also a state
+            # before the goal is met: totum adds the goal's opposite before it checks the example.
+            before_goal = [claim.opposite() for claim in data.get("goal", ())] if kind == "happens" else []
+            require(not check_example or meets(state, [*given, *starting, *before_goal]),
+                    f"The example of {kind} does not meet the assumptions, start and throughout"
+                    + (", or the goal is already met there." if before_goal else "."))
             premises = []
         # The example already met the assumptions. What a motion adds at its start is searched for, with
         # the 5000 tries totum gives it, so a goal is not refused here for luck that totum would have.

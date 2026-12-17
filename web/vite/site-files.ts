@@ -165,7 +165,7 @@ export function siteFiles(): Plugin {
       // The second sitemap lists the problems; the API serves it.
       emit("robots.txt", `User-Agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\nSitemap: ${siteUrl}/sitemap-problems.xml\n`);
 
-      const pages = ["", "/problems", "/join", "/leaderboard", "/queue", "/prizes", "/sponsor", "/research", "/design-system", "/terms", "/privacy"];
+      const pages = ["", "/problems", "/bounties", "/join", "/leaderboard", "/queue", "/prizes", "/sponsor", "/research", "/terms", "/privacy"];
       const entries = pages.map((page) => {
         const links = locales
           .map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${siteUrl}${page}${l === locales[0] ? "" : `?lang=${l}`}" />`)

@@ -34,4 +34,6 @@ pub enum ProblemTokenError {
     PrebuyTooLarge,
     #[msg("The prebuy cap is in basis points, so it cannot be over 10,000.")]
     BadPrebuyCap,
+    #[msg("A payment cannot go from an account to itself.")]
+    SameAccount,
 }

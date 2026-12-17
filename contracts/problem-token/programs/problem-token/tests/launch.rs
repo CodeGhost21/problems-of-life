@@ -905,3 +905,38 @@ fn a_prebuy_cap_over_100_percent_is_refused() {
     let err = set_max_prebuy(&mut env, 10_001).expect_err("over 100%");
     assert!(err.contains("BadPrebuyCap"), "{err}");
 }
+
+/// Sends `set_split` as the admin.
+fn set_split(env: &mut Env, split: Split) -> Result<u64, String> {
+    let ix = Ix {
+        program_id: problem_token::ID,
+        accounts: accounts::AdminOnly {
+            admin: pk(&env.payer),
+            config: config_key(),
+        }
+        .to_account_metas(None),
+        data: instruction::SetSplit { split }.data(),
+    };
+    send(env, &[ix], &[])
+}
+
+#[test]
+fn a_fee_wallet_that_is_the_launch_account_is_refused_by_name() {
+    let Some((mut env, l, split)) = launched_world() else {
+        return;
+    };
+    // The admin points the launchpad wallet at the `launch` account itself. Paying it would move
+    // lamports from `launch` to `launch`: both new balances come from the old one, so the
+    // program would credit `launch` and never debit it. The program must refuse in plain words
+    // and not leave it to the runtime's balance check.
+    let bad = Split {
+        launchpad_wallet: l.launch,
+        ..split
+    };
+    set_split(&mut env, bad).expect("set_split");
+    trade(&mut env, &l, 50_000_000);
+    let before = lamports(&env, l.launch);
+    let err = claim_fees(&mut env, &l, &bad).expect_err("must refuse");
+    assert!(err.contains("SameAccount"), "{err}");
+    assert_eq!(lamports(&env, l.launch), before);
+}

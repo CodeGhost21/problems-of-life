@@ -11,6 +11,9 @@ pub fn move_lamports(from: &AccountInfo, to: &AccountInfo, amount: u64) -> Resul
     if amount == 0 {
         return Ok(());
     }
+    // Both new balances are worked out from the old ones, so a move from an account to itself
+    // would credit it and never debit it: lamports from nowhere. Refuse it by name.
+    require!(from.key != to.key, ProblemTokenError::SameAccount);
     // Take the new balances first, so a failure leaves both untouched.
     let new_from = from
         .lamports()

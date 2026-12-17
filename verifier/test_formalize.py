@@ -86,6 +86,26 @@ def escapes():
 """
         self.assertIn("orbits.escape_speed", check(program, "astronomy")["constructs"])
 
+    def test_motion_example_names_a_starting_state(self):
+        # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
+        # happens and lasts take their own example= for that, and so does the checker.
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\nz = unknown("z")\n@theorem\ndef goal():\n    return '
+        hard = "throughout=[y * z == 7, y - z == 6]"
+        arrive = f"happens(x >= 10, [(x, 1), (y, 0), (z, 0)], counts_down=10 - x, by=1, {hard}"
+        with self.assertRaisesRegex(Invalid, r"happens\(\.\.\., example="):
+            check(head + arrive + ")\n", "physics")
+        for goal in (arrive + ", example=[x == 0, y == 7, z == 1])",
+                     f"lasts([(x, 1), (y, 0), (z, 0)], always=[x > 0], {hard}, example=[x == 1, y == 7, z == 1])"):
+            with self.subTest(goal=goal[:5]):
+                program = head + goal + "\n"
+                result = check(program, "physics")
+                self.assertEqual(result["statement"], proof_statement(program))
+                self.assertIn("example=[x ==", result["starter"])
+        for example, message in (("[x == 0, y == 1, z == 1]", "does not meet the assumptions, start and throughout"),
+                                 ("[]", "as a list"), ("[x == 0, y == 7]", "no number for z")):
+            with self.subTest(example=example), self.assertRaisesRegex(Invalid, message):
+                check(head + arrive + f", example={example})\n", "physics")
+
     def test_refuses_an_example_that_does_not_fit(self):
         head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\n@theorem\ndef apart():\n'
         for given, message in (

@@ -209,8 +209,9 @@ class Goal:
         rates = prover._rates(self.read(call.args[-1]))
         require(rates and any(rate.top for rate in rates.values()), "Define a motion with a nonzero rate.")
         allowed = {
-            "lasts": {"always","never_falls","throughout","so"},
-            "happens": {"counts_down","by","throughout"},
+            # example names a starting state, as it does in totum's lasts and happens (#80).
+            "lasts": {"always","never_falls","throughout","so","example"},
+            "happens": {"counts_down","by","throughout","example"},
             "reaches": {"start","goal","within"},
         }[kind]
         args = {kw.arg:kw.value for kw in call.keywords}
@@ -395,51 +396,73 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
     for node in nodes:
         model.get(node.targets[0].id)
     given = model.claims(assumptions)
-    if example:
-        # Read before the check below: given runs before the theorem's own lines, so its example
-        # cannot use a name defined there either.
-        model.example = True
-        try:
-            named = model.claims(example)
-        except ChemError as error:
-            raise Invalid(f"Fix the example: {error}.") from None
-        finally:
-            model.example = False
+    # Read before the check below: given runs before the theorem's own lines, so its example
+    # cannot use a name defined there either.
+    named = read_example(model, example)
     require(all(node.targets[0].id not in model.values for node in local),
             "Define assumptions and the example using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")
     if example and check_example:
-        before = len(prover._now.given)
-        prover._now.given.extend(given)
-        try:
-            # The check totum's given makes, so a goal passes here exactly when its given opens there.
-            found = prover._has_a_case(named)
-        except ChemError as error:
-            raise Invalid(f"Fix the example: {error}.") from None
-        finally:
-            del prover._now.given[before:]
-        require(found, "The example does not meet every assumption in given.")
+        # The check totum's given makes, so a goal passes here exactly when its given opens there.
+        require(meets(named, given), "The example does not meet every assumption in given.")
     parts = []
     for call in calls:
-        before = len(prover._now.given)
+        before, own = len(prover._now.given), None
         prover._now.given.extend(given)
         try:
             table, data, kind = goal_data(model, call, given)
+            own = next((kw.value for kw in call.keywords if kw.arg == "example"), None)
+            if own is not None:
+                require(isinstance(own, (ast.List, ast.Tuple)) and own.elts,
+                        f"Give the example of {kind} as a list such as example=[x == 2, y == 1].")
+                state = read_example(model, own.elts)
         finally:
             del prover._now.given[before:]
         starting = list(data.get("start", ())) + list(data.get("throughout", ()))
         premises = list(data.get("given", ())) + starting
+        if own is not None:
+            # A motion's own example names a state at its start, which meets what is given and what the
+            # motion starts from and keeps throughout, as totum asks of it.
+            require(not check_example or meets(state, [*given, *starting]),
+                    f"The example of {kind} does not meet the assumptions, start and throughout.")
+            premises = []
         # The example already met the assumptions. What a motion adds at its start is searched for, with
         # the 5000 tries totum gives it, so a goal is not refused here for luck that totum would have.
         require(kind == "reaches" or not premises or (example and not starting)
                 or prover._a_case(premises, 5000) is not None,
-                "No consistent case was found for the assumptions and starting conditions."
-                + ("" if example else " If there is one, name it with given(..., example=[x == 2, ...])."))
+                "No consistent case was found for the assumptions and starting conditions. If there is one, "
+                + (f"name it with {kind}(..., example=[x == 2, ...])." if starting
+                   else "name it with given(..., example=[x == 2, ...])."))
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         data["atoms"] = table.data()
         parts.append(data)
     return parts
+
+
+def read_example(model, nodes):
+    """The claims of an example. Only there may a number carry its unit, as in quantity("7 m")."""
+    if not nodes:
+        return []
+    model.example = True
+    try:
+        return model.claims(nodes)
+    except ChemError as error:
+        raise Invalid(f"Fix the example: {error}.") from None
+    finally:
+        model.example = False
+
+
+def meets(example, claims):
+    """Whether the example is a case of all these claims, judged as totum judges an example."""
+    before = prover._now.given[:]
+    prover._now.given.extend(claims)
+    try:
+        return prover._has_a_case(example)
+    except ChemError as error:
+        raise Invalid(f"Fix the example: {error}.") from None
+    finally:
+        prover._now.given[:] = before
 
 
 def check_astronomy(theorem, data, model, nodes, local, assumptions, call, example=()):

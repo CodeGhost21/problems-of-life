@@ -22,6 +22,10 @@ example=[x == 7, y == 1]):`. The example gives one exact number for each unknown
 with its unit when the unknown has one: `example=[x == quantity("7 m")]`. Use only names defined above
 the theorem. The example goes into the starter unchanged and is not part of the rendered goal.
 
+A motion is checked the same way: some state has to meet what is given, what it starts from and its
+`throughout`. When those conditions are hard to hit, give `lasts` or `happens` its own example of a
+starting state, as totum does: `happens(..., throughout=[...], example=[x == 0, y == 7])`.
+
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
 `change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
 motion and gravity (`interacting_bodies`, `mechanics`, `guided_motion`, `rubbing`, `orbits`, `tides`,

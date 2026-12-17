@@ -15,7 +15,8 @@ metadata:
    or zero separation. For an analytic goal, use `show`. For motion, choose `lasts`, `happens`, or
    `reaches` and make the assumptions and start conditions explicit.
 3. Give `draft_formalization` the problem's `c-` ID, topic, scope and declarative program. Use named
-   assignments, one `@theorem`, and a direct return of the open goal. Inspect the proposed
+   assignments, one `@theorem`, and a direct return of the open goal. A claim with several parts returns
+   them all, joined with `and` (`return show(a) and show(b)`), so no part of the claim is left out. Inspect the proposed
    pinned statement and its recognized constructs. A rendered goal is an open proof obligation.
 4. Show the person the program, scope and rendered goal. With their agreement, call
    `submit_formalization` with the returned `program`, `scope` and `topic` and `confirm: true`

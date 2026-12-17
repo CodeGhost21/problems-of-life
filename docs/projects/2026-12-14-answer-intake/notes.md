@@ -2,6 +2,28 @@
 
 Kept up to date by whoever works here, agent or person. Newest first.
 
+## 2026-12-17: an open goal may have several parts
+
+Many proposals claim two or three things at once, and the review rejects a formalization that leaves a part
+out. Examples: c-791e351e8de0 asks for a proof of "all three parts" (angle, radius, factor); c-e7c542b71b44
+for "more than half within 10 days" and "a limit between 60 and 75 percent"; c-11daf074b225 for "reaches if"
+and "never reaches if". An open goal could state one part (`formalize.py` took one returned call, and
+`render_goal` gave up on a theorem with more than one `show`), although totum and the judge already handle a
+theorem that shows several statements (the pin of `an-evaporating-black-hole-grows-hotter` has two blocks).
+- **Program.** `return show(a) and show(b)`, up to 8 parts (`MAX_GOALS`), of any kind, under the one `given`.
+  The same part twice, or parts joined with `or`, is refused.
+- **Statement.** Each part is rendered by `canonical_goal` as before; the blocks are sorted and joined with a
+  line break (`canonical_goals` in `cli/pol.py`, used by `formalize.py`, `goal_statement.render_goal` and the
+  certificate script of `pol check`). With one part the text is byte for byte what it was, so pinned problems
+  are not touched (`test_one_goal_renders_as_before`).
+- **Judging.** A proof must show exactly the parts, in any order: some of them, or an extra `show`, prints a
+  different statement (`test_judges_need_every_goal`). That is the old rule, exactly one `show`, made general.
+- **API.** No change needed: `checkStatement` and `CompleteFormalization` ask only that the statement starts
+  with the theorem's name, is printable ASCII and fits; every part starts with the name.
+- **Rollout.** Like #78: the backend bumps its `third_party/problems-of-life` gitlink, and its worker and
+  judges pick it up. A `pol` older than the next release renders a several-part goal as "different
+  statement" in `pol check`; the judges on the server are what decide.
+
 ## 2026-12-17: open goals may call 45 library programs, not 9
 
 Asked for by Steven on Discord, after a read of the precise claim of all 1,431 approved proposals found none that

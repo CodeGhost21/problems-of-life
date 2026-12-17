@@ -42,8 +42,15 @@ that varying a selected gravitational, orbital or spacetime formula changes the 
 | Eventual goal | `happens(goal, rates, counts_down=quantity, by=minimum_rate, throughout=[...])` |
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
 
-The open-goal format uses explicit `given` assumptions instead of the `above` shorthand, and
-the approval route currently accepts one goal. More elaborate Totum models go through the same
+The open-goal format uses explicit `given` assumptions instead of the `above` shorthand.
+
+A claim with several parts states them together, joined with `and`, up to 8:
+`return show(part_a) and show(part_b)`. The parts may be of different kinds (`show(...) and reaches(...)`)
+and share the theorem's `given`. Each part is rendered as one block, and the blocks are sorted, so the
+pinned statement does not depend on the order in which they are written. A proof shows every part and
+nothing else in that theorem, in any order: a proof of some of the parts, or with an extra `show`,
+proves a different statement. Put helper facts in other theorems or in `show(..., using=[...])`. With one
+part the statement is exactly what it was before. More elaborate Totum models go through the same
 pipeline: propose the full program with `pol propose`. When you use `reaches`, distinguish the search
 interval from a mathematical deadline in the statement.
 

@@ -196,6 +196,91 @@ def positive():
                 report = check_isolated(proofs, "positive", open_goal=True)
                 self.assertEqual(report["found"][0]["text"] == goal["statement"], verdict == "proved")
 
+    def test_several_goals_match_their_proof_in_any_order(self):
+        program = """from totum import *
+x = unknown("x", "m")
+y = unknown("y", "m")
+@theorem
+def both_hold():
+    with given(y > 0, x > y):
+        return show(x + y > 0) and show(x * y > 0)
+"""
+        out = check(program, "physics")
+        swapped = program.replace("show(x + y > 0) and show(x * y > 0)", "show(x * y > 0) and show(x + y > 0)")
+        self.assertEqual(out["statement"], proof_statement(program))
+        self.assertEqual(out["statement"], proof_statement(swapped))
+        self.assertEqual(out["statement"], check(swapped, "physics")["statement"])
+        self.assertEqual(out["statement"].count("# Totum open goal v1"), 2)
+        self.assertIn("return show(x + y > 0) and show(x * y > 0)", out["starter"])
+        # Goals of different kinds can be stated together.
+        mixed = """from totum import *
+x = unknown("x")
+@theorem
+def one_and_rising():
+    return show(x * x >= 0) and reaches([(x, 1)], start=[x == 0], goal=[x == 1], within=2)
+"""
+        result = check(mixed, "physics")
+        self.assertEqual(result["statement"], proof_statement(mixed))
+        self.assertTrue({"show", "reaches"} <= set(result["constructs"]))
+
+    def test_one_goal_renders_as_before(self):
+        # A single goal is rendered exactly as it was before several goals were allowed, so pinned problems stay.
+        from goal_statement import canonical_goal
+        from formalize import Goal, evaluate, parse
+        program = """from totum import *
+x = unknown("x", "m")
+@theorem
+def positive():
+    with given(x > 0):
+        return show(x + x > 0)
+"""
+        theorem, nodes, local, definitions, assumptions, _, calls = parse(program)
+        [data] = evaluate(Goal(definitions), nodes, local, assumptions, calls)
+        self.assertEqual(check(program, "physics")["statement"], canonical_goal(theorem, data))
+
+    def test_refuses_repeated_too_many_or_or_joined_goals(self):
+        head = 'from totum import *\nx = unknown("x")\n@theorem\ndef goals():\n    with given(x > 0):\n        return '
+        for body in ("show(x > 0) and show(x > 0)", "show(x > 0) or show(x + 1 > 0)",
+                     " and ".join(f"show(x + {n} > 0)" for n in range(9))):
+            with self.subTest(body=body[:40]), self.assertRaises(Invalid):
+                check(head + body + "\n", "physics")
+
+    def test_judges_need_every_goal(self):
+        program = """from totum import *
+x = unknown("x", "m")
+y = unknown("y", "m")
+@theorem
+def both_hold():
+    with given(y > 0, x > 0):
+        return show(x + y > 0) and show(x * y > 0)
+"""
+        goal = check(program, "physics")
+        meta = {"topic": "physics", "theorem": goal["theorem"]}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            problem, answer = root / "problems" / "pair", root / "answers" / "pair"
+            problem.mkdir(parents=True)
+            answer.mkdir(parents=True)
+            (problem / "statement.txt").write_text(goal["statement"])
+            (problem / "problem.json").write_text(json.dumps(meta))
+            starter = problem / "problem.totum.py"
+            starter.write_text(goal["starter"])
+            subprocess.run([sys.executable, "-m", "totum", "--sorries", str(starter)], check=True, capture_output=True)
+            (answer / "exit.txt").write_text("0")
+            proofs, source = answer / "proofs.json", root / "answer.totum.py"
+            both = "show(x + y > 0) and show(x * y > 0)"
+            for code, verdict in ((program, "proved"),
+                                  (program.replace(both, "show(x * y > 0) and show(x + y > 0)"), "proved"),
+                                  (program.replace(both, "show(x + y > 0)"), "failed"),
+                                  (program.replace(both, both + " and show(x + 2 * y > 0)"), "failed")):
+                with self.subTest(code=code.splitlines()[-1].strip()):
+                    source.write_text(code)
+                    subprocess.run([sys.executable, "-m", "totum", "--no-sorry", "--proofs", str(proofs), str(source)],
+                                   check=True, capture_output=True)
+                    self.assertEqual(judge_one("pair", problem.parent, answer.parent)["verdict"], verdict)
+                    report = check_isolated(proofs, "both_hold", open_goal=True)
+                    self.assertEqual(report["found"][0]["text"] == goal["statement"], verdict == "proved")
+
     def test_every_enabled_function_renders_a_goal(self):
         # Each enabled function, called with positive unknowns, must give a goal the renderer can state exactly.
         # These were enabled before this test and need inputs of a given shape: units (kinetic_energy,

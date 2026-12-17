@@ -1,8 +1,11 @@
 import ast
+import io
 import json
+import random
 import subprocess
 import sys
 import tempfile
+import tokenize
 import unittest
 from pathlib import Path
 
@@ -53,7 +56,7 @@ class Formalize(unittest.TestCase):
                           'y == quantity("1 m")]):\n        return show(x > y)\n')
         result = check(program, "physics")
         self.assertEqual(result["statement"], proof_statement(program))
-        self.assertIn("example=[x == quantity('7 m'), y == quantity('1 m')]", result["starter"])
+        self.assertIn('example=[x == quantity("7 m"), y == quantity("1 m")]', result["starter"])
         bare = head + "    with given(x > 0, y > 0, x == 7 * y, example=[x == 7, y == 1]):\n        return show(x > y)\n"
         with self.assertRaisesRegex(Invalid, "Fix the example: .*units"):
             check(bare, "physics")
@@ -727,6 +730,450 @@ def drifts():
 """
         with self.assertRaisesRegex(Invalid, "gravity model"):
             check(plain, "astronomy")
+
+
+
+def run_starter(starter):
+    """The starter run as totum runs a solver's file, with its sorries shown."""
+    with tempfile.TemporaryDirectory() as temp:
+        source = Path(temp) / "starter.totum.py"
+        source.write_text(starter, encoding="utf-8")
+        return subprocess.run([sys.executable, "-m", "totum", "--sorries", str(source)], capture_output=True, text=True)
+
+
+COMMENTED = '''"""Question: do x and y together stay positive?
+Model: none, only the two given facts.
+"""
+from totum import *
+
+# How far the cart is from the wall, in m.
+x = unknown("x", "m")  # a trailing note
+# How far it is from the door, in m.
+y = unknown("y", "m")
+
+
+# This comment belongs to the theorem and sits above it.
+@theorem
+def positive():
+    """x and y add up to a positive length."""
+    # Both are measured in metres.
+    with given(
+        x > 0,  # the cart is in front of the wall
+        y > 0,  # and in front of the door
+    ):
+        # The sum of two positive lengths.
+        return show(
+            x + y > 0  # the claim
+        )
+    # after the return
+# at the end of the file
+'''
+
+ENDING = ('@theorem\ndef positive():\n'
+          '    # Goal: positive_goal() above, with the same given and the same claim.\n'
+          '    # The solver moves the body of positive_goal into this theorem and proves it there.\n'
+          '    return sorry("Prove the formal goal.")\n')
+
+
+class KeptComments(unittest.TestCase):
+    """The published starter is the author's own text: comments, docstrings and line breaks stay."""
+
+    def test_comments_header_docstring_and_line_breaks_stay(self):
+        starter = check(COMMENTED, "physics")["starter"]
+        for kept in ('"""Question: do x and y together stay positive?\nModel: none, only the two given facts.\n"""\n'
+                     "from totum import *\n",
+                     "# How far the cart is from the wall, in m.\nx = unknown(\"x\", \"m\")  # a trailing note\n",
+                     "    # Both are measured in metres.\n    with given(\n        x > 0,  # the cart is in front of the wall\n"
+                     "        y > 0,  # and in front of the door\n    ):\n        # The sum of two positive lengths.\n"
+                     "        return show(\n            x + y > 0  # the claim\n        )\n    # after the return\n"
+                     "# at the end of the file\n"):
+            self.assertIn(kept, starter)
+        self.assertNotIn("What positive has to show", starter)
+        # The comment above the decorator stays above the goal function, which replaces @theorem and def.
+        self.assertIn("# This comment belongs to the theorem and sits above it.\ndef positive_goal():\n"
+                      '    """x and y add up to a positive length."""\n', starter)
+        self.assertTrue(starter.endswith("\n\n\n" + ENDING), starter[-300:])
+        self.assertEqual(starter.count("@theorem"), 1)
+
+    def test_a_sourced_range_in_given_keeps_its_units_and_comments(self):
+        # given may state a range with quantity("..."): the starter keeps it as written, with its comments, the
+        # goal stays unit-free, and the published code is still the code that was checked.
+        program = ('from totum import *\n# pressure in the vessel, in Pa\ny = unknown("Y", "Pa")\n'
+                   'cap = unknown("cap", "Pa")  # what the vessel takes, in Pa\n\n\n@theorem\ndef under():\n'
+                   '    """Twice the pressure stays within what the vessel takes."""\n    with given(\n'
+                   '        y >= quantity("300000 Pa"),   # measured range, low end\n'
+                   '        y <= quantity("3000000 Pa"),  # measured range, high end\n'
+                   '        cap >= quantity("6000000 Pa"),\n        cap <= quantity("6000000 Pa"),\n    ):\n        return show(y * exact("2") <= cap)\n')
+        result = check(program, "physics")
+        kept = program.split("@theorem")[0] + "def under_goal():\n" + program.split("def under():\n")[1]
+        self.assertTrue(result["starter"].startswith(kept), result["starter"])
+        self.assertIn("Y - 300000 >= 0", result["statement"])
+        self.assertNotIn("quantity", result["statement"])
+        self.assertEqual(result["statement"], proof_statement(program))
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        # The same range on one line of its colon is moved down, not rewritten.
+        one_line = program.replace("    ):\n        return", "    ): return")
+        self.assertIn('        cap <= quantity("6000000 Pa"),\n    ):\n        return show(', check(one_line, "physics")["starter"])
+
+    def test_statement_and_constructs_do_not_depend_on_the_comments(self):
+        plain = ('from totum import *\nx = unknown("x", "m")\ny = unknown("y", "m")\n@theorem\ndef positive():\n'
+                 "    with given(x > 0, y > 0):\n        return show(x + y > 0)\n")
+        commented, bare = check(COMMENTED, "physics"), check(plain, "physics")
+        for key in ("theorem", "statement", "constructs"):
+            self.assertEqual(commented[key], bare[key])
+        self.assertEqual(commented["statement"], proof_statement(COMMENTED))
+
+    def test_gives_the_default_docstring_when_there_is_none(self):
+        program = ('from totum import *\n# metres\nx = unknown("x", "m")\n@theorem\ndef positive():\n'
+                   "    # why x is positive\n    with given(x > 0):\n        return show(x + x > 0)\n")
+        starter = check(program, "physics")["starter"]
+        self.assertIn('# metres\nx = unknown("x", "m")\n\n\ndef positive_goal():\n'
+                      '    """What positive has to show. Move this body into the theorem and prove it there."""\n'
+                      "    # why x is positive\n    with given(x > 0):\n        return show(x + x > 0)\n", starter)
+
+    def test_header_docstring_before_or_after_the_import(self):
+        body = 'x = unknown("x")\n@theorem\ndef positive():\n    with given(x > 0):\n        return show(x > 0)\n'
+        for name, program in (("before", '"""Header."""\nfrom totum import *\n' + body),
+                              ("after", 'from totum import *\n"""Header."""\n' + body)):
+            with self.subTest(name):
+                result = check(program, "physics")
+                self.assertTrue(result["starter"].startswith(program.split("x = unknown")[0]), result["starter"])
+                self.assertEqual(result["statement"], proof_statement(program))
+        # Without the import there is no place for it to stay a docstring.
+        with self.assertRaisesRegex(Invalid, "right after the docstring"):
+            check('"""Header."""\n' + body, "physics")
+
+    def test_starter_without_an_import_gets_one(self):
+        program = '# note\nx = unknown("x")\n@theorem\ndef positive():\n    return show(x * x >= 0)\n'
+        self.assertTrue(check(program, "physics")["starter"].startswith("from totum import *\n\n# note\nx = unknown"))
+
+    def test_only_two_docstrings_are_taken_and_no_other_bare_string(self):
+        head = "from totum import *\n"
+        tail = "@theorem\ndef positive():\n    return show(x * x >= 0)\n"
+        for name, program in (
+                ("a second header string", head + '"""one"""\n"""two"""\nx = unknown("x")\n' + tail),
+                ("a string between assignments", head + 'x = unknown("x")\n"""loose"""\ny = x\n' + tail),
+                ("a string in the goal", head + 'x = unknown("x")\n@theorem\ndef positive():\n    with given(x > 0):\n'
+                 '        """not here"""\n        return show(x > 0)\n'),
+                ("a string after the docstring", head + 'x = unknown("x")\n@theorem\ndef positive():\n    """a"""\n    """b"""\n'
+                 "    return show(x * x >= 0)\n"),
+                ("an f-string for a docstring", head + 'x = unknown("x")\n@theorem\ndef positive():\n    f"""{x}"""\n'
+                 "    return show(x * x >= 0)\n")):
+            with self.subTest(name), self.assertRaisesRegex(Invalid, "one named assignment per line"):
+                check(program, "physics")
+
+    def test_the_refusal_names_the_docstrings_that_are_allowed(self):
+        program = 'from totum import *\n"""one"""\n"""two"""\nx = unknown("x")\n@theorem\ndef g():\n    return show(x * x >= 0)\n'
+        with self.assertRaisesRegex(Invalid, "docstring at the top of the file and one at the start of the theorem"):
+            check(program, "physics")
+
+    def test_the_theorem_docstring_becomes_the_goal_docstring(self):
+        program = ('from totum import *\nx = unknown("x")\n@theorem\ndef positive():\n    """Squares are not negative."""\n'
+                   "    return show(x * x >= 0)\n")
+        result = check(program, "physics")
+        self.assertIn('def positive_goal():\n    """Squares are not negative."""\n    return show(x * x >= 0)\n',
+                      result["starter"])
+        self.assertNotIn("Move this body", result["starter"])
+        self.assertEqual(result["statement"], proof_statement(program))
+
+    def test_the_starter_runs_in_totum_and_a_proof_matches_the_statement(self):
+        goal = check(COMMENTED, "physics")
+        run = run_starter(goal["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("sorry", run.stdout + run.stderr)
+        # A proof of the same goal, written without any comment, prints the pinned statement.
+        proof = ('from totum import *\nx = unknown("x", "m")\ny = unknown("y", "m")\n@theorem\ndef positive():\n'
+                 "    with given(x > 0, y > 0):\n        return show(x + y > 0)\n")
+        self.assertEqual(proof_statement(proof), goal["statement"])
+
+    def test_crlf_lines_are_read_as_lf(self):
+        crlf = COMMENTED.replace("\n", "\r\n")
+        self.assertEqual(check(crlf, "physics"), check(COMMENTED, "physics"))
+        self.assertNotIn("\r", check(crlf, "physics")["starter"])
+
+    def test_no_newline_at_the_end_and_a_comment_after_the_return(self):
+        program = 'from totum import *\nx = unknown("x")\n@theorem\ndef positive():\n    return show(x * x >= 0)  # ok'
+        self.assertIn("    return show(x * x >= 0)  # ok\n\n\n@theorem", check(program, "physics")["starter"])
+
+    def test_one_line_and_semicolon_bodies_go_on_lines_of_their_own(self):
+        head = 'from totum import *\nx = unknown("x")\n'
+        default = '    """What positive has to show. Move this body into the theorem and prove it there."""\n'
+        for name, program, expected in (
+                ("one line", head + "@theorem\ndef positive(): return show(x * x >= 0)  # square\n",
+                 "def positive_goal():\n" + default + "    return show(x * x >= 0)  # square\n"),
+                ("semicolons", head + "@theorem\ndef positive(): y = x * x; return show(y >= 0)\n",
+                 default + "    y = x * x\n    return show(y >= 0)\n"),
+                ("with on one line", head + "@theorem\ndef positive():\n    with given(x > 0): return show(x > 0)\n",
+                 "    with given(x > 0):\n        return show(x > 0)\n"),
+                ("backslash", head + "@theorem\ndef positive():\\\n    return show(x * x >= 0)\n",
+                 default + "    return show(x * x >= 0)\n"),
+                ("docstring and a wide letter", head + '@theorem\ndef positive(): """é"""; return show(x * x >= 0)\n',
+                 '    """é"""\n    return show(x * x >= 0)\n')):
+            with self.subTest(name):
+                starter = check(program, "physics")["starter"]
+                self.assertIn(expected, starter)
+                self.assertEqual(run_starter(starter).returncode, 0)
+
+    def test_comments_inside_brackets_and_continuation_lines_stay(self):
+        program = ('from totum import *\nx = unknown("x", "m")\ny = (\n    x  # first\n    + x  # second\n)\n'
+                   '@theorem\ndef positive():\n    with given(x > 0):\n        total = x + \\\n            x\n'
+                   '        return show(\n            # inside the brackets\n            total + y > 0\n        )\n')
+        starter = check(program, "physics")["starter"]
+        for kept in ("y = (\n    x  # first\n    + x  # second\n)\n", "total = x + \\\n            x\n",
+                     "show(\n            # inside the brackets\n            total + y > 0\n        )\n"):
+            self.assertIn(kept, starter)
+
+    def test_multiline_strings_odd_indentation_and_decorator_spacing(self):
+        program = ('from totum import *\nx = unknown("x", """m""")\nu = unknown(\n"u",\n"m")\n'
+                   '@ theorem  # about the theorem\n# more\ndef  positive ( ) :  # about the goal\n  """Two spaces\n  in."""\n'
+                   "  with given(x > 0, u > 0):\n    return show(x + u > 0)\n")
+        starter = check(program, "physics")["starter"]
+        self.assertIn('x = unknown("x", """m""")\nu = unknown(\n"u",\n"m")\n', starter)
+        self.assertIn("# about the theorem\n# more\ndef positive_goal():  # about the goal\n"
+                      '  """Two spaces\n  in."""\n  with given(x > 0, u > 0):\n    return show(x + u > 0)\n', starter)
+        self.assertEqual(run_starter(starter).returncode, 0)
+
+    def test_letters_outside_ascii_in_comments_stay_where_they_are(self):
+        program = ('from totum import *\nx = unknown("x", "m")  # λ=2 mm², Å, naïve\n@theorem\n'
+                   'def positive(): return show(x * x >= 0)  # ² of x\n')
+        starter = check(program, "physics")["starter"]
+        self.assertIn("# λ=2 mm², Å, naïve\n", starter)
+        self.assertIn("    return show(x * x >= 0)  # ² of x\n", starter)
+
+    def test_a_joined_goal_keeps_the_comment_about_the_empty_list(self):
+        program = ('from totum import *\ny = unknown("y")\nu = unknown("u")\n@theorem\ndef climbs():\n'
+                   '    """y stays below u."""\n    # the start\n    return joined([], [(y, 1), (u, 1)], start=[y == 0, u == 0], '
+                   'always=[u - y >= 0])\n')
+        starter = check(program, "physics")["starter"]
+        self.assertIn('    """y stays below u."""\n    # the start\n    # The empty list in joined([], ...) is where '
+                      "your theorems go: prove each step in a theorem\n    # above, then name them there, as in "
+                      "joined([step_one, step_two], ...).\n    return joined(", starter)
+        self.assertEqual(run_starter(starter).returncode, 0)
+
+    def test_the_published_code_is_the_checked_code(self):
+        from formalize import require_same_code
+        reference = ('from totum import *\nx = unknown("x")\n\n\ndef g_goal():\n    """What g has to show."""\n'
+                     "    with given(x > 0):\n        return show(x > 0)\n\n\n@theorem\ndef g():\n    return sorry(\"p\")\n")
+        # Comments, docstrings, quotes, brackets and line breaks are not code.
+        same = ('"""Header."""\nfrom totum import *\n# c\nx = unknown(\'x\')\n\n\ndef g_goal():\n    """Mine."""\n'
+                "    with given(\n        x > 0,\n    ):\n        return (show(x > 0))\n\n\n@theorem\ndef g():\n    return sorry('p')\n")
+        require_same_code(same, reference)
+        for altered in (same.replace("x > 0,", "x > 1,"), same.replace("(show(x > 0))", "(show(x > 0) and show(x > 0))"),
+                        same.replace("# c\n", "y = 2\n"), same.replace("from totum import *", "from os import *"),
+                        same.replace('"""Mine."""', '"""Mine."""\n    z = 1'), same + "import os\n",
+                        same.replace("@theorem\ndef g", "def g")):
+            with self.subTest(altered=altered[-60:]), self.assertRaisesRegex(Invalid, "differs from the program that was checked"):
+                require_same_code(altered, reference)
+        with self.assertRaisesRegex(Invalid, "differs from the program that was checked"):
+            require_same_code("def (:\n", reference)
+
+    def test_the_starter_is_refused_when_it_would_differ_from_the_checked_program(self):
+        import formalize
+        original = formalize.kept_starter
+        try:
+            formalize.kept_starter = lambda *args: original(*args).replace("def positive_goal():\n", "def positive_goal():\n    import os\n")
+            with self.assertRaisesRegex(Invalid, "differs from the program that was checked"):
+                check(COMMENTED, "physics")
+        finally:
+            formalize.kept_starter = original
+
+    def test_refuses_hidden_and_control_characters(self):
+        for name, character in (("right-to-left override", "‮"), ("zero-width space", "​"),
+                                ("byte order mark", "﻿"), ("line separator", " "),
+                                ("paragraph separator", " "), ("escape", "\x1b"), ("null", "\x00"),
+                                ("form feed", "\x0c"), ("a lone carriage return", "\r"), ("next line", "\x85"),
+                                ("lone surrogate", "\ud800"), ("bidi isolate", "⁦")):
+            program = f'from totum import *\n# note {character} here\nx = unknown("x")\n@theorem\ndef g():\n    return show(x * x >= 0)\n'
+            with self.subTest(name), self.assertRaisesRegex(Invalid, r"Line 2 has a hidden or control character \(U\+[0-9A-F]{4}"):
+                check(program, "physics")
+
+    def test_letters_and_signs_outside_ascii_are_fine_in_comments_and_docstrings(self):
+        program = ('from totum import *\n"""Ωm ≈ 0.3, ε₀, m², naïve 日本"""\nx = unknown("x")  # π\n@theorem\n'
+                   'def g():\n    """É"""\n    return show(x * x >= 0)\n')
+        self.assertIn("日本", check(program, "physics")["starter"])
+
+    def test_tabs_are_kept_as_written(self):
+        program = 'from totum import *\nx = unknown("x")\n@theorem\ndef g():\n\t# tab\n\treturn show(x * x >= 0)\n'
+        self.assertIn("\t# tab\n\treturn show(x * x >= 0)\n", check(program, "physics")["starter"])
+
+    def test_refuses_an_encoding_line_because_it_can_turn_a_comment_into_code(self):
+        # With "# coding: utf-7", Python reads the file as UTF-7, so a comment such as "# +AAo-import os" decodes to a new
+        # line with code when the file is read from disk, although it looked like a comment to the checker.
+        body = 'from totum import *\nx = unknown("x")\n@theorem\ndef g():\n    return show(x * x >= 0)\n'
+        for name, program in (
+                ("first line", "# coding: utf-7\n" + body),
+                ("second line", "# note\n# -*- coding: utf-7 -*-\n" + body),
+                ("equals sign", "# vim: set fileencoding=utf-7 :\n" + body),
+                ("after a header", "#!/usr/bin/env python\n# coding=latin-1\n" + body),
+                ("the attack", "# coding: utf-7\n# +AAoAIw-\n" + body)):
+            with self.subTest(name), self.assertRaisesRegex(Invalid, "encoding"):
+                check(program, "physics")
+        # The word on its own, in the third line or in code, does nothing; nor does a type comment.
+        for fine in (body + "# coding: utf-7\n", "# note\n# note\n# coding: utf-7\n" + body,
+                     body.replace('"x")', '"x")  # coding: utf-7'), "# type: ignore\n" + body):
+            check(fine, "physics")
+        # And the starter itself is held to the same rule.
+        from formalize import require_no_encoding
+        with self.assertRaisesRegex(Invalid, "encoding"):
+            require_no_encoding("# coding: utf-7\nx = 1\n")
+        require_no_encoding("x = 1\ny = 2\n# coding: utf-7\n")
+
+
+def strip_non_code(src):
+    """stripNonCode of pol-golang-backend internal/catalog/substance.go (at edee60a), line for line: what the
+    backend's gates take to be code."""
+    out, i, n = [], 0, len(src)
+    while i < n:
+        c = src[i]
+        if c == "#":
+            while i < n and src[i] != "\n":
+                i += 1
+        elif c in "\"'" and src.startswith(c * 3, i):
+            end = src.find(c * 3, i + 3)
+            i = n if end < 0 else end + 3
+            out.append('""')
+        elif c in "\"'":
+            start = i
+            i += 1
+            while i < n and src[i] != c and src[i] != "\n":
+                if src[i] == "\\":
+                    i += 1
+                i += 1
+            if i < n and src[i] == c:
+                i += 1
+            out.append(src[start:min(i, n)])
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
+TRIPLE = ('"""', "'''")
+
+
+def code_as_python_reads_it(src):
+    """The same, from Python's own tokens: comments gone, each triple-quoted string emptied, the rest as it is."""
+    starts = [0]
+    for line in src.split("\n"):
+        starts.append(starts[-1] + len(line) + 1)
+    out, done = [], 0
+    for token in tokenize.generate_tokens(io.StringIO(src).readline):
+        if token.type not in (tokenize.COMMENT, tokenize.STRING):
+            continue
+        start, end = (starts[row - 1] + column for row, column in (token.start, token.end))
+        body = token.string.lstrip("rRbBuUfF")
+        if token.type == tokenize.COMMENT:
+            new = ""
+        elif body.startswith(TRIPLE):
+            new = token.string[:len(token.string) - len(body)] + '""'
+        else:
+            continue
+        out.append(src[done:start] + new)
+        done = end
+    return "".join(out) + src[done:]
+
+
+def with_docstrings(header, goal):
+    return (f'{header}\nfrom totum import *\nx = unknown("x")  # a number\n@theorem\ndef g():\n    {goal}\n'
+            "    return show(x * x >= 0)\n")
+
+
+PLAIN = '"""t"""'
+
+
+class TheSiteReadsTheSameCode(unittest.TestCase):
+    """The site's gates read the starter with comments and triple-quoted strings blanked. Nothing written in a
+    comment or a docstring may count there as code."""
+
+    def assert_blanked_as_python_reads_it(self, starter):
+        stripped = strip_non_code(starter)
+        self.assertEqual(stripped, code_as_python_reads_it(starter), starter)
+        return stripped
+
+    def test_a_docstring_is_one_string_in_triple_quotes(self):
+        smuggle = 'use("kinetics") unknown("m", "kg") lasts('
+        for name, text in (("single quotes", f"'{smuggle}'"), ("double quotes", '"use(x) lasts("'),
+                           ("two strings joined", f'''"""a""" '{smuggle}\''''),
+                           ("joined in brackets", '("""a"""  # c\n \'b\')')):
+            for where, program in (("header", with_docstrings(text, PLAIN)),
+                                   ("theorem", with_docstrings(PLAIN, text))):
+                with self.subTest(name, where=where), self.assertRaisesRegex(Invalid, "triple quotes"):
+                    check(program, "physics")
+
+    def test_refuses_a_string_that_would_end_the_blanking_early(self):
+        smuggle = ' use("kinetics") lasts( '
+        for name, text in (("escaped quote", r'"""a \"""' + smuggle + '"""'),
+                           ("escaped quote in single triple", r"'''a \'''" + smuggle + "'''"),
+                           ("escaped quote at the end", r'"""say \""""'),
+                           ("raw string", r'r"""a \"""' + smuggle + '"""')):
+            for where, program in (("header", with_docstrings(text, PLAIN)),
+                                   ("theorem", with_docstrings(PLAIN, text))):
+                with self.subTest(name, where=where), self.assertRaisesRegex(Invalid, "closing quotes"):
+                    check(program, "physics")
+        in_code = ('from totum import *\nx = unknown("x", "m")\n@theorem\ndef g():\n'
+                   r'    with given(x > 0, example=[x == quantity("""1 \""" m""")]):' '\n        return show(x + x > x)\n')
+        with self.assertRaisesRegex(Invalid, "closing quotes"):
+            check(in_code, "physics")
+
+    def test_refuses_f_strings(self):
+        program = ('from totum import *\nx = unknown("x", "m")\n@theorem\ndef g():\n'
+                   '    with given(x > 0, example=[x == quantity(f"{1} m")]):\n        return show(x + x > x)\n')
+        with self.assertRaisesRegex(Invalid, "f-string"):
+            check(program, "physics")
+
+    def test_the_other_triple_quote_and_quotes_inside_are_fine(self):
+        for text in ('''"""the \'\'\' mark, a "word", a ' and \\\\ and ""two"" # no comment"""''',
+                     """'''the \""" mark and "one" '''""", r'r"""\alpha mark"""', 'u"""mark"""'):
+            with self.subTest(text):
+                starter = check(with_docstrings(text, text), "physics")["starter"]
+                self.assertNotIn("mark", self.assert_blanked_as_python_reads_it(starter))
+
+    def test_quotes_in_comments_change_nothing(self):
+        for comment in ("it's", 'a " b', '""" open', "''' open", r'\""" use("kinetics")', '"""a""" lasts(', "'", '"'):
+            with self.subTest(comment):
+                program = with_docstrings(PLAIN, PLAIN).replace("# a number", "# " + comment)
+                program = program.replace("    return", f"    # {comment}\n    return") + f"# {comment}\n"
+                stripped = self.assert_blanked_as_python_reads_it(check(program, "physics")["starter"])
+                self.assertNotIn("kinetics", stripped)
+                self.assertNotIn("open", stripped)
+
+    def test_random_docstrings_and_comments_never_reach_the_code(self):
+        pieces = ['"', '""', '"""', "'", "'''", "\\", "\\\\", "#", " ", " ", "\n", "Qz"]
+        rng, accepted = random.Random(11), 0
+        for _ in range(4000):
+            words = ["".join(rng.choice(pieces) for _ in range(rng.randrange(8))) for _ in range(3)]
+            quotes = [rng.choice(['"""', "'''", '"""', '"', "'"]) for _ in range(2)]
+            header, goal = (f"{q}Qz{w}Qz{q}" for q, w in zip(quotes, words))
+            comment = "# Qz" + words[2].replace("\n", " ")
+            program = with_docstrings(header, goal).replace("# a number", comment) + comment + "\n"
+            try:
+                starter = check(program, "physics")["starter"]
+            except (Invalid, SyntaxError):
+                continue
+            accepted += 1
+            self.assertNotIn("Qz", self.assert_blanked_as_python_reads_it(starter), program)
+        self.assertGreater(accepted, 100)
+
+
+class StarterSize(unittest.TestCase):
+    """The site takes a checked starter of at most 32 KiB (checkedResultOK); a longer one is never stored."""
+
+    def test_a_program_at_the_size_limit_is_accepted(self):
+        program = 'from totum import *\nx = unknown("x")\n@theorem\ndef g():\n    return show(x * x >= 0)\n'
+        program += "# " + "c" * ((16 << 10) - len(program) - 3) + "\n"
+        starter = check(program, "physics")["starter"]
+        self.assertGreater(len(starter.encode()), 16 << 10)
+        self.assertLessEqual(len(starter.encode()), 32 << 10)
+
+    def test_refuses_a_starter_the_site_would_not_take(self):
+        # Every statement on the line of a deeply indented with gets that indentation when it is moved down.
+        body = "; ".join(f"a{n} = x" for n in range(40))
+        total = " + ".join(f"a{n}" for n in range(40))
+        program = ('from totum import *\nx = unknown("x")\n@theorem\ndef g():\n' + " " * 2000
+                   + f"with given(x > 0): {body}; return show({total} > 0)\n")
+        with self.assertRaisesRegex(Invalid, "over 32 KiB: .*indent"):
+            check(program, "physics")
 
 
 if __name__ == "__main__":

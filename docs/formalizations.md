@@ -56,6 +56,26 @@ write 2 pi as an exact bound that says which way it errs.
 It reads the file as syntax, uses pinned Totum routines for the quantities, comparisons and rates,
 and renders the unproved statement in an offline gVisor container. For astronomy it also checks
 that varying a selected gravitational, orbital or spacetime formula changes the symbolic target.
+The topic therefore decides which constructs a draft must use, rather than labelling it: the same
+program that renders under `physics`, `chemistry` or `quantum` is refused under `astronomy` with "Use
+Totum's gravity model in the rates, or an orbits or spacetime formula in the analytical goal." A
+statement about a star that makes no orbital or relativistic claim belongs under `physics`.
+
+Powers must be whole numbers from zero to eight: `u ** 3` renders, and `u ** exact("0.5")` is refused
+with "Use whole powers from zero to eight." Use `sqrt` where a single square root is what you mean.
+
+A scaling law written with roots is still statable, by raising the whole claim to the power that
+clears them. A claim shaped `N == C * (U * a) ** (1/2) * nu ** (1/6) / D ** (2/3)` has no form the
+checker takes as written. The roots are halves, sixths and thirds, so the sixth power clears them all:
+
+    N ** 6 * D ** 4 == C ** 6 * (U * a) ** 3 * nu
+
+Every exponent is now whole and within the limit. Two things decide whether this is still the claim
+you meant. Raise **every** factor, the coefficient included: dropping `C ** 6` leaves a different
+claim that renders just as well, and nothing will tell you. And an even power loses the sign, so
+`N ** 6 == X ** 6` also holds where `N == -X`; it is the claim you meant only where the givens put
+both sides at or above zero. Say so in `given` when it is not already there. An odd power keeps the
+sign, so prefer one where the roots allow it.
 
 | Goal | Accepted form |
 | --- | --- |
@@ -65,7 +85,10 @@ that varying a selected gravitational, orbital or spacetime formula changes the 
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
 | Start and conclusion | `joined([], rates, start=[...], always=[...], throughout=[...], example=[...])` |
 
-The open-goal format uses explicit `given` assumptions instead of the `above` shorthand.
+The open-goal format uses explicit `given` assumptions instead of the `above` shorthand. Totum's own
+docstring shows `unknown("m", "kg", above=0)`, but `unknown` takes its name and unit only, so a keyword
+there is refused with "Use positional arguments for formulas and library calls." Put the bound in
+`given` instead: `with given(m > 0, ...)`.
 
 ### Where a motion starts: `joined`
 

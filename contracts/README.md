@@ -17,6 +17,17 @@ One token per problem, in a Meteora DAMM v2 pool. The pool's trading fees are sp
 launchpad, the problem's solvers and a third wallet. Every item in `src/` has a comment; start with
 the module comment at the top of `src/lib.rs`.
 
+### Where things are
+
+| File | What is in it |
+|---|---|
+| `src/lib.rs` | The program id, the constants and the `#[program]` block; each call hands off to `instructions/` |
+| `src/instructions/` | One file per group of calls, each with its handler and accounts: `admin.rs`, `launch.rs`, `claim_fees.rs`, `solvers.rs` |
+| `src/state.rs` | The stored accounts and the fee `Split` |
+| `src/errors.rs`, `src/events.rs` | The errors the program returns and the events it logs |
+| `src/util.rs` | Moving lamports and the share maths |
+| `src/damm.rs`, `src/metadata.rs`, `src/merkle.rs` | Hand-built calls to Meteora and Metaplex; the Merkle tree |
+
 ### The calls
 
 | Call | Who | What it does |

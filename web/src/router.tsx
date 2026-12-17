@@ -4,6 +4,7 @@ import { loadFresh } from "@/shared/stale-chunk";
 import ErrorPage from "./routes/ErrorPage";
 import GlobalNotFound from "./routes/GlobalNotFound";
 import LangLayout from "./routes/LangLayout";
+import RouteLoading from "./routes/RouteLoading";
 
 // Pages load on demand, so the home page does not carry the problem browser or the design system.
 // A tab from before a deploy reloads once to get the new build's chunks (shared/stale-chunk.ts).
@@ -24,6 +25,7 @@ export const router = createBrowserRouter([
   {
     path: "/",
     element: <LangLayout />,
+    HydrateFallback: RouteLoading,
     children: [
       {
         errorElement: <ErrorPage />,

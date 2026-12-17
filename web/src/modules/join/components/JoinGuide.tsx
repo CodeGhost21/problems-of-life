@@ -48,7 +48,7 @@ function Guide({ dict, locale, open }: JoinGuideProps & { open: Problem[] }) {
               <span aria-hidden="true" className="pt-1 font-mono text-sm text-litmus">{i + 1}</span>
               <div>
                 <h2 className="font-display text-lg font-bold">{step.title}</h2>
-                <p className="mt-1 max-w-prose text-muted-foreground">{step.body}</p>
+                <p className="mt-1 max-w-prose text-muted-foreground wrap-anywhere">{step.body}</p>
                 {commands[i + 1] && (
                   <div className="mt-4 space-y-3">
                     {commands[i + 1].map((command) => <Command key={command} command={command} labels={labels} />)}

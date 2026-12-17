@@ -2,6 +2,24 @@
 
 Branch `minimal-redesign`. Front end only: no API, database or workflow changes.
 
+## 2026-12-17: review fixes (UX audit)
+
+- `/join` step bodies wrap long unbroken text (`wrap-anywhere`): the step 1 URL made the page 116px wider than a 390px phone.
+- Header at 768–1023px: the row gap and link padding are smaller there (`md:gap-3`, `px-2 lg:px-3`) and links never wrap.
+  At 768px the row was 42px wider than the screen. From 1024px up it measures the same as before.
+- `sitemap.xml` is built from `pages()` in `vite/site-files.ts`, less the `noindex` ones, instead of its own list.
+  The old list had drifted: it left out `/bounties`, `/submit` and `/formalize`.
+- `/sponsor` has a line in `pages()`, so it gets its own `index.html` (title, description, canonical, share card).
+  It had the home page's tags. nginx already tried `sponsor/index.html` first.
+- First paint: `RouteLoading` is the router's `HydrateFallback`. It keeps the header's height and puts the
+  skeleton heading where each page puts its own, so nothing jumps. It removes React Router's warning on every page.
+- Tried and reverted: a "Connect your agent" header link. `/join` is already linked from `/problems`, every
+  problem page, the dashboard, onboarding, search and the footer, and a sixth link overflowed 768–900px.
+- Not changed on purpose: the "1/ 2/ 3/" headings (`routes/page-titles.test.ts` requires them), and Sign in
+  above the mobile nav row (the usual layout; a skip link would help keyboard users more).
+- Left open for a decision: unknown problem, handle and proposal URLs return HTTP 200 with no `noindex`, and the
+  "Win the bounty" pitch against `/prizes`.
+
 ## 2026-12-14
 
 What changed:

@@ -219,6 +219,8 @@ class Goal:
         throughout = claims("throughout")
         start, conclusion, goal = [], [], []
         if kind == "lasts":
+            # totum's lasts takes always with no default, so a goal without it cannot run (#80).
+            require("always" in args, "Give always in lasts, as always=[] when every condition is in never_falls.")
             strict, weak = claims("always"), claims("never_falls")
             require(all(c.kind == ">" for c in strict) and all(c.kind == ">=" for c in weak),
                     "Use strict comparisons in always and weak comparisons in never_falls.")

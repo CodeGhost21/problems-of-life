@@ -552,7 +552,7 @@ or the other way round. Keys follow 2.1.
 
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), the nonce, the content's size and sha256, then the
-problem's fields. Each account can send 100 proposals per UTC hour across the website and CLI combined. Maintainers are exempt.
+problem's fields. Each account can send 1000 proposals per UTC hour across the website and CLI combined. Maintainers are exempt.
 
 ### 9.3 Response
 

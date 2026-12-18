@@ -820,14 +820,44 @@ def goal_data(model, call, given):
     return table, data, kind
 
 
+COULD_NOT_READ = "Totum could not read the goal. Check the syntax, units and comparisons in the model."
+# The API refuses a checker error over 500 bytes (pol-golang-backend CompleteFormalization).
+MAX_ERROR_BYTES = 480
+# Two traps that totum's own words name without saying the fix (team#92: the pipeline's repair model met both
+# on 18 Dec, and was told only COULD_NOT_READ, so it could not fix them).
+UNIT_HINT = ' Write the parts of a unit with spaces, as "J s", "kg m^2 s^-1" or "W m^-2", not with * or a dot.'
+ORDER_HINT = (" Lines above the theorem are read before its with given(...): put a formula that needs an assumption,"
+              " such as a square root or a division by an unknown, inside the theorem.")
+
+
+def unreadable(error):
+    """The refusal for a goal totum could not read: totum's own words when it said why, and the fix for a known
+    trap. Python's and the prover's internals (TypeError, LookupError, ...) keep the plain sentence."""
+    if isinstance(error, SyntaxError):
+        said = f"Python could not read line {error.lineno}: {error.msg}" if error.lineno else ""
+        hint = ""
+    elif isinstance(error, ChemError):
+        said = " ".join(str(error).split())
+        hint = UNIT_HINT if "in the unit" in said else ORDER_HINT if "does not hold in every case" in said else ""
+    else:
+        return COULD_NOT_READ
+    if not said:
+        return COULD_NOT_READ
+    head = "Totum could not read the goal: "
+    room = MAX_ERROR_BYTES - len((head + "." + hint).encode("utf-8"))
+    if len(said.encode("utf-8")) > room:
+        return head + said.encode("utf-8")[: room - 3].decode("utf-8", "ignore") + "..." + hint
+    return head + said.rstrip(".") + "." + hint
+
+
 def main():
     job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     try:
         result = check(job["program"],job["topic"])
     except Invalid as error:
         result = {"error":str(error)}
-    except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError):
-        result = {"error":"Totum could not read the goal. Check the syntax, units and comparisons in the model."}
+    except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError) as error:
+        result = {"error":unreadable(error)}
     result = json.dumps({"lease": job["lease"], **result})
     if sys.argv[2] == "-":
         print(result)

@@ -40,7 +40,7 @@ describe("llms.txt", () => {
 
   it("states the hourly limits by GitHub account age, and the maintainer exemption", () => {
     expect(text).toContain("A GitHub account created less than 30 days ago can send 10 answers per hour; an older one can send 100.");
-    expect(text).toContain("1000 problem proposals across the site and CLI combined, and 1000 formalization drafts.");
+    expect(text).toContain("2000 problem proposals across the site and CLI combined, and 2000 formalization drafts.");
     expect(text).toContain("Maintainers are exempt.");
   });
 

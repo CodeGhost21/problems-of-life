@@ -79,20 +79,20 @@ export function HomeNumbers({ copy, locale }: { copy: Copy; locale: Locale }) {
   const n = new Intl.NumberFormat(locale);
   const count = (v: number) => n.format(v);
   const money = (v: number) => formatCents(v, locale);
-  const figures: [string, number | null, (v: number) => string][] = [
-    [copy.numbers.problems, s && s.problems + s.proposedProblems, count],
-    [copy.numbers.solvers, s && s.solvers, count],
-    [copy.numbers.answers, s && s.answers, count],
-    [copy.numbers.bounty, s && s.bountyCents, money],
+  const figures: [string, number | null, (v: number) => string, number][] = [
+    [copy.numbers.problems, s && s.problems + s.proposedProblems, count, 1],
+    [copy.numbers.solvers, s && s.solvers, count, 1],
+    [copy.numbers.answers, s && s.answers, count, 1],
+    [copy.numbers.bounty, s && s.bountyCents, money, 100],
   ];
   return (
     <section aria-label={copy.numbers.label} aria-busy={!s} className="mt-14">
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-        {figures.map(([label, value, format]) => (
+        {figures.map(([label, value, format, step]) => (
           <div key={label} className="bg-paper p-5">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-1 font-display text-3xl font-bold tabular-nums">
-              {value === null ? <Skeleton inline className="h-7 w-20" /> : <AnimatedNumber value={value} format={format} />}
+              {value === null ? <Skeleton inline className="h-7 w-20" /> : <AnimatedNumber value={value} format={format} step={step} />}
             </dd>
           </div>
         ))}

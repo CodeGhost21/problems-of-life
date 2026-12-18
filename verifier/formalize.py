@@ -11,7 +11,7 @@ import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
-from totum import certificates, exact, library, pi, prover, quantity, sqrt, witness
+from totum import certificates, cos, exact, exp, library, log, pi, prover, quantity, sin, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
 
@@ -25,8 +25,11 @@ COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, a
 # The library functions an open goal may call. Each one, given unknowns, returns an exact formula, so the
 # statement can be rendered without running anything; a function that simulates, samples or needs a decimal
 # constant inside (orbits.orbit_period multiplies by a decimal 2 pi) cannot state a goal for every case, and
-# the renderer has no exact form for exp, log or sin, so laws written with them (first-order decay, Beer's law,
-# Snell's law) are left out.
+# exp, log, sin and cos are rendered as named unknowns: the goal states the form without proving any
+# analytic identity (sin^2 + cos^2 = 1, e^{a+b} = e^a e^b, etc.), which is safe — a solver who
+# proves the goal must discover those identities from the library's laws. Laws written with these
+# functions (first-order decay, Beer's law, Snell's law) are left out because the library has no
+# exact decimal for the constants inside them.
 # test_formalize.test_every_enabled_function_renders_a_goal calls each one through check().
 LIBRARY = {
     # Motion and gravity
@@ -53,7 +56,7 @@ LIBRARY = {
     "glasses": {"maxwell_strain", "maxwell_time"},
     "polymers": {"shear_modulus", "youngs_modulus"},
     # Electricity and magnetism
-    "electrostatics": {"force", "potential_energy"},
+    "electrostatics": {"force", "potential_energy", "force_exact", "potential_energy_exact"},
     "magnetism": {"field_of_wire", "field_in_coil", "force_on_charge", "circle_radius"},
     "circuits": {"heat_per_time", "power", "stored_energy"},
     "coils": {"energy_in_coil"},
@@ -75,6 +78,7 @@ LIBRARY = {
     "heat_and_pressure": {"helmholtz_change"},
     "electrochemistry": {"cell_gibbs_change"},
     "solutions": {"absorbance"},
+    "barriers": {"isotope_ceiling", "kinetic_isotope_ceiling"},
     "catalysts": {"michaelis_constant", "saturation", "top_speed"},
     "weak_attractions": {"lennard_jones_energy"},
     "molecular_spectra": {"reduced_mass"},
@@ -196,7 +200,7 @@ class Goal:
                 require(self.measured and len(node.args) == 1,
                         'Use quantity("7 m") in given, for an unknown with a unit, and not in the goal.')
                 return quantity(string(node.args[0]))
-            functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
+            functions = {"abs": abs, "cos": cos, "exp": exp, "log": log, "sin": sin, "sqrt": sqrt, "change": prover.change}
             if name in functions:
                 self.constructs.add(name)
                 return functions[name](*(self.read(arg) for arg in node.args))

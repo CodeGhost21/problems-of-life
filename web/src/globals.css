@@ -35,6 +35,10 @@
   --color-proved-soft: var(--proved-soft);
   --color-refuted: var(--refuted);
   --color-refuted-soft: var(--refuted-soft);
+  --color-outcome-pass: var(--outcome-pass);
+  --color-outcome-fail: var(--outcome-fail);
+  --color-outcome-invalid: var(--outcome-invalid);
+  --color-outcome-waiting: var(--outcome-waiting);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);

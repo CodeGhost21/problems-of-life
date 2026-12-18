@@ -41,3 +41,61 @@ export interface QueuePage {
   offset: number;
   items: QueueItem[];
 }
+
+// Shapes of the GraphQL field queueStats, the same as GET /api/queue/stats (pol-golang-backend docs/api.md,
+// "Pipeline stats"); lib/queue-api.ts maps the GraphQL answer to them. Counted by the day an item was sent,
+// with its outcome as it stands now.
+
+export type StatsKind = "proposal" | "formalization" | "answer";
+
+export const statsKinds: readonly StatsKind[] = ["proposal", "formalization", "answer"];
+
+export type StatsBucket = "day" | "week" | "month";
+
+/** Outcome keys per kind; the API always sends all of a kind's keys. */
+export const outcomeKeys: Record<StatsKind, readonly string[]> = {
+  proposal: ["waiting", "approved", "rejected"],
+  formalization: ["waiting", "approved", "rejected", "invalid"],
+  answer: ["waiting", "proved", "not_proved", "error"],
+};
+
+export interface StatsCounts {
+  kind: StatsKind;
+  sent: number;
+  outcomes: Record<string, number>;
+  /** Formalizations the pipeline repaired for their author; 0 for other kinds. */
+  repaired: number;
+}
+
+export interface StatsKindTotals extends StatsCounts {
+  /** How many have a decision time. */
+  decided: number;
+  medianDecisionSeconds: number | null;
+  p90DecisionSeconds: number | null;
+}
+
+export interface StatsSeriesPoint extends StatsCounts {
+  /** `YYYY-MM-DD`: the first day of the bucket (may be before `from`). */
+  start: string;
+}
+
+export interface StatsPerson {
+  handle: string;
+  sent: number;
+  /** All three kinds, in order. */
+  kinds: StatsCounts[];
+}
+
+export interface PipelineStats {
+  generatedAt: string;
+  from: string;
+  to: string;
+  bucket: StatsBucket;
+  kinds: StatsKindTotals[];
+  /** Every bucket for every kind, oldest first. */
+  series: StatsSeriesPoint[];
+  /** The top 100 senders in the range. */
+  people: StatsPerson[];
+  peopleTotal: number;
+  unattributed: number;
+}

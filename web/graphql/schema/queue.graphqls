@@ -1,0 +1,53 @@
+# The pipelines' numbers (internal/queue).
+
+"GET /api/queue/stats: what went through the pipelines in a range of days, counted by the day each item was sent, with its outcome as it stands now."
+type QueueStats {
+  generatedAt: String!
+  from: String!
+  to: String!
+  "day, week or month."
+  bucket: String!
+  "proposal, formalization, answer: always all three, in that order."
+  kinds: [QueueStatsKind!]
+  "Every bucket for every kind, oldest first, zeros included."
+  series: [QueueStatsPoint!]
+  "The 100 handles that sent the most in the range."
+  people: [QueueStatsPerson!]
+  peopleTotal: Int!
+  "In the totals but under no handle: system actors, admins, withheld proposals."
+  unattributed: Int!
+}
+
+type QueueStatsKind {
+  kind: String!
+  sent: Int!
+  "Count per outcome key: proposal waiting, approved, rejected; formalization waiting, approved, rejected, invalid; answer waiting, proved, not_proved, error. Always every key of the kind."
+  outcomes: JSON!
+  "Formalizations the pipeline repaired for their author; 0 for the other kinds."
+  repaired: Int!
+  decided: Int!
+  medianDecisionSeconds: Int
+  p90DecisionSeconds: Int
+}
+
+type QueueStatsPoint {
+  "YYYY-MM-DD: the first day of the bucket."
+  start: String!
+  kind: String!
+  sent: Int!
+  outcomes: JSON!
+  repaired: Int!
+}
+
+type QueueStatsPerson {
+  handle: String!
+  sent: Int!
+  kinds: [QueueStatsCounts!]
+}
+
+type QueueStatsCounts {
+  kind: String!
+  sent: Int!
+  outcomes: JSON!
+  repaired: Int!
+}

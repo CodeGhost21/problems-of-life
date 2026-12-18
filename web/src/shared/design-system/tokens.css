@@ -24,6 +24,16 @@
   --refuted: #ff7e86;
   --refuted-soft: #3d1a20;
   --focus: #b48ce0;
+  /*
+    Outcome colours for the queue's charts (pass, fail, invalid; waiting is a grey for context). Stepped for
+    charts, not reused from --proved and --refuted: those are too light for a filled bar on the dark ground.
+    Checked with the dataviz palette validator against --surface, in stack order pass, fail, invalid:
+    lightness band, chroma, colour-blind separation (worst 8.2) and 3:1 contrast all pass.
+  */
+  --outcome-pass: #6b8ff5;
+  --outcome-fail: #e4525f;
+  --outcome-invalid: #c2951a;
+  --outcome-waiting: #5a5468;
   /* The glows that come in from the page's sides: litmus purple, proved blue, refuted red. */
   --glow-open: rgb(139 61 255 / 0.55);
   --glow-proved: rgb(37 99 255 / 0.52);
@@ -80,6 +90,11 @@
   --refuted: #cc2f3a;
   --refuted-soft: #fce6e7;
   --focus: #7a4ea8;
+  /* Same check on white: colour-blind separation worst 9.6, every step at least 3:1. */
+  --outcome-pass: #2457cf;
+  --outcome-fail: #cc2f3a;
+  --outcome-invalid: #b08900;
+  --outcome-waiting: #b5aec2;
   --glow-open: rgb(139 61 255 / 0.4);
   --glow-proved: rgb(37 99 255 / 0.36);
   --glow-refuted: rgb(255 46 99 / 0.32);

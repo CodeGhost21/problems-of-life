@@ -789,7 +789,133 @@
     "inPipelines": "in the pipelines",
     "listAll": "Everything waiting",
     "oldest": "oldest sent {age}",
-    "laneEmpty": "Nothing is waiting here right now."
+    "laneEmpty": "Nothing is waiting here right now.",
+    "nowTitle": "Waiting now",
+    "stats": {
+      "title": "What went through",
+      "lede": "How many problems, formalizations and answers were sent in a range of days, what became of them, how long a decision took and who sent them. Each one counts on the day it was sent, with its outcome as it stands now, so recent numbers change while items still wait.",
+      "range": {
+        "label": "Range",
+        "presets": {
+          "7d": "7 days",
+          "30d": "30 days",
+          "90d": "90 days",
+          "1y": "1 year",
+          "all": "All time"
+        },
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "custom": "Custom range",
+        "problems": {
+          "badDate": "Pick a date for both ends.",
+          "backwards": "The start is after the end.",
+          "tooLong": "The range can be at most 731 days."
+        },
+        "bucket": "Group by",
+        "buckets": {
+          "auto": "Auto",
+          "day": "Day",
+          "week": "Week",
+          "month": "Month"
+        },
+        "dayTooLong": "Days are only for ranges up to 366 days.",
+        "showing": "{from} to {to}, grouped by {bucket}.",
+        "picked": "{from} to {to}, grouped by {bucket} (picked for the range).",
+        "bucketNames": {
+          "day": "day",
+          "week": "week",
+          "month": "month"
+        },
+        "loading": "Loading the new range…",
+        "updated": "Counted {time}."
+      },
+      "outcomes": {
+        "proposal": {
+          "waiting": "Waiting",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "formalization": {
+          "waiting": "Waiting",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "invalid": "Refused by the check"
+        },
+        "answer": {
+          "waiting": "Waiting",
+          "proved": "Proved",
+          "not_proved": "Not proved",
+          "error": "Check failed"
+        }
+      },
+      "sent": "sent",
+      "ofSent": "{share} of sent",
+      "rate": {
+        "proposal": "approved of those decided",
+        "formalization": "approved of those decided",
+        "answer": "proved of those checked"
+      },
+      "noneDecided": "None decided yet",
+      "repaired": "Repaired by the pipeline",
+      "decisionTime": "Time to a decision",
+      "median": "median {time}",
+      "p90": "9 in 10 within {time}",
+      "decided": "over {count} decided",
+      "noDecisionTime": "No decision yet in this range.",
+      "chart": {
+        "title": "{kind} sent, by {bucket}",
+        "legend": "Outcome",
+        "axis": "Sent",
+        "bar": "{date}: {sent} sent",
+        "weekOf": "week of {date}",
+        "table": "The numbers as a table",
+        "start": "Starting",
+        "empty": "Nothing was sent in this range."
+      },
+      "people": {
+        "title": "Who sent them",
+        "lede": "The 100 handles that sent the most in the range. A handle links to its profile.",
+        "kind": "Show",
+        "all": "All kinds",
+        "search": "Search handles",
+        "columns": {
+          "handle": "Handle",
+          "sent": "Sent",
+          "pass": "Approved or proved",
+          "fail": "Rejected or not proved",
+          "invalid": "Refused or check failed",
+          "repaired": "Repaired"
+        },
+        "columnsByKind": {
+          "proposal": {
+            "pass": "Approved",
+            "fail": "Rejected"
+          },
+          "formalization": {
+            "pass": "Approved",
+            "fail": "Rejected",
+            "invalid": "Refused by the check"
+          },
+          "answer": {
+            "pass": "Proved",
+            "fail": "Not proved",
+            "invalid": "Check failed"
+          }
+        },
+        "sortBy": "Sort by {column}",
+        "total": {
+          "one": "{count} handle sent something in this range.",
+          "other": "{count} handles sent something in this range."
+        },
+        "unattributed": {
+          "one": "{count} more is counted above but under no handle: sent by the team or the site itself, or held back by screening.",
+          "other": "{count} more are counted above but under no handle: sent by the team or the site itself, or held back by screening."
+        },
+        "empty": "No one matches.",
+        "none": "No one sent anything in this range."
+      }
+    }
   },
   "footer": {
     "note": "An experiment by TinyHumans, started 11 December 2026."

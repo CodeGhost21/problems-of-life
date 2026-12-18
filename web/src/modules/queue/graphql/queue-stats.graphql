@@ -1,0 +1,14 @@
+# What went through the pipelines over a range of UTC days, for /queue. A null bucket lets the range pick.
+query QueueStats($from: String, $to: String, $bucket: String) {
+  queueStats(from: $from, to: $to, bucket: $bucket) {
+    generatedAt
+    from
+    to
+    bucket
+    kinds { kind sent outcomes repaired decided medianDecisionSeconds p90DecisionSeconds }
+    series { start kind sent outcomes repaired }
+    people { handle sent kinds { kind sent outcomes repaired } }
+    peopleTotal
+    unattributed
+  }
+}

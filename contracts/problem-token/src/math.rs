@@ -172,7 +172,7 @@ where
     proof.len() <= MAX_PROOF_LEN && proof.iter().fold(leaf, |acc, p| node(&acc, p)) == *root
 }
 
-/// Kani proofs. Run with `kani programs/problem-token/src/math.rs` (see `FORMAL.md`).
+/// Kani proofs. Run with `kani problem-token/src/math.rs` (see `FORMAL.md`).
 #[cfg(kani)]
 mod proofs {
     use super::*;

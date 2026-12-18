@@ -91,7 +91,7 @@ pub fn put(svm: &mut LiteSVM, key: Pubkey, lamports: u64, data: Vec<u8>, owner: 
 pub fn setup() -> Option<Env> {
     let built = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../target/deploy/problem_token.so"
+        "/../target/deploy/problem_token.so"
     );
     let (pt, amm, mpl) = (
         path("PROBLEM_TOKEN_SO", built),

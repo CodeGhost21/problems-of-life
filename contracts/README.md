@@ -4,9 +4,9 @@ Solana programs for Problems of Life. This folder is one Anchor workspace.
 
 | Program | What it is |
 |---|---|
-| `programs/problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
+| `problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
 
-A new program goes in its own folder under `programs/`.
+A new program goes in its own folder next to it, and in the `members` list in `Cargo.toml`.
 
 Nothing here decides who is paid for an answer. That stays with the verifier and the review
 process (`docs/answer-protocol.md`). These programs only make a token and move its fees.

@@ -1,5 +1,9 @@
 [toolchain]
 
+# Anchor looks for programs here. The program lives in `problem-token/`, not `programs/`.
+[workspace]
+members = ["problem-token"]
+
 [features]
 resolution = true
 skip-lint = false

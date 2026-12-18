@@ -3,7 +3,7 @@
 What Kani proves, what was abstracted, and what is left. The commands are in `../README.md`
 ("Verification"). Every claim here is one a tool checked; a "not covered" line means no tool did.
 
-## Kani (proven for all inputs, on `programs/problem-token/src/math.rs`)
+## Kani (proven for all inputs, on `problem-token/src/math.rs`)
 
 `math.rs` holds the program's pure arithmetic and has no Solana types, so Kani can check it. The
 instructions call it; no rule is written twice. `scripts/kani.sh` runs the 13 harnesses in about

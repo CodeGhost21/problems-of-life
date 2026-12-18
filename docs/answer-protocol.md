@@ -702,7 +702,7 @@ as a formalization, or the other way round. Keys follow 2.1.
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), that `{id}` is the manifest's problem, the content's size
 and sha256, the nonce, then the formalization's fields and the problem (approved, not formalized yet). It
-shares the hourly submission limit of 9.2 with the site's drafts: 100 per UTC hour, maintainers exempt.
+shares the hourly submission limit of 9.2 with the site's drafts: 1000 per UTC hour, maintainers exempt.
 
 `201` with the draft: `{id, problemId, handle, status, createdAt, program, scope, topic, theorem,
 statement, constructs, checkError, note, repaired, duplicate: null}`. `status` is `queued`, or `invalid` at once

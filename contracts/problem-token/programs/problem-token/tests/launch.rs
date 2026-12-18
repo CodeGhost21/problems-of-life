@@ -410,3 +410,93 @@ fn a_fee_wallet_that_is_the_launch_account_is_refused_by_name() {
     assert!(err.contains("SameAccount"), "{err}");
     assert_eq!(lamports(&env, l.launch), before);
 }
+
+#[test]
+fn a_root_cannot_be_set_before_the_first_claim_of_fees() {
+    let Some((mut env, l, _)) = launched_world() else {
+        return;
+    };
+    // The distribution account is made by the first `claim_fees`. Before that, there is nothing
+    // for a root to belong to, so `set_root` must refuse and make nothing.
+    let auth = Keypair::try_from(&env.root_authority.to_bytes()[..]).unwrap();
+    let err = set_root(&mut env, &l, &auth, [7u8; 32], 0).expect_err("must refuse");
+    assert!(err.contains("AccountNotInitialized"), "{err}");
+    assert!(env
+        .svm
+        .get_account(&dist_key(&l).to_bytes().into())
+        .is_none());
+}
+
+#[test]
+fn a_stranger_cannot_block_claim_fees_by_making_and_funding_the_wrapped_sol_account() {
+    let Some((mut env, l, split)) = launched_world() else {
+        return;
+    };
+    // Anyone can make the launch's wrapped SOL account ahead of time and send it SOL. The claim
+    // must still work, and the extra lamports go to the caller with the rent refund.
+    let temp = ata(&l.launch, &WSOL_MINT);
+    let make = anchor_spl::associated_token::spl_associated_token_account::instruction::create_associated_token_account(
+        &pk(&env.payer),
+        &l.launch,
+        &WSOL_MINT,
+        &anchor_spl::token::ID,
+    );
+    let gift =
+        anchor_lang::solana_program::system_instruction::transfer(&pk(&env.payer), &temp, 123_456);
+    send(&mut env, &[make, gift], &[]).expect("make and fund");
+    trade(&mut env, &l, 50_000_000);
+    let launch_before = lamports(&env, l.launch);
+    claim_fees(&mut env, &l, &split).expect("claim_fees must still work");
+    assert_eq!(lamports(&env, l.launch), launch_before);
+    assert!(env.svm.get_account(&temp.to_bytes().into()).is_none());
+}
+
+#[test]
+fn both_fee_wallets_can_be_the_payer_who_calls_claim_fees() {
+    let Some((mut env, l, _)) = launched_world() else {
+        return;
+    };
+    // The same account is the launchpad wallet, the third wallet and the caller. Every payment
+    // lands on one account that is also the fee payer; nothing may be lost or made.
+    let me = pk(&env.payer);
+    let all_me = Split {
+        launchpad_wallet: me,
+        other_wallet: me,
+        launchpad_bps: 5_000,
+        solver_bps: 3_000,
+        other_bps: 2_000,
+    };
+    set_split(&mut env, all_me).expect("set_split");
+    trade(&mut env, &l, 50_000_000);
+    let launch_before = lamports(&env, l.launch);
+    let payer_before = lamports(&env, me);
+    let fee = claim_fees(&mut env, &l, &all_me).expect("claim_fees");
+    assert_eq!(lamports(&env, l.launch), launch_before);
+    // The payer is paid 70% of ~800,000, pays the rent of the two accounts this call makes (they
+    // keep it) and the 5,000 transaction fee; the rent for the wrapped SOL account came back.
+    let gained = lamports(&env, me) as i128 - payer_before as i128;
+    let rents = lamports(&env, dist_key(&l)) as i128 - solver_sol(&env, &l) as i128
+        + lamports(&env, ata(&l.launch, &l.mint)) as i128;
+    assert_eq!(
+        fee as i128, -gained,
+        "the returned cost is the payer's loss"
+    );
+    let expect = 560_000 - rents - 5_000;
+    assert!(
+        (gained - expect).abs() <= 20,
+        "gained {gained}, expected {expect}"
+    );
+}
+
+#[test]
+fn a_prebuy_of_the_largest_possible_amount_is_refused_and_makes_nothing() {
+    let Some((mut env, _, _)) = launched_world() else {
+        return;
+    };
+    // At the top of u64 the swap cannot be paid for. The whole launch must fail, with nothing made.
+    let err = launch(&mut env, "pol-test-max", u64::MAX).expect_err("must refuse");
+    assert!(!err.is_empty());
+    let launch_key =
+        Pubkey::find_program_address(&[b"launch", b"pol-test-max"], &problem_token::ID).0;
+    assert!(env.svm.get_account(&launch_key.to_bytes().into()).is_none());
+}

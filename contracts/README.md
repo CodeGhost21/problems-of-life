@@ -131,6 +131,44 @@ bytes the tests were written for. If Meteora upgrades its program the job fails 
 their change, re-run the tests locally against the new dump, then update the file
 (`shasum -a 256 cp_amm.so mpl_token_metadata.so`).
 
+### Verification
+
+Four layers, from cheapest to strongest. Run all from `contracts/problem-token`.
+
+| Layer | What it checks | Command | Time |
+|---|---|---|---|
+| Property tests | The fee maths, `Split::validate`, the claim arithmetic and the Merkle code, on random inputs: the three shares add up to `claimed`, a leaf is never a node, any single bit flipped in a leaf, proof or root fails, proofs over 20 hashes fail | `cargo test --features client --test props` | 1 s |
+| Stateful fuzz | The real program in LiteSVM against the real DAMM v2 and Metaplex: random trades, `claim_fees`, `set_split`, `set_root` and `claim_solver` (honest, another solver's leaf, replays, a bad amount, a long proof, the wrong signer). After every step: lamports are conserved, `launch` never changes, the distribution account keeps its rent and holds exactly what came in less what went out, `claimed <= allocated <= received`, no solver gets more than their largest leaf, a failed step changes nothing, the temporary wrapped SOL account is closed, the locked liquidity is untouched. Each step must succeed exactly when a small model says it should | `cargo build-sbf && CP_AMM_SO=... MPL_METADATA_SO=... cargo test --features client --test fuzz` | 10 s |
+| Kani proofs | The pure arithmetic in `src/math.rs`, for all inputs (see `FORMAL.md` for each harness) | `scripts/kani.sh` (needs `cargo install --locked kani-verifier --version 0.67.0 && cargo kani setup`) | 100 s |
+| Integration tests | 20 hand-written cases, including the regressions below | `cargo test --features client --test launch` | 1 s |
+
+The fuzz run is deterministic: a fixed seed, 40 launches of 40 steps. Run longer with
+`POL_FUZZ_CASES=500 POL_FUZZ_STEPS=60 cargo test --release --features client --test fuzz -- --nocapture`
+(a different `POL_FUZZ_SEED` gives a different run). A failure prints the seed, the case and every
+step so far. `POL_PROP_CASES=100000` does the same for the property tests. CI runs everything above
+in the `contracts` job.
+
+**Assumptions and abstractions.** The proofs treat sha256 as an arbitrary function and `share` at
+32 bits (the 64-bit result and the two-share sum are tested, not proven). `FORMAL.md` says exactly
+where. The fuzz test finds bugs in the cases it reaches; it proves nothing.
+
+**Not covered.** DAMM v2's and Metaplex's internals (the fuzz test uses their real binaries but does
+not check them); the Solana runtime and the token program; sha256; economic attacks (a launcher
+buying more in a later transaction, a root authority splitting the vault unfairly, trading
+strategies); key management (who holds the admin and root keys); `launch` is open to anyone and a
+stranger can take a problem's id first (the README says to add an allow-list before it is public);
+`init_config` can be called by whoever gets there first after deploy, so deploy and set it up in
+one go. The arithmetic proofs do not cover `move_lamports` or the instructions themselves.
+
+**Found by this work.** (1) A fee wallet set to the `launch` account made `claim_fees` credit
+`launch` without debiting it. The runtime's balance check stopped it (`UnbalancedInstruction`), but
+the program now refuses by name (`SameAccount`): `a_fee_wallet_that_is_the_launch_account_is_refused_by_name`.
+(2) `plan_claim` saturated `floor + owed`; it now refuses an overflow
+(`a_vault_cannot_pay_past_its_rent_floor_at_the_top_of_u64`, a hardening, unreachable on chain).
+Also checked and found sound, each with a test: no root before the first `claim_fees`, a
+pre-made and pre-funded wrapped SOL account does not block `claim_fees`, the same account as
+launchpad wallet, third wallet and caller, a prebuy of `u64::MAX`.
+
 ### Before a mainnet deploy
 
 * The program id in `declare_id!` and `Anchor.toml` is a development key. Make a new keypair, keep

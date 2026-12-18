@@ -60,8 +60,17 @@ pub struct Shares {
 /// down; the launchpad gets what is left, so the three always add up to `claimed`.
 /// `None` only if `solver_bps + other_bps` is over 100%, which a valid split never is.
 pub fn split_amounts(claimed: u64, solver_bps: u16, other_bps: u16) -> Option<Shares> {
-    let solvers = share(claimed, solver_bps);
-    let other = share(claimed, other_bps);
+    combine(
+        claimed,
+        share(claimed, solver_bps),
+        share(claimed, other_bps),
+    )
+}
+
+/// Gives the launchpad what is left of `claimed` after the two rounded-down shares. `None` if the
+/// two shares are together more than `claimed`, so a bad share can refuse the call but can never
+/// wrap around or mint lamports. When it is `Some`, the three parts add up to `claimed` exactly.
+pub fn combine(claimed: u64, solvers: u64, other: u64) -> Option<Shares> {
     let launchpad = claimed.checked_sub(solvers)?.checked_sub(other)?;
     Some(Shares {
         launchpad,
@@ -168,13 +177,6 @@ where
 mod proofs {
     use super::*;
 
-    /// A valid split: three basis-point values that add up to 100%.
-    fn any_split() -> (u16, u16, u16) {
-        let (l, s, o): (u16, u16, u16) = (kani::any(), kani::any(), kani::any());
-        kani::assume(bps_add_up(l, s, o));
-        (l, s, o)
-    }
-
     /// `share_parts` at 32 bits: the same body (`share_body!`), a narrower number. A symbolic
     /// 64-bit product is beyond what the SAT solver can finish (it ran over five minutes), so the
     /// properties below are proven at 32 bits for every input, and tested at 64 bits by
@@ -210,28 +212,29 @@ mod proofs {
         assert_eq!(share_parts_32(q, r, BPS_TOTAL), amount);
     }
 
-    /// For every 32-bit amount and every valid split the three shares add up to `claimed`
-    /// exactly, none is over `claimed`, the third is 0 when its bps is 0, and nothing underflows.
+    /// `combine` never panics, for every `claimed` and every pair of shares. When it returns
+    /// parts, they add up to `claimed` exactly and none is over it; when the two shares are
+    /// together more than `claimed`, it refuses. So the launchpad's remainder can never wrap
+    /// around, whatever `share` returns.
     #[kani::proof]
-    fn split_adds_up_to_the_claim() {
-        let (claimed, q, r) = any_amount();
-        let (_, s, o) = any_split();
-        let solvers = share_parts_32(q, r, s);
-        let other = share_parts_32(q, r, o);
-        assert!(solvers <= claimed && other <= claimed);
-        // The launchpad's `claimed - solvers - other` never underflows.
-        assert!(solvers as u64 + other as u64 <= claimed as u64);
-        let launchpad = claimed - solvers - other;
-        assert_eq!(
-            launchpad as u64 + solvers as u64 + other as u64,
-            claimed as u64
-        );
-        if o == 0 {
-            assert_eq!(other, 0);
+    fn combine_adds_up_or_refuses() {
+        let (claimed, solvers, other): (u64, u64, u64) = (kani::any(), kani::any(), kani::any());
+        match combine(claimed, solvers, other) {
+            Some(r) => {
+                assert_eq!((r.solvers, r.other), (solvers, other));
+                assert!(r.launchpad <= claimed && r.solvers <= claimed && r.other <= claimed);
+                let sum = r.launchpad as u128 + r.solvers as u128 + r.other as u128;
+                assert_eq!(sum, claimed as u128);
+            }
+            None => assert!(solvers as u128 + other as u128 > claimed as u128),
         }
-        if s == 0 {
-            assert_eq!(solvers, 0);
-        }
+    }
+
+    /// A valid split's two zero cases: 0 bps gives exactly 0, for any `(q, r)`.
+    #[kani::proof]
+    fn zero_bps_pays_nothing() {
+        let (_, q, r) = any_amount();
+        assert_eq!(share_parts_32(q, r, 0), 0);
     }
 
     /// `bps_add_up` is exact: true only when the sum is 10,000, for every u16 triple.
@@ -329,7 +332,7 @@ mod proofs {
 
     /// `verify_proof` on a short proof never panics (with the hash abstracted).
     #[kani::proof]
-    #[kani::unwind(5)]
+    #[kani::unwind(34)]
     fn short_proofs_do_not_panic() {
         let proof: [[u8; 32]; 3] = kani::any();
         let len: usize = kani::any();

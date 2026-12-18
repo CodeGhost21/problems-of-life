@@ -199,8 +199,18 @@ jobs:
           (cd ../../.ci-programs && sha256sum -c ../contracts/problem-token/external-programs.sha256)
       - name: Build for Solana
         run: cargo build-sbf
-      - name: Tests
+      # Runs the integration tests, the property tests (tests/props.rs) and the stateful fuzz test
+      # (tests/fuzz.rs: fixed seed, 40 launches, about 10 seconds). See contracts/problem-token/FORMAL.md.
+      - name: Tests, property tests and fuzz smoke run
         run: cargo test --features client
         env:
           CP_AMM_SO: ${{ github.workspace }}/.ci-programs/cp_amm.so
           MPL_METADATA_SO: ${{ github.workspace }}/.ci-programs/mpl_token_metadata.so
+      # The Kani proofs for src/math.rs (13 harnesses, about 2 minutes). Pinned to one release. It
+      # reads nothing secret and writes only under target/.
+      - name: Install Kani
+        run: |
+          cargo install --locked kani-verifier --version 0.67.0
+          cargo kani setup
+      - name: Kani proofs
+        run: scripts/kani.sh

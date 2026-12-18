@@ -49,7 +49,7 @@ except ModuleNotFoundError as missing:
           "Nothing was judged.", file=sys.stderr)
     sys.exit(3)
 from goal_statement import GOAL_MARKER, render_goal
-from judge import MAX_LOG_CHARS, MAX_PROOFS_BYTES, normal, render
+from judge import MAX_LOG_CHARS, MAX_PROOFS_BYTES, different_statement, normal, render
 
 META_BYTES = 65_536
 LOG_BYTES = 1_000_000
@@ -307,7 +307,7 @@ def judge(answer: dict, folder: Path) -> dict:
             )
     return done(  # A text the child cut is longer than the API takes, so shorten() marks the cut.
         "not_proved",
-        "The proof is valid, but it proves a different statement from the one pinned for this problem.",
+        different_statement(answer["pinned"], found[0]["text"]),
         instead=found[0]["text"],
     )
 

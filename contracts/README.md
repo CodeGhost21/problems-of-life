@@ -1,11 +1,15 @@
 # contracts
 
-Solana programs for Problems of Life. This folder is one Anchor workspace.
+### Solana programs for Problems of Life. 
+
+This folder is one Anchor workspace. This repo contains source for a prediction market and a launchpad where the fees from it is used to buyback and burn [`TINY - 2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump`](https://pump.fun/coin/2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump).
 
 | Program | What it is |
 |---|---|
 | `problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
 | `prediction-market/` | Yes/no markets paid in SOL. A 3% fee on every bet, split like the token fees. See [prediction-market](#prediction-market) |
+
+
 
 A new program goes in its own folder next to it, and in the `members` list in `Cargo.toml`.
 

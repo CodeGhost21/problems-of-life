@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { useApiData } from "@/shared/api";
@@ -18,10 +18,12 @@ interface QueueProps {
   copy: Dictionary["queue"];
   load: Dictionary["problems"]["load"];
   locale: string;
+  /** Shown under the page's lede, above what waits now: the pipeline stats. */
+  insights?: ReactNode;
 }
 
 /** Each pipeline on the site as a row of stages with how many wait at each, then the items. Public; asks again every 30 seconds. */
-export function Queue({ copy, load, locale }: QueueProps) {
+export function Queue({ copy, load, locale, insights }: QueueProps) {
   const [kind, setKind] = useState<QueueKind | "all">("all");
   const [limit, setLimit] = useState(pageSize);
   const [state, reload] = useApiData(() => fetchQueue(kind, limit), `${kind}:${limit}`);
@@ -43,7 +45,9 @@ export function Queue({ copy, load, locale }: QueueProps) {
       <p className="text-sm font-semibold tracking-wide text-litmus uppercase">{copy.title}</p>
       <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold tracking-tight text-balance sm:text-6xl">{copy.pitch}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:mt-5">{copy.lede}</p>
-      <Fetched state={view} reload={reload} copy={load} className="mt-10">
+      {insights}
+      <h2 className={`font-display text-3xl font-bold ${insights ? "mt-16" : "mt-10"}`}>{copy.nowTitle}</h2>
+      <Fetched state={view} reload={reload} copy={load} className="mt-6">
         {(page) => (
           <QueueBody
             copy={copy}
@@ -86,7 +90,7 @@ function QueueBody({ copy, locale, page, overview, kind, onKind, onMore }: BodyP
   }
   const age = (since: string) => waited(since, overview.generatedAt, locale);
   return (
-    <div className="mt-10">
+    <div className="mt-4">
       <p className="text-sm text-muted-foreground">
         <span className="font-semibold text-foreground tabular-nums">{overview.counts.total}</span> {copy.inPipelines}
         {" · "}

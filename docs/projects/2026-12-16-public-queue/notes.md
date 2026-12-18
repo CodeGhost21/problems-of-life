@@ -39,3 +39,22 @@ nginx image and checks them; CI runs it as the `nginx` job.
 - Same `GET /api/queue`, no API change. "Oldest" comes from the listed items (oldest first), so it is missing for a
   stage none of whose items are in the first 200.
 - Stage order is in `web/src/modules/queue/lib/pipelines.ts`; a new stage key needs a line there and in `queue.stages`.
+
+## 2026-12-18: pipeline stats on the queue page
+
+The owner said the queue page was raw: it showed only what is in flight. It now opens with "What went
+through", from `GET /api/queue/stats` (pol-golang-backend `docs/api.md`, "Pipeline stats"; REST through
+`getPublic`, like the queue).
+
+- Range: presets 7 days, 30 days, 90 days, 1 year, all time (731 days, the API's limit), or two dates; group
+  by day, week, month or Auto (the API picks; the page says which). Kept in the address as
+  `?from=&to=&bucket=`, beside `?lang=`. Days are off for ranges over 366 days. The last answer stays on screen,
+  dimmed, while a new range loads.
+- Per kind (problems, formalizations, answers): sent, each outcome with its share of sent, the pass rate among
+  those decided, repaired formalizations, median and 9-in-10 decision times.
+- A stacked bar chart per kind over time (CSS, no chart library), a legend, numbers on hover and keyboard
+  focus, and a table of the same numbers under it.
+- Who sent them: the API's top 100 handles, linked to `/u/<handle>`, one kind or all, sortable, searchable,
+  with `peopleTotal` and `unattributed` in a line above.
+- New tokens `--outcome-*` in `tokens.css` (`docs/brand/2026-12-11-colours.md`). Code in
+  `web/src/modules/queue/` (`QueueStats`, `lib/stats.ts`, `lib/stats-range.ts`).

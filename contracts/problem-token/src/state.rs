@@ -6,15 +6,17 @@ use crate::errors::ProblemTokenError;
 /// Where claimed fees go. The three shares are in basis points and add up to 10,000 (100%).
 #[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Split {
-    /// The launchpad's wallet. It receives plain SOL.
+    /// The treasury wallet, which gets the launchpad's share (named for the launchpad). It
+    /// receives plain SOL.
     pub launchpad_wallet: Pubkey,
-    /// The third wallet (a treasury, or the token's creator).
+    /// The third wallet. The plan is the buyback-and-burn destination: for now a plain wallet,
+    /// until a contract does the buying and burning.
     pub other_wallet: Pubkey,
-    /// The launchpad's share, in basis points.
+    /// The treasury's share, in basis points.
     pub launchpad_bps: u16,
     /// The solvers' share, in basis points. It goes to the problem's distribution account.
     pub solver_bps: u16,
-    /// The third share, in basis points. Set it to 0 for a plain two-way split.
+    /// The third share, in basis points (buyback and burn). Set it to 0 for a plain two-way split.
     pub other_bps: u16,
 }
 

@@ -98,6 +98,49 @@ fn claim_fees_splits_half_to_the_launchpad_and_half_to_the_solvers() {
 }
 
 #[test]
+fn the_planned_split_is_40_percent_treasury_50_percent_solvers_10_percent_buyback() {
+    let Some((mut env, l, _)) = launched_world() else {
+        return;
+    };
+    // `launchpad_wallet` is the treasury and `other_wallet` is the buyback-and-burn wallet.
+    let planned = Split {
+        launchpad_bps: 4_000,
+        solver_bps: 5_000,
+        other_bps: 1_000,
+        ..fifty_fifty(&env)
+    };
+    let ix = Ix {
+        program_id: problem_token::ID,
+        accounts: accounts::AdminOnly {
+            admin: pk(&env.payer),
+            config: config_key(),
+        }
+        .to_account_metas(None),
+        data: instruction::SetSplit { split: planned }.data(),
+    };
+    send(&mut env, &[ix], &[]).expect("set_split");
+
+    let (treasury0, buyback0) = (
+        lamports(&env, planned.launchpad_wallet),
+        lamports(&env, planned.other_wallet),
+    );
+    // A 50,000,000 lamport buy pays 1,000,000 in fees. The position keeps 800,000 of that.
+    trade(&mut env, &l, 50_000_000);
+    claim_fees(&mut env, &l, &planned).expect("claim_fees");
+    let treasury = lamports(&env, planned.launchpad_wallet) - treasury0;
+    let solvers = solver_sol(&env, &l);
+    let buyback = lamports(&env, planned.other_wallet) - buyback0;
+    assert!(
+        (319_990..=320_010).contains(&treasury),
+        "treasury {treasury}"
+    );
+    assert!((399_990..=400_010).contains(&solvers), "solvers {solvers}");
+    assert!((79_990..=80_010).contains(&buyback), "buyback {buyback}");
+    // Nothing is lost: the three add up to what the pool paid.
+    assert!((799_990..=800_010).contains(&(treasury + solvers + buyback)));
+}
+
+#[test]
 fn the_split_can_be_changed_to_three_ways() {
     let Some((mut env, l, _)) = launched_world() else {
         return;

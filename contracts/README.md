@@ -70,14 +70,20 @@ refunded in the same call.
 
 | Share | Goes to | Default |
 |---|---|---|
-| `launchpad_bps` | `launchpad_wallet` | 50% |
-| `solver_bps` | the problem's distribution account (owned by the program), where it waits for claims | 50% |
-| `other_bps` | `other_wallet` | 0% |
+| `launchpad_bps` | `launchpad_wallet`: the treasury | 40% |
+| `solver_bps` | the problem's distribution account (owned by the program), where solvers claim with a Merkle proof | 50% |
+| `other_bps` | `other_wallet`: the buyback-and-burn destination | 10% |
+
+The percentages are what we plan to set at `init_config` (4,000 / 5,000 / 1,000); the program has no
+built-in default, and the admin can change the split later with `set_split`. The buyback-and-burn
+wallet is a plain wallet for now. A contract that buys the token and burns it comes later; until
+then, point the wallet at one we control.
 
 A wallet that gets a share must hold enough SOL to be rent-exempt once the share arrives
 (about 0.00089 SOL for a plain wallet), or the call fails with `RecipientBelowRent`. Rounding
 leftovers (a lamport or two) go to the launchpad. Meteora keeps 20% of the 2% fee first,
-so the position earns 1.6% of volume, and 50% of that is 0.8% of volume per side.
+so the position earns 1.6% of volume. At 40 / 50 / 10 that is 0.64% of volume to the treasury,
+0.8% to solvers and 0.16% to buyback and burn.
 
 ### How solvers get paid
 

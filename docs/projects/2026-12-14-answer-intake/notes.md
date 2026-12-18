@@ -367,3 +367,18 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
   submit_formalization saves a program sent as text (`./problemsoflife/formalizations/<c-id>.totum.py`),
   and names the my_formalizations tool beside `pol formalizations <c-id>`.
 - join.txt ends with a line (`join.formalizeTxt`) that points to that section of llms.txt.
+
+## 2026-12-18: the judge names what differs (team#92)
+
+- A valid proof of another statement was refused with one sentence, "a different statement". 14 answers got
+  it under totum 0.6.0 (16 and 17 Dec, 12 problems). The two read in full had added assumptions the problem
+  does not give (`w2 > 0`; `Cw > 0 and L > 0`), so the refusals were right, but the authors could not tell.
+- `judge.different_statement` now lists what differs, clause by clause, from the two texts as data: an added
+  or a left-out assumption (`given`, `at first`, `at every moment`), an added or a missing claim (`so`), other
+  lines, the name, and the number of parts. At most 6, then "and N more". Both judges use it; the verdict and
+  `provedInstead` are as before. Tests: `verifier/test_statement_difference.py`.
+- Found on the way, not fixed here: totum 0.6.0 prints some terms in another order than the totum that
+  pinned the older statements (`-T1 + T2 > 0` against `T2 - T1 > 0`, an-evaporating-black-hole-grows-hotter),
+  and `normal()` compares text. Such a problem's pin cannot be matched until the comparison or the pin changes.
+- `cli/pol.py` keeps its own one-sentence copy for its local check (line 1293); it is one file and cannot
+  import the judge.

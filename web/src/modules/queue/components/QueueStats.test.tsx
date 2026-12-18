@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import en from "@/shared/i18n/dictionaries/en.json";
-import { click, fakeApi, json, render, settle, type } from "@/shared/testing/render";
+import { click, fakeApi, gql, json, render, settle, type } from "@/shared/testing/render";
 import type { PipelineStats, StatsCounts, StatsSeriesPoint } from "../types";
 import { QueueStats } from "./QueueStats";
 
@@ -45,11 +45,23 @@ const stats = (over: Partial<PipelineStats> = {}): PipelineStats => {
   };
 };
 
+/** The range a QueueStats query asked for, as the address writes it: from=&to=(&bucket=). */
+const asked = (v: Record<string, unknown>) => `from=${v.from}&to=${v.to}${v.bucket ? `&bucket=${v.bucket}` : ""}`;
+
+/** Answers GQL QueueStats by the range it asks for; anything else fails like a network error. */
+const byRange = (answers: Record<string, () => Response | Promise<Response>>) => ({
+  "GQL QueueStats": (_: unknown, v: Record<string, unknown>) => {
+    const answer = answers[asked(v)];
+    if (!answer) throw new TypeError(`no stats for ${asked(v)}`);
+    return answer();
+  },
+});
+
 const view = () => <QueueStats copy={en.queue} load={en.problems.load} locale="en" today={today} />;
 const text = (el: Element | null) => el?.textContent ?? "";
 
 it("shows totals, outcomes with their shares, repairs, decision times and the rate per kind", async () => {
-  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue/stats?from=2026-12-16&to=2026-12-18": () => json(200, stats()) }));
+  vi.stubGlobal("fetch", fakeApi(byRange({ "from=2026-12-16&to=2026-12-18": () => gql({ queueStats: stats() }) })));
   const { container, unmount } = await render(view(), "/queue?from=2026-12-16&to=2026-12-18");
   await settle();
   const formal = container.querySelector("[data-kind-totals='formalization']");
@@ -66,7 +78,7 @@ it("shows totals, outcomes with their shares, repairs, decision times and the ra
 });
 
 it("draws a stacked bar per bucket with its numbers in words, and the same numbers in a table", async () => {
-  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue/stats?from=2026-12-16&to=2026-12-18": () => json(200, stats()) }));
+  vi.stubGlobal("fetch", fakeApi(byRange({ "from=2026-12-16&to=2026-12-18": () => gql({ queueStats: stats() }) })));
   const { container, unmount } = await render(view(), "/queue?from=2026-12-16&to=2026-12-18");
   await settle();
   const chart = container.querySelector("[data-chart='formalization']")!;
@@ -80,7 +92,7 @@ it("draws a stacked bar per bucket with its numbers in words, and the same numbe
 });
 
 it("lists people with links to their profiles, sorts, filters by kind and searches", async () => {
-  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue/stats?from=2026-12-16&to=2026-12-18": () => json(200, stats()) }));
+  vi.stubGlobal("fetch", fakeApi(byRange({ "from=2026-12-16&to=2026-12-18": () => gql({ queueStats: stats() }) })));
   const { container, unmount } = await render(view(), "/queue?from=2026-12-16&to=2026-12-18&lang=en");
   await settle();
   const people = () => [...container.querySelectorAll("[data-person]")].map((r) => r.getAttribute("data-person"));
@@ -106,12 +118,14 @@ it("lists people with links to their profiles, sorts, filters by kind and search
 
 it("asks for a preset, a bucket and a custom range, keeps them in the address and the last answer on screen", async () => {
   let answer: (r: Response) => void = () => {};
-  const fetch = fakeApi({
-    "GET /api/queue/stats?from=2026-11-19&to=2026-12-18": () => json(200, stats({ from: "2026-11-19" })),
-    "GET /api/queue/stats?from=2026-12-12&to=2026-12-18": () => new Promise<Response>((resolve) => (answer = resolve)),
-    "GET /api/queue/stats?from=2026-12-12&to=2026-12-18&bucket=week": () => json(200, stats({ bucket: "week" })),
-    "GET /api/queue/stats?from=2026-12-01&to=2026-12-10&bucket=week": () => json(200, stats({ bucket: "week" })),
-  });
+  const fetch = fakeApi(
+    byRange({
+      "from=2026-11-19&to=2026-12-18": () => gql({ queueStats: stats({ from: "2026-11-19" }) }),
+      "from=2026-12-12&to=2026-12-18": () => new Promise<Response>((resolve) => (answer = resolve)),
+      "from=2026-12-12&to=2026-12-18&bucket=week": () => gql({ queueStats: stats({ bucket: "week" }) }),
+      "from=2026-12-01&to=2026-12-10&bucket=week": () => gql({ queueStats: stats({ bucket: "week" }) }),
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   const { container, unmount } = await render(view(), "/queue?lang=en");
   await settle();
@@ -123,7 +137,7 @@ it("asks for a preset, a bucket and a custom range, keeps them in the address an
   expect(container.querySelector("[data-kind-totals='proposal']")).not.toBeNull();
   expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
   expect(text(container.querySelector("[role='status']"))).toBe(en.queue.stats.range.loading);
-  answer(json(200, stats()));
+  answer(gql({ queueStats: stats() }));
   await settle();
   expect(container.querySelector("[aria-busy='true']")).toBeNull();
   expect(container.querySelector("[data-preset='7d']")?.getAttribute("aria-pressed")).toBe("true");
@@ -141,18 +155,21 @@ it("asks for a preset, a bucket and a custom range, keeps them in the address an
   await type(dates[1]!, "2026-12-10");
   await click(container.querySelector("form button[type='submit']"));
   await settle();
-  expect(fetch.mock.calls.map(([url]) => new URL(String(url), "http://x").search)).toEqual([
-    "?from=2026-11-19&to=2026-12-18",
-    "?from=2026-12-12&to=2026-12-18",
-    "?from=2026-12-12&to=2026-12-18&bucket=week",
-    "?from=2026-12-01&to=2026-12-10&bucket=week",
+  // Each range is one persisted GraphQL query (GET ?id=), never the REST route.
+  const urls = fetch.mock.calls.map(([url]) => new URL(String(url), "http://x"));
+  expect(urls.every((u) => u.pathname === "/api/graphql" && u.searchParams.has("id") && !u.searchParams.has("query"))).toBe(true);
+  expect(urls.map((u) => asked(JSON.parse(u.searchParams.get("variables") ?? "{}")))).toEqual([
+    "from=2026-11-19&to=2026-12-18",
+    "from=2026-12-12&to=2026-12-18",
+    "from=2026-12-12&to=2026-12-18&bucket=week",
+    "from=2026-12-01&to=2026-12-10&bucket=week",
   ]);
   expect(container.querySelector("[data-preset='7d']")?.getAttribute("aria-pressed")).toBe("false");
   unmount();
 });
 
 it("turns off days for a range over 366 days", async () => {
-  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue/stats?from=2024-12-18&to=2026-12-18": () => json(200, stats({ bucket: "month" })) }));
+  vi.stubGlobal("fetch", fakeApi(byRange({ "from=2024-12-18&to=2026-12-18": () => gql({ queueStats: stats({ bucket: "month" }) }) })));
   const { container, unmount } = await render(view(), "/queue?from=2024-12-18&to=2026-12-18&bucket=day");
   await settle();
   expect((container.querySelector("[data-bucket='day']") as HTMLButtonElement).disabled).toBe(true);
@@ -161,7 +178,7 @@ it("turns off days for a range over 366 days", async () => {
 });
 
 it("offers to try again when the stats do not load", async () => {
-  vi.stubGlobal("fetch", fakeApi({ "GET /api/queue/stats?from=2026-11-19&to=2026-12-18": () => json(500, { error: { code: "internal", message: "x" } }) }));
+  vi.stubGlobal("fetch", fakeApi(byRange({ "from=2026-11-19&to=2026-12-18": () => json(500, { error: { code: "internal", message: "x" } }) })));
   const { container, unmount } = await render(view(), "/queue");
   await settle();
   expect(text(container.querySelector("[data-queue-stats] [role='alert']"))).toContain(en.problems.load.error);

@@ -42,8 +42,9 @@ export interface QueuePage {
   items: QueueItem[];
 }
 
-// Shapes of GET /api/queue/stats (pol-golang-backend docs/api.md, "Pipeline stats"). Counted by the day an
-// item was sent, with its outcome as it stands now.
+// Shapes of the GraphQL field queueStats, the same as GET /api/queue/stats (pol-golang-backend docs/api.md,
+// "Pipeline stats"); lib/queue-api.ts maps the GraphQL answer to them. Counted by the day an item was sent,
+// with its outcome as it stands now.
 
 export type StatsKind = "proposal" | "formalization" | "answer";
 

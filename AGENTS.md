@@ -81,7 +81,12 @@ stay fixed so tools find them: `README.md` (what a folder is), `SKILL.md`, and a
   and the client sends `GET ?id=` (never the query text in production). Each page asks one query and primes
   its parts (`modules/problems/lib/problem-page.ts`); the home page's parts read `shared/graphql/home.ts`.
   `useQuery` gives a `Loaded`; show it with `Fetched`, which has the loading and error states. The session,
-  votes, wallets, payments and anything that writes stay on REST. Tests serve `shared/testing/catalog-fixture.ts` with `fakeApi` (`"GQL <Name>"` routes, `gql()`).
+  votes, wallets, payments and anything that writes stay on REST.
+  **Prefer GraphQL for every new public read**, even one a REST route already answers: a persisted
+  `GET ?id=` is cached by the CDN, by the API's response cache and by the client (`ttl: "max-age"` follows
+  the server's Cache-Control), one page asks one request, and only known queries run. Need a field the
+  schema lacks? Add it in pol-golang-backend (`internal/graphql/schema/`) first, copy the schema into
+  `web/graphql/schema/`, then `npm run codegen`. Do not add a new `getPublic` call for public data. Tests serve `shared/testing/catalog-fixture.ts` with `fakeApi` (`"GQL <Name>"` routes, `gql()`).
   `web/vite/site-files.ts` writes `robots.txt`, `sitemap.xml` and `manifest.webmanifest` into `dist/`
   (`SITE_URL`, default `https://problemsoflife.xyz`) and each static page as its own `index.html` with its title,
   description, canonical and share tags, plus a 1200×630 share picture in `cards/` (`web/vite/share-card.ts`, satori and

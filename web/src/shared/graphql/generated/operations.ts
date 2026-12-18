@@ -166,6 +166,15 @@ export type TopFormalizersQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type TopFormalizersQuery = { topFormalizers: Array<{ handle: string, problems: number, points: number }> | null };
 
+export type QueueStatsQueryVariables = Exact<{
+  from?: string | null | undefined;
+  to?: string | null | undefined;
+  bucket?: string | null | undefined;
+}>;
+
+
+export type QueueStatsQuery = { queueStats: { generatedAt: string, from: string, to: string, bucket: string, peopleTotal: number, unattributed: number, kinds: Array<{ kind: string, sent: number, outcomes: unknown, repaired: number, decided: number, medianDecisionSeconds: number | null, p90DecisionSeconds: number | null }> | null, series: Array<{ start: string, kind: string, sent: number, outcomes: unknown, repaired: number }> | null, people: Array<{ handle: string, sent: number, kinds: Array<{ kind: string, sent: number, outcomes: unknown, repaired: number }> | null }> | null } | null };
+
 export type ProblemVotesQueryVariables = Exact<{
   id: string;
 }>;
@@ -239,6 +248,7 @@ export const ProposalTableDocument: Operation<ProposalTableQuery, ProposalTableQ
 export const ProposedProblemPageDocument: Operation<ProposedProblemPageQuery, ProposedProblemPageQueryVariables> = { id: "91babcf48f2d1939aceacf9ccb15fed31251003d270516e25562c082a8a92f76", name: "ProposedProblemPage" };
 export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "4dc340d85201df367155d80972057ffda5c86bc16544e922afa760e07c66d8de", name: "SubmitActivity" };
 export const TopFormalizersDocument: Operation<TopFormalizersQuery, TopFormalizersQueryVariables> = { id: "20adc4d767d7fcbf5e0afae53bd4438f07157659e827699079e8370915486092", name: "TopFormalizers" };
+export const QueueStatsDocument: Operation<QueueStatsQuery, QueueStatsQueryVariables> = { id: "b39195f081fc879a9354a13a0cfd9323f0f6ea93fd686eed43f6e7a2797d8c64", name: "QueueStats" };
 export const ProblemVotesDocument: Operation<ProblemVotesQuery, ProblemVotesQueryVariables> = { id: "a9139379334fb67ed81e024c40e0203680cf7c9357615c162b14a80cdd058d66", name: "ProblemVotes" };
 export const SearchSiteDocument: Operation<SearchSiteQuery, SearchSiteQueryVariables> = { id: "101a2a9426ff5718312ec0dda407b5ff7215d888270ed2cd99ce0fbe525f9c6a", name: "SearchSite" };
 export const SponsorListDocument: Operation<SponsorListQuery, SponsorListQueryVariables> = { id: "265405dd393659c5a07dec2df2b828d071c176c3f2a705ece8857cc6f2850105", name: "SponsorList" };

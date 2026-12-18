@@ -86,6 +86,9 @@ type Query {
   "GET /api/stats/traffic?days=: visitors and page views by day. days is 7, 30 (default) or 90."
   traffic(days: Int): TrafficReport
 
+  "GET /api/queue/stats?from=&to=&bucket=: the pipelines' numbers over a range of UTC days (YYYY-MM-DD, both included; default the last 30). bucket is day, week or month; null lets the range pick."
+  queueStats(from: String, to: String, bucket: String): QueueStats
+
   "GET /api/highlights: totals, the latest first proofs and prizes, and who holds each achievement."
   highlights: Highlights
   "GET /api/users/{handle}: a public profile. Null with not_found."

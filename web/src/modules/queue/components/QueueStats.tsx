@@ -21,7 +21,7 @@ interface QueueStatsProps {
 }
 
 /**
- * What went through the pipelines over a range of days (GET /api/queue/stats): totals per kind, a chart
+ * What went through the pipelines over a range of days (GraphQL queueStats, persisted query QueueStats): totals per kind, a chart
  * per kind, and who sent them. The range lives in the address (?from=&to=&bucket=), so a view can be
  * shared. The last answer stays on screen while a new range loads.
  */

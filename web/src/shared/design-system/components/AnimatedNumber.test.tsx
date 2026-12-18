@@ -52,6 +52,19 @@ describe("AnimatedNumber", () => {
     expect(seen().className).not.toContain("text-proved");
   });
 
+  // Regression: money counted in cents showed "$357.59" on its way from $175 to $375.
+  it("shows only whole steps on the way, and the exact value at the end", () => {
+    reduce(false);
+    const cents = (n: number) => `$${(n / 100).toFixed(2)}`;
+    const money = (v: number) => act(() => root.render(<AnimatedNumber value={v} format={cents} step={100} />));
+    money(17_500);
+    money(37_550);
+    act(() => vi.advanceTimersByTime(tweenMs / 3));
+    expect(seen().textContent).toMatch(/\.00$/);
+    act(() => vi.advanceTimersByTime(tweenMs));
+    expect(seen().textContent).toBe("$375.50");
+  });
+
   it("jumps with no colour under reduced motion", () => {
     reduce(true);
     show(5);

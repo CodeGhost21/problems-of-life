@@ -76,4 +76,19 @@ a separate activity page (the `/queue` page is the full list), and personal feed
 
 ## Status
 
-- 2026-12-18: research done on both repos; plan and these docs written. Nothing implemented yet.
+- 2026-12-18: research done on both repos; plan and these docs written (`docs/live-activity-plan`).
+- 2026-12-18: the strip is built, in two repos, on local branches only (nothing pushed, no PR, nothing deployed).
+  - Backend, `pol-golang-backend` worktree `../pol-golang-backend-activity`, branch `feat/activity-feed`:
+    `internal/activity` (feed, grouping, privacy filters, 10 s cache), `GET /api/activity`, GraphQL `activity(limit)`,
+    two indexes (`bounties.by_status_funded`, `formalizations.by_status_published`), a `docs/api.md` section, tests.
+    `make check` passed (gofmt, vet, every test with MongoDB and Moto). The worktree's
+    `third_party/problems-of-life` submodule had to be initialised: several tests read its data.
+  - Site, branch `feat/activity-strip`: `modules/activity` (query, describe, fill, relative time, motion hooks,
+    `ActivityTicker`, `ActivityItem`), a `ticker` slot in `SiteFrame`, the marquee CSS, the loading row's 36px,
+    `en.json` strings, the schema copy and codegen. `tsc`, `eslint`, `npm run check`, `npm test` (514 passed) and
+    `npm run build` pass. Checked in Chromium with sample data: it moves at 1440 and 390 wide, no overflow, has a
+    pause button, shows one item at a time under reduced motion, and is hidden on `/login`.
+  - Not done: part two (`03-liveliness-waves.md`) and the home page's `ActivityList`.
+  - Deviation from `01`: a formalization's event time is `publishedAt` (the doc said `reviewedAt`), since the
+    feed says "stated in totum".
+  - Release order (`04` §4) is still for a person: API first, then the site, then the gitlink bump.

@@ -20,21 +20,12 @@ custom-heap = []
 custom-panic = []
 anchor-debug = []
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
-# Only for the Certora Prover (see ../../certora/README.md). Never set in a normal build.
-certora = ["no-entrypoint", "dep:cvlr", "dep:cvlr-solana"]
 
 [dependencies]
 anchor-lang = { version = "1.2.1", features = ["init-if-needed"] }
 solana-sha256-hasher = { version = "3", features = ["sha2"] }
 anchor-spl = { version = "1.2.1", features = ["token", "associated_token", "mint"] }
 ruint = { version = "1", optional = true }
-cvlr = { version = "0.6", optional = true }
-cvlr-solana = { version = "0.6", optional = true }
-
-[package.metadata.certora]
-sources = ["Cargo.toml", "src/**/*.rs"]
-solana_inlining = ["../../certora/envs/cvlr_inlining.txt"]
-solana_summaries = ["../../certora/envs/cvlr_summaries.txt"]
 
 [dev-dependencies]
 proptest = "1.12"

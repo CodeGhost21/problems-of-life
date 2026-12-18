@@ -31,9 +31,6 @@ pub mod metadata;
 pub mod state;
 pub mod util;
 
-#[cfg(feature = "certora")]
-mod certora_rules;
-
 pub use errors::ProblemTokenError;
 pub use events::*;
 pub use instructions::*;

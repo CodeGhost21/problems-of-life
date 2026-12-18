@@ -68,8 +68,8 @@ is far below `u64::MAX`), so this is hardening, not a live bug. The property tes
 
 ## Certora Solana Prover
 
-Not run for this document. If a Certora run is added (see `certora/` if present), the properties
-below are the ones to prove. They are written here so they are not lost; none of them is claimed.
+Not run. We tried to set it up and stopped, so nothing here is claimed. If someone runs it later,
+the properties below are the ones to prove. They are written here so they are not lost; none of them is claimed.
 
 1. `claim_fees` leaves the `launch` account's lamports unchanged.
 2. `claim_fees` never moves lamports from an account to itself, whatever the fee wallets are.

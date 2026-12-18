@@ -1,10 +1,12 @@
 # contracts
 
-Solana programs for Problems of Life. Each folder is its own Anchor workspace.
+Solana programs for Problems of Life. This folder is one Anchor workspace.
 
-| Folder | What it is |
+| Program | What it is |
 |---|---|
-| `problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
+| `programs/problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
+
+A new program goes in its own folder under `programs/`.
 
 Nothing here decides who is paid for an answer. That stays with the verifier and the review
 process (`docs/answer-protocol.md`). These programs only make a token and move its fees.
@@ -111,7 +113,7 @@ programs (Dec 2026). Most of it is rent for accounts that stay open.
 ### Build and test
 
 ```sh
-cd contracts/problem-token
+cd contracts
 cargo build-sbf                                   # target/deploy/problem_token.so
 solana program dump -u mainnet-beta cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG /tmp/cp_amm.so
 solana program dump -u mainnet-beta metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s /tmp/mpl.so
@@ -126,14 +128,14 @@ and `merkle::build`. The tests need the two dumps; without them they fail, unles
 
 The `contracts` job in `.github/workflows/test.yml` checks formatting, builds for Solana and runs
 these tests on every pull request and on `main`. It fetches Meteora's and Metaplex's programs from
-mainnet and checks them against `problem-token/external-programs.sha256`, so a run uses the exact
+mainnet and checks them against `external-programs.sha256`, so a run uses the exact
 bytes the tests were written for. If Meteora upgrades its program the job fails on the hash: read
 their change, re-run the tests locally against the new dump, then update the file
 (`shasum -a 256 cp_amm.so mpl_token_metadata.so`).
 
 ### Verification
 
-Four layers, from cheapest to strongest. Run all from `contracts/problem-token`.
+Four layers, from cheapest to strongest. Run all from `contracts/`.
 
 | Layer | What it checks | Command | Time |
 |---|---|---|---|

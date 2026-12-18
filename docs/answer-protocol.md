@@ -145,8 +145,8 @@ When those same bytes from the same user had ended in `error` (the check could n
 the queue under their first receipt and place in the order: `200` with `"duplicate": "requeued"`. This
 counts against the hourly limit like a new answer.
 
-Each account can send 10 answers per UTC hour during its first 30 days on GitHub and 100 per hour
-after that. A retry that returns an existing receipt without requeueing uses no slot. Maintainers
+Each account can send 2000 answers per UTC hour, during its first 30 days on GitHub and after
+that. A retry that returns an existing receipt without requeueing uses no slot. Maintainers
 are exempt from submission rate limits.
 
 ```json

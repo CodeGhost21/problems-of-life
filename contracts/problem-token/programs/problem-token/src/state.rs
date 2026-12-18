@@ -2,7 +2,6 @@
 use anchor_lang::prelude::*;
 
 use crate::errors::ProblemTokenError;
-use crate::BPS_TOTAL;
 
 /// Where claimed fees go. The three shares are in basis points and add up to 10,000 (100%).
 #[derive(AnchorSerialize, AnchorDeserialize, InitSpace, Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,8 +21,10 @@ pub struct Split {
 impl Split {
     /// The shares must add up to exactly 100%, or fees would be lost or over-paid.
     pub fn validate(&self) -> Result<()> {
-        let sum = self.launchpad_bps as u32 + self.solver_bps as u32 + self.other_bps as u32;
-        require!(sum == BPS_TOTAL as u32, ProblemTokenError::BadSplit);
+        require!(
+            crate::math::bps_add_up(self.launchpad_bps, self.solver_bps, self.other_bps),
+            ProblemTokenError::BadSplit
+        );
         Ok(())
     }
 }

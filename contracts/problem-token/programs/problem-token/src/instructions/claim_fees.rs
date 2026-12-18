@@ -6,8 +6,9 @@ use anchor_spl::token::{self, CloseAccount, Mint, Token, TokenAccount};
 
 use crate::errors::ProblemTokenError;
 use crate::events::*;
+use crate::math;
 use crate::state::*;
-use crate::util::{move_lamports, pay_wallet, share};
+use crate::util::{move_lamports, pay_wallet};
 use crate::{damm, WSOL_MINT};
 
 /// Accounts for `claim_fees`.
@@ -172,9 +173,12 @@ pub fn do_claim_fees(ctx: Context<ClaimFees>) -> Result<()> {
 
     // Work out the shares. Integer maths rounds down, so the launchpad takes what is left.
     let split = ctx.accounts.config.split;
-    let to_solvers = share(claimed, split.solver_bps);
-    let to_other = share(claimed, split.other_bps);
-    let to_launchpad = claimed - to_solvers - to_other;
+    let math::Shares {
+        launchpad: to_launchpad,
+        solvers: to_solvers,
+        other: to_other,
+    } = math::split_amounts(claimed, split.solver_bps, split.other_bps)
+        .ok_or(ProblemTokenError::Overflow)?;
 
     // Pay out in plain SOL. Everything that came into `launch` goes back out, so `launch`
     // stays exactly as rich as it was (and so stays rent-exempt).

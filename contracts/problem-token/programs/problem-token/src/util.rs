@@ -1,8 +1,7 @@
-//! Small helpers: moving lamports between program-owned accounts, and the share maths.
+//! Small helpers: moving lamports between program-owned accounts. The share maths is in `math`.
 use anchor_lang::prelude::*;
 
 use crate::errors::ProblemTokenError;
-use crate::BPS_TOTAL;
 
 /// Moves `amount` lamports from `from` to `to` by editing both balances. Only the program that
 /// owns `from` may take lamports out of it, which is why this is used on accounts this program
@@ -42,7 +41,5 @@ pub fn pay_wallet(from: &AccountInfo, wallet: &AccountInfo, amount: u64) -> Resu
     move_lamports(from, wallet, amount)
 }
 
-/// `amount * bps / 10_000`, rounded down. Done in u128 so a large amount cannot overflow.
-pub fn share(amount: u64, bps: u16) -> u64 {
-    ((amount as u128) * (bps as u128) / (BPS_TOTAL as u128)) as u64
-}
+/// `amount * bps / 10_000`, rounded down. See `math::share`.
+pub use crate::math::share;

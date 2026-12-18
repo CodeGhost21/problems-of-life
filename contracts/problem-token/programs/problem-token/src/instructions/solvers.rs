@@ -3,6 +3,7 @@ use anchor_lang::prelude::*;
 
 use crate::errors::ProblemTokenError;
 use crate::events::*;
+use crate::math;
 use crate::merkle;
 use crate::state::*;
 use crate::util::move_lamports;
@@ -49,14 +50,12 @@ pub struct ClaimSolver<'info> {
 /// account lacks.
 pub fn do_set_root(ctx: Context<SetRoot>, root: [u8; 32], allocated_total: u64) -> Result<()> {
     let dist = &mut ctx.accounts.distribution;
-    require!(
-        allocated_total >= dist.allocated_total,
-        ProblemTokenError::AllocationShrank
-    );
-    require!(
-        allocated_total <= dist.received_total,
-        ProblemTokenError::AllocationTooHigh
-    );
+    math::check_root(allocated_total, dist.allocated_total, dist.received_total).map_err(|e| {
+        match e {
+            math::RootError::Shrank => ProblemTokenError::AllocationShrank,
+            math::RootError::TooHigh => ProblemTokenError::AllocationTooHigh,
+        }
+    })?;
     dist.root = root;
     dist.allocated_total = allocated_total;
     dist.root_version = dist.root_version.saturating_add(1);
@@ -93,31 +92,28 @@ pub fn do_claim_solver(
         ProblemTokenError::BadProof
     );
 
-    // Pay only the part not yet paid.
+    // Work out what is owed and check it against the totals and the vault's rent floor.
     let claim = &mut ctx.accounts.solver_claim;
-    let owed = cumulative
-        .checked_sub(claim.claimed)
-        .filter(|n| *n > 0)
-        .ok_or(ProblemTokenError::NothingToClaim)?;
-
-    // A second guard on top of the root: never pay past the total the root said it allocated.
-    let paid = dist
-        .claimed_total
-        .checked_add(owed)
-        .ok_or(ProblemTokenError::Overflow)?;
-    require!(
-        paid <= dist.allocated_total,
-        ProblemTokenError::AllocationTooHigh
-    );
-
-    // The solvers' SOL sits in the distribution account itself, which this program owns, so
-    // it can pay from there directly. It must stay rent-exempt after paying.
     let dist_info = ctx.accounts.distribution.to_account_info();
     let floor = Rent::get()?.minimum_balance(dist_info.data_len());
-    require!(
-        dist_info.lamports() >= floor.saturating_add(owed),
-        ProblemTokenError::VaultBelowRent
-    );
+    let plan = math::plan_claim(
+        cumulative,
+        claim.claimed,
+        dist.claimed_total,
+        dist.allocated_total,
+        dist_info.lamports(),
+        floor,
+    )
+    .map_err(|e| match e {
+        math::ClaimError::NothingToClaim => ProblemTokenError::NothingToClaim,
+        math::ClaimError::Overflow => ProblemTokenError::Overflow,
+        math::ClaimError::TooHigh => ProblemTokenError::AllocationTooHigh,
+        math::ClaimError::VaultBelowRent => ProblemTokenError::VaultBelowRent,
+    })?;
+    let (owed, paid) = (plan.owed, plan.paid_total);
+
+    // The solvers' SOL sits in the distribution account itself, which this program owns, so
+    // it can pay from there directly.
     let launch_key = dist.launch;
     move_lamports(&dist_info, &ctx.accounts.solver.to_account_info(), owed)?;
 

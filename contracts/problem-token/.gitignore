@@ -2,3 +2,10 @@ target/
 .anchor/
 *-keypair.json
 node_modules/
+# Kani leaves these next to the file it checks; `scripts/kani.sh` runs it under target/ instead.
+*.kani-metadata.json
+*.symtab.out
+*.type_map.json
+*.pretty_name_map.json
+libmath.rlib
+math__*.out

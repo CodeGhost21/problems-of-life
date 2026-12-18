@@ -8,8 +8,8 @@
 use anchor_lang::prelude::*;
 use solana_sha256_hasher::hashv;
 
-/// A tree of 2^20 leaves is a million solvers. A longer proof is refused, to bound the compute.
-pub const MAX_PROOF_LEN: usize = 20;
+/// The longest proof accepted: a tree of 2^20 leaves is a million solvers. Defined in `math`.
+pub use crate::math::MAX_PROOF_LEN;
 
 /// The hash of one leaf: this solver has earned `cumulative` lamports so far.
 /// The `0x00` tag marks it as a leaf, so a leaf can never pass for a node.
@@ -20,13 +20,13 @@ pub fn leaf(solver: &Pubkey, cumulative: u64) -> [u8; 32] {
 /// The hash of two children. They are sorted first, so the order a proof lists them in does not
 /// matter. The `0x01` tag marks it as a node.
 pub fn node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
-    let (lo, hi) = if a <= b { (a, b) } else { (b, a) };
+    let (lo, hi) = crate::math::sorted(a, b);
     hashv(&[&[1u8][..], &lo[..], &hi[..]]).to_bytes()
 }
 
 /// True if walking `proof` up from `leaf` reaches `root`. A proof over 20 hashes is refused.
 pub fn verify(root: &[u8; 32], proof: &[[u8; 32]], leaf: [u8; 32]) -> bool {
-    proof.len() <= MAX_PROOF_LEN && proof.iter().fold(leaf, |acc, p| node(&acc, p)) == *root
+    crate::math::verify_proof(root, proof, leaf, node)
 }
 
 /// Off-chain: the root and each leaf's proof. An odd node is carried up unchanged.

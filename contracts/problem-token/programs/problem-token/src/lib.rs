@@ -25,10 +25,14 @@ pub mod damm;
 pub mod errors;
 pub mod events;
 pub mod instructions;
+pub mod math;
 pub mod merkle;
 pub mod metadata;
 pub mod state;
 pub mod util;
+
+#[cfg(feature = "certora")]
+mod certora_rules;
 
 pub use errors::ProblemTokenError;
 pub use events::*;
@@ -48,8 +52,8 @@ pub const TOTAL_SUPPLY: u64 = 1_000_000_000 * 1_000_000;
 pub const MAX_DUST: u64 = 1_000;
 /// The longest problem id, in bytes. A PDA seed is at most 32 bytes.
 pub const MAX_PROBLEM_ID: usize = 32;
-/// The three fee shares are in basis points and must add up to this (100%).
-pub const BPS_TOTAL: u16 = 10_000;
+/// The three fee shares are in basis points and must add up to this (100%). Defined in `math`.
+pub use math::BPS_TOTAL;
 
 #[program]
 pub mod problem_token {

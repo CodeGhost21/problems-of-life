@@ -1201,5 +1201,48 @@ class StarterSize(unittest.TestCase):
             check(program, "physics")
 
 
+
+class UnreadableSaysWhy(unittest.TestCase):
+    """A goal totum cannot read is refused with totum's words and the fix, not one sentence for every cause
+    (team#92). The two cases are the pipeline's own repairs of 18 Dec, cut down."""
+
+    def refusal(self, program):
+        from formalize import unreadable
+        try:
+            check(program, "physics")
+        except Invalid:
+            raise
+        except Exception as error:  # what main() catches
+            return unreadable(error)
+        self.fail("the program was accepted")
+
+    def test_a_unit_written_with_a_star(self):
+        program = ('from totum import *\nhbar = unknown("hbar", "J*s")\nx = unknown("x")\n\n@theorem\ndef g():\n'
+                   '    with given(x > 0, hbar > quantity("0 J s")):\n        return show(x * x > 0)\n')
+        why = self.refusal(program)
+        self.assertIn("cannot read 'J*s' in the unit 'J*s'", why)
+        self.assertIn('as "J s"', why)
+        self.assertTrue(why.startswith("Totum could not read the goal: "), why)
+
+    def test_a_square_root_above_the_given(self):
+        program = ('from totum import *\nT = unknown("T", "N")\nrho = unknown("rho", "kg/m")\nb = sqrt(T * rho)\n\n'
+                   '@theorem\ndef g():\n    with given(T > 0, rho > 0):\n        return show(b * b > 0)\n')
+        why = self.refusal(program)
+        self.assertIn("does not hold in every case", why)
+        self.assertIn("Lines above the theorem are read before its with given(...)", why)
+
+    def test_the_error_fits_the_api_and_internals_stay_plain(self):
+        from totum.errors import ChemError
+        from formalize import COULD_NOT_READ, MAX_ERROR_BYTES, unreadable
+        long = unreadable(ChemError("cannot read 'é" + "x" * 2000 + "' in the unit 'q'"))
+        self.assertLessEqual(len(long.encode("utf-8")), MAX_ERROR_BYTES)
+        self.assertTrue(long.endswith("not with * or a dot."), long)
+        self.assertIn("...", long)
+        self.assertEqual(unreadable(TypeError("'NoneType' object is not callable")), COULD_NOT_READ)
+        self.assertEqual(unreadable(ChemError("")), COULD_NOT_READ)
+        self.assertEqual(unreadable(SyntaxError("invalid syntax", ("<unknown>", 3, 1, "x ="))),
+                         "Totum could not read the goal: Python could not read line 3: invalid syntax.")
+
+
 if __name__ == "__main__":
     unittest.main()

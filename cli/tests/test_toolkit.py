@@ -171,6 +171,21 @@ class CatalogTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(re.findall(r"its library of \d+ programs", text), [want])
 
+    def test_the_reference_pages_name_the_pinned_release_and_library(self):
+        # what-it-can-check.md and totum-capabilities.md describe the library at the pin, so they follow it.
+        pin = json.loads((CLI / "problemsoflife/data/totum-pin.json").read_text(encoding="utf-8"))
+        short = pin["commit"][:7]
+        count = len(pin["library"])
+        checks = {"docs/reference/what-it-can-check.md": [rf"library of {count} programs at the pinned release",
+                                                          rf"`src/lib` at `{short}`"],
+                  "docs/reference/totum-capabilities.md": [rf"pinned release \({re.escape(pin['version'])}, commit `{short}`\)",
+                                                          rf"^{count} programs\."]}
+        for path, patterns in checks.items():
+            text = (REPO / path).read_text(encoding="utf-8")
+            for pattern in patterns:
+                with self.subTest(path=path, pattern=pattern):
+                    self.assertRegex(text, re.compile(pattern, re.M | re.S))
+
 
 class ReviewTest(unittest.TestCase):
     def refused(self, program: str) -> str:

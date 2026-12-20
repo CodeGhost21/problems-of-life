@@ -13,9 +13,11 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import venv
 from pathlib import Path
 from unittest import mock
 
@@ -220,6 +222,27 @@ class CheckClaimTest(Isolated):
         self.assertEqual(result["verdict"], "refused")
         self.assertFalse(result["ran"])
         self.assertEqual(result["checked"], [])
+
+    def test_an_old_totum_in_the_selected_python_is_rejected(self):
+        env = self.dir / "old-totum"
+        venv.EnvBuilder(with_pip=False).create(env)
+        python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        site = subprocess.check_output(
+            [str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+            text=True,
+        ).strip()
+        dist = Path(site) / "totum-0.6.0.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text("Name: totum\nVersion: 0.6.0\n", encoding="utf-8")
+
+        with mock.patch.dict(os.environ, {"POL_TOTUM_PYTHON": str(python)}):
+            result = tools.call("check_claim", {"program": GOOD})
+
+        self.assertEqual(result["verdict"], "could_not_run")
+        self.assertFalse(result["ran"])
+        self.assertEqual(result["checked"], [])
+        self.assertIn("Installed totum version: 0.6.0", result["reason"])
+        self.assertIn(f"totum=={catalog.totum_version()}", result["reason"])
 
     @needs_totum
     def test_a_true_claim_passes_and_is_reported_checked(self):

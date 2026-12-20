@@ -205,3 +205,9 @@ gives the pinned install command.
 
 The two reference pages (`what-it-can-check.md`, `totum-capabilities.md`) now name the 0.8.0 pin, `67643b7`,
 and its 215 library programs. A toolkit test reads the pin snapshot, so moving the pin fails it until the pages follow.
+
+## 2026-12-20 — Distinguish program exits from totum version errors
+
+The runner writes a version-gate file when totum is missing or mismatched. A program exit with
+status 78 follows the normal verdict path. A toolkit regression test covers a status 78 exit
+without the runner file.

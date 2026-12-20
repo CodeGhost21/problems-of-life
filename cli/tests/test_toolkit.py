@@ -259,6 +259,19 @@ class CheckClaimTest(Isolated):
         self.assertIn("Installed totum version: 0.6.0", result["reason"])
         self.assertIn(f"totum=={catalog.totum_version()}", result["reason"])
 
+    def test_version_error_status_alone_is_a_program_exit(self):
+        def run_program(command, *, cwd, output, wall_seconds):
+            output.write_text("program stopped early\n", encoding="utf-8")
+            return sandbox.VERSION_ERROR, 0, False
+
+        with mock.patch.object(sandbox.pol, "run_limited", side_effect=run_program):
+            result = tools.call("check_claim", {"program": GOOD})
+
+        self.assertEqual(result["verdict"], "could_not_run")
+        self.assertTrue(result["ran"])
+        self.assertEqual(result["checked"], [])
+        self.assertEqual(result["reason"], "totum did not finish: program stopped early")
+
     @needs_totum
     def test_a_true_claim_passes_and_is_reported_checked(self):
         result = tools.call("check_claim", {"program": GOOD, "claim": "water is 18.015 g/mol"})

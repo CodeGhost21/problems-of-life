@@ -202,3 +202,6 @@ the theorem until it is proved (totum's ADR 67). Released by pushing the tag `cl
 `check_claim` checks the installed totum version in the isolated Python process before it runs the
 program. If the release differs from the judges’ pin, the tool reports the installed version and
 gives the pinned install command.
+
+The two reference pages (`what-it-can-check.md`, `totum-capabilities.md`) now name the 0.8.0 pin, `67643b7`,
+and its 215 library programs. A toolkit test reads the pin snapshot, so moving the pin fails it until the pages follow.
